@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useCallback, useState } from "react";
+import React, { createContext, useContext, useEffect, useCallback, useRef, useState } from "react";
 import axios from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { TripCity } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,17 +53,32 @@ type TripContextType = {
   updateSchedule: (scheduleid: number, payload: any) => Promise<void>;
   deleteSchedule: (scheduleid: number) => Promise<void>;
 
-  loadTrips: () => Promise<void>;
-  loadTripFull: (tripId: number) => Promise<void>;
+  loadTrips: (opts?: { silent?: boolean }) => Promise<void>;
+  loadTripFull: (tripId: number, opts?: { silent?: boolean }) => Promise<void>;
   setActiveTripById: (tripId: number) => Promise<void>;
 };
 
 const TripContext = createContext<TripContextType | null>(null);
+
+const TRIP_CACHE_PREFIX = "@trip_cache_v1:";
+type TripCache = {
+  trips: Trip[];
+  active: { trip: Trip; trip_days: TripDay[]; schedules: Schedule[] } | null;
+};
 const API_BASE = ENV.API_BASE_URL;
 
 export function TripProvider({ children }: { children: React.ReactNode }) {
-  const { accessToken, refreshAccessToken } = useAuth();
+  const { accessToken, refreshAccessToken, user } = useAuth();
   const authHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
+  // 불러오기 함수는 토큰을 ref로 읽음 — 예전엔 accessToken이 의존성이라, 앱 시작 직후 백그라운드
+  // 토큰 갱신(AuthContext)이 끝나 토큰이 바뀌면 여행 목록·상세를 처음부터 한 번 더 받았음(2026-10-29)
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+  const headers = () => (tokenRef.current ? { Authorization: `Bearer ${tokenRef.current}` } : undefined);
+  const userId = user?.id != null ? String(user.id) : null;
+  // 마지막으로 본 여행·일정을 기기에 저장해 두고 앱을 켜자마자 보여줌(그 뒤 서버에서 새로 받아 덮어씀).
+  // 무료 서버 슬립·순차 요청 때문에 "앱 껐다 켜면 일정이 한참 안 뜸"(사용자) — 사용자별 key
+  const cacheKey = userId ? `${TRIP_CACHE_PREFIX}${userId}` : null;
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [tripsState, setTripsState] = 
@@ -81,30 +97,14 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const [tripDays, setTripDays] = useState<TripDay[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
 
-  const loadTrips = useCallback(async () => {
-    if (!accessToken) {
-      setTrips([]);
-      setTripsState({ status: "idle", data: null });
-      return;
-    }
-    setTripsState({ status: "loading", data: null });
-    try {
-      const res = await axios.get(`${API_BASE}/trips`, { headers: authHeaders });
-      setTrips(res.data);
-      setTripsState({ status: "success", data: res.data });
-    } catch (e) {
-      setTripsState({
-        status: "error",
-        data: null,
-        error: "여행 목록 로딩 실패",
-      });
-    }
-  }, [accessToken]);
+  const activeTripRef = useRef<Trip | null>(null);
+  activeTripRef.current = activeTrip;
 
-  const loadTripFull = useCallback(async (tripId: number) => {
-    setActiveTripState({ status: "loading", data: null });
+  // silent: 저장해 둔 데이터를 이미 보여주고 있을 때 — 로딩 상태로 바꾸지 않고, 실패해도 기존 화면 유지
+  const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
     try {
-      const res = await axios.get(`${API_BASE}/trips/${tripId}/full`, { headers: authHeaders });
+      const res = await axios.get(`${API_BASE}/trips/${tripId}/full`, { headers: headers() });
       const { trip, trip_days, schedules } = res.data;
 
       setActiveTrip(trip);
@@ -113,13 +113,57 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
       setActiveTripState({ status: "success", data: trip });
     } catch {
+      if (opts?.silent) return;
       setActiveTripState({
         status: "error",
         data: null,
         error: "여행 상세 로딩 실패",
       });
     }
-  }, [accessToken]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 여행 목록을 받고, 지금 보여줄 여행(진행 중이거나 가장 가까운 예정 여행)이 바뀌었으면 그 상세를 받음.
+  // (예전엔 목록이 끝난 뒤 별도 effect가 상세를 요청해 순서대로 기다렸음)
+  const loadTrips = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!tokenRef.current) {
+        setTrips([]);
+        setTripsState({ status: "idle", data: null });
+        return;
+      }
+      if (!opts?.silent) setTripsState({ status: "loading", data: null });
+      try {
+        const res = await axios.get(`${API_BASE}/trips`, { headers: headers() });
+        const list: Trip[] = res.data;
+        setTrips(list);
+        setTripsState({ status: "success", data: list });
+
+        // 진행중이거나 예정인 여행이 하나도 없으면(전부 종료됨) activeTrip을 null로 두어
+        // "진행중인 여행 없음" 화면이 뜨도록 함 — 이미 끝난 여행을 억지로 active로 잡지 않음
+        const next = pickClosestUpcomingTrip(list);
+        if (next?.id !== activeTripRef.current?.id) {
+          if (next) {
+            await loadTripFull(next.id, { silent: opts?.silent });
+          } else {
+            setActiveTrip(null);
+            setTripDays([]);
+            setSchedules([]);
+            setActiveTripState({ status: "idle", data: null });
+          }
+        }
+      } catch {
+        if (opts?.silent) return;
+        setTripsState({
+          status: "error",
+          data: null,
+          error: "여행 목록 로딩 실패",
+        });
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loadTripFull]
+  );
 
   const setActiveTripById = useCallback(
     async (tripId: number) => {
@@ -230,17 +274,69 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // 앱 시작(또는 로그인한 사용자 변경) 시: 저장해 둔 여행을 먼저 보여주고, 목록과 (저장된) 상세를 동시에 새로 받음
   useEffect(() => {
-    loadTrips();
-  }, [loadTrips]);
+    if (!userId || !tokenRef.current) return;
+    let cancelled = false;
+    (async () => {
+      let cachedActiveId: number | null = null;
+      let hasCache = false;
+      try {
+        const raw = cacheKey ? await AsyncStorage.getItem(cacheKey) : null;
+        if (raw && !cancelled) {
+          const cached = JSON.parse(raw) as TripCache;
+          hasCache = true;
+          setTrips(cached.trips ?? []);
+          setTripsState({ status: "success", data: cached.trips ?? [] });
+          if (cached.active?.trip) {
+            setActiveTrip(cached.active.trip);
+            setTripDays(cached.active.trip_days ?? []);
+            setSchedules(cached.active.schedules ?? []);
+            setActiveTripState({ status: "success", data: cached.active.trip });
+            activeTripRef.current = cached.active.trip;
+            cachedActiveId = cached.active.trip.id;
+          }
+        }
+      } catch {
+        // 저장 데이터가 깨졌으면 무시하고 서버에서 받음
+      }
+      if (cancelled) return;
+      await Promise.all([
+        loadTrips({ silent: hasCache }),
+        cachedActiveId != null ? loadTripFull(cachedActiveId, { silent: true }) : null,
+      ]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
-  // 로그아웃/계정 전환 시 이전 사용자의 일정이 화면에 남아있지 않도록 초기화
+  // 바뀔 때마다 기기에 저장(짧게 모아서) — 다음 실행 때 바로 보여줄 데이터
+  useEffect(() => {
+    if (!cacheKey || tripsState.status !== "success") return;
+    const t = setTimeout(() => {
+      const data: TripCache = {
+        trips,
+        active: activeTrip ? { trip: activeTrip, trip_days: tripDays, schedules } : null,
+      };
+      AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [cacheKey, tripsState.status, trips, activeTrip, tripDays, schedules]);
+
+  // 로그아웃/계정 전환 시 이전 사용자의 일정이 화면에 남아있지 않도록 초기화(기기에 저장한 일정도 삭제)
   useEffect(() => {
     if (!accessToken) {
+      setTrips([]);
+      setTripsState({ status: "idle", data: null });
       setActiveTrip(null);
       setTripDays([]);
       setSchedules([]);
       setActiveTripState({ status: "idle", data: null });
+      AsyncStorage.getAllKeys()
+        .then((keys) => AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(TRIP_CACHE_PREFIX))))
+        .catch(() => {});
     }
   }, [accessToken]);
 
@@ -267,20 +363,6 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     return candidates[0];
   }
 
-  useEffect(() => {
-    if (
-      tripsState.status === "success" &&
-      trips.length > 0 &&
-      activeTrip === null
-    ) {
-      // 진행중이거나 예정인 여행이 하나도 없으면(전부 종료됨) activeTrip을 null로 두어
-      // "진행중인 여행 없음" 화면이 뜨도록 함 — 이미 끝난 여행을 억지로 active로 잡지 않음
-      const defaultTrip = pickClosestUpcomingTrip(trips);
-      if (defaultTrip) {
-        setActiveTripById(defaultTrip.id);
-      }
-    }
-  }, [tripsState.status, trips, activeTrip, setActiveTripById]);
 
   return (
     <TripContext.Provider

@@ -16,6 +16,11 @@ import DesignVariantPicker from './components/DesignVariantPicker';
 import { registerPushToken } from './services/notifications';
 import ErrorBoundary from './components/ErrorBoundary';
 import './config/calendarLocale'; // 달력 한국어(전역)
+import { ENV } from './config/env';
+
+// 앱이 뜨자마자 서버부터 깨움 — Render 무료 플랜은 잠들어 있으면 첫 요청이 30~60초라, 폰트·로그인 확인과
+// 겹쳐서 미리 깨워 두면 일정 요청이 그만큼 덜 기다림(응답은 안 씀, 2026-10-29)
+fetch(`${ENV.API_BASE_URL}/health`).catch(() => {});
 
 // Pretendard 로딩이 끝날 때까지 스플래시 유지 — 기본 글꼴로 한 번 그려졌다가 바뀌는 깜빡임 방지
 SplashScreen.preventAutoHideAsync().catch(() => {});

@@ -1,0 +1,351 @@
+import React, { useRef, useState } from "react";
+import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Keyboard, TextInput as RNTextInput } from "react-native";
+import Text, { TextInput } from "@/components/ui/Text";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import MapView, { Marker } from "react-native-maps";
+import { colors, radius, spacing } from "@/styles";
+import { tones, type ToneKey } from "@/styles/tones";
+import { getCityLabel } from "@/constants/cities";
+import type { Place } from "./hooks/usePlaceSearch";
+import TripEditScreenView from "./TripEditScreen.view";
+import SortableScheduleList from "./components/SortableScheduleList";
+
+// 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
+// A의 문제: 회색 작은 검색창, 결과가 검색창을 덮음, 고르기 → 지도 이동 → "일정 추가" 3단계,
+//          찾는 중/결과 없음 표시 없음, 원어 이름, "편집 완료"가 화면 중간 글자.
+// E: 검색창을 누르면 지도 대신 검색 전용 화면(추천 칩 → 결과). 결과는 "타비 추천 / 지도 검색"으로 나누고
+//    종류 아이콘(숙소·역·음식), 줄마다 [+ 추가]로 바로 추가. 줄을 누르면 지도에서 미리 보기.
+//    평소엔 지도(장소 아이콘 탭 = 선택) + 오늘 일정 목록.
+
+type BaseProps = React.ComponentProps<typeof TripEditScreenView>;
+type Props = BaseProps & {
+  cityKey: string;
+  searching: boolean;
+  onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
+  onQuickAdd: (place: Place) => Promise<void> | void;
+};
+
+const QUICK = ["호텔", "역", "라멘", "카페", "관광지"];
+
+const KIND: Record<NonNullable<Place["kind"]>, { icon: keyof typeof Ionicons.glyphMap; tone: ToneKey }> = {
+  hotel: { icon: "bed", tone: "purple" },
+  station: { icon: "train", tone: "teal" },
+  food: { icon: "restaurant", tone: "orange" },
+  place: { icon: "location", tone: "blue" },
+};
+
+function fmtDay(dateStr: string) {
+  const d = new Date(dateStr);
+  return `${d.getMonth() + 1}.${d.getDate()} (${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]})`;
+}
+
+// 검색어와 같은 부분을 굵게 — 결과가 왜 나왔는지 바로 보이게
+function Highlight({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return <Text style={styles.rowName} numberOfLines={1}>{text}</Text>;
+  return (
+    <Text style={styles.rowName} numberOfLines={1}>
+      {text.slice(0, i)}
+      <Text style={styles.rowNameHit}>{text.slice(i, i + q.length)}</Text>
+      {text.slice(i + q.length)}
+    </Text>
+  );
+}
+
+export default function TripEditSearchView(p: Props) {
+  const insets = useSafeAreaInsets();
+  const inputRef = useRef<RNTextInput>(null);
+  const [focused, setFocused] = useState(false);
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+
+  const cur = p.schedulesByDay[p.currentDayIndex];
+  const list = cur?.schedules ?? [];
+  const cityKo = getCityLabel(p.cityKey);
+  const dayLabel = cur ? `Day ${p.currentDayIndex + 1} · ${fmtDay(cur.day.date)}` : "일정 편집";
+  const searchMode = focused || p.query.length > 0;
+  const q = p.query.trim();
+  const tabi = p.searchResults.filter((r) => r.source !== "google");
+  const google = p.searchResults.filter((r) => r.source === "google");
+
+  const exitSearch = () => {
+    Keyboard.dismiss();
+    setFocused(false);
+    p.onClearSearch();
+  };
+
+  const add = async (r: Place) => {
+    const key = String(r.id);
+    setAddingId(key);
+    try {
+      await p.onQuickAdd(r);
+      setAddedIds((s) => new Set(s).add(key));
+    } catch {
+      // 실패 안내는 컨테이너가 Alert로 함 — 여기선 "추가됨"만 안 붙임
+    } finally {
+      setAddingId(null);
+    }
+  };
+
+  const preview = (r: Place) => {
+    Keyboard.dismiss();
+    setFocused(false);
+    p.onSelectPlace(r); // 컨테이너가 좌표를 받아 지도 이동 + 선택 카드
+  };
+
+  const Row = ({ r }: { r: Place }) => {
+    const k = KIND[r.kind ?? "place"];
+    const t = tones[k.tone];
+    const key = String(r.id);
+    const added = addedIds.has(key);
+    return (
+      <TouchableOpacity style={styles.row} onPress={() => preview(r)} activeOpacity={0.7}>
+        <View style={[styles.rowIcon, { backgroundColor: t.bg }]}>
+          <Ionicons name={k.icon} size={18} color={t.fg} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Highlight text={r.name} q={q} />
+          <Text style={styles.rowSub} numberOfLines={1}>
+            {[r.original_name, r.address].filter(Boolean).join(" · ") || " "}
+          </Text>
+        </View>
+        {added ? (
+          <View style={styles.addedTag}>
+            <Ionicons name="checkmark" size={16} color={colors.successText} />
+            <Text style={styles.addedText}>추가됨</Text>
+          </View>
+        ) : (
+          <TouchableOpacity style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
+            {addingId === key ? (
+              <ActivityIndicator size="small" color={colors.textPrimary} />
+            ) : (
+              <>
+                <Ionicons name="add" size={16} color={colors.textPrimary} />
+                <Text style={styles.addText}>추가</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerBtn} hitSlop={8}>
+          <Ionicons name={searchMode ? "close" : "chevron-back"} size={24} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {searchMode ? `${cur ? `Day ${p.currentDayIndex + 1}` : ""}에 장소 추가` : dayLabel}
+        </Text>
+        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerDone} hitSlop={8}>
+          <Text style={styles.headerDoneText}>완료</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* 검색창 — 눈에 띄게(흰 바탕 + 테두리, 누르면 진하게) */}
+      <View style={styles.pad}>
+        <TouchableOpacity activeOpacity={1} onPress={() => inputRef.current?.focus()} style={[styles.search, focused && styles.searchOn]}>
+          <Ionicons name="search" size={20} color={focused ? colors.textPrimary : colors.neutral500} />
+          <TextInput
+            ref={inputRef}
+            style={styles.searchInput}
+            placeholder={`${cityKo}에서 장소·호텔·맛집 찾기`}
+            placeholderTextColor={colors.textTertiary}
+            value={p.query}
+            onChangeText={p.onChangeQuery}
+            onSubmitEditing={p.onSearch}
+            onFocus={() => setFocused(true)}
+            returnKeyType="search"
+          />
+          {p.query ? (
+            <TouchableOpacity onPress={() => p.onChangeQuery("")} hitSlop={8}>
+              <Ionicons name="close-circle" size={20} color={colors.neutral300} />
+            </TouchableOpacity>
+          ) : null}
+        </TouchableOpacity>
+      </View>
+
+      {searchMode ? (
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
+          {q.length < 2 ? (
+            <View style={styles.pad}>
+              <Text style={styles.sectionLabel}>이런 걸 찾아보세요</Text>
+              <View style={styles.chips}>
+                {QUICK.map((w) => (
+                  <TouchableOpacity key={w} style={styles.chip} onPress={() => p.onChangeQuery(w)} activeOpacity={0.7}>
+                    <Text style={styles.chipText}>{w}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={styles.tip}>찾는 곳이 없으면 지도에서 장소 아이콘을 누르거나 원하는 위치를 길게 눌러 추가할 수 있어요.</Text>
+            </View>
+          ) : p.searching && p.searchResults.length === 0 ? (
+            <View style={styles.state}>
+              <ActivityIndicator color={colors.neutral500} />
+              <Text style={styles.stateText}>찾는 중…</Text>
+            </View>
+          ) : p.searchResults.length === 0 ? (
+            <View style={styles.state}>
+              <Text style={styles.stateTitle}>‘{q}’ 결과가 없어요</Text>
+              <Text style={styles.stateText}>다른 이름으로 찾거나, 지도에서 길게 눌러 직접 추가해보세요</Text>
+            </View>
+          ) : (
+            <>
+              {tabi.length > 0 && (
+                <View style={styles.section}>
+                  <Text style={[styles.sectionLabel, styles.pad]}>타비 추천</Text>
+                  {tabi.map((r) => (
+                    <Row key={String(r.id)} r={r} />
+                  ))}
+                </View>
+              )}
+              {google.length > 0 && (
+                <View style={styles.section}>
+                  <Text style={[styles.sectionLabel, styles.pad]}>지도 검색</Text>
+                  {google.map((r) => (
+                    <Row key={String(r.id)} r={r} />
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
+      ) : (
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.mapWrap}>
+            <MapView
+              ref={p.mapRef}
+              style={StyleSheet.absoluteFillObject}
+              region={p.mapRegion ?? undefined}
+              showsUserLocation
+              toolbarEnabled={false}
+              onPoiClick={(e) => p.onPoiClick(e.nativeEvent as any)}
+              onLongPress={(e) => p.onMapLongPress(e.nativeEvent.coordinate)}
+            >
+              {list
+                .filter((s) => s.latitude !== null && s.longitude !== null)
+                .map((s, i) => (
+                  <Marker key={s.id} coordinate={{ latitude: s.latitude!, longitude: s.longitude! }} anchor={{ x: 0.5, y: 0.5 }}>
+                    <View style={styles.numDot}>
+                      <Text style={styles.numDotText}>{i + 1}</Text>
+                    </View>
+                  </Marker>
+                ))}
+              {p.selectedPlace && Number.isFinite(p.selectedPlace.latitude) && (
+                <Marker coordinate={{ latitude: p.selectedPlace.latitude, longitude: p.selectedPlace.longitude }} pinColor={colors.primary} />
+              )}
+            </MapView>
+            {p.selectedPlace && (
+              <View style={styles.pickCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pickName} numberOfLines={1}>{p.selectedPlace.name}</Text>
+                  {p.selectedPlace.address ? <Text style={styles.rowSub} numberOfLines={1}>{p.selectedPlace.address}</Text> : null}
+                </View>
+                <TouchableOpacity onPress={p.onClearSearch} style={styles.ghostBtn} hitSlop={6}>
+                  <Text style={styles.ghostText}>취소</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={p.onAddPlace} disabled={p.addingPlace} style={styles.primaryBtn} activeOpacity={0.8}>
+                  {p.addingPlace ? <ActivityIndicator size="small" color={colors.textWhite} /> : <Text style={styles.primaryText}>추가</Text>}
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+          <View style={styles.listHead}>
+            <Text style={styles.listTitle}>일정 {list.length}곳</Text>
+            {list.length > 1 && <Text style={styles.listSub}>≡ 를 끌어 순서 바꾸기</Text>}
+          </View>
+          <View style={styles.pad}>
+            {list.length === 0 ? (
+              <TouchableOpacity style={styles.emptyAdd} onPress={() => inputRef.current?.focus()} activeOpacity={0.7}>
+                <Ionicons name="add-circle-outline" size={22} color={colors.textSecondary} />
+                <Text style={styles.emptyAddText}>첫 장소를 검색해서 추가해보세요</Text>
+              </TouchableOpacity>
+            ) : (
+              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} />
+            )}
+          </View>
+          <View style={{ height: insets.bottom + spacing.xl }} />
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.surface },
+  pad: { paddingHorizontal: spacing.gutter },
+  header: { height: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm },
+  headerBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, fontSize: 17, lineHeight: 24, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
+  headerDone: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  headerDoneText: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
+
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    height: 52,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+  },
+  searchOn: { borderColor: colors.textPrimary, borderWidth: 1.5 },
+  searchInput: { flex: 1, fontSize: 16, color: colors.textPrimary, paddingVertical: 0 },
+
+  section: { marginTop: spacing.lg },
+  sectionLabel: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.textTertiary, marginTop: spacing.lg, marginBottom: spacing.xs },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
+  chip: { height: 40, paddingHorizontal: spacing.lg, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, justifyContent: "center" },
+  chipText: { fontSize: 15, lineHeight: 22, fontWeight: "600", color: colors.textPrimary },
+  tip: { fontSize: 13, lineHeight: 20, color: colors.textTertiary, marginTop: spacing.xl },
+  state: { alignItems: "center", paddingTop: spacing.xxl, gap: spacing.sm, paddingHorizontal: spacing.gutter },
+  stateTitle: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
+  stateText: { fontSize: 14, lineHeight: 20, color: colors.textTertiary, textAlign: "center" },
+
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 68, paddingHorizontal: spacing.gutter },
+  rowIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  rowName: { fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.textPrimary },
+  rowNameHit: { fontWeight: "700", color: colors.textPrimary },
+  rowSub: { fontSize: 13, lineHeight: 18, color: colors.textTertiary },
+  addBtn: { flexDirection: "row", alignItems: "center", gap: 2, height: 36, minWidth: 64, paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, justifyContent: "center" },
+  addText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.textPrimary },
+  addedTag: { flexDirection: "row", alignItems: "center", gap: 2, minWidth: 64, justifyContent: "center" },
+  addedText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.successText },
+
+  mapWrap: { height: 320, marginTop: spacing.md, backgroundColor: colors.neutral100 },
+  pickCard: {
+    position: "absolute",
+    left: spacing.gutter,
+    right: spacing.gutter,
+    bottom: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.divider,
+    padding: spacing.md,
+  },
+  pickName: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
+  ghostBtn: { height: 40, paddingHorizontal: spacing.md, justifyContent: "center" },
+  ghostText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.textSecondary },
+  primaryBtn: { height: 40, minWidth: 64, paddingHorizontal: spacing.lg, borderRadius: radius.full, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  primaryText: { fontSize: 15, lineHeight: 22, fontWeight: "700", color: colors.textWhite },
+
+  listHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: spacing.gutter, paddingTop: spacing.xl, paddingBottom: spacing.sm },
+  listTitle: { fontSize: 18, lineHeight: 26, fontWeight: "700", color: colors.textPrimary },
+  listSub: { fontSize: 12, lineHeight: 16, color: colors.textTertiary },
+  emptyAdd: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56 },
+  emptyAddText: { fontSize: 15, lineHeight: 22, color: colors.textSecondary },
+
+  numDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface },
+  numDotText: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.textWhite },
+});

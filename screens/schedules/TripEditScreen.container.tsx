@@ -11,6 +11,8 @@ import { useRouteInfo } from "./hooks/useRouteInfo";
 import TripEditScreenView from "./TripEditScreen.view";
 import { TripEditPoiView, TripEditQuickAddView, type QuickPlace } from "./TripEditScreen.variants";
 import { usePlaces } from "@/screens/search/hooks/usePlaces";
+import TripEditSearchView from "./TripEditScreen.view.search";
+import { useToast } from "@/contexts/ToastContext";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { ENV } from "@/config/env";
@@ -26,7 +28,7 @@ type DaySchedule = {
 export default function TripEditScreenContainer() {
   // 디자인 시안: B = 탭바 숨김(진단 G6). 실제 숨김은 MainTabNavigator의 TABBAR_HIDE_VARIANT가 처리
   // C·D는 화면 구조 시안(둘 다 탭바도 숨김)
-  const variant = useScreenVariant("schedule.edit", ["현재", "탭바 숨김", "장소 눌러 고르기", "추천 장소 바로 추가"]);
+  const variant = useScreenVariant("schedule.edit", ["현재", "탭바 숨김", "장소 눌러 고르기", "추천 장소 바로 추가", "검색 중심"]);
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProp>();
   const { tripDayId } = route.params;
@@ -45,10 +47,16 @@ export default function TripEditScreenContainer() {
   const [query, setQuery] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [addingPlace, setAddingPlace] = useState(false);
-  const { results: searchResults, search: searchPlaces, clear: clearResults } = usePlaceSearch(activeTrip?.city);
+  const {
+    results: searchResults,
+    searching,
+    search: searchPlaces,
+    clear: clearResults,
+    resolvePlace,
+  } = usePlaceSearch(activeTrip?.city);
 
   const handleSearch = () => {
-    if (query.length >= 2) searchPlaces(query);
+    if (query.length >= 2) searchPlaces(query, { immediate: true });
   };
 
   // dayId별 로컬 순서 (드래그 순서 유지용) — key: dayId, value: 정렬된 scheduleId 배열
@@ -107,10 +115,16 @@ export default function TripEditScreenContainer() {
     }
   };
 
-  const handleSelectPlace = (place: Place) => {
-    setSelectedPlace(place);
-    setQuery(place.name);
+  // 구글 자동완성 결과는 좌표가 없어서 고를 때 받아옴(resolvePlace) — 실패하면 선택 안 함
+  const handleSelectPlace = async (picked: Place) => {
     clearResults();
+    setQuery(picked.name);
+    const place = await resolvePlace(picked);
+    if (!place) {
+      Alert.alert("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
+      return;
+    }
+    setSelectedPlace(place);
     // 지도를 선택된 장소로 이동
     mapRef.current?.animateToRegion(
       {
@@ -126,9 +140,12 @@ export default function TripEditScreenContainer() {
   // 시안 D: 여행 도시 추천 장소(관광지) — 다른 시안에선 불러오지 않음
   const { places: recommended } = usePlaces("attraction", "", activeTrip?.city ?? "", variant !== 3);
 
-  const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace) => {
-    const place = target; // 기본은 선택된 장소, 시안 D는 목록에서 바로 넘김
-    if (!place || !currentDay) return;
+  const { showToast } = useToast();
+
+  // 성공 여부를 돌려줌 — 시안 E가 성공한 줄에만 "추가됨"을 표시
+  const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace): Promise<boolean> => {
+    const place = target; // 기본은 선택된 장소, 시안 D·E는 목록에서 바로 넘김
+    if (!place || !currentDay) return false;
     setAddingPlace(true);
     try {
       await addSchedule(currentDay.day.id, {
@@ -143,10 +160,16 @@ export default function TripEditScreenContainer() {
         place_id: typeof place.id === "number" ? place.id : null,
       });
       setSelectedPlace(null);
-      setQuery("");
-      clearResults();
+      if (variant !== 4) {
+        // 시안 E는 검색 화면에 머물며 여러 곳을 연달아 추가하므로 검색어·결과를 유지
+        setQuery("");
+        clearResults();
+      }
+      if (variant === 4) showToast(`${place.name}을(를) Day ${currentDayIndex + 1}에 추가했어요`, "success");
+      return true;
     } catch {
       Alert.alert("오류", "일정 추가에 실패했습니다.");
+      return false;
     } finally {
       setAddingPlace(false);
     }
@@ -207,6 +230,28 @@ export default function TripEditScreenContainer() {
     });
   };
 
+  // 목록에서 바로 추가(시안 D·E): 구글 자동완성은 좌표를 받아오고, DB 장소인데 좌표가 비었으면 상세에서 보충
+  const quickAdd = async (input: Place | QuickPlace): Promise<boolean> => {
+    let p: Place | QuickPlace = input;
+    if (typeof p.id === "string" && p.id.startsWith("gpred-")) {
+      const resolved = await resolvePlace(p as Place);
+      if (!resolved) {
+        Alert.alert("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
+        return false;
+      }
+      p = resolved;
+    }
+    // 목록 API가 좌표를 주게 됐지만(서버 4518c74) 혹시 비어 있으면 상세에서 보충
+    if (p.latitude == null && typeof p.id === "number") {
+      try {
+        const res = await fetch(`${ENV.API_BASE_URL}/places/${p.id}`);
+        const d = await res.json();
+        p = { ...p, latitude: d?.latitude ?? null, longitude: d?.longitude ?? null };
+      } catch {}
+    }
+    return handleAddPlace(p);
+  };
+
   const variantProps = {
     schedulesByDay,
     currentDayIndex,
@@ -232,23 +277,25 @@ export default function TripEditScreenContainer() {
     onDone: () => navigation.goBack(),
   };
   if (variant === 2) return <TripEditPoiView {...variantProps} onPoiClick={handlePoiClick} />;
+  if (variant === 4)
+    return (
+      <TripEditSearchView
+        {...variantProps}
+        cityKey={activeTrip?.city ?? ""}
+        searching={searching}
+        onPoiClick={handlePoiClick}
+        onQuickAdd={async (p) => {
+          if (!(await quickAdd(p))) throw new Error("add failed");
+        }}
+      />
+    );
   if (variant === 3)
     return (
       <TripEditQuickAddView
         {...variantProps}
         cityKey={activeTrip?.city ?? ""}
         recommended={recommended}
-        onQuickAdd={async (p) => {
-          // 목록 API가 좌표를 주게 됐지만(서버 4518c74) 혹시 비어 있으면 상세에서 보충
-          if (p.latitude == null && typeof p.id === "number") {
-            try {
-              const res = await fetch(`${ENV.API_BASE_URL}/places/${p.id}`);
-              const d = await res.json();
-              p = { ...p, latitude: d?.latitude ?? null, longitude: d?.longitude ?? null };
-            } catch {}
-          }
-          handleAddPlace(p);
-        }}
+        onQuickAdd={quickAdd}
       />
     );
 

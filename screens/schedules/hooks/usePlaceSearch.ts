@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Constants from "expo-constants";
 import { ENV } from "@/config/env";
+import { CITY_META, type TripCity } from "@/constants/cities";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAPS_KEY = (Constants.expoConfig?.extra?.MAPS_PLATFORM_API_KEY as string) ?? "";
 
 export type Place = {
-  id: number | string; // 우리 DB의 places.id (지도 롱프레스로 임의 지점을 찍은 경우만 "tap-..." 문자열)
+  // 우리 DB의 places.id / 지도 롱프레스 "tap-…" / 구글 자동완성 "gpred-…"(좌표 없음 → resolvePlace로 채움) / 구글 장소 "google-…"
+  id: number | string;
   name: string;
   latitude: number;
   longitude: number;
@@ -15,37 +17,135 @@ export type Place = {
   thumbnail_url: string | null;
   avg_rating?: number | null;
   review_count?: number;
+  source?: "tabi" | "google"; // 검색 결과 출처(목록에서 구분 표시용)
+  kind?: "hotel" | "station" | "food" | "place"; // 아이콘용(구글 types 기준)
+  original_name?: string | null; // 한글 이름을 앞에 쓸 때 원어 이름
 };
 
+const isPrediction = (p: Place) => typeof p.id === "string" && p.id.startsWith("gpred-");
+
+// 구글 types → 아이콘 종류
+function kindOf(types: string[] = []): Place["kind"] {
+  if (types.includes("lodging")) return "hotel";
+  if (types.some((t) => t.includes("station") || t === "transit_station")) return "station";
+  if (types.some((t) => ["restaurant", "food", "cafe", "bakery", "bar"].includes(t))) return "food";
+  return "place";
+}
+
+function newSessionToken() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 // region(TripCity 키)을 주면 그 도시 장소만 검색 — 없으면 예전처럼 전국(교토 여행에 도쿄 장소가 섞이던 문제)
+// 결과 = 우리 DB(타비, 한글 이름 먼저) + 구글 자동완성(한국어, 도시 반경).
+// 구글을 붙인 이유(2026-10-29 사용자): 지도에 보이는 호텔이 검색엔 안 나옴(DB에 숙소가 거의 없음),
+// 검색어 추천이 영어·일본어로만 뜸(DB 이름이 원어)
 export function usePlaceSearch(region?: string) {
   const [results, setResults] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reqId = useRef(0);
+  // 구글 자동완성은 "검색 세션"(입력~선택) 단위로 과금 — 선택(resolvePlace) 후 새 토큰
+  const session = useRef(newSessionToken());
 
-  const search = async (query: string) => {
-    if (query.length < 2) {
+  const run = async (query: string, id: number) => {
+    const meta = region ? CITY_META[region as TripCity] : undefined;
+    const tabiReq = fetch(`${API_BASE}/places/search?q=${encodeURIComponent(query)}${region ? `&region=${encodeURIComponent(region)}` : ""}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data: any[]): Place[] =>
+        (Array.isArray(data) ? data : []).map((p) => ({
+          ...p,
+          name: p.name_ko || p.name,
+          original_name: p.name_ko ? p.name : null,
+          source: "tabi" as const,
+        }))
+      )
+      .catch(() => [] as Place[]);
+    const googleReq: Promise<Place[]> = MAPS_KEY
+      ? fetch(
+          `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&language=ko` +
+            (meta ? `&location=${meta.center.lat},${meta.center.lng}&radius=30000&strictbounds=true` : "&components=country:jp") +
+            `&sessiontoken=${session.current}&key=${MAPS_KEY}`
+        )
+          .then((r) => r.json())
+          .then((j) =>
+            (j?.predictions ?? []).slice(0, 6).map(
+              (p: any): Place => ({
+                id: `gpred-${p.place_id}`,
+                name: p.structured_formatting?.main_text ?? p.description,
+                address: p.structured_formatting?.secondary_text ?? "",
+                latitude: NaN,
+                longitude: NaN,
+                thumbnail_url: null,
+                source: "google",
+                kind: kindOf(p.types),
+              })
+            )
+          )
+          .catch(() => [] as Place[])
+      : Promise.resolve([]);
+
+    const [tabi, google] = await Promise.all([tabiReq, googleReq]);
+    if (id !== reqId.current) return; // 그사이 더 새로운 검색이 시작됨 — 늦게 온 결과는 버림
+    // 같은 이름은 하나만(타비 쪽 우선 — 리뷰·사진이 붙어 있음)
+    const seen = new Set(tabi.map((p) => p.name.replace(/\s/g, "")));
+    const merged = [...tabi.slice(0, 5), ...google.filter((g) => !seen.has(g.name.replace(/\s/g, "")))];
+    setResults(merged);
+    setSearching(false);
+  };
+
+  // 글자마다 요청하지 않게 0.3초 모아서(구글 과금·목록 깜빡임) — 엔터(즉시)는 immediate
+  const search = (query: string, opts?: { immediate?: boolean }) => {
+    if (timer.current) clearTimeout(timer.current);
+    const q = query.trim();
+    if (q.length < 2) {
+      reqId.current++;
       setResults([]);
+      setSearching(false);
       return;
     }
+    setSearching(true);
+    const id = ++reqId.current;
+    if (opts?.immediate) run(q, id);
+    else timer.current = setTimeout(() => run(q, id), 300);
+  };
 
+  const clear = () => {
+    if (timer.current) clearTimeout(timer.current);
+    reqId.current++;
+    setResults([]);
+    setSearching(false);
+  };
+
+  // 자동완성 결과는 좌표가 없어서 고를 때 상세(Place Details)로 좌표·주소를 받음. 나머지는 그대로 반환
+  const resolvePlace = async (place: Place): Promise<Place | null> => {
+    if (!isPrediction(place)) return place;
+    const placeId = String(place.id).slice("gpred-".length);
     try {
-      const res = await fetch(
-        `${API_BASE}/places/search?q=${encodeURIComponent(query)}${region ? `&region=${encodeURIComponent(region)}` : ""}`
+      const r = await fetch(
+        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,geometry,formatted_address,types&language=ko&sessiontoken=${session.current}&key=${MAPS_KEY}`
       );
-      if (!res.ok) {
-        setResults([]);
-        return;
-      }
-      const data = await res.json();
-      setResults(Array.isArray(data) ? data : []);
-    } catch (err: any) {
-      console.error("[usePlaceSearch] 검색 실패:", err?.message);
-      setResults([]);
+      const j = await r.json();
+      const d = j?.result;
+      if (!d?.geometry?.location) return null;
+      return {
+        id: `google-${placeId}`,
+        name: d.name ?? place.name,
+        address: d.formatted_address ?? place.address,
+        latitude: d.geometry.location.lat,
+        longitude: d.geometry.location.lng,
+        thumbnail_url: null,
+        source: "google",
+        kind: kindOf(d.types),
+      };
+    } catch {
+      return null;
+    } finally {
+      session.current = newSessionToken();
     }
   };
 
-  const clear = () => setResults([]);
-
-  return { results, search, clear };
+  return { results, searching, search, clear, resolvePlace };
 }
 
 type ReverseGeocodeResult = { name: string; address: string; placeId: number | string };

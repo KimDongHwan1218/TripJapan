@@ -97,6 +97,7 @@
 - **개발 환경 (2026-10-01 재설치)**: Node v24.19.0 LTS / npm 11 (winget `OpenJS.NodeJS.LTS`), adb 1.0.41 (winget `Google.PlatformTools`, `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_*\platform-tools`). 양쪽 저장소 `npm install` 완료. Claude의 Bash 셸에선 PATH에 안 잡혀 있을 수 있음 → `export PATH="/c/Program Files/nodejs:$PATH"`.
   **디버깅 방식**: dev build 앱 + `npx expo start` (아래 '실기기 연결' 참고). 코드엔 Expo Go 비호환 네이티브 모듈 import가 없어서 Expo Go(`--go`, SDK 54용)로도 실행 가능.
   EAS dev build(`development` 프로필)는 커스텀 네이티브 모듈이 필요할 때만. Android Studio/JDK는 미설치(로컬 네이티브 빌드 필요 시 설치).
+  사용자 결정(2026-10-08): **APK는 로컬 빌드하지 않고 EAS(Expo 서버)로** — 로컬 SDK 설치 시도했다가 전부 원상복구함.
   npm 11의 allow-scripts 때문에 sharp/supabase CLI 등의 install 스크립트가 실행 안 됐음 — 문제 생기면 `npm approve-scripts`.
 - **환경변수**: 앱 `.env`는 git 미추적, 형식은 `.env.example`. Supabase는 `EXPO_PUBLIC_SUPABASE_URL/ANON_KEY`, 지도는 `MAPS_PLATFORM_API_KEY`(app.config extra). EAS 클라우드 빌드엔 `eas env:create`로 따로 등록해야 함.
 - 아직 mock/미완: 홈 SpecialBanner·커뮤니티 BoardPromoBanner(MOCK 배지), Hotel/Tour 홈(WebView URL·위젯 TODO), 편의점 화면(스켈레톤만), FlightDetail mock 폴백, 공지 mock 폴백.
@@ -145,6 +146,10 @@
 - ⚠️ Claude 주의: 로컬 서버 테스트 후 `taskkill //IM node.exe`로 끄면 사용자 Metro까지 죽음(2026-10-01 실제로 발생). PID로만 종료할 것.
 
 ## 6. 작업 로그
+
+- 2026-10-29: 사용자 피드백 4건 — (1·3) 일정 편집 검색에 구글 자동완성(한국어·도시 반경) 합침 + DB 결과 한글명 먼저(호텔이 지도엔 있는데 검색 안 되던 것: DB에 숙소 거의 없음), 일정 편집 시안 E "검색 중심"(view.search.tsx). (2) 일정 로딩: 기기 캐시(@trip_cache_v1:유저)로 즉시 표시 + 토큰 갱신 시 재요청 제거 + 목록·상세 동시 요청 + 앱 시작 시 /health로 서버 깨우기, 서버 /trips/:id/full 왕복 3→2(서버 6a09d21). (4) 일정 쪽 오류 원인 분석 보고. ⚠️ 운영 DB를 서비스 키로 직접 읽는 건 권한 거부됨 — 실데이터 확인은 앱(실기기)으로. 일정 드래그 순서는 DB에 순서 칸이 없어 저장 안 됨(미해결, 보고).
+
+- 2026-10-08: 서버 장소 검색 region(주소+도시 중심 좌표 상자)·목록 좌표(서버 4518c74), 앱 일정 편집 검색 도시 범위, 시작 화면/앱 아이콘/알림 아이콘 새로(assets/brand, scripts/gen-brand-assets.js). 앱 APK는 EAS로 빌드(로컬 빌드는 사용자 요청으로 취소·원상복구).
 
 - 2026-10-08: 홈 섹션 시안별 재디자인 + 여행 만들기 흐름 따라가며 화면마다 시안 2개(도시·날짜·여행 중 일정·일정 편집, v011). 바로 고친 버그: 일정 없는 날 지도가 도쿄 고정(여행 도시 중심으로), 달력 영어→한국어(전역 config/calendarLocale), "이전/지난 여행 보기" 문구 통일. 보고 대기: 일정 편집 검색이 도시 구분 없이 전국 검색(서버 /places/search에 region 없음), /places 목록 API에 좌표 없음. 테스트 여행(교토 10/8~10/10, id 확인 필요)은 시안 비교용으로 남겨둠 — 정리 시 서버에서 삭제 확인.
 
