@@ -81,6 +81,8 @@
   + (4차) 홈 B·C·D 섹션(타비 PICK·실시간 타비톡)을 시안별로 따로(`screens/home/components/sections/`), trip.create B 사진 카드+빠른 기간 / C 지역별 목록+안내형 달력(AddTripModal — 모달 안에도 시안 버튼), schedule.trip B Day 탭+타임라인 / C 지도 크게+아래 목록(여행 있음/없음 key 분리), schedule.edit C 장소(POI) 눌러 고르기 / D 추천 장소 바로 추가.
   + (5차, 2026-11-05) **토스형** — 사용자가 정한 추구 가치(단순화·디자인 일관성 최고, 중요한 정보에만 색, 불필요한 단어 제거, 상호작용 마감). 분석·규칙 `docs/toss-design-analysis.md`, 공용 부품 `components/kit`(Press·FadeUp·Page·Card·ListRow·Asset·PlaceAsset·Button·BottomCTA·Segment·Top·SubTop·Title). 시안: home E, schedule C, schedule.trip D, trip.create D, search.hub D, search.category D, search.detail D, settings C, community B. 토스형 화면은 kit 조합으로만 만든다. 토스 UI Kit·폰트·그래픽은 라이선스상 사용 불가(원칙·구조만 참고), 색은 타비 레드·자체 회색. 아직 안 입힌 곳: 일정 편집(E 검색 중심이 가장 가까움), 번역·날씨·환율 등 하위 화면.
   ⚠️ react-native-maps를 스크롤 안에 넣을 때 `initialRegion`은 첫 배치에서 무시될 수 있음 → `region` 사용. kit `Card`는 paddingVertical이 있어 안쪽 여백은 `padding` 대신 paddingVertical로 덮어쓸 것.
+  + (6차, 2026-11-05) **믹스형** — 사용자: "토스형은 잘했지만 타비는 정보+커뮤니티 앱이고, 화면이 획일화돼 구분이 안 감". 탭 성격별로 참고 앱을 나눔(`docs/reference-apps-analysis.md`): 홈·검색·장소=에어비앤비(`components/mix`), 타비톡=당근(CommunityScreen.view.mix), 일정=지도 앱+Wanderlog(Schedule.mix, 지도 전체+끌어올리는 시트), 여행 만들기·설정 등 도구=토스 유지. 공유 기초: Pretendard, 타비 레드, 글자 색, Press 반응, 문구 규칙. 시안 번호: home F, search.hub E, search.category E, search.detail E, community C, schedule.trip E, schedule D. 약점: 사진 없는 장소 목록(Place Photos 연동 여부 사용자 결정 대기).
+  ⚠️ 지도 커스텀 뷰 마커는 반드시 `components/NumberMarker`(`NumberMarker`/`SettledMarker`) 사용 — `tracksViewChanges` 기본값이면 핀이 깜빡이고 멈춘 화면도 계속 다시 그림(87초 2,322프레임 → 수정 후 95초 19프레임). 깜빡임은 screencap으로 안 보임, `dumpsys gfxinfo`의 Total frames rendered 증가량으로 측정. PanResponder·useMemo 안에서 화면 크기 값을 쓸 땐 ref로(처음 값 0에 묶임). `kit Press`의 flex·% 크기는 style이 아니라 outerStyle.
 - ⚠️ 시안 작업 함정: `require()` 이미지에 absoluteFill만 주면 원본 크기로 그려짐 → width/height 100% 명시. react-native-maps `liteMode`는 delta 무시(도시 전체) + 구글 툴바 → 일반 MapView에 조작 끄기. 원래 줄바꿈이 섞인 파일(SettingsSection 등)은 sed -i/autocrlf로 전체 diff가 생김 → 원본 바이트에 패치 적용.
 - **카테고리 톤 `styles/tones.ts`**: 종류 구분용 색(아이콘·연한 배경 전용, 버튼 강조 아님). `CATEGORY_TONE`으로 장소 카테고리→색 단일 출처. 타비톡 보드 색과 같은 계열 — 탭마다 회색/컬러로 결이 갈리던 문제(사용자 "넘 회색빛") 대응.
 - 사용자 지시(2026-10-08): **화면 훑다가 아이디어 있으면 바로바로 디자인 분기 만들기**(묻지 말고 시안으로 추가 → 보고).
@@ -148,6 +150,8 @@
 - ⚠️ Claude 주의: 로컬 서버 테스트 후 `taskkill //IM node.exe`로 끄면 사용자 Metro까지 죽음(2026-10-01 실제로 발생). PID로만 종료할 것.
 
 ## 6. 작업 로그
+
+- 2026-11-05: 믹스형(탭별 참고 앱 — 에어비앤비·당근·지도 앱, 도구는 토스) 7개 화면 추가·실기기 확인(v014). 지도 핀 깜빡임 수정(tracksViewChanges). 테스트 여행(도쿄 11/5~7) 생성 후 삭제, 재시작 후 서버 목록에서도 없음 확인.
 
 - 2026-11-05: 토스 디자인 조사(공식 TDS·UX 가이드·라이팅 원칙) → docs/toss-design-analysis.md, components/kit, 토스형 시안 9개 화면(브랜치 design/toss-kit, perf/trip-cache-search-ko 위에 쌓음). 실기기 확인(v013): 토스형 전 화면, 여행 생성→호텔 검색·추가→재시작→삭제(재시작 후 서버 목록에서 없어진 것까지) 통과 후 master 병합. 함께 고침: 검색 구글 결과 먼저(DB name_ko가 ロフト·記念碑를 "호텔 위치"로 잘못 번역 — 기계 번역으로만 걸린 결과 제외), 일정 편집 검색 중 뒤로 키, 상세 지도 initialRegion 무시→region. EAS development 빌드 요청(20d98c03, 새 아이콘·스플래시 포함 — 무료 대기열). 폰 애니메이션은 꺼둔 상태. 무선 adb는 PC 인증이 풀리면 mdns에 보여도 connect 실패 → 재페어링.
 

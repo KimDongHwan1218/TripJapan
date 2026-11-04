@@ -8,6 +8,7 @@ import { selectHotPosts, selectLatestPosts } from "./utils/postSelectors";
 import { useMyPosts } from "./hooks/useMyPosts";
 import CommunityScreenView from "./CommunityScreen.view";
 import CommunityScreenViewToss from "./CommunityScreen.view.toss";
+import CommunityScreenViewMix from "./CommunityScreen.view.mix";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { FlatList } from "react-native";
 
@@ -21,8 +22,9 @@ export default function CommunityScreenContainer() {
   const { getPosts, fetchPostsIfNeeded, refreshPosts, isLoading } = useCommunity();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
-  const variant = useScreenVariant("community", ["현재", "토스형"]);
-  const ScreenView = variant === 1 ? CommunityScreenViewToss : CommunityScreenView;
+  const variant = useScreenVariant("community", ["현재", "토스형", "믹스형"]);
+  // 믹스형만 allPosts(게시판 칩 필터용)를 씀 — 나머지는 무시
+  const ScreenView: React.ComponentType<any> = [CommunityScreenView, CommunityScreenViewToss, CommunityScreenViewMix][variant] ?? CommunityScreenView;
 
   // 최초 로드
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function CommunityScreenContainer() {
 
   return (
     <ScreenView
+      allPosts={selectLatestPosts(allPosts, 100)}
       flatListRef={flatListRef}
       hotPosts={hotPosts}
       latestPosts={latestPosts}

@@ -6,6 +6,7 @@ import HomeScreenViewV2 from "./HomeScreen.view.v2";
 import HomeScreenViewV3 from "./HomeScreen.view.v3";
 import HomeScreenViewV4 from "./HomeScreen.view.v4";
 import HomeScreenViewToss from "./HomeScreen.view.toss";
+import HomeScreenViewMix from "./HomeScreen.view.mix";
 import type { HomeVariantProps } from "./homeVariantShared";
 import { useAuth } from "@/contexts/AuthContext";
 import { useScreenVariant } from "@/contexts/DesignContext";
@@ -31,7 +32,7 @@ export default function HomeScreenContainer() {
   const tabNavigation = useNavigation<MainTabNav>();
 
   // 디자인 시안: A 현재 / B 상황별 홈(진단 H1~H4) — 우상단 선택 버튼으로 전환
-  const variant = useScreenVariant("home", ["현재", "상황별 홈", "도시 매거진", "위젯 대시보드", "토스형"]);
+  const variant = useScreenVariant("home", ["현재", "상황별 홈", "도시 매거진", "위젯 대시보드", "토스형", "믹스형"]);
   const { user } = useAuth();
 
   const { activeTrip, tripDays, schedules } = useTrip();
@@ -77,6 +78,7 @@ export default function HomeScreenContainer() {
         tabNavigation.navigate("타비톡", { screen: "PostDetailScreen", params: { postId }, initial: false } as any),
       onPressTaviPickAll: () => tabNavigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any),
     };
+    if (variant === 5) return <HomeScreenViewMix {...vp} />;
     if (variant === 4) return <HomeScreenViewToss {...vp} />;
     return variant === 2 ? <HomeScreenViewV3 {...vp} /> : <HomeScreenViewV4 {...vp} />;
   }

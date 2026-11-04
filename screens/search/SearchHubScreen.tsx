@@ -9,6 +9,8 @@ import { colors, spacing, radius, shadows } from "@/styles";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import SearchHubToss from "./SearchHub.toss";
+import { SearchHubMix } from "./Search.mix";
+import { CITY_META } from "@/constants/cities";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { useFavorites } from "@/contexts/FavoritesContext";
 
@@ -50,7 +52,7 @@ export default function SearchHubScreen() {
   // [시안 B·C] 썸네일 주소가 있어도 깨진 경우(더미 데이터)가 많아, 로딩 실패한 것도 색 자리표시로
   const [brokenThumbs, setBrokenThumbs] = useState<Record<number, true>>({});
   // 시안: 0=현재(회색 아이콘), 1=컬러 아이콘(타비톡 보드와 같은 톤), 2=컬러 카드 2열(설명 한 줄)
-  const variant = useScreenVariant("search.hub", ["현재", "컬러 아이콘", "컬러 카드 2열", "토스형"]);
+  const variant = useScreenVariant("search.hub", ["현재", "컬러 아이콘", "컬러 카드 2열", "토스형", "믹스형"]);
 
   // 다른 탭에서 "검색어를 들고" 들어오는 경우(SearchButton 등) — 허브를 거치지 않고
   // 바로 전체 카테고리 검색 결과로 보내줌. 빈 쿼리(탭 이동용)는 그냥 허브에 머무름.
@@ -67,6 +69,21 @@ export default function SearchHubScreen() {
     if (tile.kind === "conbini") return navigation.navigate("ConbiniScreen");
     navigation.navigate("CategoryScreen", { categoryKey: tile.key, categoryLabel: tile.label });
   };
+
+  if (variant === 4) {
+    const tiles = TILES.flat();
+    return (
+      <SearchHubMix
+        items={tiles.map((t) => ({ key: t.key, label: t.label, icon: filled(t.icon) }))}
+        favorites={favorites}
+        onPressItem={(key) => handlePressTile(tiles.find((t) => t.key === key)!)}
+        onPressSearch={() => navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true })}
+        onPressFavorites={() => navigation.navigate("FavoritesScreen")}
+        onPressPlace={(id) => navigation.navigate("DetailScreen", { placeId: id })}
+        onPressCity={(c) => navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: CITY_META[c].label.ko, region: c })}
+      />
+    );
+  }
 
   if (variant === 3) {
     const tiles = TILES.flat();

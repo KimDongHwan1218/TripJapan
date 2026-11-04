@@ -11,6 +11,7 @@ import type { Place as SearchPlace } from "@/screens/search/hooks/usePlaces";
 import { PlaceThumb } from "@/screens/home/components/sections/shared";
 import TripEditScreenView from "./TripEditScreen.view";
 import SortableScheduleList from "./components/SortableScheduleList";
+import NumberMarker from "@/components/NumberMarker";
 
 // 일정 편집 시안 C·D. 상태·추가·삭제·정렬은 TripEditScreen.container 그대로, 모양과 고르는 방식만 다름.
 //  C "장소 눌러 고르기": 지도 장소 아이콘(POI) 탭으로 선택 + 지도 위 선택 카드, 검색 결과는 검색창 아래에 밀어내며 표시(덮지 않음)
@@ -67,11 +68,7 @@ function DayMarkers({ list }: { list: Schedule[] }) {
       {list
         .filter((s) => s.latitude !== null && s.longitude !== null)
         .map((s, i) => (
-          <Marker key={s.id} coordinate={{ latitude: s.latitude!, longitude: s.longitude! }} anchor={{ x: 0.5, y: 0.5 }}>
-            <View style={styles.numDot}>
-              <Text style={styles.numDotText}>{i + 1}</Text>
-            </View>
-          </Marker>
+          <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={i + 1} />
         ))}
     </>
   );

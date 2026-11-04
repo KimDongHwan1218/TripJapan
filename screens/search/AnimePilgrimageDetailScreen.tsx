@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { View, TouchableOpacity, StyleSheet, ScrollView, Linking, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
-import MapView, { Marker } from "react-native-maps";
+import MapView from "react-native-maps";
+import { SettledMarker } from "@/components/NumberMarker";
 import { Ionicons } from "@expo/vector-icons";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -98,8 +99,9 @@ export default function AnimePilgrimageDetailScreen() {
             {spots.map((spot) => {
               const isSelected = selectedSpot?.id === spot.id;
               return (
-                <Marker
+                <SettledMarker
                   key={spot.id}
+                  changeKey={isSelected}
                   coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
                   anchor={{ x: 0.5, y: 0.5 }}
                   onPress={(e) => {
@@ -108,7 +110,7 @@ export default function AnimePilgrimageDetailScreen() {
                   }}
                 >
                   <View style={[styles.pin, isSelected && styles.pinSelected]} />
-                </Marker>
+                </SettledMarker>
               );
             })}
           </MapView>

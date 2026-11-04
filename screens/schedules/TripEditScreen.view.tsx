@@ -26,6 +26,7 @@ import type { Schedule, TripDay } from "@/contexts/TripContext";
 import type { Place } from "./hooks/usePlaceSearch";
 import type { RouteSegment } from "./hooks/useRouteInfo";
 import SortableScheduleList from "./components/SortableScheduleList";
+import NumberMarker from "@/components/NumberMarker";
 
 type DaySchedule = {
   day: TripDay;
@@ -166,16 +167,7 @@ export default function TripEditScreenView({
           >
             {/* 일정 번호 점 마커 */}
             {scheduleMarkers.map((s, i) => (
-              <Marker
-                key={s.id}
-                coordinate={{ latitude: s.latitude!, longitude: s.longitude! }}
-                title={s.activity}
-                anchor={{ x: 0.5, y: 0.5 }}
-              >
-                <View style={styles.numDot}>
-                  <Text style={styles.numDotText}>{i + 1}</Text>
-                </View>
-              </Marker>
+              <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={i + 1} title={s.activity} />
             ))}
 
             {/* 검색 선택 장소 — 작은 원형 마커 */}
@@ -183,6 +175,7 @@ export default function TripEditScreenView({
               <Marker
                 coordinate={{ latitude: selectedPlace.latitude, longitude: selectedPlace.longitude }}
                 anchor={{ x: 0.5, y: 0.5 }}
+                tracksViewChanges={false} // 깜빡임 방지(NumberMarker 참고). 내용이 고정된 점이라 추적 불필요
               >
                 <View style={styles.searchDot} />
               </Marker>

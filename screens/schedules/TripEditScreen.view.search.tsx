@@ -10,6 +10,7 @@ import { getCityLabel } from "@/constants/cities";
 import type { Place } from "./hooks/usePlaceSearch";
 import TripEditScreenView from "./TripEditScreen.view";
 import SortableScheduleList from "./components/SortableScheduleList";
+import NumberMarker from "@/components/NumberMarker";
 
 // 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
 // A의 문제: 회색 작은 검색창, 결과가 검색창을 덮음, 고르기 → 지도 이동 → "일정 추가" 3단계,
@@ -238,11 +239,7 @@ export default function TripEditSearchView(p: Props) {
               {list
                 .filter((s) => s.latitude !== null && s.longitude !== null)
                 .map((s, i) => (
-                  <Marker key={s.id} coordinate={{ latitude: s.latitude!, longitude: s.longitude! }} anchor={{ x: 0.5, y: 0.5 }}>
-                    <View style={styles.numDot}>
-                      <Text style={styles.numDotText}>{i + 1}</Text>
-                    </View>
-                  </Marker>
+                  <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={i + 1} />
                 ))}
               {p.selectedPlace && Number.isFinite(p.selectedPlace.latitude) && (
                 <Marker coordinate={{ latitude: p.selectedPlace.latitude, longitude: p.selectedPlace.longitude }} pinColor={colors.primary} />

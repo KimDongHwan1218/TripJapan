@@ -12,6 +12,7 @@ import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import SectionLink from "@/components/ui/SectionLink";
 import { TripDayTabsView, TripMapSheetView } from "./components/SchedulingTrip.variants";
 import { EmptyToss, TripToss } from "./components/Schedule.toss";
+import { EmptyMix, TripMix } from "./components/Schedule.mix";
 
 // [시안 B] 여행 없을 때 보여줄 인기 도시
 const POPULAR_CITIES: TripCity[] = ["Tokyo", "Osaka", "Kyoto", "Fukuoka", "Sapporo", "Okinawa"];
@@ -125,6 +126,7 @@ export default function SchedulingScreenView({
 
   // ─── 여행 없음 상태 ──────────────────────────────────────────
   if (!activeTrip) {
+    if (variant === 3) return <EmptyMix onPressCity={onPressCity} onPressViewHistory={onPressViewHistory} />;
     if (variant === 2) {
       return (
         <EmptyToss
@@ -238,6 +240,7 @@ export default function SchedulingScreenView({
   // ─── 여행 있음 상태 ──────────────────────────────────────────
   if (variant > 0) {
     const vp = { activeTrip, schedulesByDay, currentDayIndex, onSelectDay, mapRef, mapSchedules, routeInfo, onEditDay, onPressViewHistory };
+    if (variant === 4) return <TripMix {...vp} />;
     if (variant === 3) return <TripToss {...vp} />;
     return variant === 1 ? <TripDayTabsView {...vp} /> : <TripMapSheetView {...vp} />;
   }

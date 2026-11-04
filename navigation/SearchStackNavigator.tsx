@@ -1,4 +1,5 @@
 import React from "react";
+import type { TripCity } from "@/constants/cities";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import SearchHubScreen from "../screens/search/SearchHubScreen";
 import CategoryScreen from "../screens/search/CategoryScreen";
@@ -18,6 +19,7 @@ export type SearchStackParamList = {
     categoryLabel: string;
     initialQuery?: string;
     autoFocusSearch?: boolean;
+    region?: TripCity; // 도시 카드로 들어왔을 때 지역 필터 초기값
   };
   AnimePilgrimageList: undefined;
   FavoritesScreen: undefined;

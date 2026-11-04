@@ -113,7 +113,7 @@ export default function SchedulingScreenContainer() {
   const tripMode = !!activeTrip;
   const variant = useScreenVariant(
     tripMode ? "schedule.trip" : "schedule",
-    tripMode ? ["현재", "Day 탭 + 타임라인", "지도 크게 + 아래 목록", "토스형"] : ["현재", "여행 없음: 도시 바로 고르기", "토스형"]
+    tripMode ? ["현재", "Day 탭 + 타임라인", "지도 크게 + 아래 목록", "토스형", "믹스형"] : ["현재", "여행 없음: 도시 바로 고르기", "토스형", "믹스형"]
   );
   const handlePressNewTrip = () => {
     if (!tripMode && variant >= 1) return navigation.navigate("TripHistoryScreen", { openCreate: true });

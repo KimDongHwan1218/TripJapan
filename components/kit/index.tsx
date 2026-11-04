@@ -43,6 +43,7 @@ export function Press({
   onPress,
   disabled,
   style,
+  outerStyle,
   children,
   scaleTo = 0.97,
   pressedBg,
@@ -51,6 +52,7 @@ export function Press({
   onPress?: () => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  outerStyle?: StyleProp<ViewStyle>; // 부모 안에서의 크기(flex·width %)는 여기로 — style은 안쪽 박스라 %가 안 먹음
   children: React.ReactNode;
   scaleTo?: number;
   pressedBg?: string;
@@ -67,6 +69,7 @@ export function Press({
       onPressOut={() => to(0)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      style={outerStyle}
     >
       <Animated.View
         style={[

@@ -67,7 +67,7 @@ export default function DetailViewV2(p: Props) {
               toolbarEnabled={false}
               onPress={() => openDirections(place)}
             >
-              <Marker coordinate={{ latitude: place.latitude!, longitude: place.longitude! }}>
+              <Marker coordinate={{ latitude: place.latitude!, longitude: place.longitude! }} tracksViewChanges={false}>
                 <View style={[styles.pin, { backgroundColor: tone.fg }]}>
                   <Ionicons name={icon} size={18} color={colors.textWhite} />
                 </View>

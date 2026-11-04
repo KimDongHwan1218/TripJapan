@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { View, TouchableOpacity, StyleSheet, FlatList, Image } from "react-native";
 import Text from "@/components/ui/Text";
-import MapView, { Marker } from "react-native-maps";
+import MapView from "react-native-maps";
+import { SettledMarker } from "@/components/NumberMarker";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -99,14 +100,14 @@ export default function FavoritesScreen() {
             onPress={() => setSelectedFav(null)}
           >
             {mappable.map((place) => (
-              <Marker
+              <SettledMarker
                 key={place.id}
                 coordinate={{ latitude: place.latitude!, longitude: place.longitude! }}
                 anchor={{ x: 0.5, y: 0.5 }}
                 onPress={() => setSelectedFav(place)}
               >
                 <View style={styles.dot} />
-              </Marker>
+              </SettledMarker>
             ))}
           </MapView>
 

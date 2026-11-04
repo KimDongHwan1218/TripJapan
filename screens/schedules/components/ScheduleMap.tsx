@@ -6,12 +6,14 @@ import * as Location from "expo-location";
 import { colors, radius } from "@/styles";
 import type { Schedule } from "@/contexts/TripContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
+import NumberMarker from "@/components/NumberMarker";
 
 type Props = {
   schedules: Schedule[];
   routePoints?: { latitude: number; longitude: number }[];
   city?: string; // 여행 도시(TripCity) — 그날 일정이 없을 때 지도 중심
   height?: number; // 기본 220(A). 일정 화면 시안에서 키우거나 줄임
+  fitPadding?: { top: number; right: number; bottom: number; left: number }; // 지도 위에 시트가 덮일 때 핀이 가리지 않게
 };
 
 const MINIMAL_MAP_STYLE = [
@@ -31,7 +33,7 @@ const MINIMAL_MAP_STYLE = [
   { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#dde8d0" }] },
 ];
 
-const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, height = 220 }, ref) => {
+const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, height = 220, fitPadding }, ref) => {
   const mapRef = useRef<MapView>(null);
   useImperativeHandle(ref, () => mapRef.current as MapView);
   const [mapReady, setMapReady] = useState(false);
@@ -73,7 +75,7 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
     }
     mapRef.current.fitToCoordinates(
       valid.map((s) => ({ latitude: s.latitude!, longitude: s.longitude! })),
-      { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: true }
+      { edgePadding: fitPadding ?? { top: 40, right: 40, bottom: 40, left: 40 }, animated: true }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady, coordsKey]);
@@ -106,16 +108,7 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
       )}
 
       {valid.map((s, idx) => (
-        <Marker
-          key={s.id}
-          coordinate={{ latitude: s.latitude!, longitude: s.longitude! }}
-          title={s.activity}
-          anchor={{ x: 0.5, y: 0.5 }}
-        >
-          <View style={styles.numDot}>
-            <Text style={styles.numDotText}>{idx + 1}</Text>
-          </View>
-        </Marker>
+        <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={idx + 1} title={s.activity} />
       ))}
     </MapView>
   );
