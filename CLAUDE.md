@@ -79,6 +79,7 @@
   + (2026-10-08 2차) search.hub(B 컬러 아이콘 / C 컬러 카드 2열), search.category C(행 목록 + 컬러 아이콘), settings B(컬러 아이콘 행, 로그아웃 빨강 해제), schedule B(여행 없음: 인기 도시 카드 → 그 도시로 만들기 시트 바로 열림).
   + (3차) home C 도시 매거진(view.v3 — 여행 도시 사진 풀블리드+시트) / D 위젯 대시보드(view.v4 — 벤토 위젯), 공용 props `screens/home/homeVariantShared.ts`. search.detail B 지도 중심(view.v2) / C 요약 카드+탭+하단 고정 [저장][길찾기](view.v3), 길찾기·공유·주소복사 `screens/search/utils/placeActions.ts`, 날씨 코드→아이콘 `domain/weather.ts`.
   + (4차) 홈 B·C·D 섹션(타비 PICK·실시간 타비톡)을 시안별로 따로(`screens/home/components/sections/`), trip.create B 사진 카드+빠른 기간 / C 지역별 목록+안내형 달력(AddTripModal — 모달 안에도 시안 버튼), schedule.trip B Day 탭+타임라인 / C 지도 크게+아래 목록(여행 있음/없음 key 분리), schedule.edit C 장소(POI) 눌러 고르기 / D 추천 장소 바로 추가.
+  + (5차, 2026-11-05) **토스형** — 사용자가 정한 추구 가치(단순화·디자인 일관성 최고, 중요한 정보에만 색, 불필요한 단어 제거, 상호작용 마감). 분석·규칙 `docs/toss-design-analysis.md`, 공용 부품 `components/kit`(Press·FadeUp·Page·Card·ListRow·Asset·PlaceAsset·Button·BottomCTA·Segment·Top·SubTop·Title). 시안: home E, schedule C, schedule.trip D, trip.create D, search.hub D, search.category D, search.detail D, settings C, community B. 토스형 화면은 kit 조합으로만 만든다. 토스 UI Kit·폰트·그래픽은 라이선스상 사용 불가(원칙·구조만 참고), 색은 타비 레드·자체 회색. 아직 안 입힌 곳: 일정 편집(E 검색 중심이 가장 가까움), 번역·날씨·환율 등 하위 화면.
 - ⚠️ 시안 작업 함정: `require()` 이미지에 absoluteFill만 주면 원본 크기로 그려짐 → width/height 100% 명시. react-native-maps `liteMode`는 delta 무시(도시 전체) + 구글 툴바 → 일반 MapView에 조작 끄기. 원래 줄바꿈이 섞인 파일(SettingsSection 등)은 sed -i/autocrlf로 전체 diff가 생김 → 원본 바이트에 패치 적용.
 - **카테고리 톤 `styles/tones.ts`**: 종류 구분용 색(아이콘·연한 배경 전용, 버튼 강조 아님). `CATEGORY_TONE`으로 장소 카테고리→색 단일 출처. 타비톡 보드 색과 같은 계열 — 탭마다 회색/컬러로 결이 갈리던 문제(사용자 "넘 회색빛") 대응.
 - 사용자 지시(2026-10-08): **화면 훑다가 아이디어 있으면 바로바로 디자인 분기 만들기**(묻지 말고 시안으로 추가 → 보고).
@@ -146,6 +147,8 @@
 - ⚠️ Claude 주의: 로컬 서버 테스트 후 `taskkill //IM node.exe`로 끄면 사용자 Metro까지 죽음(2026-10-01 실제로 발생). PID로만 종료할 것.
 
 ## 6. 작업 로그
+
+- 2026-11-05: 토스 디자인 조사(공식 TDS·UX 가이드·라이팅 원칙) → docs/toss-design-analysis.md, components/kit, 토스형 시안 9개 화면(브랜치 design/toss-kit, perf/trip-cache-search-ko 위에 쌓음). 타입 0건·Metro 번들 OK, ⚠️ 실기기 미검증: mdns에 192.168.1.60:45383이 보이지만 adb connect 실패·페어링 포트 응답 없음 → 폰에서 페어링 코드 창을 띄운 채 새 코드로 재페어링 필요. 두 브랜치 모두 실기기 확인 후 master 병합.
 
 - 2026-10-29: 사용자 피드백 4건 — (1·3) 일정 편집 검색에 구글 자동완성(한국어·도시 반경) 합침 + DB 결과 한글명 먼저(호텔이 지도엔 있는데 검색 안 되던 것: DB에 숙소 거의 없음), 일정 편집 시안 E "검색 중심"(view.search.tsx). (2) 일정 로딩: 기기 캐시(@trip_cache_v1:유저)로 즉시 표시 + 토큰 갱신 시 재요청 제거 + 목록·상세 동시 요청 + 앱 시작 시 /health로 서버 깨우기, 서버 /trips/:id/full 왕복 3→2(서버 6a09d21). (4) 일정 쪽 오류 원인 분석 보고. ⚠️ 운영 DB를 서비스 키로 직접 읽는 건 권한 거부됨 — 실데이터 확인은 앱(실기기)으로. 일정 드래그 순서는 DB에 순서 칸이 없어 저장 안 됨(미해결, 보고).
 

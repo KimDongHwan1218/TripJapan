@@ -1,0 +1,344 @@
+import React, { useEffect, useRef } from "react";
+import { Animated, ActivityIndicator, Easing, Image, ImageSourcePropType, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Text from "@/components/ui/Text";
+import { TabiLogo } from "@/components/Header/TabHeader";
+import { tones, CATEGORY_TONE } from "@/styles/tones";
+
+// 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
+// 뼈대는 회색 페이지 + 흰 카드 + ListRow 하나. 시안 화면은 전부 이 부품 조합으로만 만든다(일관성이 최고 가치).
+// 토스 UI Kit·폰트·그래픽은 라이선스상 쓰지 않음 — 구조와 원칙만 참고, 색은 타비 자체 값.
+
+export const kit = {
+  bg: "#F1F3F5", // 페이지
+  card: "#FFFFFF",
+  press: "#F7F8FA", // 눌렀을 때 줄 배경
+  line: "#E4E7EB",
+  text1: "#1A202A", // 제목·주요 값
+  text2: "#4C5664", // 본문
+  text3: "#8A939E", // 안 읽어도 되는 정보
+  iconBg: "#F1F3F5",
+  red: "#E30003", // 타비 레드 — 화면당 주요 버튼 하나와 정말 중요한 값에만
+  redWeak: "#FFF0F0",
+  blue: "#2B6BE4", // 하락 등 값 표시
+  radius: 20,
+  gutter: 20,
+} as const;
+
+// 글자 7단계 — 이 밖의 크기는 쓰지 않음. 13은 "안 읽어도 되는" 정보
+export const type = {
+  t1: { fontSize: 30, lineHeight: 40, fontWeight: "700", letterSpacing: -0.6, color: kit.text1 },
+  t2: { fontSize: 26, lineHeight: 35, fontWeight: "700", letterSpacing: -0.5, color: kit.text1 },
+  t3: { fontSize: 22, lineHeight: 31, fontWeight: "700", letterSpacing: -0.4, color: kit.text1 },
+  t4: { fontSize: 20, lineHeight: 29, fontWeight: "700", letterSpacing: -0.3, color: kit.text1 },
+  t5: { fontSize: 17, lineHeight: 25, fontWeight: "600", color: kit.text1 },
+  t6: { fontSize: 15, lineHeight: 22, fontWeight: "500", color: kit.text2 },
+  t7: { fontSize: 13, lineHeight: 19, fontWeight: "500", color: kit.text3 },
+} as const;
+
+// 모든 터치의 공통 반응: 살짝 작아졌다 돌아옴(예전엔 opacity만 바뀌거나 반응이 없었음)
+export function Press({
+  onPress,
+  disabled,
+  style,
+  children,
+  scaleTo = 0.97,
+  pressedBg,
+  accessibilityLabel,
+}: {
+  onPress?: () => void;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+  scaleTo?: number;
+  pressedBg?: string;
+  accessibilityLabel?: string;
+}) {
+  const v = useRef(new Animated.Value(0)).current;
+  const to = (toValue: number) =>
+    Animated.spring(v, { toValue, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || !onPress}
+      onPressIn={() => to(1)}
+      onPressOut={() => to(0)}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+    >
+      <Animated.View
+        style={[
+          style,
+          { transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, scaleTo] }) }] },
+          pressedBg ? { backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: [kit.card, pressedBg] }) } : null,
+        ]}
+      >
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+// 위로 살짝 떠오르며 등장 — 짧게, 순서대로(index). 기다리게 하지 않음
+export function FadeUp({ index = 0, children, style }: { index?: number; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 240, delay: index * 50, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, index]);
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// 회색 페이지 — 카드 사이 간격 12로 고정
+export function Page({ children, bottomInset = 0, ...rest }: ScrollViewProps & { bottomInset?: number }) {
+  return (
+    <ScrollView
+      style={s.page}
+      contentContainerStyle={[s.pageBody, { paddingBottom: 24 + bottomInset }]}
+      showsVerticalScrollIndicator={false}
+      {...rest}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[s.card, style]}>{children}</View>;
+}
+
+// 카드 제목
+export function ListHeader({ title, right }: { title: string; right?: React.ReactNode }) {
+  return (
+    <View style={s.header}>
+      <Text style={type.t4}>{title}</Text>
+      {right}
+    </View>
+  );
+}
+
+// 왼쪽 에셋: 무채색 바탕 + 아이콘 글리프만 색(면을 색으로 덮지 않음)
+export function Asset({ icon, color = kit.text2, image, size = 40 }: { icon?: keyof typeof Ionicons.glyphMap; color?: string; image?: ImageSourcePropType; size?: number }) {
+  return (
+    <View style={[s.asset, { width: size, height: size, borderRadius: size * 0.3 }]}>
+      {image ? <Image source={image} style={{ width: size, height: size }} resizeMode="cover" /> : <Ionicons name={icon ?? "ellipse"} size={size * 0.52} color={color} />}
+    </View>
+  );
+}
+
+// 앱의 뼈대. 왼쪽 에셋 / 가운데 주요 정보 / 오른쪽 값·화살표
+export function ListRow({
+  left,
+  title,
+  sub,
+  right,
+  rightSub,
+  rightSubColor,
+  arrow,
+  onPress,
+  titleColor,
+  numberOfLines = 1,
+}: {
+  left?: React.ReactNode;
+  title: string;
+  sub?: string | null;
+  right?: React.ReactNode;
+  rightSub?: string | null;
+  rightSubColor?: string; // 변동값처럼 정말 중요한 값에만 색
+  arrow?: boolean;
+  onPress?: () => void;
+  titleColor?: string;
+  numberOfLines?: number;
+}) {
+  const body = (
+    <View style={s.row}>
+      {left}
+      <View style={s.rowMain}>
+        <Text style={[type.t5, titleColor ? { color: titleColor } : null]} numberOfLines={numberOfLines}>{title}</Text>
+        {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      {typeof right === "string" ? (
+        <View style={s.rowRight}>
+          <Text style={type.t5}>{right}</Text>
+          {rightSub ? <Text style={[type.t7, rightSubColor ? { color: rightSubColor } : null]}>{rightSub}</Text> : null}
+        </View>
+      ) : (
+        right
+      )}
+      {arrow && <Ionicons name="chevron-forward" size={18} color={kit.text3} />}
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.rowPress}>
+      {body}
+    </Press>
+  );
+}
+
+// 카드 맨 아래 "더 보기" 한 줄
+export function MoreRow({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.more}>
+      <Text style={[type.t6, { fontWeight: "600" }]}>{label}</Text>
+      <Ionicons name="chevron-forward" size={16} color={kit.text2} />
+    </Press>
+  );
+}
+
+// 버튼은 fill(강조)·weak(보조) 두 종류뿐. 로딩 중에도 너비가 변하지 않음
+export function Button({
+  label,
+  onPress,
+  variant = "fill",
+  disabled,
+  loading,
+  style,
+}: {
+  label: string;
+  onPress?: () => void;
+  variant?: "fill" | "weak";
+  disabled?: boolean;
+  loading?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const fill = variant === "fill";
+  return (
+    <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: fill ? kit.red : kit.iconBg, opacity: disabled ? 0.35 : 1 }, style]}>
+      {loading ? (
+        <ActivityIndicator size="small" color={fill ? "#FFFFFF" : kit.text2} />
+      ) : (
+        <Text style={[type.t5, { color: fill ? "#FFFFFF" : kit.text2, fontWeight: "700" }]}>{label}</Text>
+      )}
+    </Press>
+  );
+}
+
+// 화면 하단 고정 — 주요 행동 하나(왼쪽 보조는 선택)
+export const CTA_HEIGHT = 92;
+// safe: 탭바가 없는 화면(모달 등)에서만 true — 탭 화면은 탭바가 아래를 받쳐 줌
+export function BottomCTA({ children, safe = false, background = kit.bg }: { children: React.ReactNode; safe?: boolean; background?: string }) {
+  const insets = useSafeAreaInsets();
+  return <View style={[s.cta, { backgroundColor: background, paddingBottom: (safe ? insets.bottom : 0) + 12 }]}>{children}</View>;
+}
+
+// 탭 최상위 상단 바 — 경계선 없이 페이지와 한 면
+export function Top({ right }: { right?: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[s.top, { paddingTop: insets.top, height: 56 + insets.top }]}>
+      <TabiLogo />
+      {right ? <View style={s.topRight}>{right}</View> : null}
+    </View>
+  );
+}
+
+// 하위 화면 상단 바
+export function SubTop({ onBack, title, right }: { onBack: () => void; title?: string; right?: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[s.sub, { paddingTop: insets.top, height: 56 + insets.top }]}>
+      <Press onPress={onBack} style={s.iconBtn} accessibilityLabel="뒤로" scaleTo={0.9}>
+        <Ionicons name="chevron-back" size={24} color={kit.text1} />
+      </Press>
+      <Text style={[type.t5, s.subTitle]} numberOfLines={1}>{title ?? ""}</Text>
+      <View style={s.topRight}>{right}</View>
+    </View>
+  );
+}
+
+export function IconBtn({ icon, onPress, label, color = kit.text1 }: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string; color?: string }) {
+  return (
+    <Press onPress={onPress} style={s.iconBtn} accessibilityLabel={label} scaleTo={0.9}>
+      <Ionicons name={icon} size={22} color={color} />
+    </Press>
+  );
+}
+
+// 글자 링크(상단 바 오른쪽 등)
+export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} style={s.link}>
+      <Text style={[type.t6, { fontWeight: "600" }]}>{label}</Text>
+    </Press>
+  );
+}
+
+// 화면 큰 제목 블록 — 한 화면 메시지 하나
+export function Title({ title, sub }: { title: string; sub?: string | null }) {
+  return (
+    <View style={s.title}>
+      <Text style={type.t2}>{title}</Text>
+      {sub ? <Text style={[type.t6, { marginTop: 2 }]}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+const PLACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  attraction: "location",
+  restaurant: "restaurant",
+  cafe: "cafe",
+  shopping: "bag-handle",
+};
+
+// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 무채색 바탕 + 카테고리 색 글리프
+export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; category?: string | null; size?: number }) {
+  const [broken, setBroken] = React.useState(false);
+  if (uri && !broken) {
+    return (
+      <View style={[s.asset, { width: size, height: size, borderRadius: size * 0.3 }]}>
+        <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="cover" onError={() => setBroken(true)} />
+      </View>
+    );
+  }
+  return <Asset icon={PLACE_ICON[category ?? ""] ?? "location"} color={tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg} size={size} />;
+}
+
+// 구간 선택 — 움직이는 표시 막대(가로 스크롤 대신 한 줄에 다 보이는 경우만)
+export function Segment({ items, index, onChange }: { items: string[]; index: number; onChange: (i: number) => void }) {
+  const [w, setW] = React.useState(0);
+  const x = useRef(new Animated.Value(index)).current;
+  useEffect(() => {
+    Animated.spring(x, { toValue: index, useNativeDriver: true, speed: 24, bounciness: 2 }).start();
+  }, [x, index]);
+  const cell = items.length ? w / items.length : 0;
+  return (
+    <View style={s.seg} onLayout={(e) => setW(e.nativeEvent.layout.width - 8)}>
+      {w > 0 && <Animated.View style={[s.segThumb, { width: cell, transform: [{ translateX: Animated.multiply(x, cell) }] }]} />}
+      {items.map((t, i) => (
+        <Pressable key={t} style={s.segItem} onPress={() => onChange(i)}>
+          <Text style={[type.t6, i === index ? { color: kit.text1, fontWeight: "700" } : { color: kit.text3 }]}>{t}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, backgroundColor: kit.bg },
+  topRight: { flexDirection: "row", alignItems: "center", gap: 4 },
+  sub: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, backgroundColor: kit.bg },
+  subTitle: { flex: 1, textAlign: "center" },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  link: { height: 44, justifyContent: "center", paddingHorizontal: 4 },
+  title: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 8 },
+  page: { flex: 1, backgroundColor: kit.bg },
+  pageBody: { gap: 12, paddingTop: 4 },
+  card: { backgroundColor: kit.card, borderRadius: kit.radius, borderCurve: "continuous", overflow: "hidden", marginHorizontal: 12, paddingVertical: 8 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
+  asset: { backgroundColor: kit.iconBg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderCurve: "continuous" },
+  rowPress: { backgroundColor: kit.card },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, paddingVertical: 12, minHeight: 64 },
+  rowMain: { flex: 1, gap: 1 },
+  rowRight: { alignItems: "flex-end", gap: 1 },
+  more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
+  btn: { height: 56, borderRadius: 16, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
+  seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: 14, backgroundColor: "#E4E7EB", marginHorizontal: kit.gutter },
+  segThumb: { position: "absolute", top: 4, left: 4, bottom: 4, borderRadius: 10, backgroundColor: kit.card },
+  segItem: { flex: 1, alignItems: "center", justifyContent: "center" },
+});

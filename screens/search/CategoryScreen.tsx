@@ -15,6 +15,7 @@ import BadgeRow from "./components/BadgeRow";
 import Skeleton from "@/components/ui/Skeleton";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { ListRow as KitRow, PlaceAsset } from "@/components/kit";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
@@ -50,7 +51,7 @@ export default function CategoryScreen() {
 
   // 디자인 시안: A 현재 / B 사진이 부족하면 행 목록 + 카테고리 아이콘 + 한글명 먼저(진단 G2·G8)
   // C = B + 검색 허브와 같은 카테고리 색(사진 없는/깨진 썸네일 자리에 컬러 아이콘) — 회색 상자 줄줄이 문제
-  const variant = useScreenVariant("search.category", ["현재", "행 목록 + 아이콘", "행 목록 + 컬러 아이콘"]);
+  const variant = useScreenVariant("search.category", ["현재", "행 목록 + 아이콘", "행 목록 + 컬러 아이콘", "토스형"]);
 
   const [searchExpanded, setSearchExpanded] = useState(!!autoFocusSearch || !!initialQuery);
   const [searchInput, setSearchInput] = useState(initialQuery ?? "");
@@ -93,6 +94,18 @@ export default function CategoryScreen() {
     ({ item }: { item: Place }) => {
       if (layout === "verticalCard") return <VerticalCardItem item={item} onPressPlace={handlePressPlace} />;
       if (layout === "shopGrid") return <ShopGridItem item={item} onPressPlace={handlePressPlace} />;
+      if (variant === 3) {
+        // 토스형: 다른 화면과 같은 ListRow, 한글 이름 + 주소 한 줄
+        return (
+          <KitRow
+            left={<PlaceAsset uri={item.thumbnail_url} category={item.category ?? categoryKey} size={48} />}
+            title={item.name_ko || item.name}
+            sub={item.address}
+            right={<FavoriteButton item={item} />}
+            onPress={() => handlePressPlace(item.id, item.source)}
+          />
+        );
+      }
       return (
         <RowItem
           item={item}

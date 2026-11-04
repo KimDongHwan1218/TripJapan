@@ -34,7 +34,7 @@ export default function SettingsSection() {
   const navigation = useNavigation<NavProp>();
   const { logout, deleteAccount } = useAuth();
   // 시안 B: 행마다 컬러 아이콘(검색 허브·타비톡과 같은 카테고리 톤) + 로그아웃은 일반 글자(빨강은 탈퇴만, D2)
-  const variant = useScreenVariant("settings", ["현재", "컬러 아이콘 행"]);
+  const variant = useScreenVariant("settings", ["현재", "컬러 아이콘 행", "토스형"]);
 
   const handleDeleteAccount = () => {
     Alert.alert(

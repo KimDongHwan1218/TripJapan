@@ -7,6 +7,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { selectHotPosts, selectLatestPosts } from "./utils/postSelectors";
 import { useMyPosts } from "./hooks/useMyPosts";
 import CommunityScreenView from "./CommunityScreen.view";
+import CommunityScreenViewToss from "./CommunityScreen.view.toss";
+import { useScreenVariant } from "@/contexts/DesignContext";
 import { FlatList } from "react-native";
 
 type CommunityNav = NativeStackNavigationProp<CommunityStackParamList, "CommunityScreen">;
@@ -19,6 +21,8 @@ export default function CommunityScreenContainer() {
   const { getPosts, fetchPostsIfNeeded, refreshPosts, isLoading } = useCommunity();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
+  const variant = useScreenVariant("community", ["현재", "토스형"]);
+  const ScreenView = variant === 1 ? CommunityScreenViewToss : CommunityScreenView;
 
   // 최초 로드
   useEffect(() => {
@@ -88,7 +92,7 @@ export default function CommunityScreenContainer() {
   };
 
   return (
-    <CommunityScreenView
+    <ScreenView
       flatListRef={flatListRef}
       hotPosts={hotPosts}
       latestPosts={latestPosts}

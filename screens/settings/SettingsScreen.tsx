@@ -7,8 +7,12 @@ import { layout, spacing, typography, colors } from "@/styles";
 import ProfileSummaryCard from "./components/ProfileSummaryCard";
 import SettingsSection from "./components/SettingsSection";
 import AppInfoSection from "./components/AppInfoSection";
+import SettingsToss from "./Settings.toss";
+import { useScreenVariant } from "@/contexts/DesignContext";
 
 export default function SettingsScreen() {
+  const variant = useScreenVariant("settings", ["현재", "컬러 아이콘 행", "토스형"]);
+  if (variant === 2) return <SettingsToss />;
 
   return (
     <View style={styles.container}>

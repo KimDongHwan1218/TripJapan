@@ -14,12 +14,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import DesignVariantPicker from "@/components/DesignVariantPicker";
 import { CityStepB, CityStepC, DateStepB, DateStepC, tripLengthLabel } from "./AddTripSteps.variants";
+import { CityStepToss, DateStepToss } from "./AddTripSteps.toss";
+import { BottomCTA, Button as KitButton } from "@/components/kit";
 
 export interface AddTripModalProps {
   visible: boolean;
   onClose: () => void;
   initialCity?: TripCity;
-  // 디자인 시안(0 현재 / 1 사진 카드 + 빠른 기간 / 2 지역별 목록 + 안내형 달력) — TripHistoryScreen이 등록·전달
+  // 디자인 시안(0 현재 / 1 사진 카드 + 빠른 기간 / 2 지역별 목록 + 안내형 달력 / 3 토스형) — TripHistoryScreen이 등록·전달
   variant?: number;
 }
 
@@ -174,7 +176,33 @@ export default function AddTripModal({ visible, onClose, initialCity, variant = 
           </TouchableOpacity>
 
           {/* Step 1: 도시 선택 */}
-          {step === 1 && variant > 0 && (
+          {/* 토스형: 도시를 누르면 바로 다음 단계, 날짜 화면은 하단 버튼 하나 */}
+          {step === 1 && variant === 3 && (
+            <CityStepToss
+              onPick={(c) => {
+                setSelectedCity(c);
+                setStep(2);
+              }}
+            />
+          )}
+          {step === 2 && variant === 3 && (
+            <>
+              <View style={{ flex: 1 }}>
+                <DateStepToss
+                  title={!start ? "언제 떠나세요?" : !end ? "언제 돌아오세요?" : `${cityKo} ${tripLengthLabel(start, end)}`}
+                  marks={buildPeriodMarks(start, end)}
+                  minDate={TODAY}
+                  onDayPress={handleDayPress}
+                />
+              </View>
+              <BottomCTA safe background={colors.surface}>
+                <View style={{ flex: 1 }}>
+                  <KitButton label="여행 만들기" onPress={handleSubmit} disabled={!start || !end} loading={loading} />
+                </View>
+              </BottomCTA>
+            </>
+          )}
+          {step === 1 && (variant === 1 || variant === 2) && (
             <>
               {variant === 1 ? (
                 <CityStepB selected={selectedCity} onSelect={setSelectedCity} title="어디로 떠나세요?" />
@@ -242,7 +270,7 @@ export default function AddTripModal({ visible, onClose, initialCity, variant = 
             </>
           )}
 
-          {step === 2 && variant > 0 && (
+          {step === 2 && (variant === 1 || variant === 2) && (
             <>
               <View style={{ flex: 1 }}>
                 {(() => {
