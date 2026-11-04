@@ -2,16 +2,16 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 import Text from "@/components/ui/Text";
 import { Asset, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Top, type } from "@/components/kit";
-import { CategoryBar, Glyph, mix, PhotoCard, SearchPill, ToolButton } from "@/components/mix";
+import { CategoryBar, mix, PhotoCard, SearchPill, ToolButton } from "@/components/mix";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getWeatherInfo } from "@/domain/weather";
 import { getCategoryLabel } from "@/screens/community/utils/postSelectors";
-import { BOARD_TONE, CATEGORY_TONE, type ToneKey } from "@/styles/tones";
+import { CATEGORY_TONE, type ToneKey } from "@/styles/tones";
 import { HomeVariantProps, daysUntil } from "./homeVariantShared";
 import { PICK_CATEGORIES, PLACE_CATEGORY_LABEL, timeAgo, useLatestTalk, useTaviPick } from "./components/sections/shared";
 
 // 홈 시안 G "토스 강하게" — 토스의 말투·글자·색 쓰는 법에 믹스형 배치(검색 알약, 카테고리 바, 가로 사진 카드).
-// 흰 바탕에 큰 제목, 회색 면은 쓰지 않고 구역은 여백으로 나눔. 아이콘은 배경 칸 없이 아이콘 자체에 색(2026-11-05 사용자).
+// 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 아이콘은 설정 탭과 같은 회색 칸, 종류를 구분하는 아이콘에만 색(2026-11-05 사용자).
 const CITIES: TripCity[] = ["Tokyo", "Osaka", "Kyoto", "Fukuoka", "Sapporo", "Okinawa"];
 const CATS = PICK_CATEGORIES.map((c) => ({
   key: c.key,
@@ -83,7 +83,7 @@ export default function HomeScreenViewTossMix(p: HomeVariantProps) {
             {places.slice(0, 4).map((pl) => (
               <ListRow
                 key={pl.id}
-                left={<PlaceAsset bare uri={pl.thumbnail_url} category={pl.category} size={48} />}
+                left={<PlaceAsset uri={pl.thumbnail_url} category={pl.category} size={48} />}
                 title={pl.name_ko || pl.name}
                 sub={PLACE_CATEGORY_LABEL[pl.category ?? ""]}
                 onPress={() => openPlace(pl)}
@@ -107,7 +107,7 @@ export default function HomeScreenViewTossMix(p: HomeVariantProps) {
           {posts.map((post) => (
             <ListRow
               key={post.id}
-              left={<Glyph icon="chatbubble-ellipses" tone={BOARD_TONE[post.category ?? ""] ?? "blue"} />}
+              left={<Asset icon="chatbubble-ellipses" />}
               title={post.title || post.content}
               sub={`${post.nickname} · ${getCategoryLabel(post.category) || "자유게시판"} · ${timeAgo(post.created_at)}`}
               onPress={() => p.onPressTaviTalkPost(post.id)}

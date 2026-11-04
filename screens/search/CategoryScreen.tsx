@@ -111,10 +111,10 @@ export default function CategoryScreen() {
       }
       if (layout === "shopGrid") return <ShopGridItem item={item} onPressPlace={handlePressPlace} />;
       if (variant === 5) {
-        // 토스 강하게: 흰 바탕 줄 목록, 사진이 없으면 색 아이콘만(회색 칸 없음)
+        // 토스 강하게: 흰 바탕 줄 목록, 사진이 없으면 회색 칸 + 색 아이콘
         return (
           <KitRow
-            left={<PlaceAsset bare uri={item.thumbnail_url} category={item.category ?? categoryKey} size={48} />}
+            left={<PlaceAsset uri={item.thumbnail_url} category={item.category ?? categoryKey} size={48} />}
             title={item.name_ko || item.name}
             sub={item.avg_rating != null ? `★ ${item.avg_rating.toFixed(1)}` : item.address}
             right={<FavoriteButton item={item} />}

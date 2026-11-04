@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Button, FadeUp, kit, ListRow, Press, Top, type } from "@/components/kit";
+import { Asset, Button, FadeUp, kit, ListRow, Press, Top, type } from "@/components/kit";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { Glyph, MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
+import { MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
 import { corner, float, ui } from "@/styles/foundation";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
@@ -110,7 +110,7 @@ export function EmptyTossMix({ onPressCity, onPressViewHistory }: { onPressCity?
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
           <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 8 }]}>{"어디로\n떠날까요?"}</Text>
-          <ListRow left={<Glyph icon="time" tone="blue" />} title="지난 여행" arrow onPress={onPressViewHistory} />
+          <ListRow left={<Asset icon="time" />} title="지난 여행" arrow onPress={onPressViewHistory} />
         </FadeUp>
         <FadeUp index={1} style={s.grid}>
           {CITIES.map((c) => (

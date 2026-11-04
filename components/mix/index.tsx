@@ -3,7 +3,7 @@ import { Image, ImageSourcePropType, StyleSheet, View, ViewStyle, StyleProp } fr
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Press } from "@/components/kit";
+import { Asset, Press } from "@/components/kit";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 import { tones, CATEGORY_TONE, type ToneKey } from "@/styles/tones";
 
@@ -56,7 +56,7 @@ export function CategoryBar({
   items: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; tone?: ToneKey }[];
   value: string;
   onChange: (key: string) => void;
-  colored?: boolean; // 아이콘을 채운 색으로
+  colored?: boolean; // 회색 칸 + 채운 색 아이콘(설정 탭과 같은 모양)
 }) {
   return (
     <View style={s.bar}>
@@ -65,7 +65,7 @@ export function CategoryBar({
         return (
           <Press key={it.key} onPress={() => onChange(it.key)} outerStyle={{ flex: 1 }} style={[s.barItem, on && s.barOn]} accessibilityLabel={it.label}>
             {colored ? (
-              <Ionicons name={it.icon} size={iconSize.l} color={tones[it.tone ?? "blue"].fg} />
+              <Asset icon={it.icon} color={tones[it.tone ?? "blue"].fg} size={40} />
             ) : (
               <Ionicons name={on ? it.icon : (`${it.icon}-outline` as any)} size={iconSize.l} color={on ? mix.ink : mix.sub} />
             )}
@@ -135,7 +135,7 @@ export function PhotoCardSkeleton({ style, ratio = 1 }: { style?: StyleProp<View
   );
 }
 
-// 도구 버튼: 채운 색 아이콘 + 이름. 배경 칸은 파스텔도 회색도 쓰지 않음(2026-11-05 사용자, 토스 아이콘처럼)
+// 도구 버튼: 회색 칸 + 채운 색 아이콘 + 이름 — 설정 탭 아이콘과 같은 모양. 파스텔 칸은 쓰지 않음(2026-11-05 사용자)
 export function ToolButton({
   icon,
   tone,
@@ -149,18 +149,9 @@ export function ToolButton({
 }) {
   return (
     <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.tool} scaleTo={0.92} accessibilityLabel={label}>
-      <Ionicons name={icon} size={iconSize.xl} color={tones[tone].fg} />
+      <Asset icon={icon} color={tones[tone].fg} size={52} />
       <Text style={[t.sub, s.toolLabel]} numberOfLines={1}>{label}</Text>
     </Press>
-  );
-}
-
-// 줄 왼쪽 아이콘: 바탕 칸 없이 색만
-export function Glyph({ icon, tone, size = iconSize.l }: { icon: keyof typeof Ionicons.glyphMap; tone: ToneKey; size?: number }) {
-  return (
-    <View style={s.glyph}>
-      <Ionicons name={icon} size={size} color={tones[tone].fg} />
-    </View>
   );
 }
 
@@ -211,7 +202,6 @@ const s = StyleSheet.create({
   tool: { alignItems: "center", gap: 8, paddingVertical: 4 },
   photoEmpty: { borderWidth: 1, borderColor: ui.line },
   toolLabel: { color: ui.ink, fontWeight: "600" },
-  glyph: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   more: { flexDirection: "row", alignItems: "center", gap: 2, height: 44 },
   hair: { height: 1, backgroundColor: mix.line },
   section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, marginBottom: 12 },

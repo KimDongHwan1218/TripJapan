@@ -20,7 +20,10 @@
       "android": {
         "buildType": "apk"
       },
-      "environment": "preview"
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_DESIGN_PICKER": "1"
+      }
     },
     "production": {
       "autoIncrement": true,

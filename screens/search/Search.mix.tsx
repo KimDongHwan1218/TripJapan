@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Button, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
+import { Asset, Button, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
 import { CategoryBar, Hairline, MoreLink, mix, PhotoCard, SearchPill, SectionTitle, StatusCover, t, ToolButton } from "@/components/mix";
 import { CATEGORY_TONE, tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
@@ -95,7 +95,7 @@ export function SearchHubTossMix({ items, favorites, onPressItem, onPressSearch,
           <FadeUp index={2} style={{ marginTop: 28 }}>
             <Text style={[type.t3, s.title]}>저장한 곳</Text>
             {favorites.slice(0, 3).map((f) => (
-              <ListRow key={f.id} left={<PlaceAsset bare uri={f.thumbnail_url} category={f.category} size={48} />} title={f.name} onPress={() => onPressPlace(f.id)} />
+              <ListRow key={f.id} left={<PlaceAsset uri={f.thumbnail_url} category={f.category} size={48} />} title={f.name} onPress={() => onPressPlace(f.id)} />
             ))}
             <MoreRow label="저장한 곳 더 보기" onPress={onPressFavorites} />
           </FadeUp>
@@ -233,7 +233,7 @@ function DetailSheet({ p, toss }: { p: DetailProps; toss: boolean }) {
                 )}
                 {place.address ? (
                   <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
-                    <Ionicons name={toss ? "location" : "location-outline"} size={iconSize.m} color={toss ? tones.blue.fg : mix.ink} />
+                    {toss ? <Asset icon="location" color={tones.blue.fg} /> : <Ionicons name="location-outline" size={iconSize.m} color={mix.ink} />}
                     <Text style={[t.sub, { flex: 1, color: mix.ink }]}>{place.address}</Text>
                     <Ionicons name="copy-outline" size={iconSize.s} color={mix.sub} />
                   </Press>

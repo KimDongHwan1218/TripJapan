@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { useDesignContext } from "@/contexts/DesignContext";
+import { useDesignContext, VARIANTS_ENABLED, variantIndex } from "@/contexts/DesignContext";
 import { colors, radius, shadows, spacing } from "@/styles";
 
 // 우상단 플로팅 디자인 시안 선택 버튼(개발 빌드 전용).
@@ -14,8 +14,8 @@ export default function DesignVariantPicker() {
 
   useEffect(() => setOpen(false), [current?.key]);
 
-  if (!__DEV__ || !current || current.variants.length < 2) return null;
-  const idx = Math.min(selection[current.key] ?? 0, current.variants.length - 1);
+  if (!VARIANTS_ENABLED || !current || current.variants.length < 2) return null;
+  const idx = variantIndex(selection, current.key, current.variants);
 
   return (
     // 헤더(56) 바로 아래 우측 — 헤더 오른쪽 아이콘(검색·즐겨찾기 등)을 가리지 않게

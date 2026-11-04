@@ -68,7 +68,17 @@ export function useScreenVariant(key: string, variants: readonly string[]): numb
     }, [setCurrent, key])
   );
 
-  if (!__DEV__) return 0;
-  const idx = selection[key] ?? 0;
+  if (!VARIANTS_ENABLED) return 0;
+  return variantIndex(selection, key, variants);
+}
+
+// preview APK(EAS env)에서도 시안을 고를 수 있게 함 — 없으면 APK에선 항상 A(옛 디자인)만 나옴. production은 꺼져 있음
+export const VARIANTS_ENABLED = __DEV__ || process.env.EXPO_PUBLIC_DESIGN_PICKER === "1";
+// APK는 고른 적이 없으면 최신 시안으로 시작
+const PREVIEW_DEFAULTS = ["토스 강하게", "믹스형", "토스형"];
+
+export function variantIndex(selection: Record<string, number>, key: string, variants: readonly string[]) {
+  const preferred = __DEV__ ? -1 : PREVIEW_DEFAULTS.map((l) => variants.indexOf(l)).find((i) => i >= 0) ?? -1;
+  const idx = selection[key] ?? Math.max(preferred, 0);
   return idx < variants.length ? idx : 0;
 }

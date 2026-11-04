@@ -66,6 +66,7 @@ const DEFAULT_STATE: CategoryState = {
 
 type CommunityContextType = {
   getPosts: (category: string) => Post[];
+  findPost: (postId: number) => Post | undefined;
   fetchPostsIfNeeded: (category: string) => Promise<void>;
   refreshPosts: (category: string) => Promise<void>;
   loadMorePosts: (category: string) => Promise<void>;
@@ -106,8 +107,8 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     }));
 
   // 첫 페이지 로드
-  const fetchPosts = useCallback(async (category: string) => {
-    patchState(category, { loading: true, error: null });
+  const fetchPosts = useCallback(async (category: string, seed?: Post[]) => {
+    patchState(category, { loading: true, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
       const res = await fetch(buildUrl(category, 0));
       const data: any[] = await res.json();
@@ -126,7 +127,9 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 캐시 있으면 skip
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
     if (stateByCategory[category]?.posts.length) return;
-    await fetchPosts(category);
+    // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
+    const seed = (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
+    await fetchPosts(category, seed);
   }, [stateByCategory, fetchPosts]);
 
   // 새로고침 (첫 페이지 재로드)
@@ -158,6 +161,15 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const getPosts = useCallback((category: string) =>
     (stateByCategory[category] ?? DEFAULT_STATE).posts, [stateByCategory]);
 
+  // 목록에서 이미 받은 글 — 상세 화면을 기다림 없이 바로 그리는 데 씀
+  const findPost = useCallback((postId: number) => {
+    for (const s of Object.values(stateByCategory)) {
+      const hit = s.posts.find((p) => p.id === postId);
+      if (hit) return hit;
+    }
+    return undefined;
+  }, [stateByCategory]);
+
   const isLoading = useCallback((category: string) =>
     (stateByCategory[category] ?? DEFAULT_STATE).loading, [stateByCategory]);
 
@@ -172,6 +184,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => ({
     getPosts,
+    findPost,
     fetchPostsIfNeeded,
     refreshPosts,
     loadMorePosts,
@@ -179,7 +192,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     isLoadingMore,
     hasMore,
     getError,
-  }), [getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError]);
+  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError]);
 
   return (
     <CommunityContext.Provider value={value}>

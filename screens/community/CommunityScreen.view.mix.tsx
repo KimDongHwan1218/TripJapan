@@ -6,7 +6,6 @@ import Text from "@/components/ui/Text";
 import { Chip, Press, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
-import { tones } from "@/styles/tones";
 import type { Post } from "@/contexts/CommunityContext";
 import { CATEGORY_LABELS, getCategoryLabel, selectHotPosts } from "./utils/postSelectors";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -28,7 +27,7 @@ function Avatar({ uri }: { uri?: string | null }) {
   );
 }
 
-function FeedRow({ post, onPress, toss }: { post: Post; onPress: () => void; toss?: boolean }) {
+function FeedRow({ post, onPress }: { post: Post; onPress: () => void }) {
   const img = post.image_urls?.[0];
   return (
     <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
@@ -49,16 +48,16 @@ function FeedRow({ post, onPress, toss }: { post: Post; onPress: () => void; tos
         {img ? <Image source={{ uri: img }} style={s.thumb} /> : null}
       </View>
       <View style={s.foot}>
-        <Ionicons name={toss && post.likesCount > 0 ? "heart" : "heart-outline"} size={iconSize.s} color={toss && post.likesCount > 0 ? tones.pink.fg : ui.sub} />
+        <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
         <Text style={t.sub}>{post.likesCount}</Text>
-        <Ionicons name={toss && post.commentsCount > 0 ? "chatbubble" : "chatbubble-outline"} size={iconSize.s} color={toss && post.commentsCount > 0 ? tones.blue.fg : ui.sub} style={{ marginLeft: 10 }} />
+        <Ionicons name="chatbubble-outline" size={iconSize.s} color={ui.sub} style={{ marginLeft: 10 }} />
         <Text style={t.sub}>{post.commentsCount}</Text>
       </View>
     </Press>
   );
 }
 
-// 시안 D "토스 강하게": 큰 글자 탭, 구분선 대신 여백, 반응 아이콘에 색
+// 시안 D "토스 강하게": 큰 글자 탭, 구분선 대신 여백
 export function CommunityScreenViewTossMix(p: Props) {
   return <Feed {...p} toss />;
 }
@@ -116,7 +115,7 @@ function Feed({ toss, ...p }: Props & { toss?: boolean }) {
         data={data}
         keyExtractor={(x) => String(x.id)}
         renderItem={({ item }) =>
-          <FeedRow post={item} toss={toss} onPress={() => p.onPressPost(item.id)} />
+          <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
         }
         ItemSeparatorComponent={toss ? undefined : () => <View style={s.sep} />}
         contentContainerStyle={{ paddingBottom: 96 }}

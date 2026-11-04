@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useCommunity } from "@/contexts/CommunityContext";
 import { Alert } from "react-native";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,12 +35,15 @@ type CommentType = {
 export function usePostDetail(postId: number, onInvalidId: () => void, userId?: number) {
   // 쓰기 API(댓글/좋아요)는 서버가 토큰으로 작성자를 판단함
   const { accessToken } = useAuth();
-  const [post, setPost] = useState<PostType | null>(null);
-  const [images, setImages] = useState<string[]>([]);
+  // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
+  const { findPost } = useCommunity();
+  const seed = useRef(findPost(postId)).current;
+  const [post, setPost] = useState<PostType | null>((seed as unknown as PostType) ?? null);
+  const [images, setImages] = useState<string[]>(seed?.image_urls ?? []);
   const [comments, setComments] = useState<CommentType[]>([]);
-  const [likesCount, setLikesCount] = useState<number | null>(null);
+  const [likesCount, setLikesCount] = useState<number | null>(seed?.likesCount ?? null);
   const [liked, setLiked] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!seed);
   const [submittingComment, setSubmittingComment] = useState(false);
 
   useEffect(() => {
@@ -53,9 +57,16 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
 
   async function loadAll() {
     try {
-      setLoading(true);
+      if (!seed) setLoading(true);
 
-      const pRes = await fetch(`${API_BASE}/community/posts/${postId}`);
+      const [pRes, cRes, lRes] = await Promise.all([
+        fetch(`${API_BASE}/community/posts/${postId}`),
+        fetch(`${API_BASE}/community/posts/${postId}/comments`),
+        // user_id를 넘기면 서버가 내가 눌렀는지(liked)도 알려줌 — 예전엔 liked가 항상 false로 시작해서
+        // 이미 좋아요한 글이 빈 하트로 보이고, 누르면 서버는 취소인데 하트는 채워지는 식으로 뒤집혀 있었음
+        fetch(`${API_BASE}/community/posts/${postId}/likes-count${userId ? `?user_id=${userId}` : ""}`),
+      ]);
+
       if (!pRes.ok) throw new Error(`post fetch failed: ${pRes.status}`);
       const pJson: PostType = await pRes.json();
 
@@ -68,15 +79,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       setPost(pJson);
       setImages(imgs);
 
-      const cRes = await fetch(`${API_BASE}/community/posts/${postId}/comments`);
       if (!cRes.ok) throw new Error(`comments fetch failed: ${cRes.status}`);
       setComments(await cRes.json());
 
-      // user_id를 넘기면 서버가 내가 눌렀는지(liked)도 알려줌 — 예전엔 liked가 항상 false로 시작해서
-      // 이미 좋아요한 글이 빈 하트로 보이고, 누르면 서버는 취소인데 하트는 채워지는 식으로 뒤집혀 있었음
-      const lRes = await fetch(
-        `${API_BASE}/community/posts/${postId}/likes-count${userId ? `?user_id=${userId}` : ""}`
-      );
       if (lRes.ok) {
         const lJson = await lRes.json();
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);

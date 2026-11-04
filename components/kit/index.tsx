@@ -298,8 +298,8 @@ const PLACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   shopping: "bag-handle",
 };
 
-// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 카테고리 색 아이콘. bare면 바탕 칸 없이 아이콘만
-export function PlaceAsset({ uri, category, size = 40, bare }: { uri?: string | null; category?: string | null; size?: number; bare?: boolean }) {
+// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 회색 칸 + 카테고리 색 아이콘
+export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; category?: string | null; size?: number }) {
   const [broken, setBroken] = React.useState(false);
   if (uri && !broken) {
     return (
@@ -308,16 +308,7 @@ export function PlaceAsset({ uri, category, size = 40, bare }: { uri?: string | 
       </View>
     );
   }
-  const icon = PLACE_ICON[category ?? ""] ?? "location";
-  const color = tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg;
-  if (bare) {
-    return (
-      <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={icon} size={size * 0.6} color={color} />
-      </View>
-    );
-  }
-  return <Asset icon={icon} color={color} size={size} />;
+  return <Asset icon={PLACE_ICON[category ?? ""] ?? "location"} color={tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg} size={size} />;
 }
 
 // 구간 선택 — 움직이는 표시 막대(가로 스크롤 대신 한 줄에 다 보이는 경우만)
