@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
-import { usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
+import { prefetchPlaces, usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
 import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
@@ -35,6 +35,10 @@ export function useTaviPick(region = "") {
   const navigation = useNavigation<TabNav>();
   const [cat, setCat] = useState<PickCategory>(PICK_CATEGORIES[0]);
   const { places, loading } = usePlaces(cat.apiKey, "", region);
+  // 카테고리 전환이 즉시 보이도록 전부 미리 받아 둠
+  useEffect(() => {
+    prefetchPlaces(PICK_CATEGORIES.map((c) => c.apiKey), region);
+  }, [region]);
 
   const openPlace = (place: Place) =>
     navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any);

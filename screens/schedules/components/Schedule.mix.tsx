@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, ScrollView, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Press } from "@/components/kit";
-import { mix, PhotoCard, SectionTitle, t } from "@/components/mix";
+import { Button, Press } from "@/components/kit";
+import { MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
+import { corner, float, ui } from "@/styles/foundation";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule } from "@/contexts/TripContext";
@@ -100,17 +100,14 @@ export function TripMix(p: TripVariantProps) {
                   {i < list.length - 1 && <View style={s.line} />}
                 </View>
                 <View style={s.itemBody}>
-                  <Text style={[t.name, { fontSize: 16 }]} numberOfLines={2}>{item.activity}</Text>
+                  <Text style={t.name} numberOfLines={2}>{item.activity}</Text>
                   {getScheduleSubtitle(item) ? <Text style={t.sub} numberOfLines={1}>{getScheduleSubtitle(item)}</Text> : null}
                 </View>
                 {time(item) ? <Text style={t.sub}>{time(item)}</Text> : null}
               </View>
             ))}
             {cur && (
-              <Press onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add}>
-                <Ionicons name="add" size={20} color={mix.ink} />
-                <Text style={t.name}>{list.length ? "장소 추가·고치기" : "이 날 장소 추가"}</Text>
-              </Press>
+              <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add} />
             )}
           </ScrollView>
         </Animated.View>
@@ -124,14 +121,11 @@ const CITIES: TripCity[] = ["Tokyo", "Osaka", "Kyoto", "Fukuoka", "Sapporo", "Ok
 export function EmptyMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c: TripCity) => void; onPressViewHistory: () => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: mix.bg }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
       <SectionTitle
         title="어디로 떠날까요?"
-        right={
-          <Press onPress={onPressViewHistory} style={{ height: 36, justifyContent: "center" }}>
-            <Text style={[t.sub, { color: mix.ink, textDecorationLine: "underline" }]}>지난 여행</Text>
-          </Press>
-        }
+        right={<MoreLink label="지난 여행" onPress={onPressViewHistory} />}
       />
       <View style={s.grid}>
         {CITIES.map((c) => (
@@ -139,22 +133,20 @@ export function EmptyMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c
         ))}
       </View>
     </ScrollView>
+    <StatusCover />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  top: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
+  top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "space-between" },
   titlePill: {
     height: 40,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: corner.full,
     backgroundColor: mix.bg,
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
+    ...float,
   },
   sheet: {
     position: "absolute",
@@ -162,8 +154,8 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: mix.bg,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: corner.sheet,
+    borderTopRightRadius: corner.sheet,
     shadowColor: "#000",
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -171,20 +163,20 @@ const s = StyleSheet.create({
     elevation: 12,
   },
   handleArea: { height: 36, alignItems: "center", justifyContent: "center" },
-  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: "#D5D5D5" },
+  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: ui.lineStrong },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
-  day: { width: 52, height: 60, borderRadius: 12, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
+  day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
-  dayTop: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: mix.sub },
-  dayNum: { fontSize: 18, lineHeight: 24, fontWeight: "700", color: mix.ink },
+  dayTop: t.cap,
+  dayNum: { ...t.name, fontWeight: "700" },
   dayTextOn: { color: "#FFFFFF" },
   item: { flexDirection: "row", gap: 12, paddingHorizontal: mix.gutter },
-  rail: { width: 28, alignItems: "center" },
-  pin: { width: 28, height: 28, borderRadius: 14, backgroundColor: mix.red, alignItems: "center", justifyContent: "center" },
-  pinText: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: "#FFFFFF" },
+  rail: { width: 26, alignItems: "center" },
+  pin: { width: 26, height: 26, borderRadius: corner.full, backgroundColor: mix.red, alignItems: "center", justifyContent: "center" },
+  pinText: { ...t.sub, fontWeight: "700", color: "#FFFFFF" },
   line: { flex: 1, width: 2, backgroundColor: mix.line, marginVertical: 4 },
   itemBody: { flex: 1, paddingBottom: 20 },
-  add: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, height: 48, marginHorizontal: mix.gutter, marginTop: 4, borderRadius: 12, borderWidth: 1, borderColor: mix.ink },
+  add: { marginHorizontal: mix.gutter, marginTop: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
 });

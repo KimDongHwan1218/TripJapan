@@ -83,6 +83,7 @@
   ⚠️ react-native-maps를 스크롤 안에 넣을 때 `initialRegion`은 첫 배치에서 무시될 수 있음 → `region` 사용. kit `Card`는 paddingVertical이 있어 안쪽 여백은 `padding` 대신 paddingVertical로 덮어쓸 것.
   + (6차, 2026-11-05) **믹스형** — 사용자: "토스형은 잘했지만 타비는 정보+커뮤니티 앱이고, 화면이 획일화돼 구분이 안 감". 탭 성격별로 참고 앱을 나눔(`docs/reference-apps-analysis.md`): 홈·검색·장소=에어비앤비(`components/mix`), 타비톡=당근(CommunityScreen.view.mix), 일정=지도 앱+Wanderlog(Schedule.mix, 지도 전체+끌어올리는 시트), 여행 만들기·설정 등 도구=토스 유지. 공유 기초: Pretendard, 타비 레드, 글자 색, Press 반응, 문구 규칙. 시안 번호: home F, search.hub E, search.category E, search.detail E, community C, schedule.trip E, schedule D. 약점: 사진 없는 장소 목록(Place Photos 연동 여부 사용자 결정 대기).
   ⚠️ 지도 커스텀 뷰 마커는 반드시 `components/NumberMarker`(`NumberMarker`/`SettledMarker`) 사용 — `tracksViewChanges` 기본값이면 핀이 깜빡이고 멈춘 화면도 계속 다시 그림(87초 2,322프레임 → 수정 후 95초 19프레임). 깜빡임은 screencap으로 안 보임, `dumpsys gfxinfo`의 Total frames rendered 증가량으로 측정. PanResponder·useMemo 안에서 화면 크기 값을 쓸 땐 ref로(처음 값 0에 묶임). `kit Press`의 flex·% 크기는 style이 아니라 outerStyle.
+  + (7차, 2026-11-05) **공용 기초 통일** — 사용자: "방향은 좋은데 색감·아이콘·글자크기 통일감이 없어". `styles/foundation.ts`가 단일 출처: 색 `ui`(확정 토큰 colors 그대로), 글자 `text` t1~t8(t3 화면 제목, t4 섹션, t5 항목 제목 16, t6 본문 15, t7 보조 13, t8 라벨 12), 아이콘 `iconSize` s16/m20/l24/xl32(기본 outline, 선택만 채움), 모서리 `corner`(카드·시트 lg, 버튼·칸·썸네일 md, 칩·아바타 full), 그림자 `float`. `kit`·`mix`의 값은 전부 여기서 온 별칭 — **kit·mix·믹스형 화면에 숫자·색을 직접 쓰지 말 것**. 공용 부품 추가: kit `Chip`, `Button variant="line"`, mix `ToolButton`, `MoreLink`, `PhotoCardSkeleton`, `StatusCover`(상단 바 없는 스크롤 화면은 필수 — 없으면 내용이 시계와 겹침).
 - ⚠️ 시안 작업 함정: `require()` 이미지에 absoluteFill만 주면 원본 크기로 그려짐 → width/height 100% 명시. react-native-maps `liteMode`는 delta 무시(도시 전체) + 구글 툴바 → 일반 MapView에 조작 끄기. 원래 줄바꿈이 섞인 파일(SettingsSection 등)은 sed -i/autocrlf로 전체 diff가 생김 → 원본 바이트에 패치 적용.
 - **카테고리 톤 `styles/tones.ts`**: 종류 구분용 색(아이콘·연한 배경 전용, 버튼 강조 아님). `CATEGORY_TONE`으로 장소 카테고리→색 단일 출처. 타비톡 보드 색과 같은 계열 — 탭마다 회색/컬러로 결이 갈리던 문제(사용자 "넘 회색빛") 대응.
 - 사용자 지시(2026-10-08): **화면 훑다가 아이디어 있으면 바로바로 디자인 분기 만들기**(묻지 말고 시안으로 추가 → 보고).
@@ -150,6 +151,8 @@
 - ⚠️ Claude 주의: 로컬 서버 테스트 후 `taskkill //IM node.exe`로 끄면 사용자 Metro까지 죽음(2026-10-01 실제로 발생). PID로만 종료할 것.
 
 ## 6. 작업 로그
+
+- 2026-11-05: 공용 기초 통일(styles/foundation.ts, v015). 타비 PICK 카테고리 전환 즉시화(usePlaces 첫 페이지 캐시 + 5개 미리 받기, 전환마다 0.8~1.5초 → 누른 뒤 0.25초 화면에 이미 표시), 홈 믹스형 도구를 칩 → 색 칸 버튼 + 카테고리 바를 PICK 바로 위로, 상태바 겹침 수정. 테스트 여행(도쿄 11/5~7) 생성 후 삭제 — 첫 삭제는 재시작하니 남아 있어(직후 Reload로 요청이 끊긴 것으로 추정, 미확정) 재삭제, 재시작 후 목록에 없음 확인. 삭제 확인은 항상 재시작 후 서버 목록으로.
 
 - 2026-11-05: 믹스형(탭별 참고 앱 — 에어비앤비·당근·지도 앱, 도구는 토스) 7개 화면 추가·실기기 확인(v014). 지도 핀 깜빡임 수정(tracksViewChanges). 테스트 여행(도쿄 11/5~7) 생성 후 삭제, 재시작 후 서버 목록에서도 없음 확인.
 

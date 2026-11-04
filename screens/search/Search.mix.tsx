@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Press } from "@/components/kit";
-import { CategoryBar, Hairline, mix, PhotoCard, SearchPill, SectionTitle, t } from "@/components/mix";
+import { Button, Press } from "@/components/kit";
+import { CategoryBar, Hairline, MoreLink, mix, PhotoCard, SearchPill, SectionTitle, StatusCover, t } from "@/components/mix";
+import { corner, float, iconSize, ui } from "@/styles/foundation";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import DetailView, { ReviewCard, CATEGORY_LABEL } from "./DetailScreen.view";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
@@ -36,7 +37,8 @@ export function SearchHubMix({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: mix.bg }} contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: mix.gutter, paddingBottom: 8 }}>
         <SearchPill label="어디를 찾으세요?" onPress={onPressSearch} />
       </View>
@@ -45,11 +47,7 @@ export function SearchHubMix({
         <View style={{ marginTop: 24 }}>
           <SectionTitle
             title="저장한 곳"
-            right={
-              <Press onPress={onPressFavorites} style={{ height: 36, justifyContent: "center" }}>
-                <Text style={[t.sub, { color: mix.ink, textDecorationLine: "underline" }]}>전체 보기</Text>
-              </Press>
-            }
+            right={<MoreLink label="전체 보기" onPress={onPressFavorites} />}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: mix.gutter }}>
             {favorites.slice(0, 8).map((f) => (
@@ -67,6 +65,8 @@ export function SearchHubMix({
         </View>
       </View>
     </ScrollView>
+    <StatusCover />
+    </View>
   );
 }
 
@@ -168,9 +168,9 @@ export function DetailViewMix(p: DetailProps) {
           )}
           {place.address ? (
             <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
-              <Ionicons name="location-outline" size={18} color={mix.ink} />
+              <Ionicons name="location-outline" size={iconSize.m} color={mix.ink} />
               <Text style={[t.sub, { flex: 1, color: mix.ink }]}>{place.address}</Text>
-              <Ionicons name="copy-outline" size={16} color={mix.sub} />
+              <Ionicons name="copy-outline" size={iconSize.s} color={mix.sub} />
             </Press>
           ) : null}
 
@@ -184,9 +184,7 @@ export function DetailViewMix(p: DetailProps) {
                 ))}
               </View>
               {!p.hasMyReview && (
-                <Press onPress={p.onPressWriteReview} style={s.outline}>
-                  <Text style={t.name}>리뷰 쓰기</Text>
-                </Press>
+                <Button variant="line" label="리뷰 쓰기" onPress={p.onPressWriteReview} style={{ marginTop: 16 }} />
               )}
             </>
           )}
@@ -198,9 +196,7 @@ export function DetailViewMix(p: DetailProps) {
           <Text style={t.name} numberOfLines={1}>{place.name}</Text>
           {place.address ? <Text style={t.sub} numberOfLines={1}>{place.address}</Text> : null}
         </View>
-        <Press onPress={() => openDirections(place)} style={s.go} accessibilityLabel="길찾기">
-          <Text style={s.goText}>길찾기</Text>
-        </Press>
+        <Button label="길찾기" onPress={() => openDirections(place)} style={{ paddingHorizontal: 28 }} />
       </View>
     </View>
   );
@@ -209,7 +205,7 @@ export function DetailViewMix(p: DetailProps) {
 function RoundBtn({ icon, label, onPress, color = mix.ink }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color?: string }) {
   return (
     <Press onPress={onPress} style={s.round} accessibilityLabel={label} scaleTo={0.9}>
-      <Ionicons name={icon} size={20} color={color} />
+      <Ionicons name={icon} size={iconSize.m} color={color} />
     </Press>
   );
 }
@@ -218,17 +214,14 @@ const s = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
-  hero: { height: 320, backgroundColor: "#F2F2F2" },
-  counter: { position: "absolute", right: 16, bottom: 32, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
-  counterText: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: "#FFFFFF" },
+  hero: { height: 320, backgroundColor: ui.tint },
+  counter: { position: "absolute", right: 16, bottom: 32, paddingHorizontal: 10, height: 26, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
+  counterText: { ...t.cap, color: "#FFFFFF" },
   floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  sheet: { marginTop: -20, backgroundColor: mix.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: mix.gutter, paddingTop: 24 },
+  round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
+  sheet: { marginTop: -20, backgroundColor: mix.bg, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingHorizontal: mix.gutter, paddingTop: 24 },
   hair: { marginVertical: 20 },
   mapBox: { height: 180, borderRadius: mix.radius, overflow: "hidden" },
   addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, marginTop: 8 },
-  outline: { height: 48, borderRadius: 10, borderWidth: 1, borderColor: mix.ink, alignItems: "center", justifyContent: "center", marginTop: 16 },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: mix.gutter, paddingVertical: 10, backgroundColor: mix.bg, borderTopWidth: 1, borderTopColor: mix.line },
-  go: { height: 48, paddingHorizontal: 24, borderRadius: 10, backgroundColor: mix.red, alignItems: "center", justifyContent: "center" },
-  goText: { fontSize: 16, lineHeight: 22, fontWeight: "700", color: "#FFFFFF" },
 });

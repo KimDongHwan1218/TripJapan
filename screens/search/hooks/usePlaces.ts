@@ -67,11 +67,46 @@ async function fetchPlacesPage(
 
   try {
     const res = await fetch(`${API_BASE}/places?${params.toString()}`);
-    return await res.json();
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
   } catch (err) {
     console.error("places fetch 실패", err);
     return [];
   }
+}
+
+// 첫 페이지 캐시 — 카테고리를 누를 때마다 서버를 0.8~1.5초 기다리며 빈 화면이 됐음(2026-11-05 사용자).
+// 받아 둔 게 있으면 즉시 보여주고, 오래됐으면(1분) 뒤에서 조용히 갱신
+const FIRST_PAGE_TTL = 60 * 1000;
+const firstPage = new Map<string, { places: Place[]; apiCount: number; at: number }>();
+const pending = new Map<string, Promise<void>>();
+const cacheKey = (category: string, query: string, region: string) => `${category}|${query}|${region}`;
+
+async function loadFirstPage(category: string, query: string, region: string) {
+  const key = cacheKey(category, query, region);
+  const running = pending.get(key);
+  if (running) return running; // 미리 받기와 화면 요청이 겹치면 한 번만
+  const job = (async () => {
+    const [apiPlaces, youtuberPlaces] = await Promise.all([
+      fetchPlacesPage(category, query, 0, region),
+      fetchYoutuberPlaces(category, query),
+    ]);
+    // 서버가 깨어나는 중이라 빈 결과가 온 걸 캐시하면 1분간 빈 화면이 됨 — 결과가 있을 때만 저장
+    if (apiPlaces.length || youtuberPlaces.length) {
+      firstPage.set(key, { places: [...apiPlaces, ...youtuberPlaces], apiCount: apiPlaces.length, at: Date.now() });
+    } else {
+      firstPage.delete(key);
+    }
+  })().finally(() => pending.delete(key));
+  pending.set(key, job);
+  return job;
+}
+
+// 화면이 뜰 때 미리 받아 두기(홈의 카테고리 전환을 즉시 보이게)
+export function prefetchPlaces(categories: string[], region = "") {
+  categories.forEach((c) => {
+    if (!firstPage.has(cacheKey(c, "", region))) loadFirstPage(c, "", region).catch(() => {});
+  });
 }
 
 // 장소가 13만 건이 넘어서 한 번에 다 불러올 수 없음 — 페이지 단위로 불러오고
@@ -86,31 +121,48 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
   const requestIdRef = useRef(0);
 
   const loadPage = useCallback(
-    async (reset: boolean) => {
+    async (reset: boolean, force = false) => {
       if (skip) return;
       const requestId = ++requestIdRef.current;
       const offset = reset ? 0 : offsetRef.current;
 
       if (reset) {
-        setLoading(true);
-        setPlaces([]);
-        setHasMore(true);
-      } else {
-        setLoadingMore(true);
+        const key = cacheKey(selectedCategory, query, region);
+        const show = (hit: { places: Place[]; apiCount: number }) => {
+          setPlaces(hit.places);
+          offsetRef.current = hit.apiCount;
+          setHasMore(hit.apiCount === PAGE_SIZE);
+          setLoading(false);
+        };
+        const cached = firstPage.get(key);
+        if (cached) {
+          show(cached);
+          if (Date.now() - cached.at < FIRST_PAGE_TTL && !force) return;
+        } else {
+          setLoading(true);
+          setPlaces([]); // 카테고리 화면은 빈 목록일 때 스켈레톤을 보여줌
+          setHasMore(true);
+        }
+        await loadFirstPage(selectedCategory, query, region);
+        if (requestId !== requestIdRef.current) return; // 그새 다른 요청으로 대체됨 — 무시
+        const fresh = firstPage.get(key);
+        if (fresh) {
+          show(fresh);
+        } else {
+          setPlaces([]);
+          setHasMore(false);
+          setLoading(false);
+        }
+        return;
       }
 
-      const [apiPlaces, youtuberPlaces] = await Promise.all([
-        fetchPlacesPage(selectedCategory, query, offset, region),
-        reset ? fetchYoutuberPlaces(selectedCategory, query) : Promise.resolve([]),
-      ]);
-
+      setLoadingMore(true);
+      const apiPlaces = await fetchPlacesPage(selectedCategory, query, offset, region);
       if (requestId !== requestIdRef.current) return; // 그새 다른 요청으로 대체됨 — 무시
 
-      const combined = reset ? [...apiPlaces, ...youtuberPlaces] : apiPlaces;
-      setPlaces((prev) => (reset ? combined : [...prev, ...combined]));
+      setPlaces((prev) => [...prev, ...apiPlaces]);
       offsetRef.current = offset + apiPlaces.length;
       setHasMore(apiPlaces.length === PAGE_SIZE);
-      setLoading(false);
       setLoadingMore(false);
     },
     [selectedCategory, query, region, skip]
@@ -126,5 +178,5 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
     loadPage(false);
   }, [loading, loadingMore, hasMore, loadPage]);
 
-  return { places, loading, loadingMore, hasMore, loadMore, refresh: () => loadPage(true) };
+  return { places, loading, loadingMore, hasMore, loadMore, refresh: () => loadPage(true, true) };
 }

@@ -3,7 +3,9 @@ import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, View } from "r
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Press } from "@/components/kit";
+import { Chip, Press } from "@/components/kit";
+import { mix, t } from "@/components/mix";
+import { corner, float, iconSize, ui } from "@/styles/foundation";
 import type { Post } from "@/contexts/CommunityContext";
 import { CATEGORY_LABELS, getCategoryLabel, selectHotPosts } from "./utils/postSelectors";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -14,17 +16,13 @@ import CommunityScreenView from "./CommunityScreen.view";
 // 1차 Line 탭(최신/인기) + 2차 칩(게시판), 글쓰기는 오른쪽 아래 떠 있는 버튼.
 type Props = React.ComponentProps<typeof CommunityScreenView> & { allPosts?: Post[] };
 
-const INK = "#212124";
-const SUB = "#6B6F76";
-const LINE = "#EEEFF1";
-const RED = "#E30003";
 const CHIPS = [["all", "전체"], ...Object.entries(CATEGORY_LABELS)] as [string, string][];
 
 function Avatar({ uri }: { uri?: string | null }) {
   if (uri) return <Image source={{ uri }} style={s.avatar} />;
   return (
     <View style={[s.avatar, s.avatarEmpty]}>
-      <Ionicons name="person" size={18} color="#B0B3BA" />
+      <Ionicons name="person" size={iconSize.m} color={ui.sub} />
     </View>
   );
 }
@@ -32,28 +30,28 @@ function Avatar({ uri }: { uri?: string | null }) {
 function FeedRow({ post, onPress }: { post: Post; onPress: () => void }) {
   const img = post.image_urls?.[0];
   return (
-    <Press onPress={onPress} scaleTo={0.99} pressedBg="#F7F8F9" style={s.row}>
+    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
       <View style={s.head}>
         <Avatar uri={post.profile_image_url} />
         <View style={{ flex: 1 }}>
           <Text style={s.nick} numberOfLines={1}>{post.nickname}</Text>
-          <Text style={s.meta} numberOfLines={1}>
+          <Text style={t.sub} numberOfLines={1}>
             {getCategoryLabel(post.category) || "자유게시판"} · {timeAgo(post.created_at)}
           </Text>
         </View>
       </View>
       <View style={s.bodyRow}>
         <View style={{ flex: 1 }}>
-          {post.title ? <Text style={s.title} numberOfLines={2}>{post.title}</Text> : null}
-          {post.content ? <Text style={s.body} numberOfLines={2}>{post.content}</Text> : null}
+          {post.title ? <Text style={t.name} numberOfLines={2}>{post.title}</Text> : null}
+          {post.content ? <Text style={[t.body, { marginTop: 2 }]} numberOfLines={2}>{post.content}</Text> : null}
         </View>
         {img ? <Image source={{ uri: img }} style={s.thumb} /> : null}
       </View>
       <View style={s.foot}>
-        <Ionicons name="heart-outline" size={16} color={SUB} />
-        <Text style={s.count}>{post.likesCount}</Text>
-        <Ionicons name="chatbubble-outline" size={15} color={SUB} style={{ marginLeft: 10 }} />
-        <Text style={s.count}>{post.commentsCount}</Text>
+        <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
+        <Text style={t.sub}>{post.likesCount}</Text>
+        <Ionicons name="chatbubble-outline" size={iconSize.s} color={ui.sub} style={{ marginLeft: 10 }} />
+        <Text style={t.sub}>{post.commentsCount}</Text>
       </View>
     </Press>
   );
@@ -70,32 +68,27 @@ export default function CommunityScreenViewMix(p: Props) {
   }, [source, board, tab]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: mix.gutter }}>
         <View style={s.topRow}>
-          <Text style={s.screen}>타비톡</Text>
+          <Text style={t.title}>타비톡</Text>
           <Press onPress={p.onPressMyPosts} style={s.myBtn} accessibilityLabel="내 글" scaleTo={0.9}>
-            <Ionicons name="person-circle-outline" size={26} color={INK} />
+            <Ionicons name="person-circle-outline" size={iconSize.l} color={ui.ink} />
           </Press>
         </View>
         <View style={s.tabs}>
           {(["latest", "hot"] as const).map((k) => (
             <Press key={k} onPress={() => setTab(k)} style={[s.tab, tab === k && s.tabOn]}>
-              <Text style={[s.tabText, tab === k && s.tabTextOn]}>{k === "latest" ? "최신" : "인기"}</Text>
+              <Text style={[t.name, { color: tab === k ? ui.ink : ui.sub, fontWeight: tab === k ? "700" : "500" }]}>{k === "latest" ? "최신" : "인기"}</Text>
             </Press>
           ))}
         </View>
       </View>
       <View style={{ height: 52 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-          {CHIPS.map(([k, label]) => {
-            const on = board === k;
-            return (
-              <Press key={k} onPress={() => setBoard(k)} style={[s.chip, on && s.chipOn]}>
-                <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
-              </Press>
-            );
-          })}
+          {CHIPS.map(([k, label]) => (
+            <Chip key={k} label={label} on={board === k} onPress={() => setBoard(k)} />
+          ))}
         </ScrollView>
       </View>
       <FlatList
@@ -105,13 +98,13 @@ export default function CommunityScreenViewMix(p: Props) {
         renderItem={({ item }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />}
         ItemSeparatorComponent={() => <View style={s.sep} />}
         contentContainerStyle={{ paddingBottom: 96 }}
-        refreshControl={<RefreshControl refreshing={p.refreshing} onRefresh={p.onRefresh} colors={[RED]} />}
+        refreshControl={<RefreshControl refreshing={p.refreshing} onRefresh={p.onRefresh} colors={[ui.red]} />}
         ListEmptyComponent={<Text style={s.empty}>{p.loading ? "불러오는 중이에요" : "첫 글을 남겨보세요"}</Text>}
       />
       <View style={s.fabWrap} pointerEvents="box-none">
         <Press onPress={p.onPressWrite} style={s.fab} accessibilityLabel="글쓰기">
-          <Ionicons name="add" size={22} color="#FFFFFF" />
-          <Text style={s.fabText}>글쓰기</Text>
+          <Ionicons name="add" size={iconSize.l} color="#FFFFFF" />
+          <Text style={[t.name, { color: "#FFFFFF", fontWeight: "700" }]}>글쓰기</Text>
         </Press>
       </View>
     </View>
@@ -120,46 +113,21 @@ export default function CommunityScreenViewMix(p: Props) {
 
 const s = StyleSheet.create({
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 48 },
-  screen: { fontSize: 22, lineHeight: 30, fontWeight: "700", color: INK, letterSpacing: -0.4 },
   myBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  tabs: { flexDirection: "row", gap: 20, borderBottomWidth: 1, borderBottomColor: LINE },
+  tabs: { flexDirection: "row", gap: 20, borderBottomWidth: 1, borderBottomColor: ui.line },
   tab: { height: 44, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
-  tabOn: { borderBottomColor: INK },
-  tabText: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: SUB },
-  tabTextOn: { color: INK, fontWeight: "700" },
-  chips: { gap: 6, paddingHorizontal: 16, alignItems: "center" },
-  chip: { height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: "#DCDEE3", justifyContent: "center" },
-  chipOn: { backgroundColor: INK, borderColor: INK },
-  chipText: { fontSize: 14, lineHeight: 19, fontWeight: "500", color: INK },
-  chipTextOn: { color: "#FFFFFF", fontWeight: "700" },
-  row: { paddingHorizontal: 16, paddingVertical: 14, backgroundColor: "#FFFFFF" },
+  tabOn: { borderBottomColor: ui.ink },
+  chips: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
+  row: { paddingHorizontal: mix.gutter, paddingVertical: 14, backgroundColor: mix.bg },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
-  avatar: { width: 40, height: 40, borderRadius: 20 },
-  avatarEmpty: { backgroundColor: "#F2F3F6", alignItems: "center", justifyContent: "center" },
-  nick: { fontSize: 14, lineHeight: 19, fontWeight: "700", color: INK },
-  meta: { fontSize: 12, lineHeight: 16, color: SUB },
+  avatar: { width: 40, height: 40, borderRadius: corner.full },
+  avatarEmpty: { backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
+  nick: { fontSize: t.sub.fontSize, lineHeight: t.sub.lineHeight, fontWeight: "600", color: ui.ink },
   bodyRow: { flexDirection: "row", gap: 12, marginTop: 10 },
-  title: { fontSize: 16, lineHeight: 23, fontWeight: "700", color: INK },
-  body: { fontSize: 15, lineHeight: 22, color: "#4D5159", marginTop: 2 },
-  thumb: { width: 72, height: 72, borderRadius: 8, backgroundColor: "#F2F3F6" },
+  thumb: { width: 72, height: 72, borderRadius: corner.thumb, backgroundColor: ui.tint },
   foot: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
-  count: { fontSize: 13, lineHeight: 18, color: SUB },
-  sep: { height: 1, backgroundColor: LINE, marginHorizontal: 16 },
-  empty: { textAlign: "center", paddingVertical: 48, fontSize: 15, color: SUB },
-  fabWrap: { position: "absolute", right: 16, bottom: 16 },
-  fab: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    height: 48,
-    paddingHorizontal: 18,
-    borderRadius: 24,
-    backgroundColor: RED,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 6,
-  },
-  fabText: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: "#FFFFFF" },
+  sep: { height: 1, backgroundColor: ui.line, marginHorizontal: mix.gutter },
+  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
+  fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },
+  fab: { flexDirection: "row", alignItems: "center", gap: 4, height: 48, paddingHorizontal: 18, borderRadius: corner.full, backgroundColor: ui.red, ...float },
 });

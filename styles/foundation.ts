@@ -1,0 +1,62 @@
+// ============================================================
+// 타비 디자인 시스템 — 공용 기초 (탭이 달라도 같은 앱으로 보이게 하는 값)
+// 믹스형은 탭마다 얼굴(구경/이야기/계획/도구)이 다르지만 색·글자·아이콘·모서리는 여기 하나로 쓴다.
+// 예전엔 탭마다 값을 따로 정해 잉크 3종·글자 8종·아이콘 9종·모서리 12종이 섞였음(2026-11-05 사용자 "통일감이 너무 없어").
+// 새 색을 만들지 않고 확정된 디자인 시스템 토큰(colors, radius)을 그대로 쓴다.
+// ============================================================
+
+import { colors } from "./colors";
+import { radius } from "./radius";
+
+export const ui = {
+  ink: colors.textPrimary, // 제목·주요 값
+  body: colors.textSecondary, // 본문
+  sub: colors.textTertiary, // 안 읽어도 되는 정보
+  line: colors.borderSubtle, // 구분선
+  lineStrong: colors.border, // 테두리 버튼·손잡이
+  page: colors.surface,
+  tint: colors.neutral100, // 회색 면(도구 화면 페이지, 사진 자리)
+  press: colors.neutral050, // 눌렀을 때 줄 배경
+  red: colors.primary,
+  redWeak: colors.primarySoft,
+  gutter: 20,
+} as const;
+
+// 글자는 이 여덟 단계만. t3=화면 제목, t4=섹션 제목, t5=항목 제목, t6=본문, t7=보조, t8=아주 작은 라벨
+export const text = {
+  t1: { fontSize: 30, lineHeight: 40, fontWeight: "700", letterSpacing: -0.6, color: ui.ink },
+  t2: { fontSize: 26, lineHeight: 35, fontWeight: "700", letterSpacing: -0.5, color: ui.ink },
+  t3: { fontSize: 22, lineHeight: 30, fontWeight: "700", letterSpacing: -0.4, color: ui.ink },
+  t4: { fontSize: 20, lineHeight: 28, fontWeight: "700", letterSpacing: -0.3, color: ui.ink },
+  t5: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: ui.ink },
+  t6: { fontSize: 15, lineHeight: 22, fontWeight: "400", color: ui.body },
+  t7: { fontSize: 13, lineHeight: 18, fontWeight: "400", color: ui.sub },
+  t8: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: ui.sub },
+} as const;
+
+// 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양
+export const iconSize = {
+  s: 16, // 글자 옆, 화살표
+  m: 20, // 줄 안의 아이콘
+  l: 24, // 상단 바, 탭, 도구
+  xl: 32, // 사진 자리표시
+} as const;
+
+// 모서리 규칙(design-system §05): 면이 작으면 작게. 사진 카드·시트=lg, 버튼·칸·썸네일=md, 작은 썸네일=sm, 칩·아바타=full
+export const corner = {
+  card: radius.lg,
+  sheet: radius.lg,
+  control: radius.md,
+  thumb: radius.md,
+  small: radius.sm,
+  full: radius.full,
+} as const;
+
+// 지도·사진 위에 떠 있는 것 공통 그림자
+export const float = {
+  shadowColor: colors.shadow,
+  shadowOpacity: 0.15,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 4,
+} as const;

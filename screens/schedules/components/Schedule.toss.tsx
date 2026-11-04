@@ -21,7 +21,7 @@ const md = (dateStr: string) => {
 
 function NumberBadge({ n }: { n: number }) {
   return (
-    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: kit.red, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: kit.red, alignItems: "center", justifyContent: "center" }}>
       <Text style={[type.t7, { color: "#FFFFFF", fontWeight: "700" }]}>{n}</Text>
     </View>
   );

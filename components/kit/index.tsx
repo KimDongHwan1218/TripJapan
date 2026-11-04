@@ -5,38 +5,32 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { colors } from "@/styles/colors";
+import { corner, iconSize, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
 // 뼈대는 회색 페이지 + 흰 카드 + ListRow 하나. 시안 화면은 전부 이 부품 조합으로만 만든다(일관성이 최고 가치).
 // 토스 UI Kit·폰트·그래픽은 라이선스상 쓰지 않음 — 구조와 원칙만 참고, 색은 타비 자체 값.
 
+// 값은 전부 styles/foundation — 여기서 새 값을 정하지 않음
 export const kit = {
-  bg: "#F1F3F5", // 페이지
-  card: "#FFFFFF",
-  press: "#F7F8FA", // 눌렀을 때 줄 배경
-  line: "#E4E7EB",
-  text1: "#1A202A", // 제목·주요 값
-  text2: "#4C5664", // 본문
-  text3: "#8A939E", // 안 읽어도 되는 정보
-  iconBg: "#F1F3F5",
-  weak: "#E4E7EB", // 보조 버튼 바탕(페이지 회색 위에서도 버튼으로 보이게)
-  red: "#E30003", // 타비 레드 — 화면당 주요 버튼 하나와 정말 중요한 값에만
-  redWeak: "#FFF0F0",
-  blue: "#2B6BE4", // 하락 등 값 표시
-  radius: 20,
-  gutter: 20,
+  bg: ui.tint, // 페이지
+  card: ui.page,
+  press: ui.press, // 눌렀을 때 줄 배경
+  line: ui.line,
+  text1: ui.ink, // 제목·주요 값
+  text2: ui.body, // 본문
+  text3: ui.sub, // 안 읽어도 되는 정보
+  iconBg: ui.tint,
+  weak: ui.line, // 보조 버튼 바탕(페이지 회색 위에서도 버튼으로 보이게)
+  red: ui.red, // 타비 레드 — 화면당 주요 버튼 하나와 정말 중요한 값에만
+  redWeak: ui.redWeak,
+  blue: colors.fall, // 하락 등 값 표시
+  radius: corner.card,
+  gutter: ui.gutter,
 } as const;
 
-// 글자 7단계 — 이 밖의 크기는 쓰지 않음. 13은 "안 읽어도 되는" 정보
-export const type = {
-  t1: { fontSize: 30, lineHeight: 40, fontWeight: "700", letterSpacing: -0.6, color: kit.text1 },
-  t2: { fontSize: 26, lineHeight: 35, fontWeight: "700", letterSpacing: -0.5, color: kit.text1 },
-  t3: { fontSize: 22, lineHeight: 31, fontWeight: "700", letterSpacing: -0.4, color: kit.text1 },
-  t4: { fontSize: 20, lineHeight: 29, fontWeight: "700", letterSpacing: -0.3, color: kit.text1 },
-  t5: { fontSize: 17, lineHeight: 25, fontWeight: "600", color: kit.text1 },
-  t6: { fontSize: 15, lineHeight: 22, fontWeight: "500", color: kit.text2 },
-  t7: { fontSize: 13, lineHeight: 19, fontWeight: "500", color: kit.text3 },
-} as const;
+export const type = text;
 
 // 모든 터치의 공통 반응: 살짝 작아졌다 돌아옴(예전엔 opacity만 바뀌거나 반응이 없었음)
 export function Press({
@@ -128,8 +122,8 @@ export function ListHeader({ title, right }: { title: string; right?: React.Reac
 // 왼쪽 에셋: 무채색 바탕 + 아이콘 글리프만 색(면을 색으로 덮지 않음)
 export function Asset({ icon, color = kit.text2, image, size = 40 }: { icon?: keyof typeof Ionicons.glyphMap; color?: string; image?: ImageSourcePropType; size?: number }) {
   return (
-    <View style={[s.asset, { width: size, height: size, borderRadius: size * 0.3 }]}>
-      {image ? <Image source={image} style={{ width: size, height: size }} resizeMode="cover" /> : <Ionicons name={icon ?? "ellipse"} size={size * 0.52} color={color} />}
+    <View style={[s.asset, { width: size, height: size }]}>
+      {image ? <Image source={image} style={{ width: size, height: size }} resizeMode="cover" /> : <Ionicons name={icon ?? "ellipse"} size={size * 0.5} color={color} />}
     </View>
   );
 }
@@ -173,7 +167,7 @@ export function ListRow({
       ) : (
         right
       )}
-      {arrow && <Ionicons name="chevron-forward" size={18} color={kit.text3} />}
+      {arrow && <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />}
     </View>
   );
   if (!onPress) return body;
@@ -189,12 +183,12 @@ export function MoreRow({ label, onPress }: { label: string; onPress: () => void
   return (
     <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.more}>
       <Text style={[type.t6, { fontWeight: "600" }]}>{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color={kit.text2} />
+      <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text2} />
     </Press>
   );
 }
 
-// 버튼은 fill(강조)·weak(보조) 두 종류뿐. 로딩 중에도 너비가 변하지 않음
+// 버튼은 fill(강조)·weak(보조)·line(흰 화면의 보조) 세 종류뿐. 로딩 중에도 너비가 변하지 않음
 export function Button({
   label,
   onPress,
@@ -205,18 +199,24 @@ export function Button({
 }: {
   label: string;
   onPress?: () => void;
-  variant?: "fill" | "weak";
+  variant?: "fill" | "weak" | "line";
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const fill = variant === "fill";
+  const line = variant === "line";
+  const fg = fill ? "#FFFFFF" : line ? kit.text1 : kit.text2;
   return (
-    <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: fill ? kit.red : kit.weak, opacity: disabled ? 0.35 : 1 }, style]}>
+    <Press
+      onPress={onPress}
+      disabled={disabled || loading}
+      style={[s.btn, { backgroundColor: fill ? kit.red : line ? "transparent" : kit.weak, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}
+    >
       {loading ? (
-        <ActivityIndicator size="small" color={fill ? "#FFFFFF" : kit.text2} />
+        <ActivityIndicator size="small" color={fg} />
       ) : (
-        <Text style={[type.t5, { color: fill ? "#FFFFFF" : kit.text2, fontWeight: "700" }]}>{label}</Text>
+        <Text style={[type.t5, { color: fg, fontWeight: "700" }]}>{label}</Text>
       )}
     </Press>
   );
@@ -247,7 +247,7 @@ export function SubTop({ onBack, title, right }: { onBack: () => void; title?: s
   return (
     <View style={[s.sub, { paddingTop: insets.top, height: 56 + insets.top }]}>
       <Press onPress={onBack} style={s.iconBtn} accessibilityLabel="뒤로" scaleTo={0.9}>
-        <Ionicons name="chevron-back" size={24} color={kit.text1} />
+        <Ionicons name="chevron-back" size={iconSize.l} color={kit.text1} />
       </Press>
       <Text style={[type.t5, s.subTitle]} numberOfLines={1}>{title ?? ""}</Text>
       <View style={s.topRight}>{right}</View>
@@ -258,7 +258,16 @@ export function SubTop({ onBack, title, right }: { onBack: () => void; title?: s
 export function IconBtn({ icon, onPress, label, color = kit.text1 }: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string; color?: string }) {
   return (
     <Press onPress={onPress} style={s.iconBtn} accessibilityLabel={label} scaleTo={0.9}>
-      <Ionicons name={icon} size={22} color={color} />
+      <Ionicons name={icon} size={iconSize.l} color={color} />
+    </Press>
+  );
+}
+
+// 필터 칩 — 선택은 잉크로 채움(탭 밑줄·날짜 선택과 같은 색)
+export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} style={[s.chip, on && s.chipOn]}>
+      <Text style={[type.t7, { color: on ? "#FFFFFF" : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
   );
 }
@@ -294,7 +303,7 @@ export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; 
   const [broken, setBroken] = React.useState(false);
   if (uri && !broken) {
     return (
-      <View style={[s.asset, { width: size, height: size, borderRadius: size * 0.3 }]}>
+      <View style={[s.asset, { width: size, height: size }]}>
         <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="cover" onError={() => setBroken(true)} />
       </View>
     );
@@ -334,15 +343,18 @@ const s = StyleSheet.create({
   pageBody: { gap: 12, paddingTop: 4 },
   card: { backgroundColor: kit.card, borderRadius: kit.radius, borderCurve: "continuous", overflow: "hidden", marginHorizontal: 12, paddingVertical: 8 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
-  asset: { backgroundColor: kit.iconBg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderCurve: "continuous" },
+  asset: { borderRadius: corner.thumb, backgroundColor: kit.iconBg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderCurve: "continuous" },
   rowPress: { backgroundColor: kit.card },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, paddingVertical: 12, minHeight: 64 },
   rowMain: { flex: 1, gap: 1 },
   rowRight: { alignItems: "flex-end", gap: 1 },
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
-  btn: { height: 56, borderRadius: 16, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
+  chip: { height: 36, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong, justifyContent: "center" },
+  chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
   cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
-  seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: 14, backgroundColor: "#E4E7EB", marginHorizontal: kit.gutter },
-  segThumb: { position: "absolute", top: 4, left: 4, bottom: 4, borderRadius: 10, backgroundColor: kit.card },
+  seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: corner.control, backgroundColor: kit.weak, marginHorizontal: kit.gutter },
+  segThumb: { position: "absolute", top: 4, left: 4, bottom: 4, borderRadius: corner.small, backgroundColor: kit.card },
   segItem: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

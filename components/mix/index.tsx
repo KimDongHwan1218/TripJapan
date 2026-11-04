@@ -1,37 +1,46 @@
 import React, { useState } from "react";
 import { Image, ImageSourcePropType, StyleSheet, View, ViewStyle, StyleProp } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { Press } from "@/components/kit";
-import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { tones, CATEGORY_TONE, ToneKey } from "@/styles/tones";
+import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 
 // "믹스형" 구경하기 화면 부품(에어비앤비 참고) — docs/reference-apps-analysis.md.
 // 테두리·그림자 없는 둥근 사진이 곧 카드. 색은 브랜드 레드와 잉크·회색만. 누름 반응은 kit의 Press 공유.
 
+// 값은 전부 styles/foundation — 여기서 새 값을 정하지 않음
 export const mix = {
-  ink: "#222222",
-  sub: "#6A6A6A",
-  line: "#EBEBEB",
-  bg: "#FFFFFF",
-  red: "#E30003",
-  radius: 14,
-  gutter: 20,
+  ink: ui.ink,
+  sub: ui.sub,
+  line: ui.line,
+  bg: ui.page,
+  red: ui.red,
+  radius: corner.card,
+  gutter: ui.gutter,
 } as const;
 
 export const t = {
-  title: { fontSize: 22, lineHeight: 30, fontWeight: "700", letterSpacing: -0.4, color: mix.ink },
-  section: { fontSize: 20, lineHeight: 28, fontWeight: "700", letterSpacing: -0.3, color: mix.ink },
-  name: { fontSize: 15, lineHeight: 21, fontWeight: "600", color: mix.ink },
-  body: { fontSize: 15, lineHeight: 23, fontWeight: "400", color: mix.ink },
-  sub: { fontSize: 14, lineHeight: 20, fontWeight: "400", color: mix.sub },
-  cap: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: mix.sub },
+  title: text.t3,
+  section: text.t4,
+  name: text.t5,
+  body: text.t6,
+  sub: text.t7,
+  cap: text.t8,
 } as const;
+
+// 상단 바 없이 내용이 끝까지 스크롤되는 화면용 — 내용이 시계·배터리 글자와 겹치지 않게 가림
+export function StatusCover() {
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={[s.cover, { height: insets.top }]} />;
+}
 
 // 알약 검색바
 export function SearchPill({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} accessibilityLabel={label} style={s.pill}>
-      <Ionicons name="search" size={20} color={mix.ink} />
+      <Ionicons name="search" size={iconSize.m} color={mix.ink} />
       <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{label}</Text>
     </Press>
   );
@@ -53,7 +62,7 @@ export function CategoryBar({
         const on = it.key === value;
         return (
           <Press key={it.key} onPress={() => onChange(it.key)} outerStyle={{ flex: 1 }} style={[s.barItem, on && s.barOn]} accessibilityLabel={it.label}>
-            <Ionicons name={on ? it.icon : (`${it.icon}-outline` as any)} size={24} color={on ? mix.ink : mix.sub} />
+            <Ionicons name={on ? it.icon : (`${it.icon}-outline` as any)} size={iconSize.l} color={on ? mix.ink : mix.sub} />
             <Text style={[t.cap, on && { color: mix.ink }]}>{it.label}</Text>
           </Press>
         );
@@ -96,16 +105,59 @@ export function PhotoCard({
   const hasPhoto = !!image || (!!uri && !broken);
   return (
     <Press onPress={onPress} outerStyle={style} scaleTo={0.98} accessibilityLabel={title}>
-      <View style={[s.photo, { aspectRatio: ratio, backgroundColor: hasPhoto ? "#F2F2F2" : tone.bg }]}>
+      <View style={[s.photo, { aspectRatio: ratio, backgroundColor: hasPhoto ? ui.tint : tone.bg }]}>
         {hasPhoto ? (
           <Image source={image ?? { uri: uri! }} style={s.fill} resizeMode="cover" onError={() => setBroken(true)} />
         ) : (
-          <Ionicons name={ICON[category ?? ""] ?? "location"} size={36} color={tone.fg} />
+          <Ionicons name={ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={tone.fg} />
         )}
         {overlay ? <View style={s.overlay}>{overlay}</View> : null}
       </View>
       <Text style={[t.name, { marginTop: 8 }]} numberOfLines={1}>{title}</Text>
       {sub ? <Text style={t.sub} numberOfLines={1}>{sub}</Text> : null}
+    </Press>
+  );
+}
+
+// 사진 카드 자리 — 처음 받아 오는 동안만
+export function PhotoCardSkeleton({ style, ratio = 1 }: { style?: StyleProp<ViewStyle>; ratio?: number }) {
+  return (
+    <View style={style}>
+      <View style={[s.photo, { aspectRatio: ratio, backgroundColor: ui.tint }]} />
+      <View style={[s.skel, { width: "70%", marginTop: 10 }]} />
+      <View style={[s.skel, { width: "40%", marginTop: 8 }]} />
+    </View>
+  );
+}
+
+// 도구 버튼: 색 칸 + 이름. 앱 아이콘처럼 "누르는 것"으로 보이게(칩 줄은 안내 문구처럼 보였음 — 2026-11-05 사용자)
+export function ToolButton({
+  icon,
+  tone,
+  label,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tone: ToneKey;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.tool} scaleTo={0.92} accessibilityLabel={label}>
+      <View style={[s.toolBox, { backgroundColor: tones[tone].bg }]}>
+        <Ionicons name={icon} size={iconSize.l} color={tones[tone].fg} />
+      </View>
+      <Text style={[t.sub, s.toolLabel]} numberOfLines={1}>{label}</Text>
+    </Press>
+  );
+}
+
+// 섹션 오른쪽 "전체 보기"
+export function MoreLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} style={s.more} accessibilityLabel={label}>
+      <Text style={[t.sub, { color: mix.ink }]}>{label}</Text>
+      <Ionicons name="chevron-forward" size={iconSize.s} color={mix.ink} />
     </Press>
   );
 }
@@ -129,16 +181,12 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     height: 52,
-    borderRadius: 26,
+    borderRadius: corner.full,
     paddingHorizontal: 20,
     backgroundColor: mix.bg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#DDDDDD",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    borderColor: ui.lineStrong,
+    ...float,
   },
   bar: { flexDirection: "row", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: mix.line },
   barItem: { alignItems: "center", gap: 4, paddingTop: 10, paddingBottom: 10, borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
@@ -146,6 +194,12 @@ const s = StyleSheet.create({
   photo: { width: "100%", borderRadius: mix.radius, borderCurve: "continuous", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   overlay: { position: "absolute", top: 4, right: 4 },
+  cover: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: mix.bg },
+  skel: { height: 12, borderRadius: corner.small, backgroundColor: ui.tint },
+  tool: { alignItems: "center", gap: 8 },
+  toolBox: { width: 56, height: 56, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
+  toolLabel: { color: ui.ink, fontWeight: "600" },
+  more: { flexDirection: "row", alignItems: "center", gap: 2, height: 44 },
   hair: { height: 1, backgroundColor: mix.line },
   section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, marginBottom: 12 },
 });

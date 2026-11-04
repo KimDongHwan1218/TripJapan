@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { corner } from "@/styles/foundation";
 import Text from "@/components/ui/Text";
 import { Asset, Card, FadeUp, IconBtn, kit, ListHeader, ListRow, MoreRow, Page, PlaceAsset, Press, Top, type } from "@/components/kit";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
@@ -30,7 +31,7 @@ export default function SearchHubToss({
       <Page>
         <FadeUp index={0}>
           <View style={{ marginHorizontal: 12 }}>
-            <Press onPress={onPressSearch} accessibilityLabel="장소 검색" style={{ height: 52, borderRadius: 16, backgroundColor: kit.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
+            <Press onPress={onPressSearch} accessibilityLabel="장소 검색" style={{ height: 52, borderRadius: corner.control, backgroundColor: kit.card, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
               <Ionicons name="search" size={20} color={kit.text3} />
               <Text style={[type.t6, { color: kit.text3 }]}>어디를 찾으세요?</Text>
             </Press>
