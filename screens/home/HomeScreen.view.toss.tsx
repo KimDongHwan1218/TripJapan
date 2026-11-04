@@ -17,7 +17,7 @@ function TripCard(p: HomeVariantProps) {
   const trip = p.activeTrip;
   if (!trip) {
     return (
-      <Card style={{ padding: 20, gap: 16 }}>
+      <Card style={{ paddingHorizontal: 20, paddingVertical: 20, gap: 16 }}>
         <Text style={type.t3}>어디로 떠날까요?</Text>
         <Button label="여행 만들기" onPress={p.onPressCreateTrip} />
       </Card>

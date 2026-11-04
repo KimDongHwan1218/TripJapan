@@ -92,8 +92,11 @@ export default function AddTripModal({ visible, onClose, initialCity, variant = 
 
   // initialCity는 모달이 이미 마운트된 뒤에 바뀔 수 있어(같은 화면에 다른 도시로 다시 진입) 열릴 때마다 반영
   useEffect(() => {
-    if (visible && initialCity) setSelectedCity(initialCity);
-  }, [visible, initialCity]);
+    if (visible && initialCity) {
+      setSelectedCity(initialCity);
+      if (variant === 3) setStep(2); // 토스형: 이미 도시를 골랐으면 같은 질문을 다시 하지 않음
+    }
+  }, [visible, initialCity, variant]);
 
   const resetAndClose = () => {
     setStep(1);

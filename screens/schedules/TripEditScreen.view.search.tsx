@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Keyboard, TextInput as RNTextInput } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, BackHandler, Keyboard, TextInput as RNTextInput } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,8 +14,8 @@ import SortableScheduleList from "./components/SortableScheduleList";
 // 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
 // A의 문제: 회색 작은 검색창, 결과가 검색창을 덮음, 고르기 → 지도 이동 → "일정 추가" 3단계,
 //          찾는 중/결과 없음 표시 없음, 원어 이름, "편집 완료"가 화면 중간 글자.
-// E: 검색창을 누르면 지도 대신 검색 전용 화면(추천 칩 → 결과). 결과는 "타비 추천 / 지도 검색"으로 나누고
-//    종류 아이콘(숙소·역·음식), 줄마다 [+ 추가]로 바로 추가. 줄을 누르면 지도에서 미리 보기.
+// E: 검색창을 누르면 지도 대신 검색 전용 화면(추천 칩 → 결과). 결과는 지도 검색 → 타비 장소 순서로
+//    구글 결과 먼저(DB name_ko 품질 문제), 종류 아이콘(숙소·역·음식), 줄마다 [+ 추가]로 바로 추가. 줄을 누르면 지도에서 미리 보기.
 //    평소엔 지도(장소 아이콘 탭 = 선택) + 오늘 일정 목록.
 
 type BaseProps = React.ComponentProps<typeof TripEditScreenView>;
@@ -75,6 +75,17 @@ export default function TripEditSearchView(p: Props) {
     p.onClearSearch();
   };
 
+  // 검색 중 뒤로 키는 검색만 닫음 — 없으면 편집 화면까지 닫혀 일정 탭으로 튕겼음(2026-11-05 실기기)
+  useEffect(() => {
+    if (!searchMode) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      exitSearch();
+      return true;
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchMode]);
+
   const add = async (r: Place) => {
     const key = String(r.id);
     setAddingId(key);
@@ -101,7 +112,7 @@ export default function TripEditSearchView(p: Props) {
     const added = addedIds.has(key);
     return (
       <TouchableOpacity style={styles.row} onPress={() => preview(r)} activeOpacity={0.7}>
-        <View style={[styles.rowIcon, { backgroundColor: t.bg }]}>
+        <View style={styles.rowIcon}>
           <Ionicons name={k.icon} size={18} color={t.fg} />
         </View>
         <View style={{ flex: 1 }}>
@@ -169,7 +180,7 @@ export default function TripEditSearchView(p: Props) {
       </View>
 
       {searchMode ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
           {q.length < 2 ? (
             <View style={styles.pad}>
               <Text style={styles.sectionLabel}>이런 걸 찾아보세요</Text>
@@ -194,18 +205,17 @@ export default function TripEditSearchView(p: Props) {
             </View>
           ) : (
             <>
-              {tabi.length > 0 && (
+              {google.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionLabel, styles.pad]}>타비 추천</Text>
-                  {tabi.map((r) => (
+                  {google.map((r) => (
                     <Row key={String(r.id)} r={r} />
                   ))}
                 </View>
               )}
-              {google.length > 0 && (
+              {tabi.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionLabel, styles.pad]}>지도 검색</Text>
-                  {google.map((r) => (
+                  <Text style={[styles.sectionLabel, styles.pad]}>타비에 있는 장소</Text>
+                  {tabi.map((r) => (
                     <Row key={String(r.id)} r={r} />
                   ))}
                 </View>
@@ -309,7 +319,8 @@ const styles = StyleSheet.create({
   stateText: { fontSize: 14, lineHeight: 20, color: colors.textTertiary, textAlign: "center" },
 
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 68, paddingHorizontal: spacing.gutter },
-  rowIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  // 바탕은 무채색, 색은 글리프에만(토스형 규칙 2)
+  rowIcon: { width: 40, height: 40, borderRadius: radius.md, borderCurve: "continuous", backgroundColor: colors.neutral100, alignItems: "center", justifyContent: "center" },
   rowName: { fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.textPrimary },
   rowNameHit: { fontWeight: "700", color: colors.textPrimary },
   rowSub: { fontSize: 13, lineHeight: 18, color: colors.textTertiary },

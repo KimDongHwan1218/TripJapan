@@ -55,7 +55,7 @@ export default function DetailViewToss(p: Props) {
                 <View pointerEvents="none" style={{ height: 180 }}>
                   <MapView
                     style={{ flex: 1 }}
-                    initialRegion={{ latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 }}
+                    region={{ latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 }} // initialRegion은 첫 배치 때 무시돼 도시 전체가 보였음(실기기)
                     scrollEnabled={false}
                     zoomEnabled={false}
                     rotateEnabled={false}
@@ -72,7 +72,7 @@ export default function DetailViewToss(p: Props) {
         </FadeUp>
         {place.description || p.youtuberMeta?.ratingNote ? (
           <FadeUp index={2}>
-            <Card style={{ padding: 20, gap: 8 }}>
+            <Card style={{ paddingHorizontal: 20, paddingVertical: 20, gap: 8 }}>
               {place.description ? <Text style={[type.t6, { lineHeight: 24 }]}>{place.description}</Text> : null}
               {p.youtuberMeta?.ratingNote ? <Text style={[type.t6, { lineHeight: 24 }]}>{p.youtuberMeta.ratingNote}</Text> : null}
             </Card>

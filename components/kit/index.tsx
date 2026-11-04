@@ -19,6 +19,7 @@ export const kit = {
   text2: "#4C5664", // 본문
   text3: "#8A939E", // 안 읽어도 되는 정보
   iconBg: "#F1F3F5",
+  weak: "#E4E7EB", // 보조 버튼 바탕(페이지 회색 위에서도 버튼으로 보이게)
   red: "#E30003", // 타비 레드 — 화면당 주요 버튼 하나와 정말 중요한 값에만
   redWeak: "#FFF0F0",
   blue: "#2B6BE4", // 하락 등 값 표시
@@ -208,7 +209,7 @@ export function Button({
 }) {
   const fill = variant === "fill";
   return (
-    <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: fill ? kit.red : kit.iconBg, opacity: disabled ? 0.35 : 1 }, style]}>
+    <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: fill ? kit.red : kit.weak, opacity: disabled ? 0.35 : 1 }, style]}>
       {loading ? (
         <ActivityIndicator size="small" color={fill ? "#FFFFFF" : kit.text2} />
       ) : (

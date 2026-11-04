@@ -87,9 +87,13 @@ export function usePlaceSearch(region?: string) {
 
     const [tabi, google] = await Promise.all([tabiReq, googleReq]);
     if (id !== reqId.current) return; // 그사이 더 새로운 검색이 시작됨 — 늦게 온 결과는 버림
-    // 같은 이름은 하나만(타비 쪽 우선 — 리뷰·사진이 붙어 있음)
-    const seen = new Set(tabi.map((p) => p.name.replace(/\s/g, "")));
-    const merged = [...tabi.slice(0, 5), ...google.filter((g) => !seen.has(g.name.replace(/\s/g, "")))];
+    // 구글 결과를 위로 — DB의 name_ko는 기계 번역이라 "ロフト"·"記念碑"가 전부 "호텔 위치"로 들어간 경우가 있어
+    // "호텔" 검색 맨 위가 엉뚱한 곳으로 채워졌음(2026-11-05 실기기). DB 결과는 같은 이름을 뺀 3개만 뒤에
+    const seen = new Set(google.map((p) => p.name.replace(/\s/g, "")));
+    // 구글이 충분히 찾았으면, 원어 이름엔 검색어가 없고 기계 번역(name_ko)으로만 걸린 DB 결과는 뺌
+    const q = query.toLowerCase();
+    const trustworthy = (t: Place) => google.length < 3 || !t.original_name || t.original_name.toLowerCase().includes(q);
+    const merged = [...google, ...tabi.filter((t) => !seen.has(t.name.replace(/\s/g, "")) && trustworthy(t)).slice(0, 3)];
     setResults(merged);
     setSearching(false);
   };
