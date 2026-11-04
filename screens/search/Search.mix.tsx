@@ -1,13 +1,14 @@
 import React, { useState } from "react";
-import { Dimensions, Image, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import { Image, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Button, Press } from "@/components/kit";
-import { CategoryBar, Hairline, MoreLink, mix, PhotoCard, SearchPill, SectionTitle, StatusCover, t } from "@/components/mix";
+import { Button, Card, FadeUp, kit, ListHeader, MoreRow, Page, Press, SearchBox, Top } from "@/components/kit";
+import { CategoryBar, Hairline, MoreLink, mix, PhotoCard, SearchPill, SectionTitle, StatusCover, t, ToolButton } from "@/components/mix";
+import { SnapSheet } from "@/components/mix/SnapSheet";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import DetailView, { ReviewCard, CATEGORY_LABEL } from "./DetailScreen.view";
@@ -70,15 +71,77 @@ export function SearchHubMix({
   );
 }
 
+type HubProps = React.ComponentProps<typeof SearchHubMix>;
+
+// 검색 허브 시안 "믹스 + 토스" — 설정 탭의 뼈대(회색 면 + 흰 카드)에 사진
+export function SearchHubBlend({ items, favorites, onPressItem, onPressSearch, onPressFavorites, onPressPlace, onPressCity }: HubProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: kit.bg }}>
+      <Top />
+      <Page>
+        <FadeUp index={0} style={{ marginHorizontal: 12 }}>
+          <SearchBox label="어디를 찾으세요?" onPress={onPressSearch} />
+        </FadeUp>
+        <FadeUp index={1}>
+          <Card style={s.tools}>
+            {items.map((it) => (
+              <View key={it.key} style={s.toolCell}>
+                <ToolButton icon={`${it.icon}-outline` as any} label={it.label} onPress={() => onPressItem(it.key)} />
+              </View>
+            ))}
+          </Card>
+        </FadeUp>
+        {favorites.length > 0 && (
+          <FadeUp index={2}>
+            <Card>
+              <ListHeader title="저장한 곳" />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 8 }}>
+                {favorites.slice(0, 8).map((f) => (
+                  <PhotoCard key={f.id} style={{ width: 132 }} uri={f.thumbnail_url} category={f.category} title={f.name} onPress={() => onPressPlace(f.id)} />
+                ))}
+              </ScrollView>
+              <MoreRow label="전체 보기" onPress={onPressFavorites} />
+            </Card>
+          </FadeUp>
+        )}
+        <FadeUp index={3}>
+          <Card style={s.cities}>
+            <Text style={[t.section, { paddingHorizontal: 8 }]}>도시로 둘러보기</Text>
+            <View style={s.cityGrid}>
+              {CITIES.map((c) => (
+                <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity(c)} />
+              ))}
+            </View>
+          </Card>
+        </FadeUp>
+      </Page>
+    </View>
+  );
+}
+
 type DetailProps = React.ComponentProps<typeof DetailView>;
 
-// 맨 위 사진(여러 장이면 옆으로 넘김, 없으면 지도) → 둥근 시트 → 구분선 섹션 → 아래 고정 바
-export function DetailViewMix(p: DetailProps) {
+// 섹션: 믹스형은 구분선, 믹스 + 토스는 흰 카드
+function Sec({ blend, children }: { blend: boolean; children: React.ReactNode }) {
+  if (blend) return <Card style={s.secCard}>{children}</Card>;
+  return (
+    <View style={s.secPlain}>
+      <Hairline style={s.hair} />
+      {children}
+    </View>
+  );
+}
+
+// 사진 또는 지도가 화면 전체에 깔리고 그 위로 시트를 끌어올림. 지도는 직접 움직일 수 있음
+// (예전엔 스크롤 안에 넣고 터치를 막아 둬서 지도가 안 움직이고 시트도 고정이었음 — 2026-11-05 사용자)
+function DetailSheet({ p, blend }: { p: DetailProps; blend: boolean }) {
   const insets = useSafeAreaInsets();
   const { place } = p;
   const [broken, setBroken] = useState<Record<string, true>>({});
   const [index, setIndex] = useState(0);
-  const W = Dimensions.get("window").width;
+  const [h, setH] = useState(0);
+  const [w, setW] = useState(0);
+  const [touchingMap, setTouchingMap] = useState(false); // 시트 안 작은 지도를 만지는 동안은 시트 스크롤을 멈춤
 
   if (p.error) {
     return (
@@ -101,95 +164,105 @@ export function DetailViewMix(p: DetailProps) {
     .filter(Boolean)
     .join(" · ");
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
+  const pin = region ? <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} /> : null;
+  const heroH = h * 0.6;
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 96 }}>
-        <View style={s.hero}>
-          {photos.length > 0 ? (
-            <>
-              <FlatList
-                data={photos}
-                horizontal
-                pagingEnabled
-                keyExtractor={(u, i) => `${u}-${i}`}
-                showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setIndex(Math.round(e.nativeEvent.contentOffset.x / W))}
-                renderItem={({ item }) => (
-                  <Image source={{ uri: item }} style={{ width: W, height: 320 }} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />
+    <View
+      style={{ flex: 1, backgroundColor: blend ? kit.bg : mix.bg }}
+      onLayout={(e) => {
+        setH(e.nativeEvent.layout.height);
+        setW(e.nativeEvent.layout.width);
+      }}
+    >
+      {h > 0 && photos.length > 0 && (
+        <View style={{ height: heroH, backgroundColor: ui.tint }}>
+          <FlatList
+            data={photos}
+            horizontal
+            pagingEnabled
+            keyExtractor={(u, i) => `${u}-${i}`}
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setIndex(Math.round(e.nativeEvent.contentOffset.x / w))}
+            renderItem={({ item }) => (
+              <Image source={{ uri: item }} style={{ width: w, height: heroH }} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />
+            )}
+          />
+        </View>
+      )}
+      {h > 0 && photos.length === 0 && region && (
+        <MapView style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false}>
+          {pin}
+        </MapView>
+      )}
+      <View style={[s.floatRow, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <RoundBtn icon="chevron-back" label="뒤로" onPress={p.onBack} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {photos.length > 1 && (
+            <View style={s.counter}>
+              <Text style={s.counterText}>{index + 1} / {photos.length}</Text>
+            </View>
+          )}
+          <RoundBtn icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
+          {p.onToggleFavorite && (
+            <RoundBtn icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label="저장" onPress={p.onToggleFavorite} />
+          )}
+        </View>
+      </View>
+
+      {h > 0 && (
+        <SnapSheet
+          h={h}
+          background={blend ? kit.bg : mix.bg}
+          header={
+            <View style={s.head}>
+              <Text style={t.title}>{place.name}</Text>
+              {meta ? <Text style={[t.sub, { marginTop: 4 }]}>{meta}</Text> : null}
+            </View>
+          }
+        >
+          {/* 내려간 시트의 아랫부분은 화면 밖이라, 그만큼 더 스크롤되게 여백을 둠 */}
+          <ScrollView style={{ flex: 1 }} scrollEnabled={!touchingMap} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: blend ? 12 : 0, paddingTop: blend ? 4 : 0, paddingBottom: h * 0.4 + 96 }}>
+            {place.description || p.youtuberMeta?.ratingNote ? (
+              <Sec blend={blend}>
+                {place.description ? <Text style={t.body}>{place.description}</Text> : null}
+                {p.youtuberMeta?.ratingNote ? <Text style={[t.body, { marginTop: 8 }]}>{p.youtuberMeta.ratingNote}</Text> : null}
+              </Sec>
+            ) : null}
+
+            {place.address || (region && photos.length > 0) ? (
+              <Sec blend={blend}>
+                {region && photos.length > 0 && (
+                  <View style={s.mapBox} onTouchStart={() => setTouchingMap(true)} onTouchEnd={() => setTouchingMap(false)} onTouchCancel={() => setTouchingMap(false)}>
+                    <MapView style={{ flex: 1 }} region={region} toolbarEnabled={false}>
+                      {pin}
+                    </MapView>
+                  </View>
                 )}
-              />
-              {photos.length > 1 && (
-                <View style={s.counter}>
-                  <Text style={s.counterText}>{index + 1} / {photos.length}</Text>
+                {place.address ? (
+                  <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
+                    <Ionicons name="location-outline" size={iconSize.m} color={mix.ink} />
+                    <Text style={[t.sub, { flex: 1, color: mix.ink }]}>{place.address}</Text>
+                    <Ionicons name="copy-outline" size={iconSize.s} color={mix.sub} />
+                  </Press>
+                ) : null}
+              </Sec>
+            ) : null}
+
+            {p.onPressWriteReview && (
+              <Sec blend={blend}>
+                <Text style={[t.section, { marginBottom: 12 }]}>{avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : "리뷰"}</Text>
+                <View style={{ gap: 8 }}>
+                  {place.reviews.map((r) => (
+                    <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
+                  ))}
                 </View>
-              )}
-            </>
-          ) : region ? (
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <MapView style={{ flex: 1 }} region={region} scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} toolbarEnabled={false}>
-                <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} />
-              </MapView>
-            </View>
-          ) : null}
-          <View style={[s.floatRow, { top: insets.top + 8 }]} pointerEvents="box-none">
-            <RoundBtn icon="chevron-back" label="뒤로" onPress={p.onBack} />
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <RoundBtn icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
-              {p.onToggleFavorite && (
-                <RoundBtn icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label="저장" onPress={p.onToggleFavorite} />
-              )}
-            </View>
-          </View>
-        </View>
-
-        <View style={s.sheet}>
-          <Text style={t.title}>{place.name}</Text>
-          {meta ? <Text style={[t.sub, { marginTop: 4 }]}>{meta}</Text> : null}
-
-          {place.description || p.youtuberMeta?.ratingNote ? (
-            <>
-              <Hairline style={s.hair} />
-              {place.description ? <Text style={t.body}>{place.description}</Text> : null}
-              {p.youtuberMeta?.ratingNote ? <Text style={[t.body, { marginTop: 8 }]}>{p.youtuberMeta.ratingNote}</Text> : null}
-            </>
-          ) : null}
-
-          {region && photos.length > 0 && (
-            <>
-              <Hairline style={s.hair} />
-              <Text style={[t.section, { marginBottom: 12 }]}>위치</Text>
-              <View style={s.mapBox} pointerEvents="none">
-                <MapView style={{ flex: 1 }} region={region} scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} toolbarEnabled={false}>
-                  <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} />
-                </MapView>
-              </View>
-            </>
-          )}
-          {place.address ? (
-            <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
-              <Ionicons name="location-outline" size={iconSize.m} color={mix.ink} />
-              <Text style={[t.sub, { flex: 1, color: mix.ink }]}>{place.address}</Text>
-              <Ionicons name="copy-outline" size={iconSize.s} color={mix.sub} />
-            </Press>
-          ) : null}
-
-          {p.onPressWriteReview && (
-            <>
-              <Hairline style={s.hair} />
-              <Text style={[t.section, { marginBottom: 12 }]}>{avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : "리뷰"}</Text>
-              <View style={{ gap: 8 }}>
-                {place.reviews.map((r) => (
-                  <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
-                ))}
-              </View>
-              {!p.hasMyReview && (
-                <Button variant="line" label="리뷰 쓰기" onPress={p.onPressWriteReview} style={{ marginTop: 16 }} />
-              )}
-            </>
-          )}
-        </View>
-      </ScrollView>
+                {!p.hasMyReview && <Button variant="line" label="리뷰 쓰기" onPress={p.onPressWriteReview} style={{ marginTop: 16 }} />}
+              </Sec>
+            )}
+          </ScrollView>
+        </SnapSheet>
+      )}
 
       <View style={s.bar}>
         <View style={{ flex: 1 }}>
@@ -200,6 +273,14 @@ export function DetailViewMix(p: DetailProps) {
       </View>
     </View>
   );
+}
+
+export function DetailViewMix(p: DetailProps) {
+  return <DetailSheet p={p} blend={false} />;
+}
+
+export function DetailViewBlend(p: DetailProps) {
+  return <DetailSheet p={p} blend />;
 }
 
 function RoundBtn({ icon, label, onPress, color = mix.ink }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color?: string }) {
@@ -214,14 +295,19 @@ const s = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
-  hero: { height: 320, backgroundColor: ui.tint },
-  counter: { position: "absolute", right: 16, bottom: 32, paddingHorizontal: 10, height: 26, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
+  tools: { flexDirection: "row", flexWrap: "wrap", paddingVertical: 16, paddingHorizontal: 8, rowGap: 16 },
+  toolCell: { width: "33.33%", flexDirection: "row" },
+  cities: { paddingHorizontal: 12, paddingVertical: 16, gap: 12 },
+  cityGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  head: { paddingHorizontal: mix.gutter, paddingBottom: 12 },
+  secPlain: { paddingHorizontal: mix.gutter },
+  secCard: { paddingHorizontal: mix.gutter, paddingVertical: 16 },
+  counter: { paddingHorizontal: 12, height: 40, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
   counterText: { ...t.cap, color: "#FFFFFF" },
   floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
-  sheet: { marginTop: -20, backgroundColor: mix.bg, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingHorizontal: mix.gutter, paddingTop: 24 },
   hair: { marginVertical: 20 },
-  mapBox: { height: 180, borderRadius: mix.radius, overflow: "hidden" },
-  addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, marginTop: 8 },
+  mapBox: { height: 180, borderRadius: corner.control, overflow: "hidden", marginBottom: 8 },
+  addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: mix.gutter, paddingVertical: 10, backgroundColor: mix.bg, borderTopWidth: 1, borderTopColor: mix.line },
 });

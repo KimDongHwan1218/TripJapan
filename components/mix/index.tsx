@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { Press } from "@/components/kit";
-import { tones, CATEGORY_TONE, ToneKey } from "@/styles/tones";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 
 // "믹스형" 구경하기 화면 부품(에어비앤비 참고) — docs/reference-apps-analysis.md.
@@ -78,7 +77,7 @@ const ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   shopping: "bag-handle",
 };
 
-// 사진이 곧 카드. 사진이 없거나 깨지면 카테고리 색 면 + 큰 아이콘(회색 빈 상자 금지)
+// 사진이 곧 카드. 사진이 없거나 깨지면 회색 면 + 아이콘 — 카테고리 파스텔은 뺌(2026-11-05 사용자 "색은 최대한 빼자")
 export function PhotoCard({
   uri,
   image,
@@ -101,15 +100,14 @@ export function PhotoCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const [broken, setBroken] = useState(false);
-  const tone = tones[CATEGORY_TONE[category ?? ""] ?? "blue"];
   const hasPhoto = !!image || (!!uri && !broken);
   return (
     <Press onPress={onPress} outerStyle={style} scaleTo={0.98} accessibilityLabel={title}>
-      <View style={[s.photo, { aspectRatio: ratio, backgroundColor: hasPhoto ? ui.tint : tone.bg }]}>
+      <View style={[s.photo, { aspectRatio: ratio, backgroundColor: ui.tint }]}>
         {hasPhoto ? (
           <Image source={image ?? { uri: uri! }} style={s.fill} resizeMode="cover" onError={() => setBroken(true)} />
         ) : (
-          <Ionicons name={ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={tone.fg} />
+          <Ionicons name={ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={ui.sub} />
         )}
         {overlay ? <View style={s.overlay}>{overlay}</View> : null}
       </View>
@@ -130,22 +128,20 @@ export function PhotoCardSkeleton({ style, ratio = 1 }: { style?: StyleProp<View
   );
 }
 
-// 도구 버튼: 색 칸 + 이름. 앱 아이콘처럼 "누르는 것"으로 보이게(칩 줄은 안내 문구처럼 보였음 — 2026-11-05 사용자)
+// 도구 버튼: 회색 칸 + 잉크 아이콘 + 이름. 칩 줄은 안내 문구처럼 보였고 파스텔 칸은 색이 과했음(2026-11-05 사용자)
 export function ToolButton({
   icon,
-  tone,
   label,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
-  tone: ToneKey;
   label: string;
   onPress: () => void;
 }) {
   return (
     <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.tool} scaleTo={0.92} accessibilityLabel={label}>
-      <View style={[s.toolBox, { backgroundColor: tones[tone].bg }]}>
-        <Ionicons name={icon} size={iconSize.l} color={tones[tone].fg} />
+      <View style={s.toolBox}>
+        <Ionicons name={icon} size={iconSize.l} color={ui.ink} />
       </View>
       <Text style={[t.sub, s.toolLabel]} numberOfLines={1}>{label}</Text>
     </Press>
@@ -197,7 +193,7 @@ const s = StyleSheet.create({
   cover: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: mix.bg },
   skel: { height: 12, borderRadius: corner.small, backgroundColor: ui.tint },
   tool: { alignItems: "center", gap: 8 },
-  toolBox: { width: 56, height: 56, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
+  toolBox: { width: 56, height: 56, backgroundColor: ui.tint, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
   toolLabel: { color: ui.ink, fontWeight: "600" },
   more: { flexDirection: "row", alignItems: "center", gap: 2, height: 44 },
   hair: { height: 1, backgroundColor: mix.line },

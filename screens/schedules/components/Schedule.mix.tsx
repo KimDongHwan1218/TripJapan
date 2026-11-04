@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, ScrollView, StyleSheet, View } from "react-native";
+import React, { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Button, Press } from "@/components/kit";
+import { Asset, Button, Card, FadeUp, kit, ListRow, Page, Press, Top } from "@/components/kit";
+import { SnapSheet } from "@/components/mix/SnapSheet";
 import { MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
 import { corner, float, ui } from "@/styles/foundation";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
@@ -19,40 +20,6 @@ const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.sl
 export function TripMix(p: TripVariantProps) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
-  const sheetH = h * 0.85;
-  const low = h ? sheetH - h * 0.45 : 0; // 내려간 상태의 이동량
-  const y = useRef(new Animated.Value(0)).current; // 0=올림, 1=내림
-  const offset = useRef(1);
-  const initialized = useRef(false);
-  if (h && !initialized.current) {
-    y.setValue(low);
-    initialized.current = true;
-  }
-
-  // PanResponder는 처음 한 번만 만들어져 low를 직접 쓰면 화면 크기를 재기 전 값(0)에 묶임 → ref로 읽음(실기기에서 시트가 안 내려갔음)
-  const lowRef = useRef(0);
-  lowRef.current = low;
-  const snapTo = (toLow: boolean) => {
-    offset.current = toLow ? 1 : 0;
-    Animated.spring(y, { toValue: toLow ? lowRef.current : 0, useNativeDriver: true, speed: 18, bounciness: 3 }).start();
-  };
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
-        onPanResponderMove: (_, g) => {
-          const base = offset.current ? lowRef.current : 0;
-          y.setValue(Math.max(0, Math.min(lowRef.current, base + g.dy)));
-        },
-        onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dy) < 4) return snapTo(!offset.current);
-          snapTo(g.vy > 0.2 || (g.vy > -0.2 && g.dy > 0 && g.dy > lowRef.current / 3));
-        },
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
-
   const cur = p.schedulesByDay[p.currentDayIndex];
   const list = cur?.schedules ?? [];
   const today = new Date().toDateString();
@@ -74,10 +41,7 @@ export function TripMix(p: TripVariantProps) {
       </View>
 
       {h > 0 && (
-        <Animated.View style={[s.sheet, { height: sheetH, transform: [{ translateY: y }] }]}>
-          <View {...pan.panHandlers} style={s.handleArea}>
-            <View style={s.handle} />
-          </View>
+        <SnapSheet h={h}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.days}>
             {p.schedulesByDay.map((ds, i) => {
               const d = new Date(ds.day.date);
@@ -110,7 +74,7 @@ export function TripMix(p: TripVariantProps) {
               <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add} />
             )}
           </ScrollView>
-        </Animated.View>
+        </SnapSheet>
       )}
     </View>
   );
@@ -138,6 +102,32 @@ export function EmptyMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c
   );
 }
 
+// 여행 없음 시안 "믹스 + 토스" — 도시 사진을 흰 카드 안에, 지난 여행은 설정과 같은 줄로
+export function EmptyBlend({ onPressCity, onPressViewHistory }: { onPressCity?: (c: TripCity) => void; onPressViewHistory: () => void }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: kit.bg }}>
+      <Top />
+      <Page>
+        <FadeUp index={0}>
+          <Card style={s.cityCard}>
+            <Text style={[t.section, { paddingHorizontal: 8 }]}>어디로 떠날까요?</Text>
+            <View style={s.cityGrid}>
+              {CITIES.map((c) => (
+                <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity?.(c)} />
+              ))}
+            </View>
+          </Card>
+        </FadeUp>
+        <FadeUp index={1}>
+          <Card>
+            <ListRow left={<Asset icon="time-outline" color={kit.text2} />} title="지난 여행" arrow onPress={onPressViewHistory} />
+          </Card>
+        </FadeUp>
+      </Page>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "space-between" },
   titlePill: {
@@ -148,22 +138,6 @@ const s = StyleSheet.create({
     justifyContent: "center",
     ...float,
   },
-  sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: mix.bg,
-    borderTopLeftRadius: corner.sheet,
-    borderTopRightRadius: corner.sheet,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 12,
-  },
-  handleArea: { height: 36, alignItems: "center", justifyContent: "center" },
-  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: ui.lineStrong },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
@@ -177,6 +151,8 @@ const s = StyleSheet.create({
   line: { flex: 1, width: 2, backgroundColor: mix.line, marginVertical: 4 },
   itemBody: { flex: 1, paddingBottom: 20 },
   add: { marginHorizontal: mix.gutter, marginTop: 4 },
+  cityCard: { paddingHorizontal: 12, paddingVertical: 16, gap: 12 },
+  cityGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
 });

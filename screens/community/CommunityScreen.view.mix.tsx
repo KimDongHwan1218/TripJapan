@@ -3,7 +3,7 @@ import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, View } from "r
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Chip, Press } from "@/components/kit";
+import { Card, Chip, kit, Press, Segment } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
 import type { Post } from "@/contexts/CommunityContext";
@@ -57,7 +57,16 @@ function FeedRow({ post, onPress }: { post: Post; onPress: () => void }) {
   );
 }
 
+// 시안 D "믹스 + 토스": 같은 피드를 회색 면 위 흰 카드로, 최신/인기는 구간 선택으로
+export function CommunityScreenViewBlend(p: Props) {
+  return <Feed {...p} blend />;
+}
+
 export default function CommunityScreenViewMix(p: Props) {
+  return <Feed {...p} />;
+}
+
+function Feed({ blend, ...p }: Props & { blend?: boolean }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<"latest" | "hot">("latest");
   const [board, setBoard] = useState("all");
@@ -68,7 +77,7 @@ export default function CommunityScreenViewMix(p: Props) {
   }, [source, board, tab]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+    <View style={{ flex: 1, backgroundColor: blend ? kit.bg : mix.bg }}>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: mix.gutter }}>
         <View style={s.topRow}>
           <Text style={t.title}>타비톡</Text>
@@ -76,13 +85,19 @@ export default function CommunityScreenViewMix(p: Props) {
             <Ionicons name="person-circle-outline" size={iconSize.l} color={ui.ink} />
           </Press>
         </View>
-        <View style={s.tabs}>
-          {(["latest", "hot"] as const).map((k) => (
-            <Press key={k} onPress={() => setTab(k)} style={[s.tab, tab === k && s.tabOn]}>
-              <Text style={[t.name, { color: tab === k ? ui.ink : ui.sub, fontWeight: tab === k ? "700" : "500" }]}>{k === "latest" ? "최신" : "인기"}</Text>
-            </Press>
-          ))}
-        </View>
+        {blend ? (
+          <View style={{ marginHorizontal: -mix.gutter, marginTop: 4 }}>
+            <Segment items={["최신", "인기"]} index={tab === "latest" ? 0 : 1} onChange={(i) => setTab(i === 0 ? "latest" : "hot")} />
+          </View>
+        ) : (
+          <View style={s.tabs}>
+            {(["latest", "hot"] as const).map((k) => (
+              <Press key={k} onPress={() => setTab(k)} style={[s.tab, tab === k && s.tabOn]}>
+                <Text style={[t.name, { color: tab === k ? ui.ink : ui.sub, fontWeight: tab === k ? "700" : "500" }]}>{k === "latest" ? "최신" : "인기"}</Text>
+              </Press>
+            ))}
+          </View>
+        )}
       </View>
       <View style={{ height: 52 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
@@ -95,8 +110,16 @@ export default function CommunityScreenViewMix(p: Props) {
         ref={p.flatListRef}
         data={data}
         keyExtractor={(x) => String(x.id)}
-        renderItem={({ item }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />}
-        ItemSeparatorComponent={() => <View style={s.sep} />}
+        renderItem={({ item }) =>
+          blend ? (
+            <Card style={s.feedCard}>
+              <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
+            </Card>
+          ) : (
+            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
+          )
+        }
+        ItemSeparatorComponent={blend ? undefined : () => <View style={s.sep} />}
         contentContainerStyle={{ paddingBottom: 96 }}
         refreshControl={<RefreshControl refreshing={p.refreshing} onRefresh={p.onRefresh} colors={[ui.red]} />}
         ListEmptyComponent={<Text style={s.empty}>{p.loading ? "불러오는 중이에요" : "첫 글을 남겨보세요"}</Text>}
@@ -126,6 +149,7 @@ const s = StyleSheet.create({
   bodyRow: { flexDirection: "row", gap: 12, marginTop: 10 },
   thumb: { width: 72, height: 72, borderRadius: corner.thumb, backgroundColor: ui.tint },
   foot: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
+  feedCard: { paddingVertical: 0, marginBottom: 8 },
   sep: { height: 1, backgroundColor: ui.line, marginHorizontal: mix.gutter },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },

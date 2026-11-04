@@ -37,10 +37,10 @@ export default function HomeScreenViewMix(p: HomeVariantProps) {
         <SearchPill label={trip ? `${getCityLabel(trip.city)}에서 찾기` : "어디로 떠나세요?"} onPress={p.onPressTaviPickAll} />
       </View>
       <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24 }}>
-        <ToolButton icon={weather.icon} tone="blue" label={p.temperature !== null ? `날씨 ${Math.round(p.temperature)}°` : "날씨"} onPress={p.onPressWeather} />
-        <ToolButton icon="cash-outline" tone="green" label={p.exchangeRate !== null ? `환율 ${Math.round(p.exchangeRate)}원` : "환율"} onPress={p.onPressExchange} />
-        <ToolButton icon="language-outline" tone="purple" label="번역" onPress={p.onPressTranslation} />
-        <ToolButton icon="shield-checkmark-outline" tone="orange" label="여행 경보" onPress={p.onPressTravelAlert} />
+        <ToolButton icon={`${weather.icon}-outline` as any} label={p.temperature !== null ? `날씨 ${Math.round(p.temperature)}°` : "날씨"} onPress={p.onPressWeather} />
+        <ToolButton icon="cash-outline" label={p.exchangeRate !== null ? `환율 ${Math.round(p.exchangeRate)}원` : "환율"} onPress={p.onPressExchange} />
+        <ToolButton icon="language-outline" label="번역" onPress={p.onPressTranslation} />
+        <ToolButton icon="shield-checkmark-outline" label="여행 경보" onPress={p.onPressTravelAlert} />
       </View>
 
       {trip && (

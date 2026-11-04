@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
-import { tones, CATEGORY_TONE } from "@/styles/tones";
 import { colors } from "@/styles/colors";
 import { corner, iconSize, text, ui } from "@/styles/foundation";
 
@@ -272,6 +271,16 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   );
 }
 
+// 누르면 검색 화면으로 가는 칸
+export function SearchBox({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} accessibilityLabel={label} style={s.search}>
+      <Ionicons name="search" size={iconSize.m} color={kit.text3} />
+      <Text style={[type.t6, { flex: 1, color: kit.text3 }]} numberOfLines={1}>{label}</Text>
+    </Press>
+  );
+}
+
 // 글자 링크(상단 바 오른쪽 등)
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -298,7 +307,7 @@ const PLACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   shopping: "bag-handle",
 };
 
-// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 무채색 바탕 + 카테고리 색 글리프
+// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 무채색 바탕 + 회색 글리프. 색은 쓰지 않음(2026-11-05 사용자)
 export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; category?: string | null; size?: number }) {
   const [broken, setBroken] = React.useState(false);
   if (uri && !broken) {
@@ -308,7 +317,7 @@ export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; 
       </View>
     );
   }
-  return <Asset icon={PLACE_ICON[category ?? ""] ?? "location"} color={tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg} size={size} />;
+  return <Asset icon={PLACE_ICON[category ?? ""] ?? "location"} color={kit.text3} size={size} />;
 }
 
 // 구간 선택 — 움직이는 표시 막대(가로 스크롤 대신 한 줄에 다 보이는 경우만)
@@ -350,6 +359,7 @@ const s = StyleSheet.create({
   rowRight: { alignItems: "flex-end", gap: 1 },
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 16, borderRadius: corner.control, backgroundColor: kit.card },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
