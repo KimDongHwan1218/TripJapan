@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Asset, Button, Card, FadeUp, kit, ListRow, Page, Press, Top } from "@/components/kit";
+import { Button, FadeUp, kit, ListRow, Press, Top, type } from "@/components/kit";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
+import { Glyph, MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
 import { corner, float, ui } from "@/styles/foundation";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
@@ -102,28 +102,22 @@ export function EmptyMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c
   );
 }
 
-// 여행 없음 시안 "믹스 + 토스" — 도시 사진을 흰 카드 안에, 지난 여행은 설정과 같은 줄로
-export function EmptyBlend({ onPressCity, onPressViewHistory }: { onPressCity?: (c: TripCity) => void; onPressViewHistory: () => void }) {
+// 여행 없음 시안 "토스 강하게" — 큰 제목 한 줄 + 도시 사진, 지난 여행은 줄 하나
+export function EmptyTossMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c: TripCity) => void; onPressViewHistory: () => void }) {
   return (
-    <View style={{ flex: 1, backgroundColor: kit.bg }}>
-      <Top />
-      <Page>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+      <Top background={mix.bg} />
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
-          <Card style={s.cityCard}>
-            <Text style={[t.section, { paddingHorizontal: 8 }]}>어디로 떠날까요?</Text>
-            <View style={s.cityGrid}>
-              {CITIES.map((c) => (
-                <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity?.(c)} />
-              ))}
-            </View>
-          </Card>
+          <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 8 }]}>{"어디로\n떠날까요?"}</Text>
+          <ListRow left={<Glyph icon="time" tone="blue" />} title="지난 여행" arrow onPress={onPressViewHistory} />
         </FadeUp>
-        <FadeUp index={1}>
-          <Card>
-            <ListRow left={<Asset icon="time-outline" color={kit.text2} />} title="지난 여행" arrow onPress={onPressViewHistory} />
-          </Card>
+        <FadeUp index={1} style={s.grid}>
+          {CITIES.map((c) => (
+            <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity?.(c)} />
+          ))}
         </FadeUp>
-      </Page>
+      </ScrollView>
     </View>
   );
 }
@@ -151,8 +145,6 @@ const s = StyleSheet.create({
   line: { flex: 1, width: 2, backgroundColor: mix.line, marginVertical: 4 },
   itemBody: { flex: 1, paddingBottom: 20 },
   add: { marginHorizontal: mix.gutter, marginTop: 4 },
-  cityCard: { paddingHorizontal: 12, paddingVertical: 16, gap: 12 },
-  cityGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
 });

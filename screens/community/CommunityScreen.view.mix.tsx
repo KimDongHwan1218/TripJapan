@@ -3,9 +3,10 @@ import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, View } from "r
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Card, Chip, kit, Press, Segment } from "@/components/kit";
+import { Chip, Press, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
+import { tones } from "@/styles/tones";
 import type { Post } from "@/contexts/CommunityContext";
 import { CATEGORY_LABELS, getCategoryLabel, selectHotPosts } from "./utils/postSelectors";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -27,7 +28,7 @@ function Avatar({ uri }: { uri?: string | null }) {
   );
 }
 
-function FeedRow({ post, onPress }: { post: Post; onPress: () => void }) {
+function FeedRow({ post, onPress, toss }: { post: Post; onPress: () => void; toss?: boolean }) {
   const img = post.image_urls?.[0];
   return (
     <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
@@ -48,25 +49,25 @@ function FeedRow({ post, onPress }: { post: Post; onPress: () => void }) {
         {img ? <Image source={{ uri: img }} style={s.thumb} /> : null}
       </View>
       <View style={s.foot}>
-        <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
+        <Ionicons name={toss && post.likesCount > 0 ? "heart" : "heart-outline"} size={iconSize.s} color={toss && post.likesCount > 0 ? tones.pink.fg : ui.sub} />
         <Text style={t.sub}>{post.likesCount}</Text>
-        <Ionicons name="chatbubble-outline" size={iconSize.s} color={ui.sub} style={{ marginLeft: 10 }} />
+        <Ionicons name={toss && post.commentsCount > 0 ? "chatbubble" : "chatbubble-outline"} size={iconSize.s} color={toss && post.commentsCount > 0 ? tones.blue.fg : ui.sub} style={{ marginLeft: 10 }} />
         <Text style={t.sub}>{post.commentsCount}</Text>
       </View>
     </Press>
   );
 }
 
-// 시안 D "믹스 + 토스": 같은 피드를 회색 면 위 흰 카드로, 최신/인기는 구간 선택으로
-export function CommunityScreenViewBlend(p: Props) {
-  return <Feed {...p} blend />;
+// 시안 D "토스 강하게": 큰 글자 탭, 구분선 대신 여백, 반응 아이콘에 색
+export function CommunityScreenViewTossMix(p: Props) {
+  return <Feed {...p} toss />;
 }
 
 export default function CommunityScreenViewMix(p: Props) {
   return <Feed {...p} />;
 }
 
-function Feed({ blend, ...p }: Props & { blend?: boolean }) {
+function Feed({ toss, ...p }: Props & { toss?: boolean }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<"latest" | "hot">("latest");
   const [board, setBoard] = useState("all");
@@ -77,7 +78,7 @@ function Feed({ blend, ...p }: Props & { blend?: boolean }) {
   }, [source, board, tab]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: blend ? kit.bg : mix.bg }}>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: mix.gutter }}>
         <View style={s.topRow}>
           <Text style={t.title}>타비톡</Text>
@@ -85,9 +86,13 @@ function Feed({ blend, ...p }: Props & { blend?: boolean }) {
             <Ionicons name="person-circle-outline" size={iconSize.l} color={ui.ink} />
           </Press>
         </View>
-        {blend ? (
-          <View style={{ marginHorizontal: -mix.gutter, marginTop: 4 }}>
-            <Segment items={["최신", "인기"]} index={tab === "latest" ? 0 : 1} onChange={(i) => setTab(i === 0 ? "latest" : "hot")} />
+        {toss ? (
+          <View style={{ flexDirection: "row", gap: 16, paddingBottom: 4 }}>
+            {(["latest", "hot"] as const).map((k) => (
+              <Press key={k} onPress={() => setTab(k)} scaleTo={0.94}>
+                <Text style={[type.t3, tab !== k && { color: ui.sub }]}>{k === "latest" ? "최신" : "인기"}</Text>
+              </Press>
+            ))}
           </View>
         ) : (
           <View style={s.tabs}>
@@ -111,15 +116,9 @@ function Feed({ blend, ...p }: Props & { blend?: boolean }) {
         data={data}
         keyExtractor={(x) => String(x.id)}
         renderItem={({ item }) =>
-          blend ? (
-            <Card style={s.feedCard}>
-              <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
-            </Card>
-          ) : (
-            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
-          )
+          <FeedRow post={item} toss={toss} onPress={() => p.onPressPost(item.id)} />
         }
-        ItemSeparatorComponent={blend ? undefined : () => <View style={s.sep} />}
+        ItemSeparatorComponent={toss ? undefined : () => <View style={s.sep} />}
         contentContainerStyle={{ paddingBottom: 96 }}
         refreshControl={<RefreshControl refreshing={p.refreshing} onRefresh={p.onRefresh} colors={[ui.red]} />}
         ListEmptyComponent={<Text style={s.empty}>{p.loading ? "불러오는 중이에요" : "첫 글을 남겨보세요"}</Text>}
@@ -149,7 +148,6 @@ const s = StyleSheet.create({
   bodyRow: { flexDirection: "row", gap: 12, marginTop: 10 },
   thumb: { width: 72, height: 72, borderRadius: corner.thumb, backgroundColor: ui.tint },
   foot: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
-  feedCard: { paddingVertical: 0, marginBottom: 8 },
   sep: { height: 1, backgroundColor: ui.line, marginHorizontal: mix.gutter },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },

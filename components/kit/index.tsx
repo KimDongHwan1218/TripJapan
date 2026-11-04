@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
+import { tones, CATEGORY_TONE } from "@/styles/tones";
 import { corner, iconSize, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
@@ -230,10 +231,10 @@ export function BottomCTA({ children, safe = false, background = kit.bg }: { chi
 }
 
 // 탭 최상위 상단 바 — 경계선 없이 페이지와 한 면
-export function Top({ right }: { right?: React.ReactNode }) {
+export function Top({ right, background }: { right?: React.ReactNode; background?: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[s.top, { paddingTop: insets.top, height: 56 + insets.top }]}>
+    <View style={[s.top, { paddingTop: insets.top, height: 56 + insets.top }, background ? { backgroundColor: background } : null]}>
       <TabiLogo />
       {right ? <View style={s.topRight}>{right}</View> : null}
     </View>
@@ -271,16 +272,6 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   );
 }
 
-// 누르면 검색 화면으로 가는 칸
-export function SearchBox({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Press onPress={onPress} accessibilityLabel={label} style={s.search}>
-      <Ionicons name="search" size={iconSize.m} color={kit.text3} />
-      <Text style={[type.t6, { flex: 1, color: kit.text3 }]} numberOfLines={1}>{label}</Text>
-    </Press>
-  );
-}
-
 // 글자 링크(상단 바 오른쪽 등)
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -307,8 +298,8 @@ const PLACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   shopping: "bag-handle",
 };
 
-// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 무채색 바탕 + 회색 글리프. 색은 쓰지 않음(2026-11-05 사용자)
-export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; category?: string | null; size?: number }) {
+// 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 카테고리 색 아이콘. bare면 바탕 칸 없이 아이콘만
+export function PlaceAsset({ uri, category, size = 40, bare }: { uri?: string | null; category?: string | null; size?: number; bare?: boolean }) {
   const [broken, setBroken] = React.useState(false);
   if (uri && !broken) {
     return (
@@ -317,7 +308,16 @@ export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; 
       </View>
     );
   }
-  return <Asset icon={PLACE_ICON[category ?? ""] ?? "location"} color={kit.text3} size={size} />;
+  const icon = PLACE_ICON[category ?? ""] ?? "location";
+  const color = tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg;
+  if (bare) {
+    return (
+      <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name={icon} size={size * 0.6} color={color} />
+      </View>
+    );
+  }
+  return <Asset icon={icon} color={color} size={size} />;
 }
 
 // 구간 선택 — 움직이는 표시 막대(가로 스크롤 대신 한 줄에 다 보이는 경우만)
@@ -359,7 +359,6 @@ const s = StyleSheet.create({
   rowRight: { alignItems: "flex-end", gap: 1 },
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
-  search: { flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 16, borderRadius: corner.control, backgroundColor: kit.card },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },

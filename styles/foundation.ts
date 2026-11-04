@@ -2,14 +2,14 @@
 // 타비 디자인 시스템 — 공용 기초 (탭이 달라도 같은 앱으로 보이게 하는 값)
 // 믹스형은 탭마다 얼굴(구경/이야기/계획/도구)이 다르지만 색·글자·아이콘·모서리는 여기 하나로 쓴다.
 // 예전엔 탭마다 값을 따로 정해 잉크 3종·글자 8종·아이콘 9종·모서리 12종이 섞였음(2026-11-05 사용자 "통일감이 너무 없어").
-// 새 색을 만들지 않고 확정된 디자인 시스템 토큰(colors, radius)을 그대로 쓴다.
+// 확정된 디자인 시스템 토큰(colors, radius)을 쓰되, 제목 잉크만 더 진하게 — #2F2F31은 흰 바탕에서 회색으로 보였음(사용자 "칙칙").
 // ============================================================
 
 import { colors } from "./colors";
 import { radius } from "./radius";
 
 export const ui = {
-  ink: colors.textPrimary, // 제목·주요 값
+  ink: "#191C20", // 제목·주요 값
   body: colors.textSecondary, // 본문
   sub: colors.textTertiary, // 안 읽어도 되는 정보
   line: colors.borderSubtle, // 구분선

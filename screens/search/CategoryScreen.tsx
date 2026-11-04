@@ -15,7 +15,7 @@ import BadgeRow from "./components/BadgeRow";
 import Skeleton from "@/components/ui/Skeleton";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
-import { Card as KitCard, kit, ListRow as KitRow, PlaceAsset } from "@/components/kit";
+import { ListRow as KitRow, PlaceAsset } from "@/components/kit";
 import { PhotoCard } from "@/components/mix";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
@@ -52,7 +52,7 @@ export default function CategoryScreen() {
 
   // 디자인 시안: A 현재 / B 사진이 부족하면 행 목록 + 카테고리 아이콘 + 한글명 먼저(진단 G2·G8)
   // C = B + 검색 허브와 같은 카테고리 색(사진 없는/깨진 썸네일 자리에 컬러 아이콘) — 회색 상자 줄줄이 문제
-  const variant = useScreenVariant("search.category", ["현재", "행 목록 + 아이콘", "행 목록 + 컬러 아이콘", "토스형", "믹스형", "믹스 + 토스"]);
+  const variant = useScreenVariant("search.category", ["현재", "행 목록 + 아이콘", "행 목록 + 컬러 아이콘", "토스형", "믹스형", "토스 강하게"]);
 
   const [searchExpanded, setSearchExpanded] = useState(!!autoFocusSearch || !!initialQuery);
   const [searchInput, setSearchInput] = useState(initialQuery ?? "");
@@ -111,17 +111,15 @@ export default function CategoryScreen() {
       }
       if (layout === "shopGrid") return <ShopGridItem item={item} onPressPlace={handlePressPlace} />;
       if (variant === 5) {
-        // 믹스 + 토스: 회색 면 위 흰 카드 줄(설정 탭과 같은 뼈대), 저장은 줄 오른쪽
+        // 토스 강하게: 흰 바탕 줄 목록, 사진이 없으면 색 아이콘만(회색 칸 없음)
         return (
-          <KitCard style={{ marginHorizontal: 0, marginBottom: 8, paddingVertical: 0 }}>
-            <KitRow
-              left={<PlaceAsset uri={item.thumbnail_url} category={item.category ?? categoryKey} size={48} />}
-              title={item.name_ko || item.name}
-              sub={item.avg_rating != null ? `★ ${item.avg_rating.toFixed(1)}` : item.address}
-              right={<FavoriteButton item={item} />}
-              onPress={() => handlePressPlace(item.id, item.source)}
-            />
-          </KitCard>
+          <KitRow
+            left={<PlaceAsset bare uri={item.thumbnail_url} category={item.category ?? categoryKey} size={48} />}
+            title={item.name_ko || item.name}
+            sub={item.avg_rating != null ? `★ ${item.avg_rating.toFixed(1)}` : item.address}
+            right={<FavoriteButton item={item} />}
+            onPress={() => handlePressPlace(item.id, item.source)}
+          />
         );
       }
       if (variant === 3) {
@@ -196,7 +194,7 @@ export default function CategoryScreen() {
 
       <FlatList
         key={listKey}
-        style={[styles.resultsList, variant === 5 && { backgroundColor: kit.bg }]}
+        style={styles.resultsList}
         data={places}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
@@ -207,7 +205,7 @@ export default function CategoryScreen() {
         ListFooterComponent={loadingMore ? <LoadingFooter /> : null}
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={0.5}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={variant === 5 ? { paddingBottom: 24 } : styles.listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
         }

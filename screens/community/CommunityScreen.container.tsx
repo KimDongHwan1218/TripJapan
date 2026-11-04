@@ -8,7 +8,7 @@ import { selectHotPosts, selectLatestPosts } from "./utils/postSelectors";
 import { useMyPosts } from "./hooks/useMyPosts";
 import CommunityScreenView from "./CommunityScreen.view";
 import CommunityScreenViewToss from "./CommunityScreen.view.toss";
-import CommunityScreenViewMix, { CommunityScreenViewBlend } from "./CommunityScreen.view.mix";
+import CommunityScreenViewMix, { CommunityScreenViewTossMix } from "./CommunityScreen.view.mix";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { FlatList } from "react-native";
 
@@ -22,9 +22,9 @@ export default function CommunityScreenContainer() {
   const { getPosts, fetchPostsIfNeeded, refreshPosts, isLoading } = useCommunity();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
-  const variant = useScreenVariant("community", ["현재", "토스형", "믹스형", "믹스 + 토스"]);
+  const variant = useScreenVariant("community", ["현재", "토스형", "믹스형", "토스 강하게"]);
   // 믹스형만 allPosts(게시판 칩 필터용)를 씀 — 나머지는 무시
-  const ScreenView: React.ComponentType<any> = [CommunityScreenView, CommunityScreenViewToss, CommunityScreenViewMix, CommunityScreenViewBlend][variant] ?? CommunityScreenView;
+  const ScreenView: React.ComponentType<any> = [CommunityScreenView, CommunityScreenViewToss, CommunityScreenViewMix, CommunityScreenViewTossMix][variant] ?? CommunityScreenView;
 
   // 최초 로드
   useEffect(() => {
