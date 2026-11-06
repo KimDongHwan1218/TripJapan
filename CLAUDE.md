@@ -86,7 +86,7 @@
 ## 현재 상태
 
 - 기본 브랜치 master, 서버 main(push하면 Render 자동 배포). 진행 중 브랜치: `design/unify-foundation` → `design/mix-toss` → `feat/facilities`(앱, 미병합).
-- 대기: Supabase에서 `places.extra` 열 적용 후 시설 CSV 재임포트(서버 docs/DB.md "적용 상태").
+- 대기: Supabase에서 안 쓰는 테이블 이름 변경 SQL 실행(서버 docs/DB.md "적용 상태").
 - 그대로 두기로 한 것: 장소 데이터 품질, 테스트 데이터·더미(USERFLOW.md ⚠️), 장소 사진(사용자가 구하는 중).
 - 미해결: 일정 드래그 순서가 DB에 저장 안 됨, 이미지 원본 크기 업로드, Maps 콘솔 설정(OPS.md).
 
