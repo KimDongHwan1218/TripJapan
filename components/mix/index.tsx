@@ -144,15 +144,17 @@ export function ToolButton({
   tone,
   label,
   onPress,
+  boxSize = 52,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   tone: ToneKey;
   label: string;
+  boxSize?: number;
   onPress: () => void;
 }) {
   return (
     <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.tool} scaleTo={0.92} accessibilityLabel={label}>
-      <Asset icon={icon} color={tones[tone].fg} size={52} />
+      <Asset icon={icon} color={tones[tone].fg} size={boxSize} />
       <Text style={[t.sub, s.toolLabel]} numberOfLines={1}>{label}</Text>
     </Press>
   );

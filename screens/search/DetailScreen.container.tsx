@@ -11,11 +11,6 @@ import { useToast } from "@/contexts/ToastContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ENV } from "@/config/env";
 import DetailView from "./DetailScreen.view";
-import DetailViewV2 from "./DetailScreen.view.v2";
-import DetailViewV3 from "./DetailScreen.view.v3";
-import DetailViewToss from "./DetailScreen.view.toss";
-import { DetailViewMix, DetailViewTossMix } from "./Search.mix";
-import { useScreenVariant } from "@/contexts/DesignContext";
 
 type RouteProps = RouteProp<SearchStackParamList, "DetailScreen">;
 type NavProp = NativeStackNavigationProp<SearchStackParamList, "DetailScreen">;
@@ -26,13 +21,10 @@ export default function DetailScreenContainer() {
   const { placeId, source } = route.params;
   const isYoutuberPlace = source === "youtuber";
   // 시안: A 현재(큰 사진) / B 지도 중심 / C 요약 카드 + 탭 + 하단 고정 버튼
-  const variant = useScreenVariant("search.detail", ["현재", "지도 중심", "요약 카드 + 탭", "토스형", "믹스형", "토스 강하게"]);
-  const DetailComponent = [DetailView, DetailViewV2, DetailViewV3, DetailViewToss, DetailViewMix, DetailViewTossMix][variant] ?? DetailView;
 
   const { place, youtuberMeta, loading, error, refetch } = usePlaceDetail(placeId, source);
-  // 편의시설·애니 성지는 이용 조건·장면 같은 안내가 핵심이라 시안과 상관없이 그 정보를 보여주는 화면으로 고정. 리뷰도 받지 않음
+  // 편의시설·애니 성지는 리뷰를 받지 않음
   const isInfoPlace = place?.source === "facility" || place?.source === "anime";
-  const Screen = isInfoPlace ? DetailViewTossMix : DetailComponent;
 
   // 리뷰 작성 후 돌아왔을 때 새로고침 (유튜버 추천 장소는 리뷰 대상이 아니므로 해당 없음)
   useFocusEffect(
@@ -140,7 +132,7 @@ export default function DetailScreenContainer() {
   };
 
   return (
-    <Screen
+    <DetailView
       place={place}
       youtuberMeta={youtuberMeta}
       loading={loading}

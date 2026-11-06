@@ -11,6 +11,8 @@ import { mix, t } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
+import { MAP_STYLE } from "@/config/mapStyle";
+import { koreanOnly } from "@/utils/korean";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
@@ -80,6 +82,7 @@ export default function FacilityScreenView({
       {h > 0 && (
         <MapView
           ref={mapRef}
+          customMapStyle={MAP_STYLE}
           style={StyleSheet.absoluteFill}
           initialRegion={initialRegion}
           mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
@@ -154,7 +157,7 @@ export default function FacilityScreenView({
               <ListRow
                 left={<Asset icon={icon} color={tone.fg} />}
                 title={item.name_ko || item.name}
-                sub={item.description || item.address}
+                sub={koreanOnly(item.description) ?? koreanOnly(item.address)}
                 right={
                   <View style={s.right}>
                     <Text style={t.sub}>{distance(item.distance_m)}</Text>

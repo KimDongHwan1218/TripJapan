@@ -4,7 +4,6 @@ import Text from "@/components/ui/Text";
 import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import Header from "@/components/Header/Header";
-import { useScreenVariant } from "@/contexts/DesignContext";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -38,7 +37,6 @@ const STT_RECORDING_OPTIONS: Audio.RecordingOptions = {
 };
 
 export default function VoiceTranslationScreen() {
-  const v2 = useScreenVariant("translate.voice", ["현재", "헤더 제목 + 언어 바"]) === 1;
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [isRecording, setIsRecording] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -137,26 +135,11 @@ export default function VoiceTranslationScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title={v2 ? "음성 번역" : undefined} />
+      <Header backwardButton="simple" title="음성 번역" />
 
       <View style={styles.content}>
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        {v2 ? (
-          <LanguageBar source={sourceLang} onSwap={toggleLang} />
-        ) : (
-        <View style={styles.titleBlock}>
-          <View>
-            <Text style={styles.titleLine1}>음성으로</Text>
-            <Text style={styles.titleLine2}>번역</Text>
-          </View>
-          <TouchableOpacity style={styles.toggleBtn} onPress={toggleLang} activeOpacity={0.7}>
-            <Text style={styles.toggleText}>
-              {sourceLang === "ja" ? "日→한" : "한→日"}
-            </Text>
-            <Ionicons name="swap-horizontal" size={16} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
-        )}
+        <LanguageBar source={sourceLang} onSwap={toggleLang} />
 
         <View style={styles.micSection}>
           <TouchableOpacity

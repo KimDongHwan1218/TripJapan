@@ -2,22 +2,45 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Button, FadeUp, kit, ListRow, Press, Top, type } from "@/components/kit";
+import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
+import Spinner from "@/components/ui/Spinner";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { MoreLink, mix, PhotoCard, SectionTitle, StatusCover, t } from "@/components/mix";
-import { corner, float, ui } from "@/styles/foundation";
+import { mix, PhotoCard, t } from "@/components/mix";
+import { corner, float } from "@/styles/foundation";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
-import type { Schedule } from "@/contexts/TripContext";
-import type { TripVariantProps } from "./SchedulingTrip.variants";
+import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
+import type { RouteInfo } from "../hooks/useRouteInfo";
+import { koreanOnly } from "@/utils/korean";
 import ScheduleMap from "./ScheduleMap";
 
-// 일정 "믹스형"(지도 앱 + Wanderlog 참고) — 지도가 화면 전체, 일정은 끌어올리는 시트.
+// 일정 — 지도가 화면 전체, 일정은 끌어올리는 시트.
 // 시트는 두 단계(45% / 85%). 손잡이를 끌거나 눌러서 전환. 일정 번호 = 지도 핀 번호.
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 
-export function TripMix(p: TripVariantProps) {
+export type VisitedPlace = {
+  id: number;
+  name: string;
+  address: string;
+  category: string | null;
+  thumbnail_url: string | null;
+  reviewed: boolean;
+};
+
+type TripMapProps = {
+  activeTrip: Trip;
+  schedulesByDay: { day: TripDay; schedules: Schedule[] }[];
+  currentDayIndex: number;
+  onSelectDay: (idx: number) => void;
+  mapRef: React.RefObject<any>;
+  mapSchedules: Schedule[];
+  routeInfo: RouteInfo | null;
+  onEditDay: (tripDayId: number, date: string) => void;
+  onPressViewHistory: () => void;
+};
+
+export function TripMap(p: TripMapProps) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
   const cur = p.schedulesByDay[p.currentDayIndex];
@@ -82,28 +105,22 @@ export function TripMix(p: TripVariantProps) {
 
 const CITIES: TripCity[] = ["Tokyo", "Osaka", "Kyoto", "Fukuoka", "Sapporo", "Okinawa"];
 
-export function EmptyMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c: TripCity) => void; onPressViewHistory: () => void }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-      <SectionTitle
-        title="어디로 떠날까요?"
-        right={<MoreLink label="지난 여행" onPress={onPressViewHistory} />}
-      />
-      <View style={s.grid}>
-        {CITIES.map((c) => (
-          <PhotoCard key={c} style={s.gridItem} ratio={1} image={CITY_META[c].image} title={CITY_META[c].label.ko} sub={CITY_META[c].label.ja} onPress={() => onPressCity?.(c)} />
-        ))}
-      </View>
-    </ScrollView>
-    <StatusCover />
-    </View>
-  );
-}
-
-// 여행 없음 시안 "토스 강하게" — 큰 제목 한 줄 + 도시 사진, 지난 여행은 줄 하나
-export function EmptyTossMix({ onPressCity, onPressViewHistory }: { onPressCity?: (c: TripCity) => void; onPressViewHistory: () => void }) {
+// 여행이 없을 때 — 큰 제목과 도시 사진. 여행이 끝난 지 7일 안이면 다녀온 곳 리뷰를 먼저 권함
+export function EmptyTrip({
+  onPressCity,
+  onPressViewHistory,
+  recentlyEndedTrip,
+  visitedPlaces,
+  visitedPlacesLoading,
+  onWriteVisitedReview,
+}: {
+  onPressCity: (c: TripCity) => void;
+  onPressViewHistory: () => void;
+  recentlyEndedTrip: Trip | null;
+  visitedPlaces: VisitedPlace[];
+  visitedPlacesLoading: boolean;
+  onWriteVisitedReview: (place: VisitedPlace) => void;
+}) {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
@@ -112,9 +129,27 @@ export function EmptyTossMix({ onPressCity, onPressViewHistory }: { onPressCity?
           <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 8 }]}>{"어디로\n떠날까요?"}</Text>
           <ListRow title="지난 여행" arrow onPress={onPressViewHistory} />
         </FadeUp>
-        <FadeUp index={1} style={s.grid}>
+        {recentlyEndedTrip && (
+          <FadeUp index={1} style={{ paddingTop: 12 }}>
+            <Text style={[type.t4, { paddingHorizontal: kit.gutter }]}>{getCityLabel(recentlyEndedTrip.city)} 여행은 어떠셨나요?</Text>
+            {visitedPlacesLoading ? (
+              <Spinner size="small" style={{ paddingVertical: 16 }} />
+            ) : (
+              visitedPlaces.map((place) => (
+                <ListRow
+                  key={place.id}
+                  left={<PlaceAsset uri={place.thumbnail_url} category={place.category} />}
+                  title={place.name}
+                  sub={koreanOnly(place.address)}
+                  right={place.reviewed ? <Text style={t.sub}>작성 완료</Text> : <TextLink label="리뷰 쓰기" onPress={() => onWriteVisitedReview(place)} />}
+                />
+              ))
+            )}
+          </FadeUp>
+        )}
+        <FadeUp index={2} style={[s.grid, { paddingTop: 16 }]}>
           {CITIES.map((c) => (
-            <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity?.(c)} />
+            <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity(c)} />
           ))}
         </FadeUp>
       </ScrollView>

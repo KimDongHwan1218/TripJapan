@@ -11,6 +11,16 @@ export const CATEGORY_LABELS: Record<string, string> = {
   shopping: "쇼핑 성지",
 };
 
+// 타비톡 게시판 버튼 — 여섯 개가 한 줄에 들어가도록 짧은 이름을 따로 둠
+export const BOARDS = [
+  { key: "free", label: "자유게시판", short: "자유", icon: "chatbubbles" },
+  { key: "review", label: "여행후기", short: "후기", icon: "trail-sign" },
+  { key: "question", label: "질문 Q&A", short: "질문", icon: "help-circle" },
+  { key: "food", label: "맛집 추천", short: "맛집", icon: "restaurant" },
+  { key: "info", label: "애니 성지", short: "애니", icon: "star" },
+  { key: "shopping", label: "쇼핑 성지", short: "쇼핑", icon: "bag-handle" },
+] as const;
+
 export function getCategoryLabel(category?: string | null) {
   if (!category) return "";
   return CATEGORY_LABELS[category] ?? category;

@@ -15,13 +15,17 @@ export type Plan = {
 };
 
 export type ScheduleStackParamList = {
-  SchedulingScreen: {
-    id: number;
-    title: string;
-    start_date: string;
-    end_date: string;
-  };
-  TripHistoryScreen: { openCreate?: boolean; city?: TripCity } | undefined;
+  SchedulingScreen:
+    | {
+        id?: number;
+        title?: string;
+        start_date?: string;
+        end_date?: string;
+        createCity?: TripCity; // 홈 추천 도시에서 오면 그 도시로 여행 만들기를 엶
+        from?: "home";
+      }
+    | undefined;
+  TripHistoryScreen: undefined;
   TripEditScreen: {
     tripDayId: number;
     date: string;

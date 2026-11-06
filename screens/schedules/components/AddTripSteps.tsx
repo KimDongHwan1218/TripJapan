@@ -5,9 +5,9 @@ import Text from "@/components/ui/Text";
 import { Asset, CTA_HEIGHT, kit, ListRow, Title, type } from "@/components/kit";
 import { CITY_AREAS, CITY_META, type TripCity } from "@/constants/cities";
 
-// 여행 만들기 "토스형": 한 화면에 질문 하나. 도시는 누르면 바로 다음 단계("다음" 버튼 없음 — Easy to Answer).
+// 여행 만들기: 한 화면에 질문 하나. 도시는 누르면 바로 다음 단계("다음" 버튼 없음 — Easy to Answer).
 
-export function CityStepToss({ onPick }: { onPick: (c: TripCity) => void }) {
+export function CityStep({ onPick }: { onPick: (c: TripCity) => void }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
       <Title title="어디로 떠나세요?" />
@@ -29,7 +29,7 @@ export function CityStepToss({ onPick }: { onPick: (c: TripCity) => void }) {
   );
 }
 
-export function DateStepToss({
+export function DateStep({
   title,
   marks,
   minDate,

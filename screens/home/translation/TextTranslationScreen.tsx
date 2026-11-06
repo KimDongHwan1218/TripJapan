@@ -3,7 +3,6 @@ import { View, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, Clip
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import Header from "@/components/Header/Header";
-import { useScreenVariant } from "@/contexts/DesignContext";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -12,7 +11,6 @@ type Lang = "ko" | "ja";
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
 
 export default function TextTranslationScreen() {
-  const v2 = useScreenVariant("translate.text", ["현재", "헤더 제목 + 언어 바"]) === 1;
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [inputText, setInputText] = useState("");
   const [result, setResult] = useState("");
@@ -54,28 +52,12 @@ export default function TextTranslationScreen() {
   return (
     <View style={layout.screen}>
       {/* Figma: back 버튼만, 타이틀 없음 */}
-      <Header backwardButton="simple" title={v2 ? "텍스트 번역" : undefined} />
+      <Header backwardButton="simple" title="텍스트 번역" />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Figma: "일본어로\n번역" x=20, y=122 두줄 */}
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        {v2 ? (
-          <LanguageBar source={sourceLang} onSwap={toggleLang} />
-        ) : (
-        <View style={styles.titleBlock}>
-          <View>
-            <Text style={styles.titleLine1}>{titleLine1}</Text>
-            <Text style={styles.titleLine2}>번역</Text>
-          </View>
-          {/* 언어 토글 */}
-          <TouchableOpacity style={styles.toggleBtn} onPress={toggleLang} activeOpacity={0.7}>
-            <Text style={styles.toggleText}>
-              {sourceLang === "ja" ? "日→한" : "한→日"}
-            </Text>
-            <Ionicons name="swap-horizontal" size={16} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
-        )}
+        <LanguageBar source={sourceLang} onSwap={toggleLang} />
 
         {/* Figma: textarea x=20, y=194, 320×164, placeholder at (15,15) */}
         <View style={styles.textareaWrap}>

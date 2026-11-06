@@ -21,6 +21,7 @@ export type FavoritePlace = {
   latitude: number | null;
   longitude: number | null;
   category: string | null;
+  title_id?: string | null; // 애니 성지의 작품 id — 작품 전체 저장 여부 계산용
 };
 
 type FavoritesContextType = {

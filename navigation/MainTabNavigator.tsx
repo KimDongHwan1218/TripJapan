@@ -7,7 +7,6 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 
 import { getFocusedRouteNameFromRoute, type NavigatorScreenParams } from "@react-navigation/native";
-import { useDesignContext, VARIANTS_ENABLED } from "@/contexts/DesignContext";
 import type { SearchStackParamList } from "./SearchStackNavigator";
 
 import HomeStackNavigator from "./HomeStackNavigator";
@@ -69,17 +68,11 @@ const TABS: TabConfig[] = [
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일정: "schedule", 타비톡: "talk", 검색: "search", 설정: "settings" };
 
-// 작성·편집 화면의 "탭바 숨김" 시안(진단 G6): 화면 → 시안 key. 그 화면에서 시안 B(1)를 고르면 탭바를 숨김.
-// (화면 쪽에서 useScreenVariant로 같은 key를 등록해 우상단 선택 버튼에 나타나게 함)
-export const TABBAR_HIDE_VARIANT: Record<string, string> = {
-  PostCreateScreen: "community.postCreate",
-  ReviewWrite: "review.write",
-  TripEditScreen: "schedule.edit",
-};
+// 작성·편집 화면은 입력에 집중하도록 탭바를 숨김
+const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen"]);
 
 export default function MainTabs() {
   const insets = useSafeAreaInsets();
-  const { selection } = useDesignContext();
   const tabBarStyle = {
     height: 62 + insets.bottom,
     paddingBottom: insets.bottom,
@@ -118,7 +111,7 @@ export default function MainTabs() {
               // UI 자동화(Maestro)용 고유 ID — 글자 "홈"으로 찾으면 안드로이드 시스템 홈 버튼(접근성 이름 "홈")을 눌러버림
               tabBarButtonTestID: `tab-${TAB_TEST_ID[name]}`,
               tabBarStyle:
-                VARIANTS_ENABLED && (selection[TABBAR_HIDE_VARIANT[getFocusedRouteNameFromRoute(route) ?? ""]] ?? 0) >= 1 // B 이후 시안은 전부 탭바 숨김
+                HIDE_TABBAR.has(getFocusedRouteNameFromRoute(route) ?? "")
                   ? { display: "none" as const }
                   : tabBarStyle,
               tabBarIcon: ({ focused, color }) => (

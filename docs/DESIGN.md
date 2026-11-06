@@ -1,11 +1,41 @@
-# 디자인 기록
+# 디자인 규칙
 
-화면·디자인 작업 전에 읽는다. **가장 최근 규칙은 아래 8차와 "색 규칙"이다.** 값은 코드 `styles/foundation.ts`가 단일 출처.
+화면·디자인 작업 전에 읽는다. 값은 코드 `styles/foundation.ts`가 단일 출처. 2026-11-07부터 **시안 장치는 없다** — 화면마다 디자인은 하나다.
 
 - 참고 분석: [toss-design-analysis.md](toss-design-analysis.md), [reference-apps-analysis.md](reference-apps-analysis.md)
 - 디자인 시스템 원본 `docs/design-system.html`, 진단 원본 `docs/ux-audit.html`
 
-## 화면별 시안 장치
+## 기본 디자인(토스 강하게 + 믹스 배치)
+
+- 흰 바탕, 큰 제목 t2, 구역은 구분선 대신 여백. 설정 탭만 회색 바탕 + 흰 카드.
+- 탭 상단은 kit `Top`(tabi 로고, 타비톡은 `suffix="톡"`), 하위 화면은 `SubTop`. 화면마다 헤더를 만들지 않는다.
+- 아이콘은 연한 회색 칸(kit `Asset`) + 글리프. 파스텔 칸 금지. 글리프 색은 종류를 구분할 때만(도구, 카테고리, 게시판), 메시지·하트·시계는 무채색. 대시보드 위젯은 테두리만.
+- 색을 줄이라는 말은 회색으로 덮으라는 뜻이 아니다.
+- 저장은 `components/SaveButton`(회색 선 하트 → 저장 시 빨강). 별은 별점과 헷갈려 쓰지 않음. 표지 위에서는 흰 원 안 하트.
+- 사진 없는 큰 카드는 테두리 + 색 아이콘, 줄 목록은 `PlaceAsset`.
+- 글쓰기 등 떠 있는 버튼은 글자 없이 아이콘.
+
+## 일본어 금지
+
+화면에 일본어가 보이면 안 된다(2026-11-07 사용자). 보이면 원인을 찾아 고친다.
+- 구글 API는 `language=ko`로 호출. 지도 SDK는 언어 지정이 안 돼 `config/mapStyle.ts`로 지도 글자를 끔.
+- 표시 전 `utils/korean.ts`의 `koreanOnly`로 거름. 시설 데이터는 임포트 때 번역(서버 `localizeFacilities`).
+- `CITY_META.label.ja`는 화면에 쓰지 않는다.
+
+## 공통 동작
+
+- 로딩: `components/ui/Spinner`(옅은 점 세 개가 통통 튐). 화면에 `ActivityIndicator`를 직접 쓰지 않음 — 버튼 안의 흰색 표시만 예외. 데이터를 다시 받을 수 있는 화면은 `onRetry`를 넘김(8초 뒤 다시 불러오기 버튼). 새로고침 모양은 눌러서 다시 시도할 때만 씀.
+- 지도 핀이 많으면 `domain/mapCluster`의 `clusterPoints`로 묶고 `CountPin`으로 그림. 묶음을 누르면 확대, 같은 지점이면 목록.  
+- 지도로 장소를 보여주는 화면에는 저장(하트)이 있어야 함(사용자). places에 없는 데이터는 places에 복사해서 연결.
+
+## 결정 기록
+
+- **디자인 시스템 v1.0 확정(2026-10-08)**: 아티팩트 「타비 디자인 시스템」 https://claude.ai/artifact/Eoq3W9fvq33AuSe1Hd37xp , 원본 `docs/design-system.html`(수정 후 같은 파일 경로로 Artifact publish — url 지정). 사용자 결정: **D1 뒤로가기 iOS형 chevron-back**, **D2 색 채우기 최소화 — 정말 강조할 버튼만 채우고 약한 강조는 테두리·글자만(레드 외 색에도 적용)**, **D7 큰 숫자 40/48 예외 허용**, 나머지 제안 전부 확정.
+  적용(b7c0028, 브랜치 design/system-v1): Pretendard 4굵기 탑재 + `components/ui/Text`(fontWeight→굵기별 파일. 새 화면은 react-native Text 대신 이걸 import), 토큰(radius 5단계+continuousCurve, spacing.gutter, textTertiary #6E7277, info/fall/successText, typography.type), 코드모드 `scripts/codemods/design-v1.js`로 93파일 일괄. 남은 것: 헤더 2종 통합 등 → 진단 문서 로드맵.
+- **화면별 시안 장치 + 진단 추천안 B 시안 1차(2026-10-08, 브랜치 design/mode-v2)** — 위 "화면별 디자인 시안 비교" 참고. 사용자 비교·채택 대기.
+- **사용성·미감 진단(2026-10-08, 코드 변경 없음)**: 아티팩트 「타비 사용성·미감 진단」 https://claude.ai/artifact/CrS4bsr6Twqx7J3zud9oGb , 원본 `docs/ux-audit.html`. 근거 screenshots/v006 52장. 발견 34건·대안 71개, 로드맵 6묶음(뼈대 통일 → 빈 상태 → 홈 재구성 → 목록·카드 → 지도 → 다듬기). **사용자 대안 선택 대기.**
+
+## 과거 시안 기록(2026-11-07에 전부 삭제)
 
 - 여러 디자인안을 코드에 함께 두고 실기기에서 바로 바꿔 비교한다. **전역 모드가 아니라 화면 단위** — 화면마다 시안 개수가 다르고(홈 2개, 공지사항은 완성이라 0개), 시안이 2개 이상인 화면에서만 **우상단(헤더 아래) 플로팅 버튼**(`components/DesignVariantPicker`, 글자 A/B…)이 나타나 펼쳐서 고른다. 개발 빌드 전용(배포 빌드에선 항상 A).
 - 사용: 화면/컨테이너에서 `const v = useScreenVariant("화면key", ["현재", "시안 이름", ...])` → 0=A(현재), 1=B… 고른 값은 화면 key별로 AsyncStorage 저장.
@@ -26,17 +56,3 @@
 - ⚠️ 시안 작업 함정: `require()` 이미지에 absoluteFill만 주면 원본 크기로 그려짐 → width/height 100% 명시. react-native-maps `liteMode`는 delta 무시(도시 전체) + 구글 툴바 → 일반 MapView에 조작 끄기. 원래 줄바꿈이 섞인 파일(SettingsSection 등)은 sed -i/autocrlf로 전체 diff가 생김 → 원본 바이트에 패치 적용.
 - **카테고리 톤 `styles/tones.ts`**: 종류 구분용 색(아이콘·연한 배경 전용, 버튼 강조 아님). `CATEGORY_TONE`으로 장소 카테고리→색 단일 출처. 타비톡 보드 색과 같은 계열 — 탭마다 회색/컬러로 결이 갈리던 문제(사용자 "넘 회색빛") 대응.
 - 사용자 지시(2026-10-08): **화면 훑다가 아이디어 있으면 바로바로 디자인 분기 만들기**(묻지 말고 시안으로 추가 → 보고).
-
-
-## 공통 동작
-
-- 로딩: `components/ui/Spinner`(옅은 점 세 개가 통통 튐). 화면에 `ActivityIndicator`를 직접 쓰지 않음 — 버튼 안의 흰색 표시만 예외. 데이터를 다시 받을 수 있는 화면은 `onRetry`를 넘김(8초 뒤 다시 불러오기 버튼). 새로고침 모양은 눌러서 다시 시도할 때만 씀.
-- 지도 핀이 많으면 `domain/mapCluster`의 `clusterPoints`로 묶고 `CountPin`으로 그림. 묶음을 누르면 확대, 같은 지점이면 목록.  
-- 지도로 장소를 보여주는 화면에는 저장(하트)이 있어야 함(사용자). places에 없는 데이터는 places에 복사해서 연결.
-
-## 결정 기록
-
-- **디자인 시스템 v1.0 확정(2026-10-08)**: 아티팩트 「타비 디자인 시스템」 https://claude.ai/artifact/Eoq3W9fvq33AuSe1Hd37xp , 원본 `docs/design-system.html`(수정 후 같은 파일 경로로 Artifact publish — url 지정). 사용자 결정: **D1 뒤로가기 iOS형 chevron-back**, **D2 색 채우기 최소화 — 정말 강조할 버튼만 채우고 약한 강조는 테두리·글자만(레드 외 색에도 적용)**, **D7 큰 숫자 40/48 예외 허용**, 나머지 제안 전부 확정.
-  적용(b7c0028, 브랜치 design/system-v1): Pretendard 4굵기 탑재 + `components/ui/Text`(fontWeight→굵기별 파일. 새 화면은 react-native Text 대신 이걸 import), 토큰(radius 5단계+continuousCurve, spacing.gutter, textTertiary #6E7277, info/fall/successText, typography.type), 코드모드 `scripts/codemods/design-v1.js`로 93파일 일괄. 남은 것: 헤더 2종 통합 등 → 진단 문서 로드맵.
-- **화면별 시안 장치 + 진단 추천안 B 시안 1차(2026-10-08, 브랜치 design/mode-v2)** — 위 "화면별 디자인 시안 비교" 참고. 사용자 비교·채택 대기.
-- **사용성·미감 진단(2026-10-08, 코드 변경 없음)**: 아티팩트 「타비 사용성·미감 진단」 https://claude.ai/artifact/CrS4bsr6Twqx7J3zud9oGb , 원본 `docs/ux-audit.html`. 근거 screenshots/v006 52장. 발견 34건·대안 71개, 로드맵 6묶음(뼈대 통일 → 빈 상태 → 홈 재구성 → 목록·카드 → 지도 → 다듬기). **사용자 대안 선택 대기.**

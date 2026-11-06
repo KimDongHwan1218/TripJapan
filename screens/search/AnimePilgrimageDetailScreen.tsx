@@ -5,6 +5,7 @@ import Spinner from "@/components/ui/Spinner";
 import MapView, { Region } from "react-native-maps";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints } from "@/domain/mapCluster";
+import { MAP_STYLE } from "@/config/mapStyle";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
@@ -27,7 +28,6 @@ type Spot = {
   place_id: number | null; // 즐겨찾기용 places 행(서버 scripts/syncAnimePlaces.js)
   spot_id: string | null;
   name: string;
-  name_ja: string | null;
   theme_tags: string | null;
   detail_tags: string | null;
   latitude: number;
@@ -57,7 +57,7 @@ export default function AnimePilgrimageDetailScreen() {
   const [mapReady, setMapReady] = useState(false);
   const [region, setRegion] = useState<Region>(JAPAN_FALLBACK_REGION);
   const [cover, setCover] = useState("");
-  const { isFavorite, toggleFavorite, addFavorites, removeFavorites } = useFavorites();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
 
   const load = useCallback(() => {
@@ -85,24 +85,8 @@ export default function AnimePilgrimageDetailScreen() {
     latitude: s.latitude,
     longitude: s.longitude,
     category: "anime",
+    title_id: String(titleId),
   });
-  const savable = spots.filter((s) => s.place_id !== null);
-  const allSaved = savable.length > 0 && savable.every((s) => isFavorite(s.place_id!));
-
-  const handleSaveAll = async () => {
-    try {
-      if (allSaved) {
-        await removeFavorites(savable.map((s) => s.place_id!));
-        showToast("즐겨찾기에서 뺐어요.");
-      } else {
-        await addFavorites(savable.map(toFavorite));
-        showToast(`성지 ${savable.length}곳을 저장했어요.`);
-      }
-    } catch {
-      showToast("저장하지 못했어요. 잠시 후 다시 해주세요.", "error");
-    }
-  };
-
   const handleToggleSpot = async (s: Spot) => {
     try {
       await toggleFavorite(toFavorite(s));
@@ -131,14 +115,7 @@ export default function AnimePilgrimageDetailScreen() {
           <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>{titleName}</Text>
-        {savable.length > 0 ? (
-          <TouchableOpacity onPress={handleSaveAll} style={styles.saveAll} accessibilityLabel={allSaved ? "전체 저장 취소" : "전체 저장"}>
-            <Ionicons name={allSaved ? "heart" : "heart-outline"} size={18} color={allSaved ? colors.primary : colors.textPrimary} />
-            <Text style={styles.saveAllText}>{allSaved ? "저장됨" : "전체 저장"}</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={{ width: 32 }} />
-        )}
+        <View style={{ width: 32 }} />
       </View>
 
       {/* 상단: 지도 */}
@@ -150,6 +127,7 @@ export default function AnimePilgrimageDetailScreen() {
         ) : (
           <MapView
             ref={mapRef}
+            customMapStyle={MAP_STYLE}
             style={{ flex: 1 }}
             initialRegion={JAPAN_FALLBACK_REGION}
             onMapReady={() => setMapReady(true)}
@@ -202,9 +180,6 @@ export default function AnimePilgrimageDetailScreen() {
                 </TouchableOpacity>
               ) : null}
             </View>
-            {selectedSpot.name_ja ? (
-              <Text style={styles.detailNameJa}>{selectedSpot.name_ja}</Text>
-            ) : null}
 
             {selectedSpot.scene_reference ? (
               <View style={styles.sceneBadge}>
@@ -262,8 +237,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSubtle,
   },
   backBtn: { padding: 4 },
-  saveAll: { flexDirection: "row", alignItems: "center", gap: 4, height: 44 },
-  saveAllText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.textPrimary },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: colors.textPrimary },
 
@@ -295,18 +268,8 @@ const styles = StyleSheet.create({
 
   detailContent: { padding: spacing.lg, gap: 12 },
   detailName: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-  detailNameJa: { fontSize: 12, color: colors.textTertiary, marginTop: -8 },
 
-  sceneBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    alignSelf: "flex-start",
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
+  sceneBadge: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
   sceneBadgeText: { fontSize: 12, fontWeight: "600", color: colors.primary },
 
   detailDesc: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },

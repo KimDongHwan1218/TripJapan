@@ -7,9 +7,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { selectHotPosts, selectLatestPosts } from "./utils/postSelectors";
 import { useMyPosts } from "./hooks/useMyPosts";
 import CommunityScreenView from "./CommunityScreen.view";
-import CommunityScreenViewToss from "./CommunityScreen.view.toss";
-import CommunityScreenViewMix, { CommunityScreenViewTossMix } from "./CommunityScreen.view.mix";
-import { useScreenVariant } from "@/contexts/DesignContext";
 import { FlatList } from "react-native";
 
 type CommunityNav = NativeStackNavigationProp<CommunityStackParamList, "CommunityScreen">;
@@ -22,9 +19,6 @@ export default function CommunityScreenContainer() {
   const { getPosts, fetchPostsIfNeeded, refreshPosts, isLoading } = useCommunity();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
-  const variant = useScreenVariant("community", ["현재", "토스형", "믹스형", "토스 강하게"]);
-  // 믹스형만 allPosts(게시판 칩 필터용)를 씀 — 나머지는 무시
-  const ScreenView: React.ComponentType<any> = [CommunityScreenView, CommunityScreenViewToss, CommunityScreenViewMix, CommunityScreenViewTossMix][variant] ?? CommunityScreenView;
 
   // 최초 로드
   useEffect(() => {
@@ -94,23 +88,17 @@ export default function CommunityScreenContainer() {
   };
 
   return (
-    <ScreenView
+    <CommunityScreenView
       allPosts={selectLatestPosts(allPosts, 100)}
       flatListRef={flatListRef}
-      hotPosts={hotPosts}
-      latestPosts={latestPosts}
-      myLatestPost={myLatestPost}
       loading={loading}
       refreshing={refreshing}
       userAvatar={user?.profile_image ?? null}
-      userNickname={user?.nickname ?? null}
       onRefresh={onRefresh}
       onScroll={handleScroll}
       onPressPost={onPressPost}
       onPressBoard={onPressBoard}
       onPressMyPosts={() => navigation.navigate("MyPostsScreen")}
-      onPressHotPosts={() => navigation.navigate("HotPostsScreen")}
-      onPressAllPosts={() => navigation.navigate("BoardScreen", { board: { key: "all", label: "실시간 타비톡" } })}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: "free" })}
     />
   );

@@ -8,13 +8,9 @@ import { useTrip } from "@/contexts/TripContext";
 import { CITY_META } from "@/constants/cities";
 import { usePlaceSearch, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
 import { useRouteInfo } from "./hooks/useRouteInfo";
-import TripEditScreenView from "./TripEditScreen.view";
-import { TripEditPoiView, TripEditQuickAddView, type QuickPlace } from "./TripEditScreen.variants";
-import { usePlaces } from "@/screens/search/hooks/usePlaces";
 import TripEditSearchView from "./TripEditScreen.view.search";
 import { useToast } from "@/contexts/ToastContext";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
-import { useScreenVariant } from "@/contexts/DesignContext";
 import { ENV } from "@/config/env";
 
 type RouteProps = RouteProp<ScheduleStackParamList, "TripEditScreen">;
@@ -25,10 +21,11 @@ type DaySchedule = {
   schedules: Schedule[];
 };
 
+type QuickPlace = { id: number | string; name: string; address: string; latitude: number | null; longitude: number | null };
+
 export default function TripEditScreenContainer() {
   // 디자인 시안: B = 탭바 숨김(진단 G6). 실제 숨김은 MainTabNavigator의 TABBAR_HIDE_VARIANT가 처리
   // C·D는 화면 구조 시안(둘 다 탭바도 숨김)
-  const variant = useScreenVariant("schedule.edit", ["현재", "탭바 숨김", "장소 눌러 고르기", "추천 장소 바로 추가", "검색 중심"]);
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProp>();
   const { tripDayId } = route.params;
@@ -138,7 +135,6 @@ export default function TripEditScreenContainer() {
   };
 
   // 시안 D: 여행 도시 추천 장소(관광지) — 다른 시안에선 불러오지 않음
-  const { places: recommended } = usePlaces("attraction", "", activeTrip?.city ?? "", variant !== 3);
 
   const { showToast } = useToast();
 
@@ -160,12 +156,8 @@ export default function TripEditScreenContainer() {
         place_id: typeof place.id === "number" ? place.id : null,
       });
       setSelectedPlace(null);
-      if (variant !== 4) {
-        // 시안 E는 검색 화면에 머물며 여러 곳을 연달아 추가하므로 검색어·결과를 유지
-        setQuery("");
-        clearResults();
-      }
-      if (variant === 4) showToast(`${place.name}을(를) Day ${currentDayIndex + 1}에 추가했어요`, "success");
+      // 검색 화면에 머물며 여러 곳을 연달아 추가하므로 검색어·결과는 그대로 둠
+      showToast(`${place.name}을(를) Day ${currentDayIndex + 1}에 추가했어요`, "success");
       return true;
     } catch {
       Alert.alert("오류", "일정 추가에 실패했습니다.");
@@ -252,7 +244,7 @@ export default function TripEditScreenContainer() {
     return handleAddPlace(p);
   };
 
-  const variantProps = {
+  const viewProps = {
     schedulesByDay,
     currentDayIndex,
     query,
@@ -276,53 +268,15 @@ export default function TripEditScreenContainer() {
     segments: routeInfo?.segments,
     onDone: () => navigation.goBack(),
   };
-  if (variant === 2) return <TripEditPoiView {...variantProps} onPoiClick={handlePoiClick} />;
-  if (variant === 4)
-    return (
-      <TripEditSearchView
-        {...variantProps}
-        cityKey={activeTrip?.city ?? ""}
-        searching={searching}
-        onPoiClick={handlePoiClick}
-        onQuickAdd={async (p) => {
-          if (!(await quickAdd(p))) throw new Error("add failed");
-        }}
-      />
-    );
-  if (variant === 3)
-    return (
-      <TripEditQuickAddView
-        {...variantProps}
-        cityKey={activeTrip?.city ?? ""}
-        recommended={recommended}
-        onQuickAdd={quickAdd}
-      />
-    );
-
   return (
-    <TripEditScreenView
-      schedulesByDay={schedulesByDay}
-      currentDayIndex={currentDayIndex}
-      query={query}
-      onChangeQuery={handleChangeQuery}
-      onSearch={handleSearch}
-      searchResults={searchResults}
-      selectedPlace={selectedPlace}
-      onSelectPlace={handleSelectPlace}
-      onClearSearch={() => {
-        setSelectedPlace(null);
-        setQuery("");
-        clearResults();
+    <TripEditSearchView
+      {...viewProps}
+      cityKey={activeTrip?.city ?? ""}
+      searching={searching}
+      onPoiClick={handlePoiClick}
+      onQuickAdd={async (p) => {
+        if (!(await quickAdd(p))) throw new Error("add failed");
       }}
-      onAddPlace={() => handleAddPlace()}
-      addingPlace={addingPlace}
-      mapRef={mapRef}
-      mapRegion={mapRegion}
-      onMapLongPress={handleMapLongPress}
-      onReorder={handleReorder}
-      onDelete={handleDelete}
-      segments={routeInfo?.segments}
-      onDone={() => navigation.goBack()}
     />
   );
 }

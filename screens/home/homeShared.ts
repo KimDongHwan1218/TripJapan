@@ -1,11 +1,11 @@
 import type { Trip, Schedule } from "@/contexts/TripContext";
 import type { TripPhase } from "@/domain/tripPhase";
 
-// 홈 시안 C·D가 같이 쓰는 props/계산 — 컨테이너가 한 번 만들어 두 시안에 그대로 넘김
-export type HomeVariantProps = {
+import type { TripCity } from "@/constants/cities";
+
+export type HomeProps = {
   nickname: string;
   city: string; // TripCity 키(여행 없으면 Tokyo)
-  destinations: any[];
   activeTrip: Trip | null;
   tripPhase: TripPhase | null;
   todaySchedules: Schedule[];
@@ -14,14 +14,13 @@ export type HomeVariantProps = {
   exchangeRate: number | null;
   exchangeRateDiff: number | null;
   onPressMyTrip: () => void;
-  onPressCreateTrip: () => void;
+  onPressCity: (city: TripCity) => void;
   onPressWeather: () => void;
   onPressExchange: () => void;
   onPressTranslation: () => void;
   onPressTravelAlert: () => void;
   onPressTaviTalk: () => void;
   onPressTaviTalkPost: (postId: number) => void;
-  onPressTaviPickAll: () => void;
 };
 
 export function fmtTripRange(trip: Trip) {

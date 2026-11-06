@@ -4,6 +4,7 @@ import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MapView, { Marker } from "react-native-maps";
+import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, radius, spacing } from "@/styles";
 import { tones, type ToneKey } from "@/styles/tones";
 import { getCityLabel } from "@/constants/cities";
@@ -228,6 +229,7 @@ export default function TripEditSearchView(p: Props) {
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.mapWrap}>
             <MapView
+              customMapStyle={MAP_STYLE}
               ref={p.mapRef}
               style={StyleSheet.absoluteFillObject}
               region={p.mapRegion ?? undefined}

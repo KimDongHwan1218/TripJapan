@@ -4,6 +4,7 @@ import Text from "@/components/ui/Text";
 import MapView, { Region } from "react-native-maps";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints } from "@/domain/mapCluster";
+import { MAP_STYLE } from "@/config/mapStyle";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,21 +15,6 @@ import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
 
-// 지도용 심플 스타일 — POI/도로망 최소화
-const MINIMAL_MAP_STYLE = [
-  { elementType: "geometry", stylers: [{ color: "#f0eeeb" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#7c7c7c" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#f0eeeb" }] },
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#e0ddd8" }] },
-  { featureType: "road.arterial", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "road.local", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#b8d4e8" }] },
-  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#dde8d0" }] },
-];
 
 export default function FavoritesScreen() {
   const navigation = useNavigation<Nav>();
@@ -109,7 +95,7 @@ export default function FavoritesScreen() {
           <MapView
             ref={mapRef}
             style={{ flex: 1 }}
-            customMapStyle={MINIMAL_MAP_STYLE}
+            customMapStyle={MAP_STYLE}
             initialRegion={centerRegion}
             onRegionChangeComplete={setRegion}
             onPress={() => setSelectedFav(null)}

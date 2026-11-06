@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view";
 import { useTrip } from "@/contexts/TripContext";
@@ -9,7 +9,7 @@ import { useRouteInfo } from "./hooks/useRouteInfo";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
 import { ENV } from "@/config/env";
-import { useScreenVariant } from "@/contexts/DesignContext";
+import AddTripModal from "./components/AddTripModal";
 import type { TripCity } from "@/constants/cities";
 
 type DaySchedule = {
@@ -23,6 +23,17 @@ const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 여행 종료 후 7일
 
 export default function SchedulingScreenContainer() {
   const navigation = useNavigation<NavProp>();
+  const route = useRoute<any>();
+  // 여행 만들기는 이 화면 위에 바로 띄움. 예전엔 지난 여행 화면을 거쳐 열려서 닫으면 그 화면이 튀어나왔음(2026-11-07 사용자)
+  const [createCity, setCreateCity] = useState<TripCity | null>(null);
+  const fromHome = useRef(false);
+  useEffect(() => {
+    const city = route.params?.createCity as TripCity | undefined;
+    if (!city) return;
+    fromHome.current = route.params?.from === "home";
+    setCreateCity(city);
+    navigation.setParams({ createCity: undefined, from: undefined } as any);
+  }, [route.params?.createCity]); // eslint-disable-line react-hooks/exhaustive-deps
   const { activeTrip, tripDays, schedules, tripsState, trips, loadTrips } = useTrip();
   const { user, accessToken } = useAuth();
 
@@ -108,42 +119,36 @@ export default function SchedulingScreenContainer() {
     navigation.navigate("TripHistoryScreen");
   };
 
-  // 시안 B(여행 없을 때): 버튼이 지난 여행 목록이 아니라 만들기 시트를 바로 열고, 인기 도시 카드로 도시까지 미리 고름
-  // 여행 있음/없음은 화면이 완전히 달라 시안 key를 나눔(같은 탭이라도 상태별로 비교)
-  const tripMode = !!activeTrip;
-  const variant = useScreenVariant(
-    tripMode ? "schedule.trip" : "schedule",
-    tripMode ? ["현재", "Day 탭 + 타임라인", "지도 크게 + 아래 목록", "토스형", "믹스형"] : ["현재", "여행 없음: 도시 바로 고르기", "토스형", "믹스형", "토스 강하게"]
-  );
-  const handlePressNewTrip = () => {
-    if (!tripMode && variant >= 1) return navigation.navigate("TripHistoryScreen", { openCreate: true });
-    navigation.navigate("TripHistoryScreen");
-  };
-  const handlePressCity = (city: TripCity) => navigation.navigate("TripHistoryScreen", { openCreate: true, city });
 
   return (
-    <SchedulingScreenView
-      activeTrip={activeTrip}
-      initialLoading={tripsState.status === "loading"}
-      onRetryLoad={loadTrips}
-      schedulesByDay={schedulesByDay}
-      currentDayIndex={currentDayIndex}
-      onSelectDay={handleSelectDay}
-      nickname={user?.nickname ?? user?.name ?? ""}
-      hasTripHistory={trips.length > 0}
-      todayDayNumber={todayDayNumber}
-      mapRef={mapRef}
-      mapSchedules={mapSchedules}
-      routeInfo={routeInfo}
-      onEditDay={handleEditDay}
-      onPressViewHistory={handlePressViewHistory}
-      onPressNewTrip={handlePressNewTrip}
-      variant={variant}
-      onPressCity={handlePressCity}
-      recentlyEndedTrip={recentlyEndedTrip}
-      visitedPlaces={visitedPlaces}
-      visitedPlacesLoading={visitedPlacesLoading}
-      onWriteVisitedReview={handleWriteVisitedReview}
-    />
+    <>
+      <SchedulingScreenView
+        activeTrip={activeTrip}
+        initialLoading={tripsState.status === "loading"}
+        onRetryLoad={loadTrips}
+        schedulesByDay={schedulesByDay}
+        currentDayIndex={currentDayIndex}
+        onSelectDay={handleSelectDay}
+        mapRef={mapRef}
+        mapSchedules={mapSchedules}
+        routeInfo={routeInfo}
+        onEditDay={handleEditDay}
+        onPressViewHistory={handlePressViewHistory}
+        onPressCity={setCreateCity}
+        recentlyEndedTrip={recentlyEndedTrip}
+        visitedPlaces={visitedPlaces}
+        visitedPlacesLoading={visitedPlacesLoading}
+        onWriteVisitedReview={handleWriteVisitedReview}
+      />
+      <AddTripModal
+        visible={!!createCity}
+        initialCity={createCity}
+        onClose={() => {
+          setCreateCity(null);
+          if (fromHome.current) navigation.getParent()?.navigate("홈");
+          fromHome.current = false;
+        }}
+      />
+    </>
   );
 }

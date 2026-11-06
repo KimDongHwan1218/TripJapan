@@ -2,6 +2,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } f
 import { View, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+import { MAP_STYLE } from "@/config/mapStyle";
 import * as Location from "expo-location";
 import { colors, radius } from "@/styles";
 import type { Schedule } from "@/contexts/TripContext";
@@ -16,22 +17,6 @@ type Props = {
   fitPadding?: { top: number; right: number; bottom: number; left: number }; // 지도 위에 시트가 덮일 때 핀이 가리지 않게
 };
 
-const MINIMAL_MAP_STYLE = [
-  { elementType: "geometry", stylers: [{ color: "#f0eeeb" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#7c7c7c" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#f0eeeb" }] },
-  // POI(음식점/관광지 등)는 구글맵 기본 동작대로 노출 — 줌 레벨에 따라 주요 장소부터 자동으로 보임.
-  // 다만 위의 전역 labels.icon 규칙이 아이콘을 꺼버리므로 POI만 다시 켜줌.
-  { featureType: "poi", elementType: "labels.icon", stylers: [{ visibility: "on" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#e0ddd8" }] },
-  { featureType: "road.arterial", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "road.local", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#b8d4e8" }] },
-  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#dde8d0" }] },
-];
 
 const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, height = 220, fitPadding }, ref) => {
   const mapRef = useRef<MapView>(null);
@@ -90,11 +75,11 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
 
   return (
     <MapView
+      customMapStyle={MAP_STYLE}
       ref={mapRef}
       onMapReady={() => setMapReady(true)}
       style={{ height }}
       initialRegion={initialRegion}
-      customMapStyle={MINIMAL_MAP_STYLE}
       showsUserLocation
       showsMyLocationButton
       showsCompass

@@ -231,21 +231,24 @@ export function BottomCTA({ children, safe = false, background = kit.bg }: { chi
 }
 
 // 탭 최상위 상단 바 — 경계선 없이 페이지와 한 면
-export function Top({ right, background }: { right?: React.ReactNode; background?: string }) {
+export function Top({ right, background, suffix }: { right?: React.ReactNode; background?: string; suffix?: string }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.top, { paddingTop: insets.top, height: 56 + insets.top }, background ? { backgroundColor: background } : null]}>
-      <TabiLogo />
+      <View style={s.brand}>
+        <TabiLogo />
+        {suffix ? <Text style={s.suffix}>{suffix}</Text> : null}
+      </View>
       {right ? <View style={s.topRight}>{right}</View> : null}
     </View>
   );
 }
 
 // 하위 화면 상단 바
-export function SubTop({ onBack, title, right }: { onBack: () => void; title?: string; right?: React.ReactNode }) {
+export function SubTop({ onBack, title, right, background }: { onBack: () => void; title?: string; right?: React.ReactNode; background?: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[s.sub, { paddingTop: insets.top, height: 56 + insets.top }]}>
+    <View style={[s.sub, { paddingTop: insets.top, height: 56 + insets.top }, background ? { backgroundColor: background } : null]}>
       <Press onPress={onBack} style={s.iconBtn} accessibilityLabel="뒤로" scaleTo={0.9}>
         <Ionicons name="chevron-back" size={iconSize.l} color={kit.text1} />
       </Press>
@@ -336,6 +339,8 @@ export function Segment({ items, index, onChange }: { items: string[]; index: nu
 
 const s = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, backgroundColor: kit.bg },
+  brand: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  suffix: { ...type.t3, lineHeight: 28 }, // 타비톡 — 로고 옆 큰 글자로 탭을 구분
   topRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   sub: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, backgroundColor: kit.bg },
   subTitle: { flex: 1, textAlign: "center" },
