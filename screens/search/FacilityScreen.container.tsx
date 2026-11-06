@@ -14,8 +14,9 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "FacilityScreen">;
 const DELTA = 0.04; // 처음 보여줄 범위(약 4km)
 const MIN_RADIUS = 1500;
 const MAX_RADIUS = 30000;
-// 한국에서 여행을 준비할 때 지도가 서울로 가면 아무것도 안 나옴 — 일본 안일 때만 내 위치로 이동
-const inJapan = (lat: number, lng: number) => lat >= 24 && lat <= 46 && lng >= 122 && lng <= 146;
+// 한국에서 여행을 준비할 때 지도가 내 위치로 가면 아무것도 안 나옴 — 일본 안일 때만 내 위치로 이동.
+// 위경도 네모 하나로는 한반도가 들어감(실기기: 대구에서 지도가 대구로 가서 0곳) → 위도 31도 위는 동경 129.6도 동쪽만. 31도 아래는 오키나와
+const inJapan = (lat: number, lng: number) => lat >= 24 && lat <= 46 && lng <= 146 && lng >= (lat < 31 ? 122 : 129.6);
 
 const radiusOf = (r: Region) => Math.round(Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, (r.latitudeDelta * 111000) / 2)));
 const toRegion = (latitude: number, longitude: number): Region => ({ latitude, longitude, latitudeDelta: DELTA, longitudeDelta: DELTA });

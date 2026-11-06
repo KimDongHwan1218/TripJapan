@@ -18,6 +18,7 @@ import type { Facility, FacilityKind } from "./hooks/useFacilities";
 // 한 건물에 여러 곳이 같은 좌표로 들어 있어(도쿄역 한 점에 22곳) 핀은 좌표별로 묶고, 누르면 그 묶음만 목록에 보여줌.
 const CITIES = Object.keys(CITY_META) as TripCity[];
 const ANCHOR = { x: 0.5, y: 0.5 };
+const MAX_ITEMS = 100; // 서버가 한 번에 주는 상한 — 이 수에 닿으면 실제 개수가 아니라서 "가까운 100곳"으로 표시
 const pinKey = (f: Facility) => `${f.latitude.toFixed(5)},${f.longitude.toFixed(5)}`;
 const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
 
@@ -126,7 +127,7 @@ export default function FacilityScreenView({
           header={
             <View style={s.head}>
               <Text style={t.section}>
-                {selected ? `여기 ${list.length}곳` : kind ? `${kind.label} ${list.length}곳` : "편의시설"}
+                {selected ? `여기 ${list.length}곳` : !kind ? "편의시설" : items.length >= MAX_ITEMS ? `${kind.label} 가까운 ${MAX_ITEMS}곳` : `${kind.label} ${list.length}곳`}
               </Text>
               {loading ? <ActivityIndicator size="small" color={ui.sub} /> : null}
             </View>
