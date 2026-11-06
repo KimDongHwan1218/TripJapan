@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from "react";
-import { View, FlatList, StyleSheet, TouchableOpacity, RefreshControl, Image, ActivityIndicator } from "react-native";
+import { View, FlatList, StyleSheet, TouchableOpacity, RefreshControl, Image } from "react-native";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius } from "@/styles";
@@ -194,7 +195,7 @@ export default function BoardScreenView({
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
           ListFooterComponent={
-            loadingMore ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} /> : null
+            loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>

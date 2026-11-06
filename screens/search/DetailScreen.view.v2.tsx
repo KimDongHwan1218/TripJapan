@@ -42,7 +42,7 @@ export default function DetailViewV2(p: Props) {
   if (p.loading || !place) {
     return (
       <View style={styles.center}>
-        <Spinner />
+        <Spinner onRetry={p.onRetry} />
       </View>
     );
   }

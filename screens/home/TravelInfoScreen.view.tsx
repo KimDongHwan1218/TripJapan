@@ -1,5 +1,6 @@
-import { View, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndicator, ScrollView, RefreshControl } from "react-native";
+import { View, FlatList, TouchableOpacity, Image, StyleSheet, ScrollView, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import Header from "@/components/Header/Header";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 import type { TravelInfoItem, TravelCategory } from "./hooks/useTravelInfo";
@@ -60,7 +61,7 @@ export default function TravelInfoView({
 
       {loading && items.length === 0 ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner size="small" onRetry={onRefresh} />
         </View>
       ) : error ? (
         <View style={styles.center}>

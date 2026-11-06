@@ -1,6 +1,7 @@
 import React from "react";
 import { View, ScrollView, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
@@ -136,6 +137,7 @@ type Props = {
   likesCount: number | null;
   liked: boolean;
   loading: boolean;
+  onRetry?: () => void;
   isMyPost: boolean;
   currentUserId?: number;
   input: string;
@@ -159,6 +161,7 @@ export default function TaviTalkPostDetailView({
   likesCount,
   liked,
   loading,
+  onRetry,
   isMyPost,
   currentUserId,
   input,
@@ -229,7 +232,7 @@ export default function TaviTalkPostDetailView({
 
       {loading ? (
         <View style={styles.loadingWrap}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner size="small" onRetry={onRetry} />
         </View>
       ) : (
         <ScrollView

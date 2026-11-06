@@ -1,5 +1,6 @@
-import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from "react-native";
+import { View, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
 import Header from "@/components/Header/Header";
 import { layout, colors, spacing, typography, radius } from "@/styles";
@@ -29,7 +30,7 @@ export default function MyPostsView({
 
       {loading && posts.length === 0 ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner size="small" onRetry={onRefresh} />
         </View>
       ) : error ? (
         <View style={styles.center}>

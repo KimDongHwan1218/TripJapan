@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, Image, ActivityIndicator } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView, Image } from "react-native";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { useNavigation } from "@react-navigation/native";
@@ -86,7 +87,7 @@ export default function TaviPick({ showHeader = true }: { showHeader?: boolean }
       {/* 장소 리스트 */}
       {loading ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner size="small" />
         </View>
       ) : places.length === 0 ? (
         <View style={styles.emptyBox}>

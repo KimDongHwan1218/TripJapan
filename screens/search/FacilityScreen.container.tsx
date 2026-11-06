@@ -11,7 +11,7 @@ import FacilityScreenView from "./FacilityScreen.view";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FacilityScreen">;
 
-const DELTA = 0.04; // 처음 보여줄 범위(약 4km)
+const DELTA = 0.12; // 도시 단위로 보는 범위(약 13km). 2km만 보면 요코하마처럼 역이 도시 중심에서 먼 곳이 0곳으로 나옴. 핀은 묶이므로 넓어도 괜찮음
 const MIN_RADIUS = 1500;
 const MAX_RADIUS = 30000;
 // 한국에서 여행을 준비할 때 지도가 내 위치로 가면 아무것도 안 나옴 — 일본 안일 때만 내 위치로 이동.
@@ -35,7 +35,8 @@ export default function FacilityScreenContainer() {
   const [city, setCity] = useState<TripCity | null>(startCity);
   const [initialRegion] = useState(() => toRegion(CITY_META[startCity].center.lat, CITY_META[startCity].center.lng));
   const [center, setCenter] = useState<MapCenter>({ lat: initialRegion.latitude, lng: initialRegion.longitude, radius: radiusOf(initialRegion) });
-  const [selected, setSelected] = useState<string | null>(null); // 누른 핀(같은 좌표 묶음)
+  const [region, setRegion] = useState<Region>(initialRegion);
+  const [selected, setSelected] = useState<number[] | null>(null); // 누른 핀의 시설들
 
   const { items, loading, error, retry } = useFacilities(kind?.key ?? null, center);
 
@@ -63,6 +64,7 @@ export default function FacilityScreenContainer() {
 
   const handleRegionChange = useCallback((r: Region, details?: { isGesture?: boolean }) => {
     if (details?.isGesture) setCity(null);
+    setRegion(r);
     setCenter((prev) => {
       const radius = radiusOf(r);
       // 탭이나 시트 조작으로 생기는 미세한 변화에는 다시 조회하지 않음
@@ -70,6 +72,17 @@ export default function FacilityScreenContainer() {
       return moved ? { lat: r.latitude, lng: r.longitude, radius } : prev;
     });
   }, []);
+
+  // 이 종류의 데이터가 없는 도시면 있는 도시로 이동(오키나와 여행이어도 빈 지도를 보여주지 않음)
+  useEffect(() => {
+    const cities = kind?.cities;
+    if (cities?.length && city && !cities.includes(city)) handlePressCity(cities[0]);
+  }, [kind, city, handlePressCity]);
+
+  // initialRegion은 지도 크기가 정해지기 전에 적용되면 무시돼 훨씬 넓게 뜸(실기기) — 준비되면 다시 맞춤
+  const handleMapReady = useCallback(() => {
+    mapRef.current?.animateToRegion(initialRegion, 0);
+  }, [initialRegion]);
 
   return (
     <FacilityScreenView
@@ -81,6 +94,7 @@ export default function FacilityScreenContainer() {
       error={error}
       selected={selected}
       mapRef={mapRef}
+      region={region}
       initialRegion={initialRegion}
       onBack={() => navigation.goBack()}
       onSelectKind={(k) => {
@@ -89,6 +103,7 @@ export default function FacilityScreenContainer() {
       }}
       onSelectCity={handlePressCity}
       onSelectPin={setSelected}
+      onMapReady={handleMapReady}
       onRegionChange={handleRegionChange}
       onRetry={retry}
       onPressItem={(id) => navigation.navigate("DetailScreen", { placeId: id })}

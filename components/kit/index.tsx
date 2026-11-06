@@ -298,6 +298,7 @@ const PLACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   shopping: "bag-handle",
   locker: "lock-closed",
   charging: "battery-charging",
+  anime: "film",
 };
 
 // 장소 썸네일 — 사진이 없거나 깨지면(더미 데이터) 회색 칸 + 카테고리 색 아이콘

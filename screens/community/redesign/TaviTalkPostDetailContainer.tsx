@@ -124,6 +124,7 @@ export default function TaviTalkPostDetailContainer() {
       likesCount={likesCount}
       liked={liked}
       loading={loading}
+      onRetry={reload}
       isMyPost={isMyPost}
       currentUserId={user?.id ? Number(user.id) : undefined}
       input={input}

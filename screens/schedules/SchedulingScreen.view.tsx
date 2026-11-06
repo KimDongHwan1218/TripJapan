@@ -40,6 +40,7 @@ export type VisitedPlace = {
 type Props = {
   activeTrip: Trip | null;
   initialLoading: boolean;
+  onRetryLoad?: () => void;
   schedulesByDay: DaySchedule[];
   currentDayIndex: number;
   onSelectDay: (idx: number) => void;
@@ -82,6 +83,7 @@ function formatDate(dateStr: string): string {
 export default function SchedulingScreenView({
   activeTrip,
   initialLoading,
+  onRetryLoad,
   schedulesByDay,
   currentDayIndex,
   onSelectDay,
@@ -121,7 +123,7 @@ export default function SchedulingScreenView({
 
   // ─── 여행 목록 최초 로딩 중 ──────────────────────────────────
   if (initialLoading && !activeTrip) {
-    return <Spinner fullscreen style={{ paddingTop: insets.top }} />;
+    return <Spinner fullscreen style={{ paddingTop: insets.top }} onRetry={onRetryLoad} />;
   }
 
   // ─── 여행 없음 상태 ──────────────────────────────────────────

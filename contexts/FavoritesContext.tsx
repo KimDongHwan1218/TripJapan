@@ -27,6 +27,9 @@ type FavoritesContextType = {
   favorites: FavoritePlace[];
   isFavorite: (placeId: number) => boolean;
   toggleFavorite: (place: FavoritePlace) => Promise<void>;
+  // 애니 성지 작품 전체처럼 여러 곳을 한 번에. 하나씩 보내면 100곳에 100번 요청이 나감
+  addFavorites: (places: FavoritePlace[]) => Promise<void>;
+  removeFavorites: (placeIds: number[]) => Promise<void>;
 };
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
@@ -101,9 +104,50 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [favorites, user, accessToken]
   );
 
+  const syncBulk = useCallback(
+    async (path: string, placeIds: number[], previous: FavoritePlace[]) => {
+      if (!user || !accessToken) return;
+      try {
+        const res = await fetch(`${API_BASE}/favorites/${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({ placeIds }),
+        });
+        if (!res.ok) throw new Error(`즐겨찾기 일괄 동기화 실패: ${res.status}`);
+      } catch (err) {
+        console.error("즐겨찾기 일괄 동기화 실패, 로컬 상태 롤백", err);
+        await save(previous);
+        throw err;
+      }
+    },
+    [user, accessToken]
+  );
+
+  const addFavorites = useCallback(
+    async (places: FavoritePlace[]) => {
+      const previous = favorites;
+      const known = new Set(favorites.map((f) => f.id));
+      const added = places.filter((p) => !known.has(p.id));
+      if (!added.length) return;
+      await save([...added, ...favorites]);
+      await syncBulk("bulk", added.map((p) => p.id), previous);
+    },
+    [favorites, syncBulk]
+  );
+
+  const removeFavorites = useCallback(
+    async (placeIds: number[]) => {
+      const previous = favorites;
+      const ids = new Set(placeIds);
+      await save(favorites.filter((f) => !ids.has(f.id)));
+      await syncBulk("bulk/remove", placeIds, previous);
+    },
+    [favorites, syncBulk]
+  );
+
   const value = useMemo(
-    () => ({ favorites, isFavorite, toggleFavorite }),
-    [favorites, isFavorite, toggleFavorite]
+    () => ({ favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites }),
+    [favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites]
   );
 
   return (

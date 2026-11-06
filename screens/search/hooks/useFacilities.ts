@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { ENV } from "@/config/env";
 import { useCachedQuery } from "@/hooks/useCachedQuery";
+import type { TripCity } from "@/constants/cities";
 import type { ToneKey } from "@/styles/tones";
 
 const API_BASE = ENV.API_BASE_URL;
 
 // 편의시설(코인락커·충전 등)은 places에 들어 있고, 종류 목록은 서버(config/facilityKinds.js)가 내려줌.
 // 앱에 종류를 적어 두지 않음 — 새 CSV가 추가돼도 앱을 다시 빌드할 필요가 없게.
-export type FacilityKind = { key: string; label: string; icon: string; tone: ToneKey; count: number };
+export type FacilityKind = { key: string; label: string; icon: string; tone: ToneKey; count: number; cities?: TripCity[] };
 
 export type Facility = {
   id: number;

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ActivityIndicator } from "react-native";
+import { View, StyleSheet } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import Header from "@/components/Header/Header";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { layout, colors, spacing, radius } from "@/styles";
@@ -34,7 +35,7 @@ export default function ExchangeRateDetailScreen() {
       <View style={styles.content}>
         {/* Figma: 메인 텍스트 x=20, y=122, 두줄 */}
         {exchangeRate === null ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
+          <Spinner size="small" style={{ marginTop: 20 }} />
         ) : (
           <View style={styles.mainBlock}>
             <Text style={styles.mainText}>

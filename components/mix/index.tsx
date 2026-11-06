@@ -84,6 +84,7 @@ const ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   shopping: "bag-handle",
   locker: "lock-closed",
   charging: "battery-charging",
+  anime: "film",
 };
 
 // 사진이 곧 카드. 사진이 없거나 깨지면 얇은 테두리 + 카테고리 색 아이콘 — 면을 파스텔·회색으로 칠하지 않음(2026-11-05 사용자)

@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { View, TouchableOpacity, StyleSheet, FlatList, Image } from "react-native";
 import Text from "@/components/ui/Text";
-import MapView from "react-native-maps";
-import { SettledMarker } from "@/components/NumberMarker";
+import MapView, { Region } from "react-native-maps";
+import { CountPin, SettledMarker } from "@/components/NumberMarker";
+import { clusterPoints } from "@/domain/mapCluster";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -49,6 +50,18 @@ export default function FavoritesScreen() {
       }
     : { latitude: 35.6812, longitude: 139.7671, latitudeDelta: 0.12, longitudeDelta: 0.12 };
 
+  const mapRef = useRef<MapView>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const clusters = useMemo(
+    () =>
+      clusterPoints(
+        mappable.map((f) => ({ ...f, latitude: f.latitude!, longitude: f.longitude! })),
+        region ?? centerRegion
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [favorites, region]
+  );
+
   const handlePressPlace = (placeId: number | string, source?: "youtuber") => {
     navigation.navigate("DetailScreen", { placeId, source });
   };
@@ -94,19 +107,25 @@ export default function FavoritesScreen() {
       ) : (
         <View style={{ flex: 1 }}>
           <MapView
+            ref={mapRef}
             style={{ flex: 1 }}
             customMapStyle={MINIMAL_MAP_STYLE}
             initialRegion={centerRegion}
+            onRegionChangeComplete={setRegion}
             onPress={() => setSelectedFav(null)}
           >
-            {mappable.map((place) => (
+            {clusters.map((c) => (
               <SettledMarker
-                key={place.id}
-                coordinate={{ latitude: place.latitude!, longitude: place.longitude! }}
+                key={c.key}
+                changeKey={c.items.length}
+                coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                 anchor={{ x: 0.5, y: 0.5 }}
-                onPress={() => setSelectedFav(place)}
+                onPress={() => {
+                  if (c.items.length === 1 || c.samePoint) return setSelectedFav(c.items[0]);
+                  mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: 80, right: 80, bottom: 80, left: 80 }, animated: true });
+                }}
               >
-                <View style={styles.dot} />
+                {c.items.length === 1 ? <View style={styles.dot} /> : <CountPin count={c.items.length} />}
               </SettledMarker>
             ))}
           </MapView>

@@ -45,6 +45,16 @@ function NumberMarker({
 
 const ANCHOR = { x: 0.5, y: 0.5 };
 
+// 묶인 핀의 숫자 동그라미
+export function CountPin({ count, color = colors.primary }: { count: number; color?: string }) {
+  const size = count >= 100 ? 40 : count >= 10 ? 34 : 28;
+  return (
+    <View style={[styles.dot, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
+      <Text style={styles.text}>{count}</Text>
+    </View>
+  );
+}
+
 export default memo(NumberMarker);
 
 const styles = StyleSheet.create({

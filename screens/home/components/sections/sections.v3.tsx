@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import type { Place } from "@/screens/search/hooks/usePlaces";
-import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Image } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { colors, radius, spacing } from "@/styles";
 import { tones, BOARD_TONE } from "@/styles/tones";
 import { getCategoryLabel } from "@/screens/community/utils/postSelectors";
@@ -27,7 +28,7 @@ export function TaviPickC({ region = "" }: { region?: string }) {
         })}
       </ScrollView>
       {loading && places.length === 0 ? (
-        <ActivityIndicator color={colors.neutral500} style={{ height: 240 }} />
+        <Spinner size="small" style={{ height: 240 }} />
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardRow}>
           {places.slice(0, 8).map((p) => (
@@ -62,7 +63,7 @@ function PickCard({ place, onPress }: { place: Place; onPress: () => void }) {
 
 export function TaviTalkC({ onPressPost, onPressTaviTalk }: { onPressPost: (id: number) => void; onPressTaviTalk: () => void }) {
   const { posts, loading } = useLatestTalk(6);
-  if (loading && posts.length === 0) return <ActivityIndicator color={colors.neutral500} style={{ height: 180 }} />;
+  if (loading && posts.length === 0) return <Spinner size="small" style={{ height: 180 }} />;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardRow}>
       {posts.map((post) => {

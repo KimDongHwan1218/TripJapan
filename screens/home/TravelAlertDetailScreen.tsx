@@ -70,7 +70,7 @@ export default function TravelAlertDetailScreen() {
         </View>
       ) : loading ? (
         <View style={styles.centerWrap}>
-          <Spinner />
+          <Spinner onRetry={load} />
         </View>
       ) : (
         <FlatList

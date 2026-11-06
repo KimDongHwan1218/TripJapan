@@ -1,7 +1,8 @@
 import React from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { colors, radius, spacing } from "@/styles";
 import { getCategoryLabel } from "@/screens/community/utils/postSelectors";
 import { PICK_CATEGORIES, PLACE_CATEGORY_LABEL, PlaceThumb, timeAgo, useLatestTalk, useTaviPick } from "./shared";
@@ -26,7 +27,7 @@ export function TaviPickB() {
       </ScrollView>
       <View style={styles.list}>
         {loading && places.length === 0 ? (
-          <ActivityIndicator color={colors.neutral500} style={{ paddingVertical: spacing.xl }} />
+          <Spinner size="small" style={{ paddingVertical: spacing.xl }} />
         ) : (
           places.slice(0, 4).map((p) => (
             <TouchableOpacity key={p.id} style={styles.placeRow} onPress={() => openPlace(p)} activeOpacity={0.7}>
@@ -56,7 +57,7 @@ export function TaviTalkB({ onPressPost }: { onPressPost: (id: number) => void }
   return (
     <View style={styles.list}>
       {loading && posts.length === 0 ? (
-        <ActivityIndicator color={colors.neutral500} style={{ paddingVertical: spacing.xl }} />
+        <Spinner size="small" style={{ paddingVertical: spacing.xl }} />
       ) : posts.length === 0 ? (
         <Text style={styles.meta}>아직 게시글이 없어요</Text>
       ) : (

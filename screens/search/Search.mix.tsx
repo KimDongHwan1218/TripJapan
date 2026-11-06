@@ -146,7 +146,7 @@ function DetailSheet({ p, toss }: { p: DetailProps; toss: boolean }) {
   if (p.loading || !place) {
     return (
       <View style={s.center}>
-        <Spinner />
+        <Spinner onRetry={p.onRetry} />
       </View>
     );
   }

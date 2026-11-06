@@ -51,7 +51,7 @@ export default function DetailView({
   if (loading || !place) {
     return (
       <View style={styles.loadingScreen}>
-        <Spinner />
+        <Spinner onRetry={onRetry} />
       </View>
     );
   }

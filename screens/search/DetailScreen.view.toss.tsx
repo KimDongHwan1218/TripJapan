@@ -25,7 +25,7 @@ export default function DetailViewToss(p: Props) {
   if (p.loading || !place) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: kit.bg }}>
-        <Spinner />
+        <Spinner onRetry={p.onRetry} />
       </View>
     );
   }

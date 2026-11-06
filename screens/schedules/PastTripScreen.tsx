@@ -80,7 +80,7 @@ export default function PastTripScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <Spinner />
+          <Spinner onRetry={loadTrip} />
         </View>
       ) : error ? (
         <EmptyState

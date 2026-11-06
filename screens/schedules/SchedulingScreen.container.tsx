@@ -23,7 +23,7 @@ const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 여행 종료 후 7일
 
 export default function SchedulingScreenContainer() {
   const navigation = useNavigation<NavProp>();
-  const { activeTrip, tripDays, schedules, tripsState, trips } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, trips, loadTrips } = useTrip();
   const { user, accessToken } = useAuth();
 
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
@@ -125,6 +125,7 @@ export default function SchedulingScreenContainer() {
     <SchedulingScreenView
       activeTrip={activeTrip}
       initialLoading={tripsState.status === "loading"}
+      onRetryLoad={loadTrips}
       schedulesByDay={schedulesByDay}
       currentDayIndex={currentDayIndex}
       onSelectDay={handleSelectDay}

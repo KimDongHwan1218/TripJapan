@@ -30,8 +30,9 @@ export default function DetailScreenContainer() {
   const DetailComponent = [DetailView, DetailViewV2, DetailViewV3, DetailViewToss, DetailViewMix, DetailViewTossMix][variant] ?? DetailView;
 
   const { place, youtuberMeta, loading, error, refetch } = usePlaceDetail(placeId, source);
-  // 편의시설은 이용 조건·요금 같은 안내가 핵심이라 시안과 상관없이 그 정보를 보여주는 화면으로 고정
-  const Screen = place?.source === "facility" ? DetailViewTossMix : DetailComponent;
+  // 편의시설·애니 성지는 이용 조건·장면 같은 안내가 핵심이라 시안과 상관없이 그 정보를 보여주는 화면으로 고정. 리뷰도 받지 않음
+  const isInfoPlace = place?.source === "facility" || place?.source === "anime";
+  const Screen = isInfoPlace ? DetailViewTossMix : DetailComponent;
 
   // 리뷰 작성 후 돌아왔을 때 새로고침 (유튜버 추천 장소는 리뷰 대상이 아니므로 해당 없음)
   useFocusEffect(
@@ -149,6 +150,7 @@ export default function DetailScreenContainer() {
       onBack={() => navigation.goBack()}
       onToggleFavorite={isYoutuberPlace ? undefined : handleToggleFavorite}
       onPressWriteReview={
+        isInfoPlace ? undefined :
         isYoutuberPlace || typeof placeId !== "number"
           ? undefined
           : () => navigation.navigate("ReviewWrite", { placeId, placeName: place?.name ?? "" })

@@ -1,7 +1,8 @@
 import React from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { colors, radius, spacing } from "@/styles";
 import { tones, BOARD_TONE } from "@/styles/tones";
 import { getCategoryLabel } from "@/screens/community/utils/postSelectors";
@@ -20,7 +21,7 @@ export function TaviTalkD({ onPressPost, onPressTaviTalk }: { onPressPost: (id: 
         <Text style={styles.widgetTitle}>실시간 타비톡</Text>
       </View>
       {loading && posts.length === 0 ? (
-        <ActivityIndicator color={colors.neutral500} style={{ paddingVertical: spacing.xl }} />
+        <Spinner size="small" style={{ paddingVertical: spacing.xl }} />
       ) : (
         posts.map((post) => {
           const t = tones[BOARD_TONE[post.category ?? "free"] ?? "yellow"];
@@ -70,7 +71,7 @@ export function TaviPickD() {
         })}
       </View>
       {loading && places.length === 0 ? (
-        <ActivityIndicator color={colors.neutral500} style={{ paddingVertical: spacing.xxl }} />
+        <Spinner size="small" style={{ paddingVertical: spacing.xxl }} />
       ) : (
         <View style={styles.grid}>
           {places.slice(0, 4).map((p) => (

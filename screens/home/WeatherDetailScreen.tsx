@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { View, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, FlatList } from "react-native";
+import { View, ScrollView, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import Header from "@/components/Header/Header";
 import { useScreenVariant } from "@/contexts/DesignContext";
 import { layout, colors, spacing, radius } from "@/styles";
@@ -103,7 +104,7 @@ export default function WeatherDetailScreen({ route }: Props) {
         {/* Figma: 메인 텍스트 x=20 y=122(화면기준), 두줄 */}
         <View style={styles.mainBlock}>
           {loading || !today ? (
-            <ActivityIndicator color={colors.primary} />
+            <Spinner size="small" />
           ) : (
             <Text style={styles.mainText}>
               {"지금 " + selectedCity + " 날씨는\n"}

@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, Linking, ActivityIndicator } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View, TouchableOpacity, StyleSheet, ScrollView, Linking } from "react-native";
 import Text from "@/components/ui/Text";
-import MapView from "react-native-maps";
-import { SettledMarker } from "@/components/NumberMarker";
+import Spinner from "@/components/ui/Spinner";
+import MapView, { Region } from "react-native-maps";
+import { CountPin, SettledMarker } from "@/components/NumberMarker";
+import { clusterPoints } from "@/domain/mapCluster";
+import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
+import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -20,6 +24,7 @@ const JAPAN_FALLBACK_REGION = { latitude: 36.5, longitude: 138.0, latitudeDelta:
 
 type Spot = {
   id: number;
+  place_id: number | null; // 즐겨찾기용 places 행(서버 scripts/syncAnimePlaces.js)
   spot_id: string | null;
   name: string;
   name_ja: string | null;
@@ -50,14 +55,61 @@ export default function AnimePilgrimageDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [selectedSpot, setSelectedSpot] = useState<Spot | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [region, setRegion] = useState<Region>(JAPAN_FALLBACK_REGION);
+  const [cover, setCover] = useState("");
+  const { isFavorite, toggleFavorite, addFavorites, removeFavorites } = useFavorites();
+  const { showToast } = useToast();
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
     fetch(`${API_BASE}/anime-pilgrimage/titles/${titleId}/spots`)
       .then((res) => res.json())
-      .then((data) => setSpots(data.spots ?? []))
+      .then((data) => {
+        setSpots(data.spots ?? []);
+        setCover(data.title?.cover_image_url ?? "");
+      })
       .catch(() => setSpots([]))
       .finally(() => setLoading(false));
   }, [titleId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const clusters = useMemo(() => clusterPoints(spots, region), [spots, region]);
+  const toFavorite = (s: Spot): FavoritePlace => ({
+    id: s.place_id!,
+    name: s.name,
+    address: "",
+    thumbnail_url: cover,
+    latitude: s.latitude,
+    longitude: s.longitude,
+    category: "anime",
+  });
+  const savable = spots.filter((s) => s.place_id !== null);
+  const allSaved = savable.length > 0 && savable.every((s) => isFavorite(s.place_id!));
+
+  const handleSaveAll = async () => {
+    try {
+      if (allSaved) {
+        await removeFavorites(savable.map((s) => s.place_id!));
+        showToast("즐겨찾기에서 뺐어요.");
+      } else {
+        await addFavorites(savable.map(toFavorite));
+        showToast(`성지 ${savable.length}곳을 저장했어요.`);
+      }
+    } catch {
+      showToast("저장하지 못했어요. 잠시 후 다시 해주세요.", "error");
+    }
+  };
+
+  const handleToggleSpot = async (s: Spot) => {
+    try {
+      await toggleFavorite(toFavorite(s));
+    } catch {
+      showToast("저장하지 못했어요. 잠시 후 다시 해주세요.", "error");
+    }
+  };
 
   // 지도가 initialRegion(일본 fallback)으로 뜬 뒤, 실제 성지 좌표 범위로 카메라를 맞춤.
   // onMapReady 전에 fitToCoordinates를 호출하면 네이티브 지도가 이를 무시해서
@@ -79,14 +131,21 @@ export default function AnimePilgrimageDetailScreen() {
           <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>{titleName}</Text>
-        <View style={{ width: 32 }} />
+        {savable.length > 0 ? (
+          <TouchableOpacity onPress={handleSaveAll} style={styles.saveAll} accessibilityLabel={allSaved ? "전체 저장 취소" : "전체 저장"}>
+            <Ionicons name={allSaved ? "heart" : "heart-outline"} size={18} color={allSaved ? colors.primary : colors.textPrimary} />
+            <Text style={styles.saveAllText}>{allSaved ? "저장됨" : "전체 저장"}</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 32 }} />
+        )}
       </View>
 
       {/* 상단: 지도 */}
       <View style={styles.mapArea}>
         {loading ? (
           <View style={styles.mapLoading}>
-            <ActivityIndicator color={colors.primary} />
+            <Spinner onRetry={load} />
           </View>
         ) : (
           <MapView
@@ -94,22 +153,25 @@ export default function AnimePilgrimageDetailScreen() {
             style={{ flex: 1 }}
             initialRegion={JAPAN_FALLBACK_REGION}
             onMapReady={() => setMapReady(true)}
+            onRegionChangeComplete={setRegion}
             onPress={() => setSelectedSpot(null)}
           >
-            {spots.map((spot) => {
-              const isSelected = selectedSpot?.id === spot.id;
+            {clusters.map((c) => {
+              const single = c.items.length === 1 || c.samePoint;
+              const isSelected = single && c.items.some((s) => s.id === selectedSpot?.id);
               return (
                 <SettledMarker
-                  key={spot.id}
-                  changeKey={isSelected}
-                  coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
+                  key={c.key}
+                  changeKey={`${c.items.length}:${isSelected}`}
+                  coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                   anchor={{ x: 0.5, y: 0.5 }}
                   onPress={(e) => {
                     e.stopPropagation();
-                    setSelectedSpot(spot);
+                    if (single) return setSelectedSpot(c.items[0]);
+                    mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: 60, right: 60, bottom: 60, left: 60 }, animated: true });
                   }}
                 >
-                  <View style={[styles.pin, isSelected && styles.pinSelected]} />
+                  {c.items.length === 1 ? <View style={[styles.pin, isSelected && styles.pinSelected]} /> : <CountPin count={c.items.length} />}
                 </SettledMarker>
               );
             })}
@@ -128,7 +190,18 @@ export default function AnimePilgrimageDetailScreen() {
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
-            <Text style={styles.detailName} numberOfLines={2}>{selectedSpot.name}</Text>
+            <View style={styles.nameRow}>
+              <Text style={[styles.detailName, { flex: 1 }]} numberOfLines={2}>{selectedSpot.name}</Text>
+              {selectedSpot.place_id !== null ? (
+                <TouchableOpacity onPress={() => handleToggleSpot(selectedSpot)} hitSlop={8} accessibilityLabel="저장">
+                  <Ionicons
+                    name={isFavorite(selectedSpot.place_id) ? "heart" : "heart-outline"}
+                    size={24}
+                    color={isFavorite(selectedSpot.place_id) ? colors.primary : colors.textPrimary}
+                  />
+                </TouchableOpacity>
+              ) : null}
+            </View>
             {selectedSpot.name_ja ? (
               <Text style={styles.detailNameJa}>{selectedSpot.name_ja}</Text>
             ) : null}
@@ -189,6 +262,9 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderSubtle,
   },
   backBtn: { padding: 4 },
+  saveAll: { flexDirection: "row", alignItems: "center", gap: 4, height: 44 },
+  saveAllText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.textPrimary },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: colors.textPrimary },
 
   mapArea: { flex: 1, position: "relative" },

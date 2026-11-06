@@ -1,28 +1,27 @@
 import React, { RefObject, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import EmptyState from "@/components/ui/EmptyState";
+import Spinner from "@/components/ui/Spinner";
 import { Asset, Chip, ListRow, Press } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { SettledMarker } from "@/components/NumberMarker";
+import { CountPin, SettledMarker } from "@/components/NumberMarker";
+import { clusterPoints, type Cluster } from "@/domain/mapCluster";
+import { useFavorites } from "@/contexts/FavoritesContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import type { Facility, FacilityKind } from "./hooks/useFacilities";
 
 // 편의시설 지도(코인락커·충전 등) — 일정 탭과 같은 지도 + 끌어올리는 시트.
-// 한 건물에 여러 곳이 같은 좌표로 들어 있어(도쿄역 한 점에 22곳) 핀은 좌표별로 묶고, 누르면 그 묶음만 목록에 보여줌.
-const CITIES = Object.keys(CITY_META) as TripCity[];
+// 핀은 가까운 것끼리 묶음(domain/mapCluster). 묶음을 누르면 확대하고, 한 건물처럼 더 안 풀리는 묶음은 목록으로 보여줌.
 const ANCHOR = { x: 0.5, y: 0.5 };
-const MAX_ITEMS = 100; // 서버가 한 번에 주는 상한 — 이 수에 닿으면 실제 개수가 아니라서 "가까운 100곳"으로 표시
-const pinKey = (f: Facility) => `${f.latitude.toFixed(5)},${f.longitude.toFixed(5)}`;
+const MAX_ITEMS = 300; // 서버가 한 번에 주는 상한 — 이 수에 닿으면 실제 개수가 아니라서 "가까운 300곳"으로 표시
 const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
-
-type Pin = { key: string; latitude: number; longitude: number; count: number };
 
 export default function FacilityScreenView({
   kinds,
@@ -33,11 +32,13 @@ export default function FacilityScreenView({
   error,
   selected,
   mapRef,
+  region,
   initialRegion,
   onBack,
   onSelectKind,
   onSelectCity,
   onSelectPin,
+  onMapReady,
   onRegionChange,
   onRetry,
   onPressItem,
@@ -48,30 +49,29 @@ export default function FacilityScreenView({
   items: Facility[];
   loading: boolean;
   error: boolean;
-  selected: string | null;
+  selected: number[] | null;
   mapRef: RefObject<MapView | null>;
+  region: Region;
   initialRegion: Region;
   onBack: () => void;
   onSelectKind: (key: string) => void;
   onSelectCity: (c: TripCity) => void;
-  onSelectPin: (key: string | null) => void;
+  onSelectPin: (ids: number[] | null) => void;
+  onMapReady: () => void;
   onRegionChange: (r: Region, details?: { isGesture?: boolean }) => void;
   onRetry: () => void;
   onPressItem: (id: number) => void;
 }) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
-  const pins = useMemo(() => {
-    const map = new Map<string, Pin>();
-    items.forEach((f) => {
-      const key = pinKey(f);
-      const pin = map.get(key);
-      if (pin) pin.count += 1;
-      else map.set(key, { key, latitude: f.latitude, longitude: f.longitude, count: 1 });
-    });
-    return [...map.values()];
-  }, [items]);
-  const list = selected ? items.filter((f) => pinKey(f) === selected) : items;
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const clusters = useMemo(() => clusterPoints(items, region), [items, region]);
+  const list = selected ? items.filter((f) => selected.includes(f.id)) : items;
+  const handlePressCluster = (c: Cluster<Facility>) => {
+    if (c.items.length === 1 || c.samePoint) return onSelectPin(c.items.map((f) => f.id));
+    onSelectPin(null);
+    mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: 120, right: 70, bottom: Math.round(h * 0.45) + 40, left: 70 }, animated: true });
+  };
   const tone = tones[kind?.tone ?? "blue"];
   const icon = (kind?.icon ?? "location") as keyof typeof Ionicons.glyphMap;
 
@@ -85,22 +85,28 @@ export default function FacilityScreenView({
           mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
           toolbarEnabled={false}
           showsUserLocation
+          onMapReady={onMapReady}
           onRegionChangeComplete={onRegionChange}
           onPress={() => onSelectPin(null)}
         >
-          {pins.map((p) => {
-            const on = p.key === selected;
+          {clusters.map((c) => {
+            const on = !!selected && c.items.some((f) => selected.includes(f.id));
+            const color = on ? ui.ink : tone.fg;
             return (
               <SettledMarker
-                key={p.key}
-                changeKey={`${p.count}:${on}:${kind?.key}`}
-                coordinate={{ latitude: p.latitude, longitude: p.longitude }}
+                key={c.key}
+                changeKey={`${c.items.length}:${on}:${kind?.key}`}
+                coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                 anchor={ANCHOR}
-                onPress={() => onSelectPin(p.key)}
+                onPress={() => handlePressCluster(c)}
               >
-                <View style={[s.pin, { backgroundColor: on ? ui.ink : tone.fg }]}>
-                  {p.count > 1 ? <Text style={s.pinText}>{p.count}</Text> : <Ionicons name={icon} size={iconSize.s} color="#FFFFFF" />}
-                </View>
+                {c.items.length > 1 ? (
+                  <CountPin count={c.items.length} color={color} />
+                ) : (
+                  <View style={[s.pin, { backgroundColor: color }]}>
+                    <Ionicons name={icon} size={iconSize.s} color="#FFFFFF" />
+                  </View>
+                )}
               </SettledMarker>
             );
           })}
@@ -129,13 +135,13 @@ export default function FacilityScreenView({
               <Text style={t.section}>
                 {selected ? `여기 ${list.length}곳` : !kind ? "편의시설" : items.length >= MAX_ITEMS ? `${kind.label} 가까운 ${MAX_ITEMS}곳` : `${kind.label} ${list.length}곳`}
               </Text>
-              {loading ? <ActivityIndicator size="small" color={ui.sub} /> : null}
+              {loading ? <Spinner size="small" color={ui.sub} /> : null}
             </View>
           }
         >
           <View style={{ height: 48 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
-              {CITIES.map((c) => (
+              {(kind?.cities ?? []).map((c) => (
                 <Chip key={c} label={CITY_META[c].label.ko} on={c === city} onPress={() => onSelectCity(c)} />
               ))}
             </ScrollView>
@@ -149,7 +155,29 @@ export default function FacilityScreenView({
                 left={<Asset icon={icon} color={tone.fg} />}
                 title={item.name_ko || item.name}
                 sub={item.description || item.address}
-                right={<Text style={t.sub}>{distance(item.distance_m)}</Text>}
+                right={
+                  <View style={s.right}>
+                    <Text style={t.sub}>{distance(item.distance_m)}</Text>
+                    <Press
+                      onPress={() =>
+                        toggleFavorite({
+                          id: item.id,
+                          name: item.name_ko || item.name,
+                          address: item.address,
+                          thumbnail_url: "",
+                          latitude: item.latitude,
+                          longitude: item.longitude,
+                          category: kind?.key ?? null,
+                        }).catch(() => {})
+                      }
+                      style={s.save}
+                      scaleTo={0.85}
+                      accessibilityLabel="저장"
+                    >
+                      <Ionicons name={isFavorite(item.id) ? "heart" : "heart-outline"} size={iconSize.m} color={isFavorite(item.id) ? ui.red : ui.sub} />
+                    </Press>
+                  </View>
+                }
                 onPress={() => onPressItem(item.id)}
               />
             )}
@@ -175,7 +203,8 @@ const s = StyleSheet.create({
   kind: { height: 40, paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
   kindOn: { backgroundColor: ui.ink },
   pin: { width: 26, height: 26, borderRadius: corner.full, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  pinText: { ...t.cap, color: "#FFFFFF" },
+  right: { flexDirection: "row", alignItems: "center" },
+  save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
   cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
   empty: { ...t.body, textAlign: "center", paddingVertical: 32, color: ui.sub },

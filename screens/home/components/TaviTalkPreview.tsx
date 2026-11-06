@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image } from "react-native";
+import { View, TouchableOpacity, StyleSheet, Image } from "react-native";
 import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { useCommunity } from "@/contexts/CommunityContext";
@@ -51,7 +52,7 @@ export default function TaviTalkPreview({ onPressTaviTalk, onPressPost, showHead
       {/* 게시글 카드 */}
       <View style={styles.cardList}>
         {loading && posts.length === 0 ? (
-          <ActivityIndicator color={colors.primary} style={{ paddingVertical: 24 }} />
+          <Spinner size="small" style={{ paddingVertical: 24 }} />
         ) : posts.length === 0 ? (
           <Text style={styles.empty}>아직 게시글이 없어요</Text>
         ) : (
