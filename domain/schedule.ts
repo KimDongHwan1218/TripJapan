@@ -1,4 +1,5 @@
 import type { TripDay, Schedule } from "@/contexts/TripContext";
+import { koreanOnly } from "@/utils/korean";
 
 export type DaySchedule = {
   day: TripDay;
@@ -42,8 +43,9 @@ export function getScheduleSubtitle(s: {
   notes: string | null;
   place_name: string | null;
 }): string | null {
-  if (s.notes && s.notes !== s.activity) return s.notes;
-  if (s.place_name && s.place_name !== s.activity) return s.place_name;
+  // 예전에 저장된 일본어 주소는 보여주지 않음
+  if (koreanOnly(s.notes) && s.notes !== s.activity) return s.notes;
+  if (koreanOnly(s.place_name) && s.place_name !== s.activity) return s.place_name;
   return null;
 }
 

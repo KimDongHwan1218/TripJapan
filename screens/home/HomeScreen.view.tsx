@@ -129,7 +129,13 @@ export default function HomeScreenView(p: HomeProps) {
 
         <Section title="타비톡" index={3}>
           {posts.map((post) => (
-            <ListRow key={post.id} title={post.title || post.content} onPress={() => p.onPressTaviTalkPost(post.id)} />
+            <ListRow
+              key={post.id}
+              left={post.image_urls?.[0] ? <Asset image={{ uri: post.image_urls[0] }} size={48} /> : <Asset icon="chatbubble-ellipses" size={48} />}
+              title={post.title || post.content}
+              sub={`조회 ${post.views ?? 0} · 댓글 ${post.commentsCount ?? 0}`}
+              onPress={() => p.onPressTaviTalkPost(post.id)}
+            />
           ))}
           <MoreRow label="더 보기" onPress={p.onPressTaviTalk} />
         </Section>

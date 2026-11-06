@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Constants from "expo-constants";
 import { ENV } from "@/config/env";
 import { CITY_META, type TripCity } from "@/constants/cities";
+import { koreanizePlaces } from "@/utils/koreanize";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAPS_KEY = (Constants.expoConfig?.extra?.MAPS_PLATFORM_API_KEY as string) ?? "";
@@ -93,7 +94,8 @@ export function usePlaceSearch(region?: string) {
     // 구글이 충분히 찾았으면, 원어 이름엔 검색어가 없고 기계 번역(name_ko)으로만 걸린 DB 결과는 뺌
     const q = query.toLowerCase();
     const trustworthy = (t: Place) => google.length < 3 || !t.original_name || t.original_name.toLowerCase().includes(q);
-    const merged = [...google, ...tabi.filter((t) => !seen.has(t.name.replace(/\s/g, "")) && trustworthy(t)).slice(0, 3)];
+    const merged = await koreanizePlaces([...google, ...tabi.filter((t) => !seen.has(t.name.replace(/\s/g, "")) && trustworthy(t)).slice(0, 3)]);
+    if (id !== reqId.current) return;
     setResults(merged);
     setSearching(false);
   };
@@ -123,7 +125,7 @@ export function usePlaceSearch(region?: string) {
 
   // 자동완성 결과는 좌표가 없어서 고를 때 상세(Place Details)로 좌표·주소를 받음. 나머지는 그대로 반환
   const resolvePlace = async (place: Place): Promise<Place | null> => {
-    if (!isPrediction(place)) return place;
+    if (!isPrediction(place)) return (await koreanizePlaces([place]))[0];
     const placeId = String(place.id).slice("gpred-".length);
     try {
       const r = await fetch(
@@ -132,16 +134,19 @@ export function usePlaceSearch(region?: string) {
       const j = await r.json();
       const d = j?.result;
       if (!d?.geometry?.location) return null;
-      return {
-        id: `google-${placeId}`,
-        name: d.name ?? place.name,
-        address: d.formatted_address ?? place.address,
-        latitude: d.geometry.location.lat,
-        longitude: d.geometry.location.lng,
-        thumbnail_url: null,
-        source: "google",
-        kind: kindOf(d.types),
-      };
+      const [resolved] = await koreanizePlaces([
+        {
+          id: `google-${placeId}`,
+          name: d.name ?? place.name,
+          address: d.formatted_address ?? place.address,
+          latitude: d.geometry.location.lat,
+          longitude: d.geometry.location.lng,
+          thumbnail_url: null,
+          source: "google" as const,
+          kind: kindOf(d.types),
+        },
+      ]);
+      return resolved;
     } catch {
       return null;
     } finally {
@@ -150,6 +155,19 @@ export function usePlaceSearch(region?: string) {
   };
 
   return { results, searching, search, clear, resolvePlace };
+}
+
+// 지도의 장소 아이콘을 눌렀을 때: 지도가 주는 이름은 일본어일 수 있어 한국어 상세를 다시 받음
+export async function poiDetails(placeId: string): Promise<{ name: string; address: string } | null> {
+  if (!MAPS_KEY) return null;
+  try {
+    const r = await fetch(`https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,formatted_address&language=ko&key=${MAPS_KEY}`);
+    const d = (await r.json())?.result;
+    if (!d?.name) return null;
+    return (await koreanizePlaces([{ name: d.name as string, address: (d.formatted_address ?? "") as string }]))[0];
+  } catch {
+    return null;
+  }
 }
 
 type ReverseGeocodeResult = { name: string; address: string; placeId: number | string };
@@ -184,10 +202,12 @@ async function nearbyPlace(latitude: number, longitude: number): Promise<{ place
   return { place: null, area };
 }
 
-export async function reverseGeocode(
-  latitude: number,
-  longitude: number
-): Promise<ReverseGeocodeResult | null> {
+export async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResult | null> {
+  const found = await findPlaceAt(latitude, longitude);
+  return found ? (await koreanizePlaces([found]))[0] : null;
+}
+
+async function findPlaceAt(latitude: number, longitude: number): Promise<ReverseGeocodeResult | null> {
   // 구글 장소를 먼저 — 우리 DB는 범위가 좁고, 구글 결과의 맨 앞은 흔히 "후쿠오카시" 같은 행정구역이라 걸러야 함
   const { place: google, area } = await nearbyPlace(latitude, longitude);
   if (google) return google;

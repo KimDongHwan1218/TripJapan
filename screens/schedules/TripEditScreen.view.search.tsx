@@ -122,7 +122,7 @@ export default function TripEditSearchView(p: Props) {
         <View style={{ flex: 1 }}>
           <Highlight text={r.name} q={q} />
           <Text style={styles.rowSub} numberOfLines={1}>
-            {[r.original_name, r.address].filter(Boolean).join(" · ") || " "}
+            {r.address || " "}
           </Text>
         </View>
         {added ? (
@@ -268,7 +268,6 @@ export default function TripEditSearchView(p: Props) {
           </View>
           <View style={styles.listHead}>
             <Text style={styles.listTitle}>일정 {list.length}곳</Text>
-            {list.length > 1 && <Text style={styles.listSub}>≡ 를 끌어 순서 바꾸기</Text>}
           </View>
           <View style={styles.pad}>
             {list.length === 0 ? (
@@ -390,7 +389,6 @@ const styles = StyleSheet.create({
 
   listHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: spacing.gutter, paddingTop: spacing.xl, paddingBottom: spacing.sm },
   listTitle: { fontSize: 18, lineHeight: 26, fontWeight: "700", color: colors.textPrimary },
-  listSub: { fontSize: 12, lineHeight: 16, color: colors.textTertiary },
   emptyAdd: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56 },
   emptyAddText: { fontSize: 15, lineHeight: 22, color: colors.textSecondary },
 

@@ -6,7 +6,8 @@ import MapView from "react-native-maps";
 import { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
 import { useTrip } from "@/contexts/TripContext";
 import { CITY_META } from "@/constants/cities";
-import { usePlaceSearch, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
+import { usePlaceSearch, poiDetails, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
+import { koreanOnly } from "@/utils/korean";
 import { useRouteInfo } from "./hooks/useRouteInfo";
 import TripEditSearchView from "./TripEditScreen.view.search";
 import { useToast } from "@/contexts/ToastContext";
@@ -186,13 +187,17 @@ export default function TripEditScreenContainer() {
   const handlePoiClick = (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => {
     setQuery("");
     clearResults();
+    const id = `poi-${poi.placeId}`;
     setSelectedPlace({
-      id: `poi-${poi.placeId}`,
-      name: poi.name.split("\n")[0], // 안드로이드는 "이름\n원어" 두 줄로 오기도 함
+      id,
+      name: koreanOnly(poi.name.split("\n")[0]) ?? "선택한 위치", // 안드로이드는 "이름\n원어" 두 줄로 오기도 함
       address: "",
       thumbnail_url: null,
       latitude: poi.coordinate.latitude,
       longitude: poi.coordinate.longitude,
+    });
+    poiDetails(poi.placeId).then((d) => {
+      if (d) setSelectedPlace((prev) => (prev?.id === id ? { ...prev, ...d } : prev));
     });
   };
 
