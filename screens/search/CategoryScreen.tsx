@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from "react";
-import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { Animated, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -19,6 +19,7 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
 
 const CITY_LIST = Object.values(CITY_META);
+const TOOLS_H = 64; // 지역·검색 줄 높이
 
 export default function CategoryScreen() {
   const navigation = useNavigation<Nav>();
@@ -35,6 +36,13 @@ export default function CategoryScreen() {
 
   const { places, loading, loadingMore, hasMore, loadMore, refresh } = usePlaces(categoryKey, submittedQuery, region);
   const regionLabel = region ? CITY_META[region].label.ko : "전체 지역";
+
+  // 지역·검색 줄: 아래로 내리면 숨고 위로 올리면 다시 나옴 — 목록을 더 넓게 보도록(2026-11-07 사용자)
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const toolsY = Animated.diffClamp(scrollY.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolateLeft: "clamp" }), 0, TOOLS_H).interpolate({
+    inputRange: [0, TOOLS_H],
+    outputRange: [0, -TOOLS_H],
+  });
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -71,35 +79,9 @@ export default function CategoryScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <SubTop onBack={() => navigation.goBack()} background={mix.bg} />
-      <View style={s.head}>
-        <Text style={type.t2}>{categoryLabel}</Text>
-        {/* 지역과 검색이 작은 헤더 아이콘에 숨어 있어 잘 안 보였음(2026-11-07 사용자) — 제목 바로 아래 큰 칸으로 */}
-        <View style={s.tools}>
-          <Press onPress={() => setRegionPickerOpen(true)} style={s.region} accessibilityLabel={`지역 선택, 현재 ${regionLabel}`}>
-            <Text style={t.name} numberOfLines={1}>{regionLabel}</Text>
-            <Ionicons name="chevron-down" size={iconSize.s} color={ui.ink} />
-          </Press>
-          <View style={s.search}>
-            <Ionicons name="search" size={iconSize.m} color={ui.sub} />
-            <TextInput
-              autoFocus={!!autoFocusSearch}
-              style={s.input}
-              placeholder="이름으로 찾기"
-              placeholderTextColor={ui.sub}
-              value={searchInput}
-              onChangeText={(v: string) => {
-                setSearchInput(v);
-                if (!v) setSubmittedQuery("");
-              }}
-              onSubmitEditing={() => setSubmittedQuery(searchInput.trim())}
-              returnKeyType="search"
-            />
-          </View>
-        </View>
-      </View>
-
-      <FlatList
+      <SubTop onBack={() => navigation.goBack()} title={categoryLabel} background={mix.bg} />
+      <View style={{ flex: 1, overflow: "hidden" }}>
+      <Animated.FlatList
         data={places}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderItem}
@@ -121,12 +103,37 @@ export default function CategoryScreen() {
         ListFooterComponent={loadingMore ? <Spinner size="small" style={{ paddingVertical: 20 }} /> : null}
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={0.5}
-        contentContainerStyle={{ paddingBottom: 24 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[ui.red]} />}
+        contentContainerStyle={{ paddingTop: TOOLS_H, paddingBottom: 24 }}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        scrollEventThrottle={16}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[ui.red]} progressViewOffset={TOOLS_H} />}
         maxToRenderPerBatch={12}
         windowSize={7}
         initialNumToRender={12}
       />
+      <Animated.View style={[s.tools, { transform: [{ translateY: toolsY }] }]}>
+        <Press onPress={() => setRegionPickerOpen(true)} style={s.region} accessibilityLabel={`지역 선택, 현재 ${regionLabel}`}>
+          <Text style={t.name} numberOfLines={1}>{regionLabel}</Text>
+          <Ionicons name="chevron-down" size={iconSize.s} color={ui.ink} />
+        </Press>
+        <View style={s.search}>
+          <Ionicons name="search" size={iconSize.m} color={ui.sub} />
+          <TextInput
+            autoFocus={!!autoFocusSearch}
+            style={s.input}
+            placeholder="이름으로 찾기"
+            placeholderTextColor={ui.sub}
+            value={searchInput}
+            onChangeText={(v: string) => {
+              setSearchInput(v);
+              if (!v) setSubmittedQuery("");
+            }}
+            onSubmitEditing={() => setSubmittedQuery(searchInput.trim())}
+            returnKeyType="search"
+          />
+        </View>
+      </Animated.View>
+      </View>
 
       <Modal visible={regionPickerOpen} transparent animationType="fade" onRequestClose={() => setRegionPickerOpen(false)}>
         <Pressable style={s.backdrop} onPress={() => setRegionPickerOpen(false)}>
@@ -155,8 +162,7 @@ export default function CategoryScreen() {
 }
 
 const s = StyleSheet.create({
-  head: { paddingHorizontal: kit.gutter, paddingBottom: 12, gap: 12 },
-  tools: { flexDirection: "row", gap: 8 },
+  tools: { position: "absolute", top: 0, left: 0, right: 0, height: TOOLS_H, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12, backgroundColor: mix.bg },
   region: { flexDirection: "row", alignItems: "center", gap: 4, height: 48, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong },
   search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 48, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong },
   input: { flex: 1, padding: 0, fontSize: t.body.fontSize, color: ui.ink },

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
@@ -18,6 +18,38 @@ import ScheduleMap from "./ScheduleMap";
 // 시트는 두 단계(45% / 85%). 손잡이를 끌거나 눌러서 전환. 일정 번호 = 지도 핀 번호.
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
+
+// 여행기록 버튼: 지도가 뜨면 잠깐 펼쳐져 있다가 점으로 접힘. 점을 누르면 펼쳐지고, 펼친 걸 누르면 이동.
+// 일정을 볼 땐 거의 안 쓰는 버튼이라 지도를 가리지 않게 함(2026-11-07 사용자)
+const SHOW_MS = 2000;
+const DOT = 14;
+function RecordButton({ onPress }: { onPress: () => void }) {
+  const [open, setOpen] = useState(true);
+  const v = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: open ? 1 : 0, duration: 220, useNativeDriver: false }).start();
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [open, v]);
+  return (
+    <Pressable onPress={() => (open ? onPress() : setOpen(true))} hitSlop={20} accessibilityRole="button" accessibilityLabel="여행기록">
+      <Animated.View
+        style={[
+          s.record,
+          {
+            width: v.interpolate({ inputRange: [0, 1], outputRange: [DOT, 88] }),
+            height: v.interpolate({ inputRange: [0, 1], outputRange: [DOT, 40] }),
+          },
+        ]}
+      >
+        <Animated.View style={{ opacity: v }}>
+          <Text style={t.name} numberOfLines={1}>여행기록</Text>
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}
 
 export type VisitedPlace = {
   id: number;
@@ -55,12 +87,7 @@ export function TripMap(p: TripMapProps) {
         </View>
       )}
       <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={s.titlePill}>
-          <Text style={t.name}>{getCityLabel(p.activeTrip.city)} 여행</Text>
-        </View>
-        <Press onPress={p.onPressViewHistory} style={s.titlePill}>
-          <Text style={t.name}>지난 여행</Text>
-        </Press>
+        <RecordButton onPress={p.onPressViewHistory} />
       </View>
 
       {h > 0 && (
@@ -127,7 +154,7 @@ export function EmptyTrip({
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
           <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 8 }]}>{"어디로\n떠날까요?"}</Text>
-          <ListRow title="지난 여행" arrow onPress={onPressViewHistory} />
+          <ListRow title="여행기록" arrow onPress={onPressViewHistory} />
         </FadeUp>
         {recentlyEndedTrip && (
           <FadeUp index={1} style={{ paddingTop: 12 }}>
@@ -158,15 +185,8 @@ export function EmptyTrip({
 }
 
 const s = StyleSheet.create({
-  top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "space-between" },
-  titlePill: {
-    height: 40,
-    paddingHorizontal: 16,
-    borderRadius: corner.full,
-    backgroundColor: mix.bg,
-    justifyContent: "center",
-    ...float,
-  },
+  top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
+  record: { borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", overflow: "hidden", ...float },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },

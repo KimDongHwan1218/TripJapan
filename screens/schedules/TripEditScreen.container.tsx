@@ -30,7 +30,7 @@ export default function TripEditScreenContainer() {
   const navigation = useNavigation<NavProp>();
   const { tripDayId } = route.params;
 
-  const { activeTrip, tripDays, schedules, addSchedule, deleteSchedule } = useTrip();
+  const { activeTrip, tripDays, schedules, addSchedule, updateSchedule, deleteSchedule } = useTrip();
 
   // 이 화면은 메인 화면에서 넘겨받은 하루(tripDayId)만 편집한다
   const currentDayIndex = useMemo(() => {
@@ -196,8 +196,8 @@ export default function TripEditScreenContainer() {
     });
   };
 
-  // 지도를 길게 눌러 그 위치를 바로 일정으로 추가할 수 있게 함
-  const handleMapLongPress = (coordinate: { latitude: number; longitude: number }) => {
+  // 지도를 눌러 그 위치를 바로 일정으로 추가. 길게 눌러야 하는 건 알아채기 어려웠음(2026-11-07 사용자)
+  const handleMapPress = (coordinate: { latitude: number; longitude: number }) => {
     setQuery("");
     clearResults();
     setSelectedPlace({
@@ -262,7 +262,8 @@ export default function TripEditScreenContainer() {
     addingPlace,
     mapRef,
     mapRegion,
-    onMapLongPress: handleMapLongPress,
+    onMapLongPress: handleMapPress,
+    onRename: (id: number, name: string) => updateSchedule(id, { activity: name, place_name: name }),
     onReorder: handleReorder,
     onDelete: handleDelete,
     segments: routeInfo?.segments,

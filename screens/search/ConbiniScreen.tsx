@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import Text from "@/components/ui/Text";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SubTop } from "@/components/kit";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -16,17 +16,10 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "ConbiniScreen">;
 // 실제 카드 대신 의도한 레이아웃만 스켈레톤으로 보여줌 — 준비 중임을 명시.
 export default function ConbiniScreen() {
   const navigation = useNavigation<Nav>();
-  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top, height: 52 + insets.top }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.title}>편의점</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <SubTop onBack={() => navigation.goBack()} title="편의점" background={colors.surface} />
 
       <View style={styles.notice}>
         <Ionicons name="construct-outline" size={16} color={colors.textTertiary} />

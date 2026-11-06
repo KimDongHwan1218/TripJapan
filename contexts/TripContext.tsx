@@ -224,7 +224,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     try {
       console.log("payload", payload);
       const res = await axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: authHeaders });
-      setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? res.data : sch));
+      // 서버는 { message, schedule }을 돌려줌 — res.data를 그대로 넣으면 일정 한 칸이 깨짐
+      setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? res.data.schedule : sch));
     }
     catch (e) {
       console.error("스케줄 수정 실패", e);

@@ -5,23 +5,17 @@ import Text from "@/components/ui/Text";
 import { Asset, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
 import { CategoryBar, mix, PhotoCard, t } from "@/components/mix";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
-import { getWeatherInfo } from "@/domain/weather";
+import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
-import { getCategoryLabel } from "@/screens/community/utils/postSelectors";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
-import { CATEGORY_TONE, tones, type ToneKey } from "@/styles/tones";
+import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil } from "./homeShared";
-import { PICK_CATEGORIES, PLACE_CATEGORY_LABEL, timeAgo, useLatestTalk, useTaviPick } from "./components/sections/shared";
+import { PICK_CATEGORIES, useLatestTalk, useTaviPick } from "./components/sections/shared";
 
-// 홈 — 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 맨 위는 검색창 대신 이맘때 가기 좋은 도시(누르면 그 도시로 여행 만들기),
-// 그 아래 날씨·환율·도구 대시보드. 위젯은 파스텔 면 없이 테두리만, 아이콘 색은 유지(2026-11-07 사용자).
-const CATS = PICK_CATEGORIES.map((c) => ({
-  key: c.key,
-  label: c.label,
-  icon: ({ all: "compass", attraction: "location", restaurant: "restaurant", cafe: "cafe", shopping: "bag-handle" } as const)[c.key],
-  tone: (CATEGORY_TONE[c.key] ?? "teal") as ToneKey,
-}));
+// 홈 — 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 맨 위는 이맘때 가기 좋은 도시(누르면 그 도시로 여행 만들기),
+// 그 아래 대시보드 위젯은 테두리 없이 연한 면 + 큰 숫자(토스 방식). 테두리 칸은 AI 디자인처럼 보였음(2026-11-07 사용자).
+const CATS = PICK_CATEGORIES.map((c) => ({ key: c.key, label: c.label }));
 
 function Section({ title, children, index }: { title: string; children: React.ReactNode; index: number }) {
   return (
@@ -32,11 +26,11 @@ function Section({ title, children, index }: { title: string; children: React.Re
   );
 }
 
-function SmallTool({ icon, tone, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; tone: ToneKey; label: string; onPress: () => void }) {
+function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
   return (
-    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.small} scaleTo={0.95} accessibilityLabel={label}>
-      <Ionicons name={icon} size={iconSize.l} color={tones[tone].fg} />
-      <Text style={s.smallLabel}>{label}</Text>
+    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.small} scaleTo={0.96} accessibilityLabel={label}>
+      <Ionicons name={icon} size={iconSize.m} color={color} />
+      <Text style={s.smallLabel} numberOfLines={1}>{label}</Text>
     </Press>
   );
 }
@@ -74,10 +68,9 @@ export default function HomeScreenView(p: HomeProps) {
             </View>
           ) : (
             <>
-              <Text style={[t.sub, { paddingHorizontal: kit.gutter, marginTop: 4 }]}>이맘때 가기 좋은 곳이에요</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 16 }}>
-                {season.map(({ city, note }) => (
-                  <PhotoCard key={city} style={{ width: 200 }} ratio={4 / 5} image={CITY_META[city].image} title={CITY_META[city].label.ko} sub={note} onPress={() => p.onPressCity(city)} />
+                {season.map(({ city, title }) => (
+                  <PhotoCard key={city} style={{ width: 200 }} ratio={4 / 5} image={CITY_META[city].image} title={title} onPress={() => p.onPressCity(city)} />
                 ))}
               </ScrollView>
             </>
@@ -89,7 +82,7 @@ export default function HomeScreenView(p: HomeProps) {
             <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
               <View style={s.halfHead}>
                 <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
-                <Ionicons name={weather.icon} size={iconSize.m} color={tones.blue.fg} />
+                <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
               </View>
               <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
               <Text style={t.sub}>{weather.label || "불러오는 중"}</Text>
@@ -106,15 +99,14 @@ export default function HomeScreenView(p: HomeProps) {
             </Press>
           </View>
           <View style={s.row}>
-            <SmallTool icon="language" tone="purple" label="번역" onPress={p.onPressTranslation} />
-            <SmallTool icon="shield-checkmark" tone="orange" label="여행 경보" onPress={p.onPressTravelAlert} />
-            <SmallTool icon="chatbubbles" tone="yellow" label="타비톡" onPress={p.onPressTaviTalk} />
+            <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
+            <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
+            <SmallTool icon="chatbubbles" color={ui.body} label="타비톡" onPress={p.onPressTaviTalk} />
           </View>
         </FadeUp>
 
         <Section title="타비 PICK" index={2}>
           <CategoryBar
-            colored
             items={CATS}
             value={cat.key}
             onChange={(k) => {
@@ -128,25 +120,18 @@ export default function HomeScreenView(p: HomeProps) {
                 key={pl.id}
                 left={<PlaceAsset uri={pl.thumbnail_url} category={pl.category} size={48} />}
                 title={pl.name_ko || pl.name}
-                sub={PLACE_CATEGORY_LABEL[pl.category ?? ""]}
                 onPress={() => openPlace(pl)}
               />
             ))}
           </View>
-          <MoreRow label={`${cat.label} 더 보기`} onPress={openMore} />
+          <MoreRow label="더 보기" onPress={openMore} />
         </Section>
 
         <Section title="타비톡" index={3}>
           {posts.map((post) => (
-            <ListRow
-              key={post.id}
-              left={<Asset icon="chatbubble-ellipses" />}
-              title={post.title || post.content}
-              sub={`${post.nickname} · ${getCategoryLabel(post.category) || "자유게시판"} · ${timeAgo(post.created_at)}`}
-              onPress={() => p.onPressTaviTalkPost(post.id)}
-            />
+            <ListRow key={post.id} title={post.title || post.content} onPress={() => p.onPressTaviTalkPost(post.id)} />
           ))}
-          <MoreRow label="타비톡 더 보기" onPress={p.onPressTaviTalk} />
+          <MoreRow label="더 보기" onPress={p.onPressTaviTalk} />
         </Section>
       </ScrollView>
     </View>
@@ -156,8 +141,8 @@ export default function HomeScreenView(p: HomeProps) {
 const s = StyleSheet.create({
   board: { paddingHorizontal: kit.gutter, paddingTop: 28, gap: 8 },
   row: { flexDirection: "row", gap: 8 },
-  half: { padding: 16, gap: 2, borderRadius: corner.control, borderWidth: 1, borderColor: ui.line },
-  halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
-  small: { alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: corner.control, borderWidth: 1, borderColor: ui.line },
+  half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
+  halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  small: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, borderRadius: corner.card, backgroundColor: ui.tint },
   smallLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
 });

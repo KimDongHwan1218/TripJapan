@@ -15,3 +15,10 @@ export function getWeatherInfo(code: number | null): WeatherInfo {
   if (code <= 77) return { icon: "snow", label: "눈" };
   return { icon: "thunderstorm", label: "뇌우" };
 }
+
+// 날씨 아이콘 색 — 해는 빨강, 비·눈은 파랑, 구름은 회색
+export function weatherIconColor(icon: WeatherInfo["icon"]) {
+  if (icon === "sunny" || icon === "partly-sunny") return "#E30003";
+  if (icon === "rainy" || icon === "snow") return "#1A73E8";
+  return "#6E7277";
+}

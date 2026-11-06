@@ -160,16 +160,44 @@ type ReverseGeocodeResult = { name: string; address: string; placeId: number | s
 // 3) 그마저 없으면 역지오코딩으로 최소한 주소 텍스트라도 채움
 // 셋 다 실패해야만 호출부가 "선택한 위치"라는 일반 텍스트로 남겨둠 — 예전엔 1번만
 // 시도해서 우리 DB에 없는 곳은 전부 "선택한 위치"로만 떠서 어디인지 알 수가 없었음
+const AREA_TYPES = new Set(["locality", "political", "sublocality", "sublocality_level_1", "sublocality_level_2", "neighborhood", "colloquial_area", "administrative_area_level_1", "administrative_area_level_2", "country", "postal_code"]);
+
+// 좌표 근처의 실제 장소(공원·가게·역 등). 가까운 범위부터 넓혀 가며 찾음
+// 장소가 없으면 구·동 이름이라도 남김(area) — "선택한 위치"보다 어디인지 알 수 있음
+async function nearbyPlace(latitude: number, longitude: number): Promise<{ place: ReverseGeocodeResult | null; area: ReverseGeocodeResult | null }> {
+  let area: ReverseGeocodeResult | null = null;
+  if (!MAPS_KEY) return { place: null, area };
+  for (const radius of [80, 300]) {
+    try {
+      const res = await fetch(
+        `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${latitude},${longitude}&radius=${radius}&key=${MAPS_KEY}&language=ko`
+      );
+      const data = await res.json();
+      const hit = (data?.results ?? []).find((r: any) => !(r.types ?? []).every((x: string) => AREA_TYPES.has(x)));
+      if (hit?.name) return { place: { name: hit.name, address: hit.vicinity ?? "", placeId: `google-${hit.place_id}` }, area };
+      const first = data?.results?.[0];
+      if (first?.name && !area) area = { name: first.name, address: first.vicinity ?? "", placeId: `google-${first.place_id}` };
+    } catch (err: any) {
+      console.error("[reverseGeocode] Places 근처 검색 실패:", err?.message);
+    }
+  }
+  return { place: null, area };
+}
+
 export async function reverseGeocode(
   latitude: number,
   longitude: number
 ): Promise<ReverseGeocodeResult | null> {
+  // 구글 장소를 먼저 — 우리 DB는 범위가 좁고, 구글 결과의 맨 앞은 흔히 "후쿠오카시" 같은 행정구역이라 걸러야 함
+  const { place: google, area } = await nearbyPlace(latitude, longitude);
+  if (google) return google;
+
   try {
     const res = await fetch(`${API_BASE}/places/nearest?lat=${latitude}&lng=${longitude}`);
     if (res.ok) {
       const data = await res.json();
       if (data.place) {
-        return { name: data.place.name, address: data.place.address, placeId: data.place.id };
+        return { name: data.place.name_ko || data.place.name, address: data.place.address, placeId: data.place.id };
       }
     }
   } catch (err: any) {
@@ -179,32 +207,16 @@ export async function reverseGeocode(
   if (!MAPS_KEY) return null;
 
   try {
-    const nearbyRes = await fetch(
-      `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${latitude},${longitude}&radius=80&key=${MAPS_KEY}&language=ko`
-    );
-    const nearbyData = await nearbyRes.json();
-    const nearest = nearbyData?.results?.[0];
-    if (nearest?.name) {
-      return {
-        name: nearest.name,
-        address: nearest.vicinity ?? "",
-        placeId: `google-${nearest.place_id}`,
-      };
-    }
-  } catch (err: any) {
-    console.error("[reverseGeocode] Places 근처 검색 실패:", err?.message);
-  }
-
-  try {
     const geoRes = await fetch(
       `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${MAPS_KEY}&language=ko`
     );
     const geoData = await geoRes.json();
     const first = geoData?.results?.[0];
     if (first?.formatted_address) {
+      const address = first.formatted_address.replace(/^일본\s*/, "");
       return {
-        name: first.formatted_address,
-        address: first.formatted_address,
+        name: address,
+        address,
         placeId: `geo-${latitude}-${longitude}`,
       };
     }
@@ -212,5 +224,5 @@ export async function reverseGeocode(
     console.error("[reverseGeocode] 역지오코딩 실패:", err?.message);
   }
 
-  return null;
+  return area;
 }

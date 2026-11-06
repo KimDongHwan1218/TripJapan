@@ -68,7 +68,7 @@ export default function AnimePilgrimageListScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <SubTop onBack={() => navigation.goBack()} background={mix.bg} />
+      <SubTop onBack={() => navigation.goBack()} title="애니성지" background={mix.bg} />
       {loading && titles.length === 0 ? (
         <View style={s.center}>
           <Spinner />
@@ -79,9 +79,8 @@ export default function AnimePilgrimageListScreen() {
           numColumns={2}
           keyExtractor={(item) => item.id.toString()}
           columnWrapperStyle={s.gridRow}
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={<Text style={[type.t2, s.title]}>{"어떤 작품의\n성지를 찾아갈까요?"}</Text>}
           ListEmptyComponent={<Text style={s.empty}>등록된 애니 성지가 없어요</Text>}
           renderItem={({ item }) => {
             const saved = (savedByTitle.get(String(item.id)) ?? []).length >= item.spot_count && item.spot_count > 0;
@@ -119,7 +118,6 @@ export default function AnimePilgrimageListScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { paddingHorizontal: kit.gutter, paddingBottom: 16 },
   gridRow: { gap: 12, paddingHorizontal: kit.gutter, marginBottom: 20 },
   empty: { ...type.t6, textAlign: "center", paddingVertical: 48 },
   save: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },

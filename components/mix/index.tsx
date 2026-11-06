@@ -46,17 +46,15 @@ export function SearchPill({ label, onPress }: { label: string; onPress: () => v
   );
 }
 
-// 카테고리 바: 아이콘 + 라벨, 선택은 2px 밑줄
+// 카테고리 바: 글자 탭, 선택은 2px 밑줄
 export function CategoryBar({
   items,
   value,
   onChange,
-  colored,
 }: {
-  items: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; tone?: ToneKey }[];
+  items: { key: string; label: string }[];
   value: string;
   onChange: (key: string) => void;
-  colored?: boolean; // 회색 칸 + 채운 색 아이콘(설정 탭과 같은 모양)
 }) {
   return (
     <View style={s.bar}>
@@ -64,12 +62,7 @@ export function CategoryBar({
         const on = it.key === value;
         return (
           <Press key={it.key} onPress={() => onChange(it.key)} outerStyle={{ flex: 1 }} style={[s.barItem, on && s.barOn]} accessibilityLabel={it.label}>
-            {colored ? (
-              <Asset icon={it.icon} color={tones[it.tone ?? "blue"].fg} size={40} />
-            ) : (
-              <Ionicons name={on ? it.icon : (`${it.icon}-outline` as any)} size={iconSize.l} color={on ? mix.ink : mix.sub} />
-            )}
-            <Text style={[t.cap, on && { color: mix.ink }]}>{it.label}</Text>
+            <Text style={[t.name, { color: on ? mix.ink : mix.sub, fontWeight: on ? "700" : "500" }]}>{it.label}</Text>
           </Press>
         );
       })}
@@ -197,7 +190,7 @@ const s = StyleSheet.create({
     ...float,
   },
   bar: { flexDirection: "row", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: mix.line },
-  barItem: { alignItems: "center", gap: 4, paddingTop: 10, paddingBottom: 10, borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
+  barItem: { alignItems: "center", paddingTop: 12, paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
   barOn: { borderBottomColor: mix.ink },
   photo: { width: "100%", borderRadius: mix.radius, borderCurve: "continuous", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },

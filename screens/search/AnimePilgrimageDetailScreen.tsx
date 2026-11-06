@@ -11,7 +11,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -47,7 +47,6 @@ type NavProp = NativeStackNavigationProp<SearchStackParamList>;
 export default function AnimePilgrimageDetailScreen() {
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProp>();
-  const insets = useSafeAreaInsets();
   const { titleId, titleName } = route.params;
 
   const mapRef = useRef<MapView>(null);
@@ -109,14 +108,8 @@ export default function AnimePilgrimageDetailScreen() {
   }, [mapReady, spots]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>{titleName}</Text>
-        <View style={{ width: 32 }} />
-      </View>
+    <View style={styles.container}>
+      <SubTop onBack={() => navigation.goBack()} title={titleName} background={colors.surface} />
 
       {/* 상단: 지도 */}
       <View style={styles.mapArea}>

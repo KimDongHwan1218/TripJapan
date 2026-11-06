@@ -18,9 +18,10 @@ interface Props {
   segments?: RouteSegment[];
   onReorder: (newOrder: Schedule[]) => void;
   onDelete: (scheduleId: number) => void;
+  onRename?: (item: Schedule) => void;
 }
 
-export default function SortableScheduleList({ schedules, segments, onReorder, onDelete }: Props) {
+export default function SortableScheduleList({ schedules, segments, onReorder, onDelete, onRename }: Props) {
   const [items, setItems] = useState<Schedule[]>(schedules);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -154,6 +155,11 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
                   <Text style={styles.placeText} numberOfLines={1}>{getScheduleSubtitle(item)}</Text>
                 ) : null}
               </View>
+              {onRename ? (
+                <TouchableOpacity onPress={() => onRename(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="이름 바꾸기">
+                  <Ionicons name="pencil-outline" size={16} color={colors.textTertiary} />
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity
                 style={styles.deleteBtn}
                 onPress={() => handleDelete(item)}

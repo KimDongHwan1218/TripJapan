@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, BackHandler, Keyboard, TextInput as RNTextInput } from "react-native";
+import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, BackHandler, Keyboard, Modal, TextInput as RNTextInput } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +26,7 @@ type Props = BaseProps & {
   searching: boolean;
   onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
   onQuickAdd: (place: Place) => Promise<void> | void;
+  onRename: (id: number, name: string) => Promise<void> | void;
 };
 
 const QUICK = ["호텔", "역", "라멘", "카페", "관광지"];
@@ -61,6 +62,7 @@ export default function TripEditSearchView(p: Props) {
   const [focused, setFocused] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
 
   const cur = p.schedulesByDay[p.currentDayIndex];
   const list = cur?.schedules ?? [];
@@ -193,7 +195,7 @@ export default function TripEditSearchView(p: Props) {
                   </TouchableOpacity>
                 ))}
               </View>
-              <Text style={styles.tip}>찾는 곳이 없으면 지도에서 장소 아이콘을 누르거나 원하는 위치를 길게 눌러 추가할 수 있어요.</Text>
+              <Text style={styles.tip}>찾는 곳이 없으면 지도에서 장소 아이콘을 누르거나 원하는 위치를 눌러 추가할 수 있어요.</Text>
             </View>
           ) : p.searching && p.searchResults.length === 0 ? (
             <View style={styles.state}>
@@ -203,7 +205,7 @@ export default function TripEditSearchView(p: Props) {
           ) : p.searchResults.length === 0 ? (
             <View style={styles.state}>
               <Text style={styles.stateTitle}>‘{q}’ 결과가 없어요</Text>
-              <Text style={styles.stateText}>다른 이름으로 찾거나, 지도에서 길게 눌러 직접 추가해보세요</Text>
+              <Text style={styles.stateText}>다른 이름으로 찾거나, 지도에서 눌러 직접 추가해보세요</Text>
             </View>
           ) : (
             <>
@@ -236,7 +238,9 @@ export default function TripEditSearchView(p: Props) {
               showsUserLocation
               toolbarEnabled={false}
               onPoiClick={(e) => p.onPoiClick(e.nativeEvent as any)}
-              onLongPress={(e) => p.onMapLongPress(e.nativeEvent.coordinate)}
+              onPress={(e) => {
+                if (e.nativeEvent.action !== "marker-press") p.onMapLongPress(e.nativeEvent.coordinate);
+              }}
             >
               {list
                 .filter((s) => s.latitude !== null && s.longitude !== null)
@@ -273,17 +277,51 @@ export default function TripEditSearchView(p: Props) {
                 <Text style={styles.emptyAddText}>첫 장소를 검색해서 추가해보세요</Text>
               </TouchableOpacity>
             ) : (
-              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} />
+              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} onRename={(s) => setRenaming({ id: s.id, name: s.activity })} />
             )}
           </View>
           <View style={{ height: insets.bottom + spacing.xl }} />
         </ScrollView>
       )}
+      <Modal visible={!!renaming} transparent animationType="fade" onRequestClose={() => setRenaming(null)}>
+        <View style={styles.renameBack}>
+          <View style={styles.renameBox}>
+            <Text style={styles.renameTitle}>이름 바꾸기</Text>
+            <TextInput
+              autoFocus
+              style={styles.renameInput}
+              value={renaming?.name ?? ""}
+              onChangeText={(name: string) => setRenaming((r) => (r ? { ...r, name } : r))}
+              selectTextOnFocus
+            />
+            <View style={styles.renameBtns}>
+              <TouchableOpacity onPress={() => setRenaming(null)} style={styles.ghostBtn} hitSlop={6}>
+                <Text style={styles.ghostText}>닫기</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.primaryBtn}
+                disabled={!renaming?.name.trim()}
+                onPress={() => {
+                  if (renaming) p.onRename(renaming.id, renaming.name.trim());
+                  setRenaming(null);
+                }}
+              >
+                <Text style={styles.primaryText}>저장</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  renameBack: { flex: 1, justifyContent: "center", paddingHorizontal: spacing.gutter, backgroundColor: "rgba(0,0,0,0.4)" },
+  renameBox: { padding: 20, gap: 12, borderRadius: radius.lg, backgroundColor: colors.surface },
+  renameTitle: { fontSize: 17, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
+  renameInput: { height: 48, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, fontSize: 15, color: colors.textPrimary },
+  renameBtns: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8 },
   screen: { flex: 1, backgroundColor: colors.surface },
   pad: { paddingHorizontal: spacing.gutter },
   header: { height: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm },

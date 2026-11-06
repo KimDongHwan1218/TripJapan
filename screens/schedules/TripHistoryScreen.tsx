@@ -13,7 +13,7 @@ import { getTripPhase } from "@/domain/tripPhase";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import AddTripModal from "./components/AddTripModal";
 
-// 내 여행 목록 — 도시 사진이 주인공인 카드, 앞으로 갈 여행과 다녀온 여행을 나눔
+// 여행기록 — 도시 사진이 주인공인 카드, 앞으로 갈 여행과 다녀온 여행을 나눔
 function dateRange(trip: Trip) {
   const f = (v: string) => {
     const d = new Date(v);
@@ -64,7 +64,7 @@ export default function TripHistoryScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <SubTop onBack={() => navigation.goBack()} background={mix.bg} />
+      <SubTop onBack={() => navigation.goBack()} title="여행기록" background={mix.bg} />
       {tripsState.status === "loading" && trips.length === 0 ? (
         <View style={s.center}>
           <Spinner onRetry={loadTrips} />
@@ -75,7 +75,6 @@ export default function TripHistoryScreen() {
         </View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: CTA_HEIGHT + 24 }}>
-          <Text style={[type.t2, s.title]}>내 여행</Text>
           {upcoming.length > 0 && (
             <View style={s.section}>
               <Text style={s.label}>앞으로 갈 여행</Text>
@@ -102,8 +101,7 @@ export default function TripHistoryScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { paddingHorizontal: kit.gutter, paddingBottom: 8 },
-  section: { paddingHorizontal: kit.gutter, paddingTop: 20, gap: 20 },
+  section: { paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 12, gap: 20 },
   label: { ...type.t7, fontWeight: "600" },
   more: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
 });

@@ -3,15 +3,14 @@ import { FlatList, Image, RefreshControl, StyleSheet, View } from "react-native"
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { kit, Press, Top, type } from "@/components/kit";
-import { mix, t, ToolButton } from "@/components/mix";
+import { mix, t } from "@/components/mix";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
-import { BOARD_TONE, type ToneKey } from "@/styles/tones";
 import { BOARDS, getCategoryLabel, selectHotPosts } from "./utils/postSelectors";
 
-// 타비톡 — 앱과 같은 헤더(tabi + 톡), 게시판은 가로로 밀어 찾는 칩 대신 여섯 개가 한눈에 보이는 도구 줄.
+// 타비톡 — 앱과 같은 헤더(tabi + 톡), 게시판은 여섯 개가 한 줄에 보이는 글자 버튼.
 // 누르면 그 게시판 화면으로 감. 피드는 사람이 먼저 보이고, 구분선 없이 여백으로 나눔.
 type Props = {
   allPosts: Post[];
@@ -75,7 +74,7 @@ export function WriteButton({ onPress }: { onPress: () => void }) {
   return (
     <View style={s.fabWrap} pointerEvents="box-none">
       <Press onPress={onPress} style={s.fab} scaleTo={0.92} accessibilityLabel="글쓰기">
-        <Ionicons name="pencil" size={iconSize.l} color="#FFFFFF" />
+        <Ionicons name="pencil-outline" size={iconSize.m} color={ui.red} />
       </Press>
     </View>
   );
@@ -89,14 +88,9 @@ export default function CommunityScreenView(p: Props) {
     <View>
       <View style={s.boards}>
         {BOARDS.map((b) => (
-          <ToolButton
-            key={b.key}
-            icon={b.icon}
-            tone={(BOARD_TONE[b.key] ?? "blue") as ToneKey}
-            label={b.short}
-            boxSize={48}
-            onPress={() => p.onPressBoard({ key: b.key, label: b.label })}
-          />
+          <Press key={b.key} onPress={() => p.onPressBoard({ key: b.key, label: b.label })} outerStyle={{ flex: 1 }} style={s.board} accessibilityLabel={b.label}>
+            <Text style={s.boardText}>{b.short}</Text>
+          </Press>
         ))}
       </View>
       <View style={s.tabs}>
@@ -140,8 +134,10 @@ export default function CommunityScreenView(p: Props) {
 
 const s = StyleSheet.create({
   me: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  boards: { flexDirection: "row", paddingHorizontal: 12, paddingTop: 8 },
-  tabs: { flexDirection: "row", gap: 16, paddingHorizontal: kit.gutter, paddingTop: 28, paddingBottom: 4 },
+  boards: { flexDirection: "row", paddingHorizontal: 12 },
+  board: { height: 44, alignItems: "center", justifyContent: "center" },
+  boardText: { ...t.body, color: ui.ink, fontWeight: "600" },
+  tabs: { flexDirection: "row", gap: 16, paddingHorizontal: kit.gutter, paddingTop: 20, paddingBottom: 4 },
   row: { paddingHorizontal: mix.gutter, paddingVertical: 14, backgroundColor: mix.bg },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatarEmpty: { backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
@@ -151,5 +147,5 @@ const s = StyleSheet.create({
   foot: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },
-  fab: { width: 56, height: 56, borderRadius: corner.full, backgroundColor: ui.red, alignItems: "center", justifyContent: "center", ...float },
+  fab: { width: 48, height: 48, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center", ...float },
 });

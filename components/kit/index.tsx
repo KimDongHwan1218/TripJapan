@@ -252,7 +252,7 @@ export function SubTop({ onBack, title, right, background }: { onBack: () => voi
       <Press onPress={onBack} style={s.iconBtn} accessibilityLabel="뒤로" scaleTo={0.9}>
         <Ionicons name="chevron-back" size={iconSize.l} color={kit.text1} />
       </Press>
-      <Text style={[type.t5, s.subTitle]} numberOfLines={1}>{title ?? ""}</Text>
+      <Text style={[type.t3, s.subTitle]} numberOfLines={1}>{title ?? ""}</Text>
       <View style={s.topRight}>{right}</View>
     </View>
   );
@@ -343,7 +343,7 @@ const s = StyleSheet.create({
   suffix: { ...type.t3, lineHeight: 28 }, // 타비톡 — 로고 옆 큰 글자로 탭을 구분
   topRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   sub: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, backgroundColor: kit.bg },
-  subTitle: { flex: 1, textAlign: "center" },
+  subTitle: { flex: 1 }, // 뒤로 버튼 바로 오른쪽, 왼쪽 정렬(2026-11-07 사용자)
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   link: { height: 44, justifyContent: "center", paddingHorizontal: 4 },
   title: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 8 },
