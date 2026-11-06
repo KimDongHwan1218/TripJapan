@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import { Image, Linking, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -153,7 +153,9 @@ function DetailSheet({ p, toss }: { p: DetailProps; toss: boolean }) {
 
   const photos = (place.images.length ? place.images : place.thumbnail_url ? [place.thumbnail_url] : []).filter((u) => !broken[u]);
   const avg = place.reviews.length ? place.reviews.reduce((a, r) => a + r.rating, 0) / place.reviews.length : null;
-  const meta = [avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : null, place.category ? CATEGORY_LABEL[place.category] ?? place.category : null, p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null]
+  const extra = place.extra;
+  const title = place.name_ko || place.name;
+  const meta = [avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : null, extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null), p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null]
     .filter(Boolean)
     .join(" · ");
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
@@ -208,7 +210,7 @@ function DetailSheet({ p, toss }: { p: DetailProps; toss: boolean }) {
           h={h}
           header={
             <View style={s.head}>
-              <Text style={toss ? type.t2 : t.title}>{place.name}</Text>
+              <Text style={toss ? type.t2 : t.title}>{title}</Text>
               {meta ? <Text style={[t.sub, { marginTop: 4 }]}>{meta}</Text> : null}
             </View>
           }
@@ -241,6 +243,36 @@ function DetailSheet({ p, toss }: { p: DetailProps; toss: boolean }) {
               </Sec>
             ) : null}
 
+            {extra?.info?.length ? (
+              <Sec toss={toss}>
+                <View style={{ gap: 14 }}>
+                  {extra.info.map((row) => (
+                    <View key={row.label} style={{ gap: 2 }}>
+                      <Text style={t.sub}>{row.label}</Text>
+                      <Text style={t.body}>{row.value}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Sec>
+            ) : null}
+
+            {/* 공개 자료로 모은 정보라 실시간 상태가 아님 — 좌표 기준·확인일·출처를 숨기지 않음 */}
+            {extra ? (
+              <Sec toss={toss}>
+                <View style={{ gap: 4 }}>
+                  {extra.coordinate_note ? <Text style={t.sub}>지도 위치: {extra.coordinate_note}</Text> : null}
+                  {extra.status ? <Text style={t.sub}>{extra.status}</Text> : null}
+                  {extra.checked_on ? <Text style={t.sub}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
+                  {extra.sources?.[0] ? (
+                    <Press onPress={() => Linking.openURL(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
+                      <Text style={[t.sub, { color: mix.ink }]}>출처 보기</Text>
+                      <Ionicons name="open-outline" size={iconSize.s} color={mix.ink} />
+                    </Press>
+                  ) : null}
+                </View>
+              </Sec>
+            ) : null}
+
             {p.onPressWriteReview && (
               <Sec toss={toss}>
                 <Text style={[t.section, { marginBottom: 12 }]}>{avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : "리뷰"}</Text>
@@ -263,7 +295,7 @@ function DetailSheet({ p, toss }: { p: DetailProps; toss: boolean }) {
       ) : (
         <View style={s.bar}>
           <View style={{ flex: 1 }}>
-            <Text style={t.name} numberOfLines={1}>{place.name}</Text>
+            <Text style={t.name} numberOfLines={1}>{title}</Text>
             {place.address ? <Text style={t.sub} numberOfLines={1}>{place.address}</Text> : null}
           </View>
           <Button label="길찾기" onPress={() => openDirections(place)} style={{ paddingHorizontal: 28 }} />

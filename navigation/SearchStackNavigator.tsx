@@ -6,6 +6,7 @@ import CategoryScreen from "../screens/search/CategoryScreen";
 import AnimePilgrimageListScreen from "../screens/search/AnimePilgrimageListScreen";
 import FavoritesScreen from "../screens/search/FavoritesScreen";
 import ConbiniScreen from "../screens/search/ConbiniScreen";
+import FacilityScreen from "../screens/search/FacilityScreen";
 import DetailScreen from "../screens/search/DetailScreen";
 import ReviewWriteScreen from "../screens/home/ReviewWriteScreen";
 import AnimePilgrimageDetailScreen from "../screens/search/AnimePilgrimageDetailScreen";
@@ -24,6 +25,7 @@ export type SearchStackParamList = {
   AnimePilgrimageList: undefined;
   FavoritesScreen: undefined;
   ConbiniScreen: undefined;
+  FacilityScreen: { kind?: string } | undefined;
   DetailScreen: { placeId: number | string; source?: "youtuber" };
   ReviewWrite: {
     placeId: number;
@@ -43,6 +45,7 @@ export default function SearchStackNavigator() {
       <Stack.Screen name="AnimePilgrimageList" component={AnimePilgrimageListScreen} />
       <Stack.Screen name="FavoritesScreen" component={FavoritesScreen} />
       <Stack.Screen name="ConbiniScreen" component={ConbiniScreen} />
+      <Stack.Screen name="FacilityScreen" component={FacilityScreen} />
       <Stack.Screen name="DetailScreen" component={DetailScreen} />
       <Stack.Screen name="ReviewWrite" component={ReviewWriteScreen} />
       <Stack.Screen name="AnimePilgrimageDetail" component={AnimePilgrimageDetailScreen} />

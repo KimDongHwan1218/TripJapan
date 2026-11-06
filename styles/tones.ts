@@ -26,6 +26,9 @@ export const CATEGORY_TONE: Record<string, ToneKey> = {
   shopping: "pink",
   anime: "teal",
   conbini: "green",
+  facility: "purple",
+  locker: "blue",
+  charging: "green",
 };
 
 // 타비톡 게시판 → 톤 (CommunityScreen BOARDS 아이콘 색과 같은 짝)

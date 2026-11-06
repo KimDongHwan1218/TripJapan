@@ -16,9 +16,22 @@ export type Review = {
   profile_image: string | null;
 };
 
+// places.extra — 편의시설 CSV 전용 정보. 서버 scripts/importFacilityCsv.js가 만듦(형식은 서버 docs/DB.md)
+export type PlaceExtra = {
+  label?: string;
+  status?: string | null;
+  info?: { label: string; value: string }[];
+  coordinate_note?: string | null;
+  checked_on?: string | null;
+  sources?: string[];
+};
+
 export type PlaceDetail = {
   id: number | string;
   name: string;
+  name_ko?: string | null;
+  source?: string;
+  extra?: PlaceExtra | null;
   address: string;
   description: string;
   thumbnail_url: string | null;

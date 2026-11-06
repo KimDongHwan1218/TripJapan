@@ -315,6 +315,8 @@ export function ReviewCard({
 }
 
 export const CATEGORY_LABEL: Record<string, string> = {
+  locker: "코인락커",
+  charging: "충전",
   attraction: "관광지",
   restaurant: "맛집",
   cafe: "카페",

@@ -91,3 +91,6 @@ yarn-error.*
 # @end expo-cli
 # 단계별 실기기 스크린샷 — 실명·게시글 사진 등 개인정보가 찍혀 있어 공개 저장소에 올리지 않음(목록은 docs/SCREENSHOTS.md)
 screenshots/
+
+# 시설 원본 CSV — 공개 저장소에 올리지 않음(비공개 서버 저장소 data/imports에 보관)
+/csv/

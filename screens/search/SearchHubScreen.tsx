@@ -18,7 +18,7 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
 type IconName = keyof typeof Ionicons.glyphMap;
 
-type Tile = { key: string; label: string; icon: IconName; kind: "category" | "anime" | "conbini"; hint: string };
+type Tile = { key: string; label: string; icon: IconName; kind: "category" | "anime" | "conbini" | "facility"; hint: string };
 
 const TILES: Tile[][] = [
   [
@@ -31,6 +31,7 @@ const TILES: Tile[][] = [
     { key: "anime", label: "애니성지", icon: "film-outline", kind: "anime", hint: "작품 속 그 장소" },
     { key: "conbini", label: "편의점", icon: "storefront-outline", kind: "conbini", hint: "편의점 꿀템" },
   ],
+  [{ key: "facility", label: "편의시설", icon: "briefcase-outline", kind: "facility", hint: "코인락커·충전" }],
 ];
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -67,6 +68,7 @@ export default function SearchHubScreen() {
   const handlePressTile = (tile: Tile) => {
     if (tile.kind === "anime") return navigation.navigate("AnimePilgrimageList");
     if (tile.kind === "conbini") return navigation.navigate("ConbiniScreen");
+    if (tile.kind === "facility") return navigation.navigate("FacilityScreen");
     navigation.navigate("CategoryScreen", { categoryKey: tile.key, categoryLabel: tile.label });
   };
 
@@ -165,6 +167,10 @@ export default function SearchHubScreen() {
                   )}
                   <Text style={styles.tileLabel}>{tile.label}</Text>
                 </TouchableOpacity>
+              ))}
+              {/* 한 줄을 다 못 채운 행도 타일 너비를 맞춤 */}
+              {Array.from({ length: 3 - row.length }, (_, n) => (
+                <View key={n} style={{ flex: 1 }} />
               ))}
             </View>
           ))}
