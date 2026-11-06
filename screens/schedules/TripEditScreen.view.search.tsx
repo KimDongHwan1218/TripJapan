@@ -135,10 +135,7 @@ export default function TripEditSearchView(p: Props) {
             {addingId === key ? (
               <ActivityIndicator size="small" color={colors.textPrimary} />
             ) : (
-              <>
-                <Ionicons name="add" size={16} color={colors.textPrimary} />
-                <Text style={styles.addText}>추가</Text>
-              </>
+              <Text style={styles.addText}>추가</Text>
             )}
           </TouchableOpacity>
         )}
@@ -360,7 +357,7 @@ const styles = StyleSheet.create({
   rowName: { fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.textPrimary },
   rowNameHit: { fontWeight: "700", color: colors.textPrimary },
   rowSub: { fontSize: 13, lineHeight: 18, color: colors.textTertiary },
-  addBtn: { flexDirection: "row", alignItems: "center", gap: 2, height: 36, minWidth: 64, paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, justifyContent: "center" },
+  addBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" }, // 테두리 없이 글자만(2026-11-08 사용자)
   addText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.textPrimary },
   addedTag: { flexDirection: "row", alignItems: "center", gap: 2, minWidth: 64, justifyContent: "center" },
   addedText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.successText },
