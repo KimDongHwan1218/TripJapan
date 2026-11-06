@@ -1,12 +1,45 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 import { hasJapanese } from "./korean";
 
 // 구글은 language=ko여도 한국어 이름이 없는 곳은 일본어로 주고, DB 주소도 일본어인 경우가 많음.
-// 일정에 넣는 장소의 이름·주소는 받은 뒤 일본어가 있으면 번역한다(서버 /translate/batch). 같은 문장은 다시 요청하지 않음.
-const cache = new Map<string, string>();
+// 일정에 넣는 장소의 이름·주소는 받은 뒤 일본어가 있으면 번역한다.
+// 찾는 순서: 기기 저장 → 서버(/translate/batch, 서버도 저장소를 먼저 봄) → 구글. 번역 비용을 한 문장당 한 번만 쓰기 위함.
+// 관리자가 번역을 고치면 기기에도 반영되도록 기기 저장은 하루만 유지.
+const STORAGE_KEY = "@ko_translations_v1";
+const KEEP_MS = 24 * 60 * 60 * 1000;
+const MAX_ENTRIES = 3000;
+const SAVE_DELAY_MS = 1000;
 const TIMEOUT_MS = 2500; // 번역이 늦어도 장소 선택을 막지 않음
 
+type Entry = { ko: string; at: number };
+const cache = new Map<string, Entry>();
+let loaded: Promise<void> | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+function load() {
+  loaded ??= AsyncStorage.getItem(STORAGE_KEY)
+    .then((raw) => {
+      if (!raw) return;
+      const now = Date.now();
+      Object.entries(JSON.parse(raw) as Record<string, Entry>).forEach(([text, entry]) => {
+        if (now - entry.at < KEEP_MS) cache.set(text, entry);
+      });
+    })
+    .catch(() => {});
+  return loaded;
+}
+
+function save() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const recent = [...cache.entries()].slice(-MAX_ENTRIES);
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(recent))).catch(() => {});
+  }, SAVE_DELAY_MS);
+}
+
 export async function translateJapanese(texts: string[]): Promise<void> {
+  await load();
   const todo = [...new Set(texts.filter((x) => hasJapanese(x) && !cache.has(x)))];
   if (!todo.length) return;
   const ctrl = new AbortController();
@@ -19,8 +52,11 @@ export async function translateJapanese(texts: string[]): Promise<void> {
       signal: ctrl.signal,
     });
     if (!res.ok) return;
-    const { translations } = await res.json();
-    todo.forEach((x, i) => translations?.[i] && cache.set(x, translations[i]));
+    const body = await res.json();
+    (body.texts as string[]).forEach((x, i) => {
+      if (body.translations?.[i]) cache.set(x, { ko: body.translations[i], at: Date.now() });
+    });
+    save();
   } catch {
     // 번역 실패 시 호출부가 원문 대신 빈 값·기본 문구를 씀
   } finally {
@@ -29,7 +65,7 @@ export async function translateJapanese(texts: string[]): Promise<void> {
 }
 
 // 번역된 글자. 번역을 못 했으면 일본어를 그대로 보여주지 않고 null
-export const korean = (text: string) => (hasJapanese(text) ? cache.get(text) ?? null : text);
+export const korean = (text: string) => (hasJapanese(text) ? cache.get(text)?.ko ?? null : text);
 
 export async function koreanizePlaces<T extends { name: string; address: string }>(places: T[]): Promise<T[]> {
   await translateJapanese(places.flatMap((p) => [p.name, p.address]));
