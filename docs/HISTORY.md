@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-11-14: 두 겹 시스템 표현 층 적용(feat/expression-layer) — components/express, foundation.express, 홈 아래(장소 사진 카드 + 여행자들의 사진 2열, 제목 누르면 이동), 타비톡 탭 한 줄(그림 아이콘 + 게시판), 프로필 화면(다녀온 도시, 도시 스탬프 뱃지, 사진). 서버 badges·프로필 API. 홈 장소 카드 일본어 이름 제외.
 - 2026-11-14: 날씨 멈춤 — 한국(KT)에서 api.open-meteo.com 연결이 끊김(타 지역에도 보고). 서버 /weather가 대신 받아 10분 캐시, 앱은 서버 먼저·실패 시 직접, 시간 제한과 "불러오지 못했어요". 두 겹 시스템 시안 아티팩트 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH .
 - 2026-11-14: 로그인을 시스템 부품으로(motion·brand·social 토큰, Button kakao/icon, Tip, Brand). "이끌림" 조사(docs/research/attraction.md) — 정보 층(토스) + 표현 층(사진·반응·정체성) 두 겹 시스템 제안.
 - 2026-11-14: 피드백 반영(브랜치 feat/feedback-1114) — 이벤트 게시판(서버 event_boards + 관리자 탭 + 타비톡 카드, SQL 실행 대기), 여행기록 글자 고정, 로그인 화면 재작성(mp4 배경·약관 잘림·안드로이드 여백), 검색창 SearchField로 통일, 자동완성 줄 누르면 "결과 없음" 뜨던 문제(검색 화면이 그대로 남음), 일정 시간 정하기(TimeSheet), 시트 내림 단계, 상세 사진을 시트로 옮김. dev build 재설치(dab4f0b7).

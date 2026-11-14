@@ -1,0 +1,186 @@
+import React, { useState } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import Text from "@/components/ui/Text";
+import { PlaceAsset, Press, Tip } from "@/components/kit";
+import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
+import { corner, express, iconSize, text, ui } from "@/styles/foundation";
+
+// 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
+// 사람·사진이 보이는 곳(홈 아래, 타비톡, 프로필)에만 쓴다. 정보 화면은 kit.
+// 값은 foundation(express·text·corner) — 여기서 새 값을 정하지 않음. 움직임·진동 없음(사용자).
+
+// 섹션 제목 = 이동 버튼. "더 보기" 같은 연회색 글자 대신 제목 자체를 누른다(2026-11-14 사용자)
+export function LinkTitle({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} style={s.linkTitle} scaleTo={0.98} accessibilityLabel={`${title} 더 보기`}>
+      <Text style={text.t3} numberOfLines={1}>{title}</Text>
+      <Ionicons name="chevron-forward" size={iconSize.m} color={ui.ink} />
+    </Press>
+  );
+}
+
+export function Avatar({ uri, size = express.avatar.m }: { uri?: string | null; size?: number }) {
+  const box = { width: size, height: size, borderRadius: corner.full };
+  if (uri) return <Image source={{ uri }} style={[box, { backgroundColor: ui.tint }]} />;
+  return (
+    <View style={[box, s.avatarEmpty]}>
+      <Ionicons name="person" size={size / 2} color={ui.sub} />
+    </View>
+  );
+}
+
+// 뱃지 = 다녀온 도시 스탬프. 도시 사진을 둥글게, 흰 테두리(색 테두리 없음, 사용자). 이름은 누를 때만(Tip)
+export function badgeLabel(city: string, count: number) {
+  return count > 0 ? `${getCityLabel(city)} ${count}번 다녀옴` : `${getCityLabel(city)} — 아직`;
+}
+export function StampBadge({ city, count = 1, size = express.stamp.s, interactive = false }: { city: string; count?: number; size?: number; interactive?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const meta = CITY_META[city as TripCity];
+  if (!meta) return null;
+  const locked = count <= 0;
+  const img = (
+    <View style={[s.stamp, { width: size, height: size, borderWidth: size >= 40 ? 3 : 1.5 }, size >= 40 && s.stampLift]}>
+      <Image source={meta.image} style={[StyleSheet.absoluteFill, locked && s.locked]} resizeMode="cover" />
+      {locked ? <View style={[StyleSheet.absoluteFill, s.lockedVeil]} /> : null}
+    </View>
+  );
+  if (!interactive) return img;
+  return (
+    <View style={{ alignItems: "center" }}>
+      {open ? (
+        <View style={[s.tipAt, { bottom: size + 4 }]} pointerEvents="none">
+          <Tip label={badgeLabel(city, count)} />
+        </View>
+      ) : null}
+      <Pressable onPress={() => setOpen((o) => !o)} onLongPress={() => setOpen(true)} onPressOut={() => {}} accessibilityRole="button" accessibilityLabel={badgeLabel(city, count)}>
+        {img}
+      </Pressable>
+    </View>
+  );
+}
+
+// 가로로 넘기는 사진 카드(4:5) — 장소처럼 정보가 있는 사진. 사진이 없으면 카테고리 아이콘
+export function PhotoTile({ uri, category, title, sub, onPress }: { uri?: string | null; category?: string | null; title: string; sub?: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 8 }} scaleTo={0.97} accessibilityLabel={title}>
+      <View style={s.tileImg}>
+        {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <PlaceAsset category={category} size={56} />}
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={1}>{title}</Text>
+        {sub ? <Text style={text.t7} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+    </Press>
+  );
+}
+
+export function PhotoTileRow({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: ui.gutter, gap: express.gap }}>
+      {children}
+    </ScrollView>
+  );
+}
+
+// 2열 표지 피드의 칸 — 사람이 올린 사진. 제목 2줄 + 글쓴이(아바타·닉네임·뱃지)
+export type CoverItem = { key: string; uri: string; title: string; nickname?: string | null; avatar?: string | null; badge?: { city: string; count: number } | null; onPress: () => void };
+function CoverCard({ item, width, ratio }: { item: CoverItem; width: number; ratio: number }) {
+  return (
+    <Press onPress={item.onPress} style={{ gap: 6 }} scaleTo={0.98} accessibilityLabel={item.title}>
+      <Image source={{ uri: item.uri }} style={{ width, height: Math.round(width * ratio), borderRadius: corner.control, backgroundColor: ui.tint }} resizeMode="cover" />
+      {item.title ? <Text style={[text.t7, { color: ui.ink, fontWeight: "600" }]} numberOfLines={2}>{item.title}</Text> : null}
+      {item.nickname ? (
+        <View style={s.byline}>
+          <Avatar uri={item.avatar} size={express.avatar.s} />
+          <Text style={[text.t8, { fontWeight: "400" }]} numberOfLines={1}>{item.nickname}</Text>
+          {item.badge ? <StampBadge city={item.badge.city} count={item.badge.count} /> : null}
+        </View>
+      ) : null}
+    </Press>
+  );
+}
+
+// 2열 메이슨리 — 높이를 번갈아(tall/short) 써서 벽돌처럼. 왼쪽부터 짧은 쪽 열에 채움
+export function CoverGrid({ items }: { items: CoverItem[] }) {
+  const { width: screen } = useWindowDimensions();
+  const col = (screen - ui.gutter * 2 - express.gap) / 2;
+  const cols: { item: CoverItem; ratio: number }[][] = [[], []];
+  const h = [0, 0];
+  items.forEach((item, i) => {
+    const ratio = i % 3 === 1 ? express.cover.short : express.cover.tall;
+    const c = h[0] <= h[1] ? 0 : 1;
+    cols[c].push({ item, ratio });
+    h[c] += ratio;
+  });
+  return (
+    <View style={s.grid}>
+      {cols.map((list, ci) => (
+        <View key={ci} style={{ width: col, gap: 14 }}>
+          {list.map(({ item, ratio }) => (
+            <CoverCard key={item.key} item={item} width={col} ratio={ratio} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// 게시판 글 한 줄(트위터·커뮤니티형): 아바타 | 닉네임·뱃지·시간 / 본문 / 사진 / 반응 수
+export function PostRow({
+  nickname,
+  avatar,
+  badge,
+  meta,
+  title,
+  body,
+  image,
+  counts,
+  onPress,
+  onPressAuthor,
+}: {
+  nickname?: string | null;
+  avatar?: string | null;
+  badge?: { city: string; count: number } | null;
+  meta: string;
+  title?: string | null;
+  body?: string | null;
+  image?: string | null;
+  counts: string;
+  onPress: () => void;
+  onPressAuthor?: () => void;
+}) {
+  return (
+    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
+      <Pressable onPress={onPressAuthor} disabled={!onPressAuthor} accessibilityLabel={`${nickname ?? "사용자"} 프로필`}>
+        <Avatar uri={avatar} />
+      </Pressable>
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={s.byline}>
+          <Text style={[text.t7, { color: ui.ink, fontWeight: "700" }]} numberOfLines={1}>{nickname ?? "사용자"}</Text>
+          {badge ? <StampBadge city={badge.city} count={badge.count} /> : null}
+          <Text style={text.t7} numberOfLines={1}>· {meta}</Text>
+        </View>
+        {title ? <Text style={[text.t6, { color: ui.ink, fontWeight: "600" }]} numberOfLines={2}>{title}</Text> : null}
+        {body ? <Text style={text.t6} numberOfLines={3}>{body}</Text> : null}
+        {image ? <Image source={{ uri: image }} style={s.rowImg} resizeMode="cover" /> : null}
+        <Text style={text.t7}>{counts}</Text>
+      </View>
+    </Press>
+  );
+}
+
+const s = StyleSheet.create({
+  linkTitle: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start", paddingHorizontal: ui.gutter, paddingVertical: 4 },
+  avatarEmpty: { backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
+  stamp: { borderRadius: corner.full, borderColor: ui.page, overflow: "hidden", backgroundColor: ui.tint },
+  stampLift: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  locked: { opacity: 0.45, filter: "grayscale(1)" },
+  lockedVeil: { backgroundColor: "rgba(244,244,245,0.55)" },
+  tipAt: { position: "absolute", zIndex: 2, alignItems: "center", width: 200 },
+  tileImg: { width: express.tile.w, height: express.tile.h, borderRadius: corner.control, overflow: "hidden", backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
+  grid: { flexDirection: "row", gap: express.gap, paddingHorizontal: ui.gutter },
+  byline: { flexDirection: "row", alignItems: "center", gap: 6 },
+  row: { flexDirection: "row", gap: 12, paddingHorizontal: ui.gutter, paddingVertical: 16, backgroundColor: ui.page },
+  rowImg: { width: "100%", height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
+});

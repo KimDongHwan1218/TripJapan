@@ -1,108 +1,82 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigation, useRoute, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
-import { useCommunity } from "@/contexts/CommunityContext";
-import { useAuth } from "@/contexts/AuthContext";
-import { selectHotPosts, selectLatestPosts } from "./utils/postSelectors";
-import { useMyPosts } from "./hooks/useMyPosts";
-import CommunityScreenView from "./CommunityScreen.view";
-import { useEventBoards } from "./hooks/useEventBoards";
 import { FlatList } from "react-native";
+import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
+import { useCommunity, type Post } from "@/contexts/CommunityContext";
+import { useAuth } from "@/contexts/AuthContext";
+import CommunityScreenView, { type TalkTab } from "./CommunityScreen.view";
+import { useEventBoards } from "./hooks/useEventBoards";
 
 type CommunityNav = NativeStackNavigationProp<CommunityStackParamList, "CommunityScreen">;
 
-const CATEGORY = "전체";
+// 타비톡 — 탭 한 줄: [그림 아이콘 = 사진 피드] + 게시판들. "전체" 탭과 사진/글 줄은 없앰(2026-11-14 사용자).
+// 사진 피드는 전체 글 중 사진이 있는 글, 게시판 탭은 그 게시판 글(무한 스크롤).
+const ALL = "전체";
 
 export default function CommunityScreenContainer() {
   const navigation = useNavigation<CommunityNav>();
   const route = useRoute();
-  const { getPosts, fetchPostsIfNeeded, refreshPosts, isLoading } = useCommunity();
+  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore } = useCommunity();
   const { user } = useAuth();
+  const [tab, setTab] = useState<TalkTab>("photo");
   const [refreshing, setRefreshing] = useState(false);
+  const category = tab === "photo" ? ALL : tab;
 
-  // 최초 로드
   useEffect(() => {
-    fetchPostsIfNeeded(CATEGORY);
-  }, []);
+    fetchPostsIfNeeded(category);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category]);
 
   // 글 작성/수정 후 돌아오면 목록 갱신
   useFocusEffect(
     useCallback(() => {
       const params = route.params as any;
       if (params?.fromCreate || params?.fromEdit) {
-        refreshPosts(CATEGORY);
-        refreshMyPosts();
-        // params 소비 후 초기화 (중복 갱신 방지)
+        refreshPosts(ALL);
+        if (category !== ALL) refreshPosts(category);
         navigation.setParams({ fromCreate: undefined, fromEdit: undefined } as any);
       }
-    }, [route.params])
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [route.params, category])
   );
 
-  const allPosts = getPosts(CATEGORY);
-  const loading = isLoading(CATEGORY);
-  const hotPosts = selectHotPosts(allPosts);
-  // 메인에선 실시간 피드 5개만 미리보기 — 전체는 "실시간 타비톡" 헤더 → BoardScreen(all)에서 무한 스크롤
-  const latestPosts = selectLatestPosts(allPosts, 5);
-  // 내 글은 서버 작성자 필터(user_id)로 따로 받음 — "전체" 첫 페이지 안에 내 글이 없어도 보이도록
-  const { posts: myPosts, refresh: refreshMyPosts } = useMyPosts(user?.id);
-  const myLatestPost = myPosts[0] ?? null;
+  const raw = getPosts(category);
+  const posts: Post[] = tab === "photo" ? raw.filter((p) => p.image_urls?.length) : raw;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refreshPosts(CATEGORY), refreshMyPosts()]);
+    await refreshPosts(category);
     setRefreshing(false);
-  }, [refreshPosts, refreshMyPosts]);
+  }, [refreshPosts, category]);
 
-  // ── 스크롤 위치 복원 ──────────────────────────────────────────
   const flatListRef = useRef<FlatList>(null);
-  const scrollOffsetRef = useRef(0);
-
-  const handleScroll = useCallback((offset: number) => {
-    scrollOffsetRef.current = offset;
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      // 화면 복귀 시 저장된 위치로 복원 (약간 지연 — FlatList 렌더 후)
-      const timer = setTimeout(() => {
-        if (scrollOffsetRef.current > 0) {
-          flatListRef.current?.scrollToOffset({
-            offset: scrollOffsetRef.current,
-            animated: false,
-          });
-        }
-      }, 50);
-      return () => clearTimeout(timer);
-    }, [])
-  );
-
-  const onPressPost = useCallback(
-    (postId: number) => {
-      navigation.navigate("PostDetailScreen", { postId });
-    },
-    [navigation]
-  );
+  const onChangeTab = (next: TalkTab) => {
+    setTab(next);
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const events = useEventBoards();
-  const onPressBoard = (board: { key: string; label: string; notice?: string }) => {
-    navigation.navigate("BoardScreen", { board });
-  };
+  const myId = user?.id != null ? Number(user.id) : null;
 
   return (
     <CommunityScreenView
-      allPosts={selectLatestPosts(allPosts, 100)}
+      tab={tab}
+      onChangeTab={onChangeTab}
+      posts={posts}
       flatListRef={flatListRef}
-      loading={loading}
+      loading={isLoading(category)}
+      loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
       userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
-      onScroll={handleScroll}
-      onPressPost={onPressPost}
-      onPressBoard={onPressBoard}
+      onLoadMore={() => hasMore(category) && loadMorePosts(category)}
+      onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
+      onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
+      onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
-      onPressMyPosts={() => navigation.navigate("MyPostsScreen")}
-      onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: "free" })}
+      onPressMe={() => myId != null && navigation.navigate("ProfileScreen", { userId: myId })}
+      onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
     />
   );
 }
