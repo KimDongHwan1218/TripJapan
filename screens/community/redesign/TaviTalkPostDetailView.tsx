@@ -224,7 +224,7 @@ export default function TaviTalkPostDetailView({
             </>
           ) : (
             <TouchableOpacity onPress={showReportSheet}>
-              <Text style={[styles.headerAction, { color: colors.neutral500 }]}>신고</Text>
+              <Text style={[styles.headerAction, { color: colors.textTertiary }]}>신고</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   // Figma: SemiBold 14px #2F2F31 lineHeight=18
   authorName: { fontSize: 14, fontWeight: "600", color: colors.textPrimary, lineHeight: 20 },
   // Figma: SemiBold 10px #D9D9DB lineHeight=14
-  postDate: { fontSize: 11, color: colors.neutral300, fontWeight: "600", lineHeight: 14 },
+  postDate: { fontSize: 12, color: colors.textTertiary, fontWeight: "500", lineHeight: 17 },
   postTitle: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
   // Figma: Medium 14px #55575B lineHeight=20
   postContent: { fontSize: 14, fontWeight: "500", color: colors.textSecondary, lineHeight: 20 },
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   metaGroup: { flexDirection: "row", gap: 8 },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   // Figma: likes #E40004 (red), comments #8E9196 - via icon color, text Bold 12px
-  metaNum: { fontSize: 12, fontWeight: "700", color: colors.neutral500, lineHeight: 16 },
+  metaNum: { fontSize: 12, fontWeight: "700", color: colors.textTertiary, lineHeight: 17 },
 
   divider: { height: spacing.md },
 
@@ -436,10 +436,10 @@ const styles = StyleSheet.create({
   // Figma: comment author SemiBold 14px #2F2F31 lineHeight=18
   commentAuthor: { fontSize: 14, fontWeight: "600", color: colors.textPrimary, lineHeight: 20 },
   // Figma: date SemiBold 10px #D9D9DB
-  commentDate: { fontSize: 11, color: colors.neutral300, fontWeight: "600", lineHeight: 14 },
+  commentDate: { fontSize: 12, color: colors.textTertiary, fontWeight: "500", lineHeight: 17 },
   // Figma: content Medium 14px #55575B lineHeight=20
   commentContent: { fontSize: 14, fontWeight: "500", color: colors.textSecondary, lineHeight: 20 },
-  deleteComment: { fontSize: 11, fontWeight: "600", color: colors.danger, marginTop: 2 },
+  deleteComment: { fontSize: 12, fontWeight: "600", color: colors.danger, marginTop: 2 },
 
   // Figma: input bar container y=713, height=70
   inputBar: {

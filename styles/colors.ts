@@ -29,9 +29,10 @@ export const colors = {
   whitebackground: "#FFFFFF", // alias (surface와 동일)
 
   // ── Text ───────────────────────────────────────────────
-  textPrimary: "#2F2F31",     // 제목 / 주요 텍스트 (neutral900)
-  textSecondary: "#55575B",   // 본문 / 보조 텍스트 (neutral700)
-  textTertiary: "#6E7277",    // 메타정보 텍스트 — v1에서 #8E9196(흰 배경 3.2:1)→ 4.8:1로 조정. 아이콘·placeholder는 neutral500
+  // 명암비는 흰 배경 / 회색 면(#F4F4F5) 기준. 읽어야 하는 글자는 둘 다 4.5:1 이상(마디아 기준, docs/research/madia.md)
+  textPrimary: "#191C20",     // 제목 / 주요 텍스트 17.1:1 — 예전 #2F2F31은 foundation ui.ink와 달라 잉크가 두 가지였음
+  textSecondary: "#55575B",   // 본문 / 보조 텍스트 7.2:1 / 6.6:1 (neutral700)
+  textTertiary: "#6B6F74",    // 메타정보 5.1:1 / 4.6:1 — #6E7277은 회색 면에서 4.41:1로 미달. 아이콘·placeholder·비활성만 neutral500(3.2:1)
   textWhite: "#FFFFFF",       // 흰색 텍스트 (버튼 위, 이미지 위)
   textInverse: "#FFFFFF",     // alias (textWhite)
 

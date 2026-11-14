@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TouchableOpacity, ActivityIndicator, StyleSheet, Alert, Linking } from "react-native";
-import Text from "@/components/ui/Text";
+import { Alert, Linking } from "react-native";
+import { Button } from "@/components/kit";
 import { ENV } from "@/config/env";
-import { radius } from "@/styles";
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -88,34 +87,6 @@ export default function KakaoLoginButton({ onSuccess, onError }: Props) {
     }
   };
 
-  return (
-    <TouchableOpacity
-      style={styles.btn}
-      onPress={handlePress}
-      disabled={loading}
-      activeOpacity={0.7}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color="#3C1E1E" />
-      ) : (
-        <Text style={styles.label}>카카오 로그인</Text>
-      )}
-    </TouchableOpacity>
-  );
+  // 카카오 로그인 버튼 가이드(노란 바탕·검은 말풍선 심볼) — kit Button variant="kakao", 색은 foundation social
+  return <Button variant="kakao" icon="chatbubble" label="카카오로 시작하기" onPress={handlePress} loading={loading} />;
 }
-
-const styles = StyleSheet.create({
-  btn: {
-    width: "100%",
-    height: 52,
-    backgroundColor: "#FEE500",
-    borderRadius: radius.md, borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#3C1E1E",
-  },
-});

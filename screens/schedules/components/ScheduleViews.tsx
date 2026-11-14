@@ -1,12 +1,13 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
 import Spinner from "@/components/ui/Spinner";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { mix, PhotoCard, t } from "@/components/mix";
-import { corner, float } from "@/styles/foundation";
+import { corner, float, iconSize } from "@/styles/foundation";
+import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
@@ -19,34 +20,14 @@ import ScheduleMap from "./ScheduleMap";
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 
-// 여행기록 버튼: 지도가 뜨면 잠깐 펼쳐져 있다가 점으로 접힘. 점을 누르면 펼쳐지고, 펼친 걸 누르면 이동.
-// 일정을 볼 땐 거의 안 쓰는 버튼이라 지도를 가리지 않게 함(2026-11-07 사용자)
-const SHOW_MS = 2000;
-const DOT = 14;
+// 여행기록 버튼: 반투명 흰 알약 + 글자, 항상 그대로 둔다.
+// 2026-11-07엔 2초 뒤 점으로 접었는데 지난 여행을 찾기 어렵다는 피드백으로 취소, 글자만 두니 티가 안 나서
+// 반투명 배경을 다시 깔았음(2026-11-14 사용자).
 function RecordButton({ onPress }: { onPress: () => void }) {
-  const [open, setOpen] = useState(true);
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    Animated.timing(v, { toValue: open ? 1 : 0, duration: 220, useNativeDriver: false }).start();
-    if (!open) return;
-    const timer = setTimeout(() => setOpen(false), SHOW_MS);
-    return () => clearTimeout(timer);
-  }, [open, v]);
   return (
-    <Pressable onPress={() => (open ? onPress() : setOpen(true))} hitSlop={20} accessibilityRole="button" accessibilityLabel="여행기록">
-      <Animated.View
-        style={[
-          s.record,
-          {
-            width: v.interpolate({ inputRange: [0, 1], outputRange: [DOT, 88] }),
-            height: v.interpolate({ inputRange: [0, 1], outputRange: [DOT, 40] }),
-          },
-        ]}
-      >
-        <Animated.View style={{ opacity: v }}>
-          <Text style={t.name} numberOfLines={1}>여행기록</Text>
-        </Animated.View>
-      </Animated.View>
+    <Pressable onPress={onPress} hitSlop={16} accessibilityRole="button" accessibilityLabel="여행기록" style={({ pressed }) => [s.record, pressed && { opacity: 0.5 }]}>
+      <Ionicons name="time-outline" size={iconSize.s} color={mix.ink} />
+      <Text style={t.name}>여행기록</Text>
     </Pressable>
   );
 }
@@ -115,9 +96,9 @@ export function TripMap(p: TripMapProps) {
                 </View>
                 <View style={s.itemBody}>
                   <Text style={t.name} numberOfLines={2}>{item.activity}</Text>
-                  {getScheduleSubtitle(item) ? <Text style={t.sub} numberOfLines={1}>{getScheduleSubtitle(item)}</Text> : null}
+                  {/* 이름 아래엔 시간만 — 오른쪽 끝 시간은 어색했고, 주소는 필요 없다(2026-11-14 사용자) */}
+                  {time(item) ? <Text style={t.sub}>{time(item)}</Text> : null}
                 </View>
-                {time(item) ? <Text style={t.sub}>{time(item)}</Text> : null}
               </View>
             ))}
             {cur && (
@@ -186,7 +167,7 @@ export function EmptyTrip({
 
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
-  record: { borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", overflow: "hidden", ...float },
+  record: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: "rgba(255,255,255,0.85)", ...float },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },

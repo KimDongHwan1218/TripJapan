@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { selectHotPosts, selectLatestPosts } from "./utils/postSelectors";
 import { useMyPosts } from "./hooks/useMyPosts";
 import CommunityScreenView from "./CommunityScreen.view";
+import { useEventBoards } from "./hooks/useEventBoards";
 import { FlatList } from "react-native";
 
 type CommunityNav = NativeStackNavigationProp<CommunityStackParamList, "CommunityScreen">;
@@ -83,7 +84,8 @@ export default function CommunityScreenContainer() {
     [navigation]
   );
 
-  const onPressBoard = (board: { key: string; label: string }) => {
+  const events = useEventBoards();
+  const onPressBoard = (board: { key: string; label: string; notice?: string }) => {
     navigation.navigate("BoardScreen", { board });
   };
 
@@ -98,6 +100,7 @@ export default function CommunityScreenContainer() {
       onScroll={handleScroll}
       onPressPost={onPressPost}
       onPressBoard={onPressBoard}
+      events={events}
       onPressMyPosts={() => navigation.navigate("MyPostsScreen")}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: "free" })}
     />

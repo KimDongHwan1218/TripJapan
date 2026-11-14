@@ -1,125 +1,56 @@
-import React from "react";
-import { View, StyleSheet, ImageBackground, SafeAreaView } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, Easing, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import Text from "@/components/ui/Text";
 import { useAuth } from "@/contexts/AuthContext";
+import { FadeUp, Tip } from "@/components/kit";
+import { SplashMark, Tagline } from "@/components/Brand";
+import { brand, motion, text, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import KakaoLoginButton from "./components/KakaoLogin";
 import GoogleLoginButton from "./components/GoogleLogin";
-import { colors } from "@/styles/colors";
 
+// 로그인 — 스플래시 로고가 그 자리에서 위로 올라가고(brand.loginLift) 버튼 덩어리가 아래에서 올라옴(motion.hero).
+// 토스·마이리얼트립처럼 로그인 화면에서 설명을 늘어놓지 않는다. 카카오가 주 버튼(+ Tip), Google은 line, 약관 t7 한 줄.
+// 부품·값은 전부 kit·Brand·foundation — 이 파일에서 새 값을 정하지 않음(2026-11-14 사용자 "주먹구구식은 안 돼").
+// 지난 화면들: mp4 배경(회색 화면)·약관 잘림 → 큰 제목 + 기능 목록(어색) → 지금.
 export default function LoginScreen() {
   const { login } = useAuth();
+  const insets = useSafeAreaInsets();
+  const lift = useRef(new Animated.Value(0)).current;
 
-  const handleSuccess = (data: {
-    user: any;
-    accessToken: string;
-    refreshToken: string;
-  }) => {
-    login({
-      user: data.user,
-      accessToken: data.accessToken,
-      refreshToken: data.refreshToken,
-    });
+  useEffect(() => {
+    Animated.timing(lift, { toValue: 1, duration: motion.hero.duration, delay: motion.hero.delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [lift]);
+
+  const handleSuccess = (data: { user: any; accessToken: string; refreshToken: string }) => {
+    login({ user: data.user, accessToken: data.accessToken, refreshToken: data.refreshToken });
   };
 
   return (
-    <ImageBackground
-      source={require("@/assets/images/intro_bg.mp4")}
-      style={styles.bg}
-      resizeMode="cover"
-    >
-      {/* 어두운 오버레이 */}
-      <View style={styles.overlay} />
+    <View style={s.screen}>
+      <StatusBar style="dark" />
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -brand.loginLift] }) }] }]} pointerEvents="none">
+        <SplashMark>
+          <FadeUp preset="hero">
+            <Tagline />
+          </FadeUp>
+        </SplashMark>
+      </Animated.View>
 
-      <SafeAreaView style={styles.safe}>
-        {/* 상단 로고 + 슬로건 */}
-        <View style={styles.top}>
-          <Text style={styles.logo}>tabi</Text>
-          <Text style={styles.slogan}>일본 여행의 모든 것</Text>
-        </View>
-
-        {/* 하단 로그인 버튼 영역 */}
-        <View style={styles.bottom}>
-          <KakaoLoginButton onSuccess={handleSuccess} />
-
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>또는</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <GoogleLoginButton onSuccess={handleSuccess} />
-
-          <Text style={styles.terms}>
-            로그인 시 서비스 이용약관 및 개인정보처리방침에 동의하게 됩니다.
-          </Text>
-        </View>
-      </SafeAreaView>
-    </ImageBackground>
+      <FadeUp preset="hero" style={[s.bottom, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <Tip label="3초 만에 시작해요" />
+        <KakaoLoginButton onSuccess={handleSuccess} />
+        <GoogleLoginButton onSuccess={handleSuccess} />
+        <Text style={s.terms}>시작하면 이용약관과 개인정보처리방침에 동의하게 돼요</Text>
+      </FadeUp>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  bg: {
-    flex: 1,
-    backgroundColor: colors.neutral500,
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.45)",
-  },
-  safe: {
-    flex: 1,
-    justifyContent: "space-between",
-  },
-
-  // 상단 로고
-  top: {
-    paddingHorizontal: 28,
-    paddingTop: 64,
-    gap: 8,
-  },
-  logo: {
-    fontSize: 40,
-    fontWeight: "700",
-    color: colors.textWhite,
-    letterSpacing: -1,
-  },
-  slogan: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.75)",
-  },
-
-  // 하단 버튼 영역
-  bottom: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    gap: 12,
-  },
-  // 구분선
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginVertical: 2,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.2)",
-  },
-  dividerText: {
-    fontSize: 12,
-    color: "rgba(255,255,255,0.4)",
-    fontWeight: "500",
-  },
-
-  // 약관
-  terms: {
-    fontSize: 11,
-    color: "rgba(255,255,255,0.4)",
-    textAlign: "center",
-    lineHeight: 14,
-    marginTop: 4,
-  },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: ui.page },
+  bottom: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: ui.gutter, gap: spacing.sm },
+  terms: { ...text.t7, textAlign: "center", marginTop: spacing.xs },
 });

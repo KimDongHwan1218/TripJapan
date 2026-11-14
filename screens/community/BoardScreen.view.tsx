@@ -11,7 +11,7 @@ import { FeedRow, WriteButton } from "./CommunityScreen.view";
 
 // 게시판 한 곳의 글 목록 — 타비톡 메인과 같은 피드, 같은 글쓰기 버튼
 type Props = {
-  board: { key: string; label: string };
+  board: { key: string; label: string; notice?: string };
   posts: Post[];
   loading: boolean;
   loadingMore: boolean;
@@ -51,6 +51,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
+          ListHeaderComponent={board.notice ? <Text style={s.notice}>{board.notice}</Text> : null}
           ListEmptyComponent={<Text style={s.empty}>아직 글이 없어요. 첫 글을 남겨보세요</Text>}
         />
       )}
@@ -62,4 +63,5 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
+  notice: { ...t.body, color: ui.body, marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, overflow: "hidden" },
 });

@@ -1,9 +1,10 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import Text, { TextInput } from "@/components/ui/Text";
+import Text from "@/components/ui/Text";
+import { SearchField } from "@/components/mix/SearchField";
 import Spinner from "@/components/ui/Spinner";
 import Skeleton from "@/components/ui/Skeleton";
 import { kit, ListRow, PlaceAsset, Press, SubTop, type } from "@/components/kit";
@@ -33,6 +34,14 @@ export default function CategoryScreen() {
   // 여행지가 설정돼 있으면 그 도시로 기본 범위, 없으면 전체
   const [region, setRegion] = useState<TripCity | "">(regionParam ?? activeTrip?.city ?? "");
   const [regionPickerOpen, setRegionPickerOpen] = useState(false);
+
+  // 입력하는 대로 찾기(잠깐 멈추면) — 일정 편집 검색과 같은 동작. 한 글자는 결과가 너무 많아 2글자부터
+  useEffect(() => {
+    const q = searchInput.trim();
+    if (q.length === 1) return;
+    const timer = setTimeout(() => setSubmittedQuery(q), 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const { places, loading, loadingMore, hasMore, loadMore, refresh } = usePlaces(categoryKey, submittedQuery, region);
   const regionLabel = region ? CITY_META[region].label.ko : "전체 지역";
@@ -116,22 +125,14 @@ export default function CategoryScreen() {
           <Text style={t.name} numberOfLines={1}>{regionLabel}</Text>
           <Ionicons name="chevron-down" size={iconSize.s} color={ui.ink} />
         </Press>
-        <View style={s.search}>
-          <Ionicons name="search" size={iconSize.m} color={ui.sub} />
-          <TextInput
-            autoFocus={!!autoFocusSearch}
-            style={s.input}
-            placeholder="이름으로 찾기"
-            placeholderTextColor={ui.sub}
-            value={searchInput}
-            onChangeText={(v: string) => {
-              setSearchInput(v);
-              if (!v) setSubmittedQuery("");
-            }}
-            onSubmitEditing={() => setSubmittedQuery(searchInput.trim())}
-            returnKeyType="search"
-          />
-        </View>
+        <SearchField
+          style={{ flex: 1 }}
+          autoFocus={!!autoFocusSearch}
+          placeholder="이름으로 찾기"
+          value={searchInput}
+          onChangeText={setSearchInput}
+          onSubmit={() => setSubmittedQuery(searchInput.trim())}
+        />
       </Animated.View>
       </View>
 
@@ -164,8 +165,6 @@ export default function CategoryScreen() {
 const s = StyleSheet.create({
   tools: { position: "absolute", top: 0, left: 0, right: 0, height: TOOLS_H, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12, backgroundColor: mix.bg },
   region: { flexDirection: "row", alignItems: "center", gap: 4, height: 48, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong },
-  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 48, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong },
-  input: { flex: 1, padding: 0, fontSize: t.body.fontSize, color: ui.ink },
   skeleton: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, height: 72 },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },

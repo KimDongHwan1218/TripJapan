@@ -23,6 +23,8 @@ export type CommunityStackParamList = {
     board: {
       key: string;
       label: string;
+      // 이벤트 게시판이면 게시판 위 안내(설명·마감)
+      notice?: string;
     };
   };
 
@@ -30,7 +32,8 @@ export type CommunityStackParamList = {
   MyPostsScreen: undefined;
 
   PostCreateScreen: {
-    boardType: "free" | "review" | "question" | "info" | "food" | "shopping";
+    // 일반 게시판 key 또는 이벤트 게시판 key(event_…)
+    boardType: string;
     // 있으면 수정 모드 — 기존 값으로 채우고 저장 시 PATCH
     editPost?: { id: number; title: string; content: string; image_urls: string[] };
   };

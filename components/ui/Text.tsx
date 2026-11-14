@@ -27,12 +27,21 @@ const FAMILY_BY_WEIGHT: Record<string, string> = {
   bold: FONT_FAMILY.bold,
 };
 
+// 자간 기본값 -2.5%(글자 크기 비례). 마디아 기준(docs/research/madia.md) — 한글 Pretendard는 기본 자간이면
+// 벌어져 보여 거의 모든 텍스트를 -2.5%로 좁힌다. 스타일에 letterSpacing이 있으면 그 값을 쓴다(배지 대문자 등).
+const LETTER_SPACING_RATIO = -0.025;
+const RN_DEFAULT_FONT_SIZE = 14;
+
 function withPretendard(style: TextProps["style"]) {
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   // 직접 fontFamily를 지정한 경우(SpaceMono 등)는 그대로 둠
   if (flat.fontFamily && !flat.fontFamily.startsWith("Pretendard")) return style;
   const family = FAMILY_BY_WEIGHT[String(flat.fontWeight ?? "400")] ?? FONT_FAMILY.regular;
-  return [style, { fontFamily: family, fontWeight: undefined }];
+  const extra: TextStyle = { fontFamily: family, fontWeight: undefined };
+  if (flat.letterSpacing == null) {
+    extra.letterSpacing = Math.round((flat.fontSize ?? RN_DEFAULT_FONT_SIZE) * LETTER_SPACING_RATIO * 100) / 100;
+  }
+  return [style, extra];
 }
 
 const Text = forwardRef<RNText, TextProps>(function Text({ style, ...rest }, ref) {

@@ -23,15 +23,17 @@ export const ui = {
 } as const;
 
 // 글자는 이 여덟 단계만. t3=화면 제목, t4=섹션 제목, t5=항목 제목, t6=본문, t7=보조, t8=아주 작은 라벨
+// 마디아 기준(2026-11-14, docs/research/madia.md): 제목–본문은 최소 2px 차이(16/15는 화면에서 같아 보임 → t5 17),
+// 화면 제목은 24 이상, 행간은 큰 제목 약 130%·본문 140~147%. 자간 -2.5%는 components/ui/Text가 모든 글자에 넣는다.
 export const text = {
-  t1: { fontSize: 30, lineHeight: 40, fontWeight: "700", letterSpacing: -0.6, color: ui.ink },
-  t2: { fontSize: 26, lineHeight: 35, fontWeight: "700", letterSpacing: -0.5, color: ui.ink },
-  t3: { fontSize: 22, lineHeight: 30, fontWeight: "700", letterSpacing: -0.4, color: ui.ink },
-  t4: { fontSize: 20, lineHeight: 28, fontWeight: "700", letterSpacing: -0.3, color: ui.ink },
-  t5: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: ui.ink },
+  t1: { fontSize: 30, lineHeight: 39, fontWeight: "700", color: ui.ink },
+  t2: { fontSize: 26, lineHeight: 34, fontWeight: "700", color: ui.ink },
+  t3: { fontSize: 24, lineHeight: 32, fontWeight: "700", color: ui.ink },
+  t4: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: ui.ink },
+  t5: { fontSize: 17, lineHeight: 24, fontWeight: "600", color: ui.ink },
   t6: { fontSize: 15, lineHeight: 22, fontWeight: "400", color: ui.body },
-  t7: { fontSize: 13, lineHeight: 18, fontWeight: "400", color: ui.sub },
-  t8: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: ui.sub },
+  t7: { fontSize: 13, lineHeight: 19, fontWeight: "400", color: ui.sub },
+  t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
 } as const;
 
 // 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양
@@ -50,6 +52,25 @@ export const corner = {
   thumb: radius.md,
   small: radius.sm,
   full: radius.full,
+} as const;
+
+// 움직임은 두 가지만. item=목록·카드가 차례로 뜸(kit FadeUp 기본), hero=화면 진입 때 큰 덩어리(로그인 버튼 등)
+export const motion = {
+  item: { duration: 240, stagger: 50, distance: 10 },
+  hero: { duration: 420, delay: 120, distance: 24 },
+} as const;
+
+// 브랜드: 네이티브 스플래시(app.config imageWidth)·인트로·로그인이 같은 로고 크기·자리를 써서 전환이 끊기지 않게
+export const brand = {
+  splashSize: 200,
+  tagline: "일본 여행, 타비 하나로",
+  loginLift: 88, // 로그인에서 로고가 스플래시 자리(정중앙)에서 위로 올라가는 거리 — 정중앙이면 위가 비고 버튼과 붙어 보임
+} as const;
+
+// 소셜 로그인 색 — 각 회사 버튼 가이드가 정한 값이라 타비 색 규칙의 예외. 로그인 버튼에만 쓴다
+export const social = {
+  kakao: { bg: "#FEE500", fg: "rgba(0,0,0,0.85)", symbol: "#000000" },
+  google: { mark: "#4285F4" },
 } as const;
 
 // 지도·사진 위에 떠 있는 것 공통 그림자

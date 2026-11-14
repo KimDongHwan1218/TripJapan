@@ -6,7 +6,6 @@ import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { useCommunity } from "@/contexts/CommunityContext";
 import BoardScreenView from "./BoardScreen.view";
 
-type BoardKey = "free" | "review" | "question" | "info" | "food" | "shopping";
 type Route = RouteProp<CommunityStackParamList, "BoardScreen">;
 type Nav = NativeStackNavigationProp<CommunityStackParamList, "BoardScreen">;
 
@@ -44,7 +43,7 @@ export default function BoardScreenContainer() {
 
   const onPressCreate = useCallback(() => {
     navigation.navigate("PostCreateScreen", {
-      boardType: (board.key === "all" ? "free" : board.key) as BoardKey,
+      boardType: board.key === "all" ? "free" : board.key,
     });
   }, [navigation, board.key]);
 

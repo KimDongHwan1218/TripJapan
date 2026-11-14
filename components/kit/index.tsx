@@ -6,7 +6,7 @@ import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
-import { corner, iconSize, text, ui } from "@/styles/foundation";
+import { corner, iconSize, motion, social, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
 // 뼈대는 회색 페이지 + 흰 카드 + ListRow 하나. 시안 화면은 전부 이 부품 조합으로만 만든다(일관성이 최고 가치).
@@ -79,13 +79,16 @@ export function Press({
 }
 
 // 위로 살짝 떠오르며 등장 — 짧게, 순서대로(index). 기다리게 하지 않음
-export function FadeUp({ index = 0, children, style }: { index?: number; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+// preset: item(기본, 목록이 차례로) / hero(화면 진입 때 큰 덩어리 하나) — 값은 foundation motion
+export function FadeUp({ index = 0, preset = "item", children, style }: { index?: number; preset?: keyof typeof motion; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 240, delay: index * 50, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [v, index]);
+    const m = motion[preset];
+    const delay = preset === "hero" ? motion.hero.delay : index * motion.item.stagger;
+    Animated.timing(v, { toValue: 1, duration: m.duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, index, preset]);
   return (
-    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [motion[preset].distance, 0] }) }] }]}>
       {children}
     </Animated.View>
   );
@@ -189,34 +192,41 @@ export function MoreRow({ label, onPress }: { label: string; onPress: () => void
 }
 
 // 버튼은 fill(강조)·weak(보조)·line(흰 화면의 보조) 세 종류뿐. 로딩 중에도 너비가 변하지 않음
+// variant: fill(화면당 하나, 레드) / weak(회색 면) / line(테두리) / kakao(카카오 로그인 전용, 카카오 가이드 색)
+// icon: 글자 앞 아이콘(iconSize.m). 소셜 로그인처럼 무엇인지 알려야 할 때만
 export function Button({
   label,
   onPress,
   variant = "fill",
+  icon,
+  iconColor,
   disabled,
   loading,
   style,
 }: {
   label: string;
   onPress?: () => void;
-  variant?: "fill" | "weak" | "line";
+  variant?: "fill" | "weak" | "line" | "kakao";
+  icon?: keyof typeof Ionicons.glyphMap;
+  iconColor?: string;
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const fill = variant === "fill";
   const line = variant === "line";
-  const fg = fill ? "#FFFFFF" : line ? kit.text1 : kit.text2;
+  const kakao = variant === "kakao";
+  const fg = fill ? "#FFFFFF" : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
+  const bg = fill ? kit.red : kakao ? social.kakao.bg : line ? "transparent" : kit.weak;
   return (
-    <Press
-      onPress={onPress}
-      disabled={disabled || loading}
-      style={[s.btn, { backgroundColor: fill ? kit.red : line ? "transparent" : kit.weak, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}
-    >
+    <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : (
-        <Text style={[type.t5, { color: fg, fontWeight: "700" }]}>{label}</Text>
+        <View style={s.btnRow}>
+          {icon ? <Ionicons name={icon} size={iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} /> : null}
+          <Text style={[type.t5, { color: fg, fontWeight: "700" }]}>{label}</Text>
+        </View>
       )}
     </Press>
   );
@@ -272,6 +282,18 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
     <Press onPress={onPress} style={[s.chip, on && s.chipOn]}>
       <Text style={[type.t7, { color: on ? "#FFFFFF" : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
+  );
+}
+
+// 말풍선 — 바로 아래 버튼에 붙는 짧은 한마디("3초 만에 시작해요"). 잉크 바탕 + 흰 t8, 꼬리는 아래 가운데. 화면에 하나만
+export function Tip({ label }: { label: string }) {
+  return (
+    <View style={s.tipWrap} pointerEvents="none">
+      <View style={s.tip}>
+        <Text style={[type.t8, { color: "#FFFFFF" }]}>{label}</Text>
+      </View>
+      <View style={s.tipTail} />
+    </View>
   );
 }
 
@@ -359,6 +381,10 @@ const s = StyleSheet.create({
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
+  btnRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  tipWrap: { alignItems: "center" },
+  tip: { height: 30, paddingHorizontal: 12, justifyContent: "center", borderRadius: corner.full, backgroundColor: ui.ink },
+  tipTail: { width: 10, height: 10, marginTop: -6, backgroundColor: ui.ink, transform: [{ rotate: "45deg" }] },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
   cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
