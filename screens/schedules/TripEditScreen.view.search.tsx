@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, BackHandler, Keyboard, Modal, TextInput as RNTextInput } from "react-native";
+import { View, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, BackHandler, Keyboard, Modal, Alert, TextInput as RNTextInput } from "react-native";
+import type { Schedule } from "@/contexts/TripContext";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -72,6 +73,8 @@ export default function TripEditSearchView(p: Props) {
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
   // 시간 고르기: 새로 추가할 장소(new) 또는 이미 있는 일정(item)
   const [pendingTime, setPendingTime] = useState<string | null>(null);
+  // 일정 줄의 ⋯ 메뉴 — 시간·이름·삭제를 한 곳에서
+  const [menuFor, setMenuFor] = useState<Schedule | null>(null);
   const [timeTarget, setTimeTarget] = useState<{ kind: "new" } | { kind: "item"; id: number; time: string | null } | null>(null);
 
   const cur = p.schedulesByDay[p.currentDayIndex];
@@ -241,6 +244,7 @@ export default function TripEditSearchView(p: Props) {
               style={StyleSheet.absoluteFillObject}
               region={p.mapRegion ?? undefined}
               showsUserLocation
+              showsMyLocationButton={false}
               toolbarEnabled={false}
               onPoiClick={(e) => p.onPoiClick(e.nativeEvent as any)}
               onPress={(e) => {
@@ -293,12 +297,46 @@ export default function TripEditSearchView(p: Props) {
                 <Text style={styles.emptyAddText}>첫 장소를 검색해서 추가해보세요</Text>
               </TouchableOpacity>
             ) : (
-              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} onRename={(s) => setRenaming({ id: s.id, name: s.activity })} onTime={(s) => setTimeTarget({ kind: "item", id: s.id, time: hhmm(s.time) })} />
+              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} onMore={setMenuFor} />
             )}
           </View>
           <View style={{ height: insets.bottom + spacing.xl }} />
         </ScrollView>
       )}
+      <Modal visible={!!menuFor} transparent animationType="slide" onRequestClose={() => setMenuFor(null)}>
+        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} />
+        <View style={[styles.menuSheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <Text style={styles.menuTitle} numberOfLines={1}>{menuFor?.activity}</Text>
+          {[
+            { icon: "time-outline" as const, label: hhmm(menuFor?.time) ? `시간 바꾸기 (${hhmm(menuFor?.time)})` : "시간 정하기", run: (s: Schedule) => setTimeTarget({ kind: "item", id: s.id, time: hhmm(s.time) }) },
+            { icon: "pencil-outline" as const, label: "이름 바꾸기", run: (s: Schedule) => setRenaming({ id: s.id, name: s.activity }) },
+            {
+              icon: "trash-outline" as const,
+              label: "삭제",
+              danger: true,
+              run: (s: Schedule) =>
+                Alert.alert("일정을 삭제할까요?", s.activity, [
+                  { text: "취소", style: "cancel" },
+                  { text: "삭제", style: "destructive", onPress: () => p.onDelete(s.id) },
+                ]),
+            },
+          ].map((m) => (
+            <TouchableOpacity
+              key={m.label}
+              style={styles.menuRow}
+              activeOpacity={0.7}
+              onPress={() => {
+                const s = menuFor;
+                setMenuFor(null);
+                if (s) m.run(s);
+              }}
+            >
+              <Ionicons name={m.icon} size={22} color={m.danger ? colors.danger : colors.textPrimary} />
+              <Text style={[styles.menuText, m.danger && { color: colors.danger }]}>{m.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </Modal>
       <TimeSheet
         visible={!!timeTarget}
         title={timeTarget?.kind === "item" ? "일정 시간" : "몇 시에 갈까요?"}
@@ -344,6 +382,11 @@ export default function TripEditSearchView(p: Props) {
 }
 
 const styles = StyleSheet.create({
+  menuBack: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  menuSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.xl, paddingHorizontal: spacing.gutter },
+  menuTitle: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: colors.textPrimary, marginBottom: spacing.sm },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: 14, height: 56 },
+  menuText: { fontSize: 17, lineHeight: 24, fontWeight: "500", color: colors.textPrimary },
   renameBack: { flex: 1, justifyContent: "center", paddingHorizontal: spacing.gutter, backgroundColor: "rgba(0,0,0,0.4)" },
   renameBox: { padding: 20, gap: 12, borderRadius: radius.lg, backgroundColor: colors.surface },
   renameTitle: { fontSize: 17, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },

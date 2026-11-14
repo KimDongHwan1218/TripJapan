@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { TouchableOpacity, ActivityIndicator, StyleSheet, Alert, Linking } from "react-native";
 import Text from "@/components/ui/Text";
+import { Ionicons } from "@expo/vector-icons";
 import { ENV } from "@/config/env";
 import { radius } from "@/styles";
 
@@ -98,7 +99,11 @@ export default function KakaoLoginButton({ onSuccess, onError }: Props) {
       {loading ? (
         <ActivityIndicator size="small" color="#3C1E1E" />
       ) : (
-        <Text style={styles.label}>카카오 로그인</Text>
+        <>
+          {/* 카카오 로그인 버튼 가이드: 노란 바탕 + 검은 말풍선 심볼 + 85% 검정 글자 */}
+          <Ionicons name="chatbubble" size={20} color="#000000" />
+          <Text style={styles.label}>카카오로 시작하기</Text>
+        </>
       )}
     </TouchableOpacity>
   );
@@ -110,12 +115,14 @@ const styles = StyleSheet.create({
     height: 52,
     backgroundColor: "#FEE500",
     borderRadius: radius.md, borderCurve: "continuous",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
   label: {
     fontSize: 16,
-    fontWeight: "700",
-    color: "#3C1E1E",
+    fontWeight: "600",
+    color: "rgba(0,0,0,0.85)",
   },
 });

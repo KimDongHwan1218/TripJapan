@@ -148,6 +148,7 @@ export default function TripEditScreenView({
             style={styles.map}
             region={mapRegion ?? undefined}
             showsUserLocation
+            showsMyLocationButton={false}
             onLongPress={(e) => onMapLongPress(e.nativeEvent.coordinate)}
           >
             {/* 일정 번호 점 마커 */}

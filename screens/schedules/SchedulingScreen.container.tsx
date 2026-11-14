@@ -93,6 +93,20 @@ export default function SchedulingScreenContainer() {
     return phase.totalDays; // POST — activeTrip은 정상적으로 여기 도달하지 않지만 방어적으로 마지막 날 표시
   }, [activeTrip]);
 
+  // 처음 열 때 오늘 날짜의 일차로 — 계산만 하고 안 써서 여행 2일차에도 1일차가 열렸음(2026-11-14 사용자).
+  // 여행이 바뀌거나 일자가 처음 로드될 때만 맞추고, 그 뒤 사용자가 고른 날은 그대로 둠
+  const pickedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!activeTrip || tripDays.length === 0) return;
+    const key = `${activeTrip.id}:${tripDays.length}`;
+    if (pickedFor.current === key) return;
+    pickedFor.current = key;
+    const t = new Date();
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const byDate = tripDays.findIndex((d) => String(d.date).slice(0, 10) === today);
+    setCurrentDayIndex(byDate >= 0 ? byDate : Math.min(Math.max(todayDayNumber - 1, 0), tripDays.length - 1));
+  }, [activeTrip, tripDays, todayDayNumber]);
+
   const currentDay = schedulesByDay[currentDayIndex];
 
   const mapSchedules = useMemo(

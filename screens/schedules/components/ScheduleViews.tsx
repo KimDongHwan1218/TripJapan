@@ -6,7 +6,8 @@ import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } 
 import Spinner from "@/components/ui/Spinner";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { mix, PhotoCard, t } from "@/components/mix";
-import { corner, float } from "@/styles/foundation";
+import { corner, float, iconSize } from "@/styles/foundation";
+import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
@@ -19,13 +20,14 @@ import ScheduleMap from "./ScheduleMap";
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 
-// 여행기록 버튼: 배경 없이 글자만, 항상 그대로 둔다.
-// 2026-11-07엔 2초 뒤 점으로 접었는데, 여행 중에 지난 여행을 찾기 어렵다는 피드백으로 취소(2026-11-14 사용자).
-// 지도 위 글자라 흰 테두리 그림자로만 읽히게 함.
+// 여행기록 버튼: 반투명 흰 알약 + 글자, 항상 그대로 둔다.
+// 2026-11-07엔 2초 뒤 점으로 접었는데 지난 여행을 찾기 어렵다는 피드백으로 취소, 글자만 두니 티가 안 나서
+// 반투명 배경을 다시 깔았음(2026-11-14 사용자).
 function RecordButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={16} accessibilityRole="button" accessibilityLabel="여행기록" style={({ pressed }) => [s.record, pressed && { opacity: 0.5 }]}>
-      <Text style={s.recordText}>여행기록</Text>
+      <Ionicons name="time-outline" size={iconSize.s} color={mix.ink} />
+      <Text style={t.name}>여행기록</Text>
     </Pressable>
   );
 }
@@ -94,9 +96,9 @@ export function TripMap(p: TripMapProps) {
                 </View>
                 <View style={s.itemBody}>
                   <Text style={t.name} numberOfLines={2}>{item.activity}</Text>
-                  {getScheduleSubtitle(item) ? <Text style={t.sub} numberOfLines={1}>{getScheduleSubtitle(item)}</Text> : null}
+                  {/* 이름 아래엔 시간만 — 오른쪽 끝 시간은 어색했고, 주소는 필요 없다(2026-11-14 사용자) */}
+                  {time(item) ? <Text style={t.sub}>{time(item)}</Text> : null}
                 </View>
-                {time(item) ? <Text style={t.sub}>{time(item)}</Text> : null}
               </View>
             ))}
             {cur && (
@@ -165,8 +167,7 @@ export function EmptyTrip({
 
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
-  record: { paddingHorizontal: 4, paddingVertical: 8 },
-  recordText: { ...t.name, textShadowColor: "rgba(255,255,255,0.95)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
+  record: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: "rgba(255,255,255,0.85)", ...float },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },

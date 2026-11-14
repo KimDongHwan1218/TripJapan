@@ -88,6 +88,7 @@ export default function FacilityScreenView({
           mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
           toolbarEnabled={false}
           showsUserLocation
+          showsMyLocationButton={false}
           onMapReady={onMapReady}
           onRegionChangeComplete={onRegionChange}
           onPress={() => onSelectPin(null)}

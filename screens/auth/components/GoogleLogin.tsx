@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { TouchableOpacity, ActivityIndicator, StyleSheet, Alert, Linking, View } from "react-native";
 import Text from "@/components/ui/Text";
+import { Ionicons } from "@expo/vector-icons";
 import { ENV } from "@/config/env";
 import { colors, radius } from "@/styles";
 
@@ -99,10 +100,8 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
         <ActivityIndicator size="small" color={colors.textSecondary} />
       ) : (
         <>
-          <View style={styles.googleIcon}>
-            <Text style={styles.googleIconText}>G</Text>
-          </View>
-          <Text style={styles.label}>구글 로그인</Text>
+          <Ionicons name="logo-google" size={18} color="#4285F4" />
+          <Text style={styles.label}>Google로 시작하기</Text>
         </>
       )}
     </TouchableOpacity>
@@ -115,25 +114,12 @@ const styles = StyleSheet.create({
     height: 52,
     backgroundColor: colors.surface,
     borderRadius: radius.md, borderCurve: "continuous",
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-  },
-  googleIcon: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.md, borderCurve: "continuous",
-    backgroundColor: "#4285F4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  googleIconText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.textWhite,
+    gap: 8,
   },
   label: {
     fontSize: 16,

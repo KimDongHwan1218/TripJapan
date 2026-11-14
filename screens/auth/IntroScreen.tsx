@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import Text from "@/components/ui/Text";
 import { useAuth } from "@/contexts/AuthContext";
 import { colors, spacing } from "@/styles";
+import { text, ui } from "@/styles/foundation";
 
 // 네이티브 스플래시(app.config expo-splash-screen)와 같은 이미지·크기(200)를 화면 가운데에 그려서
 // 스플래시 → 인트로가 이어지는 순간 로고가 튀지 않게 함. 그 뒤 아래 문구와 진행 막대가 살짝 떠오름.
@@ -49,6 +50,10 @@ export default function IntroScreen() {
       {/* 흰 바탕에서 상태 표시줄 아이콘이 흰색으로 떠서 안 보였음 → 진하게 */}
       <StatusBar style="dark" />
       <Image source={SPLASH} style={styles.logo} />
+      {/* 문구는 로그인 화면과 같은 자리(로고 바로 아래) — 인트로 → 로그인 전환에서 안 움직이게 */}
+      <Animated.View style={[styles.taglineWrap, { opacity: fade }]}>
+        <Text style={styles.tagline}>일본 여행, 타비 하나로</Text>
+      </Animated.View>
 
       <Animated.View
         style={[
@@ -61,7 +66,6 @@ export default function IntroScreen() {
             style={[styles.thumb, { transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [-24, 48] }) }] }]}
           />
         </View>
-        <Text style={styles.tagline}>일본 여행, 타비 하나로</Text>
       </Animated.View>
     </View>
   );
@@ -90,5 +94,6 @@ const styles = StyleSheet.create({
   // 가는 진행 막대(무채색) — 빙글 도는 스피너 대신 요즘 앱들처럼 조용하게
   track: { width: 48, height: 3, borderRadius: 2, backgroundColor: colors.neutral200, overflow: "hidden" },
   thumb: { width: 24, height: 3, borderRadius: 2, backgroundColor: colors.textPrimary },
-  tagline: { fontSize: 13, lineHeight: 18, fontWeight: "500", color: colors.textTertiary, letterSpacing: -0.1 },
+  taglineWrap: { position: "absolute", left: 0, right: 0, top: "50%", marginTop: 50, alignItems: "center" },
+  tagline: { ...text.t6, color: ui.sub },
 });

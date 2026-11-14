@@ -81,7 +81,8 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
       style={{ height }}
       initialRegion={initialRegion}
       showsUserLocation
-      showsMyLocationButton
+      // 우상단 내 위치 버튼은 여행기록 버튼과 겹치고 거슬려서 뺌(2026-11-14 사용자). 파란 점은 그대로
+      showsMyLocationButton={false}
       showsCompass
     >
       {routePoints && routePoints.length > 1 && (
