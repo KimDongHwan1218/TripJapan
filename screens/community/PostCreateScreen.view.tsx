@@ -4,6 +4,7 @@ import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getCategoryLabel } from "./utils/postSelectors";
 
 const BOARDS = [
   { key: "free", label: "자유게시판" },
@@ -44,7 +45,9 @@ export default function PostCreateView({
   const insets = useSafeAreaInsets();
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  const selectedLabel = BOARDS.find((b) => b.key === boardType)?.label ?? boardType;
+  // 이벤트 게시판에서 들어온 글은 게시판을 바꿀 수 없음(이벤트 참여 글)
+  const isEvent = boardType.startsWith("event_");
+  const selectedLabel = BOARDS.find((b) => b.key === boardType)?.label ?? getCategoryLabel(boardType);
   const canSubmit = title.trim().length > 0 && body.trim().length > 0 && !loading;
 
   return (
@@ -72,13 +75,14 @@ export default function PostCreateView({
             style={[styles.dropdown, dropdownOpen && styles.dropdownOpen]}
             onPress={() => setDropdownOpen(!dropdownOpen)}
             activeOpacity={0.7}
+            disabled={isEvent}
           >
             <Text style={styles.dropdownText}>{selectedLabel}</Text>
-            <Ionicons
+            {!isEvent && <Ionicons
               name={dropdownOpen ? "chevron-up" : "chevron-down"}
               size={20}
               color={colors.neutral500}
-            />
+            />}
           </TouchableOpacity>
 
           {dropdownOpen && (

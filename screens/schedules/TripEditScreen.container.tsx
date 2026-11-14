@@ -114,9 +114,9 @@ export default function TripEditScreenContainer() {
   };
 
   // 구글 자동완성 결과는 좌표가 없어서 고를 때 받아옴(resolvePlace) — 실패하면 선택 안 함
+  // 검색어·결과는 그대로 둠 — 예전엔 결과를 지우고 검색어를 장소 이름으로 바꿨는데 검색 화면이 그대로라
+  // "'장소명' 결과가 없어요"가 떴음(2026-11-14 사용자). 검색창을 다시 누르면 같은 결과로 돌아감
   const handleSelectPlace = async (picked: Place) => {
-    clearResults();
-    setQuery(picked.name);
     const place = await resolvePlace(picked);
     if (!place) {
       Alert.alert("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
@@ -140,7 +140,7 @@ export default function TripEditScreenContainer() {
   const { showToast } = useToast();
 
   // 성공 여부를 돌려줌 — 시안 E가 성공한 줄에만 "추가됨"을 표시
-  const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace): Promise<boolean> => {
+  const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace, time: string | null = null): Promise<boolean> => {
     const place = target; // 기본은 선택된 장소, 시안 D·E는 목록에서 바로 넘김
     if (!place || !currentDay) return false;
     setAddingPlace(true);
@@ -155,6 +155,7 @@ export default function TripEditScreenContainer() {
         latitude: place.latitude,
         longitude: place.longitude,
         place_id: typeof place.id === "number" ? place.id : null,
+        ...(time ? { time } : {}),
       });
       setSelectedPlace(null);
       // 검색 화면에 머물며 여러 곳을 연달아 추가하므로 검색어·결과는 그대로 둠
@@ -264,6 +265,9 @@ export default function TripEditScreenContainer() {
       clearResults();
     },
     onAddPlace: () => handleAddPlace(),
+    onAddPlaceAt: (time: string | null) => handleAddPlace(selectedPlace, time),
+    // 시간 없음은 "00:00"으로 저장(domain/schedule이 숨김)
+    onSetTime: (id: number, time: string | null) => updateSchedule(id, { time: time ?? "00:00" }),
     addingPlace,
     mapRef,
     mapRegion,

@@ -9,6 +9,9 @@ import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
 import { BOARDS, getCategoryLabel, selectHotPosts } from "./utils/postSelectors";
+import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
+import { Asset } from "@/components/kit";
+import { tones } from "@/styles/tones";
 
 // 타비톡 — 앱과 같은 헤더(tabi + 톡), 게시판은 여섯 개가 한 줄에 보이는 글자 버튼.
 // 누르면 그 게시판 화면으로 감. 피드는 사람이 먼저 보이고, 구분선 없이 여백으로 나눔.
@@ -21,7 +24,8 @@ type Props = {
   onRefresh: () => void;
   onScroll: (offset: number) => void;
   onPressPost: (id: number) => void;
-  onPressBoard: (board: { key: string; label: string }) => void;
+  onPressBoard: (board: { key: string; label: string; notice?: string }) => void;
+  events: EventBoard[];
   onPressMyPosts: () => void;
   onPressWrite: () => void;
 };
@@ -93,6 +97,25 @@ export default function CommunityScreenView(p: Props) {
           </Press>
         ))}
       </View>
+      {/* 관리자가 연 이벤트 게시판(사진 자랑 등) — 열린 동안만 보임 */}
+      {p.events.map((ev) => {
+        const until = eventUntil(ev);
+        return (
+          <Press
+            key={ev.key}
+            onPress={() => p.onPressBoard({ key: ev.key, label: ev.title, notice: [ev.description, until ? `${until} 참여할 수 있어요.` : null].filter(Boolean).join("\n\n") || undefined })}
+            style={s.event}
+            accessibilityLabel={`${ev.title} 참여하기`}
+          >
+            <Asset icon="camera" color={tones.orange.fg} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={t.name} numberOfLines={1}>{ev.title}</Text>
+              <Text style={t.sub} numberOfLines={1}>{until ? `${until} · 참여하기` : "참여하기"}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={iconSize.s} color={ui.sub} />
+          </Press>
+        );
+      })}
       <View style={s.tabs}>
         {(["latest", "hot"] as const).map((k) => (
           <Press key={k} onPress={() => setTab(k)} scaleTo={0.94}>
@@ -135,6 +158,7 @@ export default function CommunityScreenView(p: Props) {
 const s = StyleSheet.create({
   me: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   boards: { flexDirection: "row", paddingHorizontal: 12 },
+  event: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: mix.gutter, marginTop: 12, paddingVertical: 12 },
   board: { height: 44, alignItems: "center", justifyContent: "center" },
   boardText: { ...t.body, color: ui.ink, fontWeight: "600" },
   tabs: { flexDirection: "row", gap: 16, paddingHorizontal: kit.gutter, paddingTop: 20, paddingBottom: 4 },

@@ -11,6 +11,8 @@ import { getCityLabel } from "@/constants/cities";
 import type { Place } from "./hooks/usePlaceSearch";
 import TripEditScreenView from "./TripEditScreen.view";
 import SortableScheduleList from "./components/SortableScheduleList";
+import TimeSheet from "./components/TimeSheet";
+import { SearchField } from "@/components/mix/SearchField";
 import NumberMarker from "@/components/NumberMarker";
 
 // 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
@@ -20,6 +22,9 @@ import NumberMarker from "@/components/NumberMarker";
 //    구글 결과 먼저(DB name_ko 품질 문제), 종류 아이콘(숙소·역·음식), 줄마다 [+ 추가]로 바로 추가. 줄을 누르면 지도에서 미리 보기.
 //    평소엔 지도(장소 아이콘 탭 = 선택) + 오늘 일정 목록.
 
+// "00:00"은 시간 없음으로 저장된 값(domain/schedule과 같은 규칙)
+const hhmm = (t?: string | null) => (t && !t.startsWith("00:00") ? t.slice(0, 5) : null);
+
 type BaseProps = React.ComponentProps<typeof TripEditScreenView>;
 type Props = BaseProps & {
   cityKey: string;
@@ -27,6 +32,8 @@ type Props = BaseProps & {
   onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
   onQuickAdd: (place: Place) => Promise<void> | void;
   onRename: (id: number, name: string) => Promise<void> | void;
+  onAddPlaceAt: (time: string | null) => Promise<unknown> | void;
+  onSetTime: (id: number, time: string | null) => Promise<void> | void;
 };
 
 const QUICK = ["호텔", "역", "라멘", "카페", "관광지"];
@@ -63,12 +70,17 @@ export default function TripEditSearchView(p: Props) {
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
+  // 시간 고르기: 새로 추가할 장소(new) 또는 이미 있는 일정(item)
+  const [pendingTime, setPendingTime] = useState<string | null>(null);
+  const [timeTarget, setTimeTarget] = useState<{ kind: "new" } | { kind: "item"; id: number; time: string | null } | null>(null);
 
   const cur = p.schedulesByDay[p.currentDayIndex];
   const list = cur?.schedules ?? [];
   const cityKo = getCityLabel(p.cityKey);
   const dayLabel = cur ? `Day ${p.currentDayIndex + 1} · ${fmtDay(cur.day.date)}` : "일정 편집";
-  const searchMode = focused || p.query.length > 0;
+  // 결과 줄을 눌러 지도에서 보는 중이면 검색어가 있어도 지도 화면
+  const [previewing, setPreviewing] = useState(false);
+  const searchMode = focused || (p.query.length > 0 && !previewing);
   const q = p.query.trim();
   const tabi = p.searchResults.filter((r) => r.source !== "google");
   const google = p.searchResults.filter((r) => r.source === "google");
@@ -106,6 +118,7 @@ export default function TripEditSearchView(p: Props) {
   const preview = (r: Place) => {
     Keyboard.dismiss();
     setFocused(false);
+    setPreviewing(true);
     p.onSelectPlace(r); // 컨테이너가 좌표를 받아 지도 이동 + 선택 카드
   };
 
@@ -159,25 +172,20 @@ export default function TripEditSearchView(p: Props) {
 
       {/* 검색창 — 눈에 띄게(흰 바탕 + 테두리, 누르면 진하게) */}
       <View style={styles.pad}>
-        <TouchableOpacity activeOpacity={1} onPress={() => inputRef.current?.focus()} style={[styles.search, focused && styles.searchOn]}>
-          <Ionicons name="search" size={20} color={focused ? colors.textPrimary : colors.neutral500} />
-          <TextInput
-            ref={inputRef}
-            style={styles.searchInput}
-            placeholder={`${cityKo}에서 장소·호텔·맛집 찾기`}
-            placeholderTextColor={colors.textTertiary}
-            value={p.query}
-            onChangeText={p.onChangeQuery}
-            onSubmitEditing={p.onSearch}
-            onFocus={() => setFocused(true)}
-            returnKeyType="search"
-          />
-          {p.query ? (
-            <TouchableOpacity onPress={() => p.onChangeQuery("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={20} color={colors.neutral300} />
-            </TouchableOpacity>
-          ) : null}
-        </TouchableOpacity>
+        <SearchField
+          ref={inputRef}
+          placeholder={`${cityKo}에서 장소·호텔·맛집 찾기`}
+          value={p.query}
+          onChangeText={(v) => {
+            setPreviewing(false);
+            p.onChangeQuery(v);
+          }}
+          onSubmit={p.onSearch}
+          onFocus={() => {
+            setPreviewing(false);
+            setFocused(true);
+          }}
+        />
       </View>
 
       {searchMode ? (
@@ -250,14 +258,26 @@ export default function TripEditSearchView(p: Props) {
             </MapView>
             {p.selectedPlace && (
               <View style={styles.pickCard}>
+                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityLabel="취소">
+                  <Ionicons name="close" size={20} color={colors.textTertiary} />
+                </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pickName} numberOfLines={1}>{p.selectedPlace.name}</Text>
                   {p.selectedPlace.address ? <Text style={styles.rowSub} numberOfLines={1}>{p.selectedPlace.address}</Text> : null}
                 </View>
-                <TouchableOpacity onPress={p.onClearSearch} style={styles.ghostBtn} hitSlop={6}>
-                  <Text style={styles.ghostText}>취소</Text>
+                <TouchableOpacity onPress={() => setTimeTarget({ kind: "new" })} style={styles.ghostBtn} hitSlop={6} accessibilityLabel="시간 정하기">
+                  <Ionicons name="time-outline" size={16} color={pendingTime ? colors.textPrimary : colors.textTertiary} />
+                  <Text style={[styles.ghostText, pendingTime ? { color: colors.textPrimary } : null]}>{pendingTime ?? "시간"}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={p.onAddPlace} disabled={p.addingPlace} style={styles.primaryBtn} activeOpacity={0.8}>
+                <TouchableOpacity
+                  onPress={async () => {
+                    await p.onAddPlaceAt(pendingTime);
+                    setPendingTime(null);
+                  }}
+                  disabled={p.addingPlace}
+                  style={styles.primaryBtn}
+                  activeOpacity={0.8}
+                >
                   {p.addingPlace ? <ActivityIndicator size="small" color={colors.textWhite} /> : <Text style={styles.primaryText}>추가</Text>}
                 </TouchableOpacity>
               </View>
@@ -273,12 +293,23 @@ export default function TripEditSearchView(p: Props) {
                 <Text style={styles.emptyAddText}>첫 장소를 검색해서 추가해보세요</Text>
               </TouchableOpacity>
             ) : (
-              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} onRename={(s) => setRenaming({ id: s.id, name: s.activity })} />
+              <SortableScheduleList schedules={list} segments={p.segments} onReorder={p.onReorder} onDelete={p.onDelete} onRename={(s) => setRenaming({ id: s.id, name: s.activity })} onTime={(s) => setTimeTarget({ kind: "item", id: s.id, time: hhmm(s.time) })} />
             )}
           </View>
           <View style={{ height: insets.bottom + spacing.xl }} />
         </ScrollView>
       )}
+      <TimeSheet
+        visible={!!timeTarget}
+        title={timeTarget?.kind === "item" ? "일정 시간" : "몇 시에 갈까요?"}
+        value={timeTarget?.kind === "item" ? timeTarget.time : pendingTime}
+        onClose={() => setTimeTarget(null)}
+        onSave={(v) => {
+          if (timeTarget?.kind === "item") p.onSetTime(timeTarget.id, v);
+          else setPendingTime(v);
+          setTimeTarget(null);
+        }}
+      />
       <Modal visible={!!renaming} transparent animationType="fade" onRequestClose={() => setRenaming(null)}>
         <View style={styles.renameBack}>
           <View style={styles.renameBox}>
@@ -379,7 +410,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   pickName: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
-  ghostBtn: { height: 40, paddingHorizontal: spacing.md, justifyContent: "center" },
+  ghostBtn: { height: 40, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  closeBtn: { width: 32, height: 40, alignItems: "center", justifyContent: "center" },
   ghostText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.textSecondary },
   primaryBtn: { height: 40, minWidth: 64, paddingHorizontal: spacing.lg, borderRadius: radius.full, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   primaryText: { fontSize: 15, lineHeight: 22, fontWeight: "700", color: colors.textWhite },

@@ -21,8 +21,15 @@ export const BOARDS = [
   { key: "shopping", label: "쇼핑 성지", short: "쇼핑", },
 ] as const;
 
+// 이벤트 게시판(key가 event_로 시작) 이름 — useEventBoards가 받아 오면 채움. 닫힌 이벤트 글은 "이벤트"로 보임
+const EVENT_LABELS: Record<string, string> = {};
+export function registerEventBoards(list: { key: string; title: string }[]) {
+  list.forEach((e) => (EVENT_LABELS[e.key] = e.title));
+}
+
 export function getCategoryLabel(category?: string | null) {
   if (!category) return "";
+  if (category.startsWith("event_")) return EVENT_LABELS[category] ?? "이벤트";
   return CATEGORY_LABELS[category] ?? category;
 }
 

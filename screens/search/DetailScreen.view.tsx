@@ -44,8 +44,10 @@ function Sec({ children }: { children: React.ReactNode }) {
   );
 }
 
-// 사진 또는 지도가 화면 전체에 깔리고 그 위로 시트를 끌어올림. 지도는 직접 움직일 수 있음
+// 지도가 화면 전체에 깔리고 그 위로 시트를 끌어올림. 지도는 직접 움직일 수 있음
 // (예전엔 스크롤 안에 넣고 터치를 막아 둬서 지도가 안 움직이고 시트도 고정이었음 — 2026-11-05 사용자)
+// 사진은 시트 맨 위 가로 줄. 예전엔 사진이 있으면 사진이 지도 자리를 차지해 지도가 시트 속 작은 칸으로 밀렸음
+// (2026-11-14 사용자 "이미지가 지도 위를 덮더라"). 좌표가 없는 장소만 사진을 위에 깐다.
 export default function DetailView(p: DetailProps) {
   const insets = useSafeAreaInsets();
   const { place } = p;
@@ -53,7 +55,6 @@ export default function DetailView(p: DetailProps) {
   const [index, setIndex] = useState(0);
   const [h, setH] = useState(0);
   const [w, setW] = useState(0);
-  const [touchingMap, setTouchingMap] = useState(false); // 시트 안 작은 지도를 만지는 동안은 시트 스크롤을 멈춤
 
   if (p.error) {
     return (
@@ -91,7 +92,7 @@ export default function DetailView(p: DetailProps) {
         setW(e.nativeEvent.layout.width);
       }}
     >
-      {h > 0 && photos.length > 0 && (
+      {h > 0 && photos.length > 0 && !region && (
         <View style={{ height: heroH, backgroundColor: ui.tint }}>
           <FlatList
             data={photos}
@@ -106,7 +107,7 @@ export default function DetailView(p: DetailProps) {
           />
         </View>
       )}
-      {h > 0 && photos.length === 0 && region && (
+      {h > 0 && region && (
         <MapView customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false}>
           {pin}
         </MapView>
@@ -114,7 +115,7 @@ export default function DetailView(p: DetailProps) {
       <View style={[s.floatRow, { top: insets.top + 8 }]} pointerEvents="box-none">
         <RoundBtn icon="chevron-back" label="뒤로" onPress={p.onBack} />
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {photos.length > 1 && (
+          {photos.length > 1 && !region && (
             <View style={s.counter}>
               <Text style={s.counterText}>{index + 1} / {photos.length}</Text>
             </View>
@@ -137,7 +138,19 @@ export default function DetailView(p: DetailProps) {
           }
         >
           {/* 내려간 시트의 아랫부분은 화면 밖이라, 그만큼 더 스크롤되게 여백을 둠 */}
-          <ScrollView style={{ flex: 1 }} scrollEnabled={!touchingMap} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: h * 0.4 + 96 }}>
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: h * 0.4 + 96 }}>
+            {region && photos.length > 0 ? (
+              <FlatList
+                data={photos}
+                horizontal
+                keyExtractor={(u, i) => `${u}-${i}`}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={s.photoRow}
+                renderItem={({ item }) => (
+                  <Image source={{ uri: item }} style={[s.photo, photos.length === 1 && { width: w - mix.gutter * 2 }]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />
+                )}
+              />
+            ) : null}
             {description || p.youtuberMeta?.ratingNote ? (
               <Sec>
                 {description ? <Text style={t.body}>{description}</Text> : null}
@@ -145,15 +158,8 @@ export default function DetailView(p: DetailProps) {
               </Sec>
             ) : null}
 
-            {address || (region && photos.length > 0) ? (
+            {address ? (
               <Sec>
-                {region && photos.length > 0 && (
-                  <View style={s.mapBox} onTouchStart={() => setTouchingMap(true)} onTouchEnd={() => setTouchingMap(false)} onTouchCancel={() => setTouchingMap(false)}>
-                    <MapView customMapStyle={MAP_STYLE} style={{ flex: 1 }} region={region} toolbarEnabled={false}>
-                      {pin}
-                    </MapView>
-                  </View>
-                )}
                 {address ? (
                   <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
                     <Asset icon="location" color={tones.blue.fg} />
@@ -232,7 +238,8 @@ const s = StyleSheet.create({
   counterText: { ...t.cap, color: "#FFFFFF" },
   floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
-  mapBox: { height: 180, borderRadius: corner.control, overflow: "hidden", marginBottom: 8 },
+  photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
+  photo: { width: 240, height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
   addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   tossBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: mix.gutter, paddingVertical: 12, backgroundColor: mix.bg },
 });

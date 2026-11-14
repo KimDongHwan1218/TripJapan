@@ -19,9 +19,13 @@ interface Props {
   onReorder: (newOrder: Schedule[]) => void;
   onDelete: (scheduleId: number) => void;
   onRename?: (item: Schedule) => void;
+  onTime?: (item: Schedule) => void;
 }
 
-export default function SortableScheduleList({ schedules, segments, onReorder, onDelete, onRename }: Props) {
+// "00:00"은 시간 없음
+const hhmm = (t?: string | null) => (t && !t.startsWith("00:00") ? t.slice(0, 5) : null);
+
+export default function SortableScheduleList({ schedules, segments, onReorder, onDelete, onRename, onTime }: Props) {
   const [items, setItems] = useState<Schedule[]>(schedules);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -155,6 +159,11 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
                   <Text style={styles.placeText} numberOfLines={1}>{getScheduleSubtitle(item)}</Text>
                 ) : null}
               </View>
+              {onTime ? (
+                <TouchableOpacity onPress={() => onTime(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="시간 정하기">
+                  <Text style={[styles.timeText, hhmm(item.time) ? styles.timeOn : null]}>{hhmm(item.time) ?? "시간"}</Text>
+                </TouchableOpacity>
+              ) : null}
               {onRename ? (
                 <TouchableOpacity onPress={() => onRename(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel="이름 바꾸기">
                   <Ionicons name="pencil-outline" size={16} color={colors.textTertiary} />
@@ -246,6 +255,8 @@ const styles = StyleSheet.create({
   info: { flex: 1 },
   activityText: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
   placeText: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
+  timeText: { fontSize: 13, fontWeight: "500", color: colors.textTertiary, paddingHorizontal: 4 },
+  timeOn: { color: colors.textPrimary, fontWeight: "700" },
   deleteBtn: { paddingHorizontal: 4 },
   deleteBtnText: { fontSize: 12, color: colors.textTertiary, fontWeight: "500" },
 

@@ -79,7 +79,8 @@ export default function SchedulingScreenContainer() {
   const schedulesByDay: DaySchedule[] = useMemo(() => {
     return tripDays.map((day) => ({
       day,
-      schedules: schedules.filter((s) => s.trip_day_id === day.id),
+      // 서버와 같은 시간순 — 방금 추가·시간 변경한 일정도 바로 제자리에
+      schedules: schedules.filter((s) => s.trip_day_id === day.id).sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "")),
     }));
   }, [tripDays, schedules]);
 

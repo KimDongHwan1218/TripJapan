@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
@@ -19,34 +19,13 @@ import ScheduleMap from "./ScheduleMap";
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 
-// 여행기록 버튼: 지도가 뜨면 잠깐 펼쳐져 있다가 점으로 접힘. 점을 누르면 펼쳐지고, 펼친 걸 누르면 이동.
-// 일정을 볼 땐 거의 안 쓰는 버튼이라 지도를 가리지 않게 함(2026-11-07 사용자)
-const SHOW_MS = 2000;
-const DOT = 14;
+// 여행기록 버튼: 배경 없이 글자만, 항상 그대로 둔다.
+// 2026-11-07엔 2초 뒤 점으로 접었는데, 여행 중에 지난 여행을 찾기 어렵다는 피드백으로 취소(2026-11-14 사용자).
+// 지도 위 글자라 흰 테두리 그림자로만 읽히게 함.
 function RecordButton({ onPress }: { onPress: () => void }) {
-  const [open, setOpen] = useState(true);
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    Animated.timing(v, { toValue: open ? 1 : 0, duration: 220, useNativeDriver: false }).start();
-    if (!open) return;
-    const timer = setTimeout(() => setOpen(false), SHOW_MS);
-    return () => clearTimeout(timer);
-  }, [open, v]);
   return (
-    <Pressable onPress={() => (open ? onPress() : setOpen(true))} hitSlop={20} accessibilityRole="button" accessibilityLabel="여행기록">
-      <Animated.View
-        style={[
-          s.record,
-          {
-            width: v.interpolate({ inputRange: [0, 1], outputRange: [DOT, 88] }),
-            height: v.interpolate({ inputRange: [0, 1], outputRange: [DOT, 40] }),
-          },
-        ]}
-      >
-        <Animated.View style={{ opacity: v }}>
-          <Text style={t.name} numberOfLines={1}>여행기록</Text>
-        </Animated.View>
-      </Animated.View>
+    <Pressable onPress={onPress} hitSlop={16} accessibilityRole="button" accessibilityLabel="여행기록" style={({ pressed }) => [s.record, pressed && { opacity: 0.5 }]}>
+      <Text style={s.recordText}>여행기록</Text>
     </Pressable>
   );
 }
@@ -186,7 +165,8 @@ export function EmptyTrip({
 
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
-  record: { borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", overflow: "hidden", ...float },
+  record: { paddingHorizontal: 4, paddingVertical: 8 },
+  recordText: { ...t.name, textShadowColor: "rgba(255,255,255,0.95)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
