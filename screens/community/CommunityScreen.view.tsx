@@ -1,76 +1,64 @@
-import React, { useMemo, useState } from "react";
-import { FlatList, Image, RefreshControl, StyleSheet, View } from "react-native";
+import React from "react";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { kit, Press, Top, type } from "@/components/kit";
+import Spinner from "@/components/ui/Spinner";
+import { Asset, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
+import { Avatar, CoverGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
-import { corner, float, iconSize, ui } from "@/styles/foundation";
-import { BOARDS, getCategoryLabel, selectHotPosts } from "./utils/postSelectors";
-import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
-import { Asset } from "@/components/kit";
+import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
+import { BOARDS, getCategoryLabel } from "./utils/postSelectors";
+import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
 
-// 타비톡 — 앱과 같은 헤더(tabi + 톡), 게시판은 여섯 개가 한 줄에 보이는 글자 버튼.
-// 누르면 그 게시판 화면으로 감. 피드는 사람이 먼저 보이고, 구분선 없이 여백으로 나눔.
+export { Avatar };
+
+// 타비톡 — 표현 층(components/express). 탭 한 줄: 맨 앞 그림 아이콘(사진 피드, 인스타형) + 게시판 글자 탭(커뮤니티형).
+// 2026-11-14 사용자: "전체" 탭과 사진/글 줄은 공간만 차지하고 구조도 별로 → 빼고 그 자리에 그림 아이콘 탭.
+export type TalkTab = "photo" | (typeof BOARDS)[number]["key"];
+
 type Props = {
-  allPosts: Post[];
-  flatListRef: React.RefObject<FlatList<Post> | null>;
+  tab: TalkTab;
+  onChangeTab: (tab: TalkTab) => void;
+  posts: Post[];
+  flatListRef: React.RefObject<FlatList<any> | null>;
   loading: boolean;
+  loadingMore: boolean;
   refreshing: boolean;
   userAvatar: string | null;
   onRefresh: () => void;
-  onScroll: (offset: number) => void;
+  onLoadMore: () => void;
   onPressPost: (id: number) => void;
+  onPressAuthor: (userId: number) => void;
   onPressBoard: (board: { key: string; label: string; notice?: string }) => void;
   events: EventBoard[];
-  onPressMyPosts: () => void;
+  onPressMe: () => void;
   onPressWrite: () => void;
 };
 
-export function Avatar({ uri, size = 40 }: { uri?: string | null; size?: number }) {
-  const box = { width: size, height: size, borderRadius: corner.full };
-  if (uri) return <Image source={{ uri }} style={[box, { backgroundColor: ui.tint }]} />;
-  return (
-    <View style={[box, s.avatarEmpty]}>
-      <Ionicons name="person" size={size / 2} color={ui.sub} />
-    </View>
-  );
-}
-
-export function FeedRow({ post, onPress }: { post: Post; onPress: () => void }) {
+// 게시판 글 한 줄 — BoardScreen·내 글 등에서도 같이 씀
+export function FeedRow({ post, onPress, onPressAuthor }: { post: Post; onPress: () => void; onPressAuthor?: (userId: number) => void }) {
   const reviews = post.place_reviews ?? [];
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const img = post.trip ? reviews.find((r) => r.place_thumbnail_url)?.place_thumbnail_url : post.image_urls?.[0];
   const title = post.trip ? `${getCityLabel(post.trip.city)} 여행 후기` : post.title;
   const body = post.trip ? `장소 ${reviews.length}곳${avg !== null ? ` · ★ ${avg.toFixed(1)}` : ""}` : post.content;
   return (
-    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
-      <View style={s.head}>
-        <Avatar uri={post.profile_image_url} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.nick} numberOfLines={1}>{post.nickname ?? "사용자"}</Text>
-          <Text style={t.sub} numberOfLines={1}>
-            {getCategoryLabel(post.category) || "자유게시판"} · {timeAgo(post.created_at)}
-          </Text>
-        </View>
-      </View>
-      <View style={s.bodyRow}>
-        <View style={{ flex: 1 }}>
-          {title ? <Text style={t.name} numberOfLines={2}>{title}</Text> : null}
-          {body ? <Text style={[t.body, { marginTop: 2 }]} numberOfLines={2}>{body}</Text> : null}
-        </View>
-        {img ? <Image source={{ uri: img }} style={s.thumb} /> : null}
-      </View>
-      <View style={s.foot}>
-        <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
-        <Text style={t.sub}>{post.likesCount}</Text>
-        <Ionicons name="chatbubble-outline" size={iconSize.s} color={ui.sub} style={{ marginLeft: 10 }} />
-        <Text style={t.sub}>{post.commentsCount}</Text>
-      </View>
-    </Press>
+    <PostRow
+      nickname={post.nickname}
+      avatar={post.profile_image_url}
+      badge={post.author_badge}
+      meta={timeAgo(post.created_at)}
+      title={title}
+      body={body}
+      image={img}
+      counts={`댓글 ${post.commentsCount} · 좋아요 ${post.likesCount}`}
+      onPress={onPress}
+      onPressAuthor={onPressAuthor && post.user_id != null ? () => onPressAuthor(post.user_id) : undefined}
+    />
   );
 }
 
@@ -84,20 +72,30 @@ export function WriteButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-export default function CommunityScreenView(p: Props) {
-  const [tab, setTab] = useState<"latest" | "hot">("latest");
-  const data = useMemo(() => (tab === "hot" ? selectHotPosts(p.allPosts, 30) : p.allPosts), [p.allPosts, tab]);
-
-  const header = (
-    <View>
-      <View style={s.boards}>
-        {BOARDS.map((b) => (
-          <Press key={b.key} onPress={() => p.onPressBoard({ key: b.key, label: b.label })} outerStyle={{ flex: 1 }} style={s.board} accessibilityLabel={b.label}>
-            <Text style={s.boardText}>{b.short}</Text>
+function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void }) {
+  return (
+    <View style={s.tabs}>
+      <Press onPress={() => onChange("photo")} outerStyle={{ flex: 1 }} style={[s.tab, tab === "photo" && s.tabOn]} accessibilityLabel="사진">
+        <Ionicons name={tab === "photo" ? "image" : "image-outline"} size={iconSize.l} color={tab === "photo" ? ui.ink : ui.sub} />
+      </Press>
+      {BOARDS.map((b) => {
+        const on = tab === b.key;
+        return (
+          <Press key={b.key} onPress={() => onChange(b.key)} outerStyle={{ flex: 1 }} style={[s.tab, on && s.tabOn]} accessibilityLabel={b.label}>
+            <Text style={[text.t6, { color: on ? ui.ink : ui.sub, fontWeight: on ? "700" : "500" }]}>{b.short}</Text>
           </Press>
-        ))}
-      </View>
-      {/* 관리자가 연 이벤트 게시판(사진 자랑 등) — 열린 동안만 보임 */}
+        );
+      })}
+    </View>
+  );
+}
+
+export default function CommunityScreenView(p: Props) {
+  const photo = p.tab === "photo";
+
+  // 사진 탭 머리: 이벤트(열린 동안만) + 2열 표지
+  const photoHeader = (
+    <View style={{ paddingTop: 12, gap: 12 }}>
       {p.events.map((ev) => {
         const until = eventUntil(ev);
         return (
@@ -108,23 +106,26 @@ export default function CommunityScreenView(p: Props) {
             accessibilityLabel={`${ev.title} 참여하기`}
           >
             <Asset icon="camera" color={tones.orange.fg} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={t.name} numberOfLines={1}>{ev.title}</Text>
-              <Text style={t.sub} numberOfLines={1}>{until ? `${until} · 참여하기` : "참여하기"}</Text>
-            </View>
+            <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{until ? `${ev.title} · ${until}` : ev.title}</Text>
             <Ionicons name="chevron-forward" size={iconSize.s} color={ui.sub} />
           </Press>
         );
       })}
-      <View style={s.tabs}>
-        {(["latest", "hot"] as const).map((k) => (
-          <Press key={k} onPress={() => setTab(k)} scaleTo={0.94}>
-            <Text style={[type.t3, tab !== k && { color: ui.sub }]}>{k === "latest" ? "최신" : "인기"}</Text>
-          </Press>
-        ))}
-      </View>
+      <CoverGrid
+        items={p.posts.map((post) => ({
+          key: String(post.id),
+          uri: post.image_urls![0],
+          title: post.title || post.content,
+          nickname: post.nickname,
+          avatar: post.profile_image_url,
+          badge: post.author_badge,
+          onPress: () => p.onPressPost(post.id),
+        }))}
+      />
     </View>
   );
+
+  const empty = <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>;
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -132,23 +133,25 @@ export default function CommunityScreenView(p: Props) {
         background={mix.bg}
         suffix="톡"
         right={
-          <Press onPress={p.onPressMyPosts} scaleTo={0.9} style={s.me} accessibilityLabel="내가 쓴 글">
+          <Press onPress={p.onPressMe} scaleTo={0.9} style={s.me} accessibilityLabel="내 프로필">
             <Avatar uri={p.userAvatar} size={32} />
           </Press>
         }
       />
+      <Tabs tab={p.tab} onChange={p.onChangeTab} />
       <FlatList
         ref={p.flatListRef}
-        data={data}
-        keyExtractor={(x) => String(x.id)}
-        renderItem={({ item }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />}
-        ListHeaderComponent={header}
+        data={photo ? [] : p.posts}
+        keyExtractor={(x: Post) => String(x.id)}
+        renderItem={({ item }: { item: Post }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} onPressAuthor={p.onPressAuthor} />}
+        ListHeaderComponent={photo ? photoHeader : null}
+        ListEmptyComponent={photo && p.posts.length ? null : empty}
+        ListFooterComponent={p.loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
         contentContainerStyle={{ paddingBottom: 96 }}
         showsVerticalScrollIndicator={false}
-        onScroll={(e) => p.onScroll(e.nativeEvent.contentOffset.y)}
-        scrollEventThrottle={200}
+        onEndReached={p.onLoadMore}
+        onEndReachedThreshold={0.4}
         refreshControl={<RefreshControl refreshing={p.refreshing} onRefresh={p.onRefresh} colors={[ui.red]} />}
-        ListEmptyComponent={<Text style={s.empty}>{p.loading ? "불러오는 중이에요" : "첫 글을 남겨보세요"}</Text>}
       />
       <WriteButton onPress={p.onPressWrite} />
     </View>
@@ -157,18 +160,10 @@ export default function CommunityScreenView(p: Props) {
 
 const s = StyleSheet.create({
   me: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  boards: { flexDirection: "row", paddingHorizontal: 12 },
-  event: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: mix.gutter, marginTop: 12, paddingVertical: 12 },
-  board: { height: 44, alignItems: "center", justifyContent: "center" },
-  boardText: { ...t.body, color: ui.ink, fontWeight: "600" },
-  tabs: { flexDirection: "row", gap: 16, paddingHorizontal: kit.gutter, paddingTop: 20, paddingBottom: 4 },
-  row: { paddingHorizontal: mix.gutter, paddingVertical: 14, backgroundColor: mix.bg },
-  head: { flexDirection: "row", alignItems: "center", gap: 10 },
-  avatarEmpty: { backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
-  nick: { ...t.sub, fontWeight: "600", color: ui.ink },
-  bodyRow: { flexDirection: "row", gap: 12, marginTop: 10 },
-  thumb: { width: 72, height: 72, borderRadius: corner.thumb, backgroundColor: ui.tint },
-  foot: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
+  tabs: { flexDirection: "row", paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: ui.line },
+  tab: { height: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent" },
+  tabOn: { borderBottomColor: ui.ink },
+  event: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: mix.gutter, paddingVertical: 4 },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },
   fab: { width: 48, height: 48, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center", ...float },

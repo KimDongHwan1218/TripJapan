@@ -30,6 +30,18 @@
 - 읽어야 하는 글자색은 흰 바탕과 회색 면(#F4F4F5) 둘 다 4.5:1 이상 — 가장 연한 글자는 `textTertiary`(#6B6F74). `neutral500`(3.2:1)은 아이콘·placeholder·비활성 전용.
 - 공간이 모자라면 글자를 줄이기 전에 정보를 덜거나 화면을 나눈다.
 
+## 두 겹 시스템(2026-11-14)
+
+근거 [research/attraction.md](research/attraction.md), 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH .
+
+- **정보 층**(kit): 일정·번역·날씨·환율·설정·장소 정보. 지금 규칙 그대로.
+- **표현 층**(`components/express`, 값은 `foundation.express`): 홈 아래, 타비톡, 프로필. 사진·사람이 주인공. 새 색 없음(사진이 색), 움직임·진동 없음(장난스러워 보임, 사용자).
+  - `LinkTitle`: 섹션 제목이 곧 이동 버튼(제목 + ›). "더 보기" 연회색 글자를 따로 두지 않는다.
+  - `PhotoTile`/`PhotoTileRow`: 가로로 넘기는 4:5 사진 카드(장소). `CoverGrid`: 2열 메이슨리 표지(사람이 올린 사진).
+  - `PostRow`: 게시판 글 한 줄(아바타 | 닉네임·뱃지·시간 / 제목 / 본문 / 사진 / 댓글·좋아요).
+  - `StampBadge`: 뱃지 = 다녀온 도시 스탬프(도시 사진, 흰 테두리, 색 테두리 없음). 이름은 누를 때만(`interactive`). 못 간 도시는 흑백. 데이터는 서버 `utils/badges.js`(trips에서 계산).
+- 타비톡 탭은 한 줄: 맨 앞 그림 아이콘(사진 피드) + 게시판 글자 탭. "전체" 탭·사진/글 줄 없음.
+
 ## 부품·움직임·브랜드(2026-11-14)
 
 - 움직임은 `foundation.motion` 두 가지만: item(목록이 차례로, kit `FadeUp` 기본) / hero(화면 진입 때 큰 덩어리, `FadeUp preset="hero"`).

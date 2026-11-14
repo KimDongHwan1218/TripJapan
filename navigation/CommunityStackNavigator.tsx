@@ -7,6 +7,7 @@ import PostDetailScreen from "../screens/community/redesign/TaviTalkPostDetailCo
 import BoardScreen from "../screens/community/BoardScreen";
 import HotPostsScreen from "../screens/community/HotPostsScreen";
 import MyPostsScreen from "../screens/community/MyPostsScreen";
+import ProfileScreen from "../screens/community/ProfileScreen";
 import ReviewWriteScreen from "../screens/home/ReviewWriteScreen";
 
 export type CommunityStackParamList = {
@@ -29,6 +30,8 @@ export type CommunityStackParamList = {
   };
 
   HotPostsScreen: undefined;
+  // 프로필(나·남 공용) — userId = users.id(posts.user_id)
+  ProfileScreen: { userId: number };
   MyPostsScreen: undefined;
 
   PostCreateScreen: {
@@ -58,6 +61,7 @@ export default function CommunityStackNavigator() {
       <Stack.Screen name="BoardScreen" component={BoardScreen} />
       <Stack.Screen name="HotPostsScreen" component={HotPostsScreen} />
       <Stack.Screen name="MyPostsScreen" component={MyPostsScreen} />
+      <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
       <Stack.Screen name="PostCreateScreen" component={PostCreateScreen} />
       <Stack.Screen name="PostDetailScreen" component={PostDetailScreen} />
       <Stack.Screen name="ReviewWrite" component={ReviewWriteScreen} />

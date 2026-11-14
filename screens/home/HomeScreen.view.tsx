@@ -11,20 +11,13 @@ import { corner, iconSize, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil } from "./homeShared";
-import { PICK_CATEGORIES, useLatestTalk, useTaviPick } from "./components/sections/shared";
+import { useLatestTalk, useTaviPick } from "./components/sections/shared";
+import { CoverGrid, LinkTitle, PhotoTile, PhotoTileRow } from "@/components/express";
+import { hasJapanese } from "@/utils/korean";
 
 // 홈 — 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 맨 위는 이맘때 가기 좋은 도시(누르면 그 도시로 여행 만들기),
 // 그 아래 대시보드 위젯은 테두리 없이 연한 면 + 큰 숫자(토스 방식). 테두리 칸은 AI 디자인처럼 보였음(2026-11-07 사용자).
-const CATS = PICK_CATEGORIES.map((c) => ({ key: c.key, label: c.label }));
-
-function Section({ title, children, index }: { title: string; children: React.ReactNode; index: number }) {
-  return (
-    <FadeUp index={index} style={{ marginTop: 36 }}>
-      <Text style={[type.t3, { paddingHorizontal: kit.gutter, marginBottom: 8 }]}>{title}</Text>
-      {children}
-    </FadeUp>
-  );
-}
+const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
   return (
@@ -36,8 +29,14 @@ function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicon
 }
 
 export default function HomeScreenView(p: HomeProps) {
-  const { cat, setCat, places, openPlace, openMore } = useTaviPick();
-  const { posts } = useLatestTalk(3);
+  const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
+  const { posts } = useLatestTalk(40);
+  const photos = posts.filter((x) => x.image_urls?.length);
+  // 사진 있는 곳 먼저, 이름에 일본어가 남은 곳은 뺌("ローソン"이 그대로 떴음 — 일본어 금지, DESIGN.md)
+  const tiles = places
+    .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
+    .sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url))
+    .slice(0, 8);
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
   const pre = p.tripPhase?.status === "PRE";
@@ -105,40 +104,40 @@ export default function HomeScreenView(p: HomeProps) {
           </View>
         </FadeUp>
 
-        <Section title="타비 PICK" index={2}>
-          <CategoryBar
-            items={CATS}
-            value={cat.key}
-            onChange={(k) => {
-              const next = PICK_CATEGORIES.find((c) => c.key === k);
-              if (next) setCat(next);
-            }}
-          />
-          <View style={{ paddingTop: 8, minHeight: 288 }}>
-            {places.slice(0, 4).map((pl) => (
-              <ListRow
+        {/* 아래는 표현 층(components/express): 장소는 사진 가로 카드, 사람들이 올린 사진은 2열 표지.
+            예전엔 장소 목록과 글 목록이 같은 줄 모양으로 이어져 "목록 두 개"처럼 보였음(2026-11-14 사용자) */}
+        <FadeUp index={2} style={{ marginTop: 36, gap: 12 }}>
+          <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "타비 PICK"} onPress={openMore} />
+          <PhotoTileRow>
+            {tiles.map((pl) => (
+              <PhotoTile
                 key={pl.id}
-                left={<PlaceAsset uri={pl.thumbnail_url} category={pl.category} size={48} />}
+                uri={pl.thumbnail_url}
+                category={pl.category}
                 title={pl.name_ko || pl.name}
+                sub={CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
                 onPress={() => openPlace(pl)}
               />
             ))}
-          </View>
-          <MoreRow label="더 보기" onPress={openMore} />
-        </Section>
+          </PhotoTileRow>
+        </FadeUp>
 
-        <Section title="타비톡" index={3}>
-          {posts.map((post) => (
-            <ListRow
-              key={post.id}
-              left={post.image_urls?.[0] ? <Asset image={{ uri: post.image_urls[0] }} size={48} /> : <Asset icon="chatbubble-ellipses" size={48} />}
-              title={post.title || post.content}
-              sub={`조회 ${post.views ?? 0} · 댓글 ${post.commentsCount ?? 0}`}
-              onPress={() => p.onPressTaviTalkPost(post.id)}
+        {photos.length >= 2 ? (
+          <FadeUp index={3} style={{ marginTop: 36, gap: 12 }}>
+            <LinkTitle title="여행자들의 사진" onPress={p.onPressTaviTalk} />
+            <CoverGrid
+              items={photos.slice(0, 4).map((post) => ({
+                key: String(post.id),
+                uri: post.image_urls![0],
+                title: post.title || post.content,
+                nickname: post.nickname,
+                avatar: post.profile_image_url,
+                badge: post.author_badge,
+                onPress: () => p.onPressTaviTalkPost(post.id),
+              }))}
             />
-          ))}
-          <MoreRow label="더 보기" onPress={p.onPressTaviTalk} />
-        </Section>
+          </FadeUp>
+        ) : null}
       </ScrollView>
     </View>
   );

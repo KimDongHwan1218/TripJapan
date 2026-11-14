@@ -44,6 +44,8 @@ export type Post = {
   is_itinerary_public?: boolean;
   trip?: { id: number; city: string; start_date: string; end_date: string } | null;
   place_reviews?: TripReviewPlaceReview[];
+  // 글쓴이 대표 뱃지(가장 많이 간 도시) — 서버 utils/badges.js
+  author_badge?: { city: string; count: number } | null;
 };
 
 type CategoryState = {
