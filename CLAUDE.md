@@ -13,6 +13,7 @@
 | 빌드, 환경변수, 비밀키, 외부 API | [docs/OPS.md](docs/OPS.md) | |
 | 폰 연결·조작 | [docs/DEVICE.md](docs/DEVICE.md) | |
 | 유저플로우, 화면 간 이동, 알려진 버그 | [docs/USERFLOW.md](docs/USERFLOW.md) | 탐색할 때 갱신 |
+| 디자인 기준 참고(마디아 철학·규격) | [docs/research/madia.md](docs/research/madia.md) | 토스 규칙과 결합 검토용, 아직 미적용 |
 | 왜 이렇게 됐는지 찾기 | [docs/HISTORY.md](docs/HISTORY.md) | 필요할 때만 |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 

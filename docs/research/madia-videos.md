@@ -1,0 +1,60 @@
+# Madia Designer 영상 목록(모바일·UI 일반 영상, 최근 2년)
+
+> 자동 생성(2026-11-14, 스크래치패드 genlist.mjs). 채널 @UXUIDesign. 제목 기준 후보 55개, 쇼츠 제외. 자막 53개 수집(자동 생성 한국어 자막). 분석은 [madia.md](madia.md).
+> ✕ = 채널 멤버십 전용이라 자막을 못 받음.
+
+- 2026-11-04 [디자인 초보도 그대로 따라하면 됩니다｜모바일 UI 무작정 따라하기 #26 [Figma]](https://youtu.be/1ZMQ89sgQeU) 1:11:14
+- 2026-10-13 [이렇게 할 거면 UIUX 디자인 안 하시는 게...](https://youtu.be/msDI-hM-iME) 10:30
+- 2026-10-10 [12px? 14px? 16px? 모바일 폰트 사이즈 몇을 사용해야 되나?](https://youtu.be/tml7NkiT5S4) 29:45
+- 2026-10-08 [늦은 나이에 독학으로 이정도면 UIUX 잘하셨네요 [3부:40대 비전공자]](https://youtu.be/2JB_WYGs1vg) 10:32
+- 2026-10-06 [모바일 디자인 독학으로 이정도까지? [2부:40대 비전공자]](https://youtu.be/R1aRTjTx1cY) 14:54
+- 2026-10-04 [이 UIUX 디자인이 실무에서 통할까? [1부:40대 비전공자]](https://youtu.be/GmTzqiQkFCQ) 20:48
+- 2026-09-17 [아무도 사용 못하게 만들어 버린 UIUX 디자인 // 벤치마킹의 중요성 [Figma][UXUI]](https://youtu.be/iHqhtvWn_0s) 9:09
+- 2026-09-14 [어딘가 답답한 UIUX 디자인 // 직접 수정해 봅시다. [Figma][UXUI]](https://youtu.be/CmoUZyhGWOw) 7:55
+- 2026-09-10 [촌스러운 UIUX 디자인 어디가 문제일까? 간단하게 고쳐보겠습니다 [Figma][UXUI]](https://youtu.be/KU1vGO4LPyw) 28:08
+- 2026-08-31 [토스처럼 깔끔한 상세페이지 만드는 법 / UI 디자인 실무 팁 [NVIDIA & ProArt]](https://youtu.be/pCc9GspeYfg) 13:46
+- 2026-08-27 [피그마는 잘하는데 왜 디자인은 어색할까? / UIUX 디자인 피드백](https://youtu.be/CYhJxtcL5B0) 17:11
+- 2026-08-23 [6년차 영상디자이너가 UXUI 디자이너로 전향한 이유 / 시청자 디자인 피드백 #figma #UIUX #프로덕트디자인](https://youtu.be/Ycyt997c6ow) 34:35
+- 2026-08-15 [UXUI 디자이너는 이렇게 설계합니다. #figma #UXUI #프로덕트디자이너](https://youtu.be/3ZXBb8Ol_2M) 10:14
+- 2026-08-08 [UXUI 디자인 잠깐 수정에 퀄리티가 달라졌습니다 / UIUX 디자인 피드백 [Figma]](https://youtu.be/MJKb-4dqjVg) 25:21
+- 2026-08-02 [UI 디자인이 촌스러워 보이는 이유? 실무 디자이너처럼 전부 수정해봤습니다](https://youtu.be/RpK39Ps8n3E) 21:03
+- 2026-07-29 [실무에서는 절대 만들지 않는 UI 디자인 [시청자 컨펌] [Figma] [UIUX]](https://youtu.be/9D4P9_Tr4rA) 16:06
+- 2026-07-12 [시청자 UIUX 디자인, 왜 촌스러워 보일까? 직접 고쳐봤습니다](https://youtu.be/ng_XUF1UaDE) 29:33
+- 2026-05-31 [위경련까지 온다는 2년 차 UIUX디자이너.1부 [시청자 컨펌] [Figma] [UIUX]](https://youtu.be/oMsUU7bohVE) 21:28
+- 2026-05-30 [UIUX디자인 이거 하면 시작할 수 있습니다.](https://youtu.be/FAKwQSqQWKw) 4:53
+- 2026-05-26 [왜 주니어 디자이너는 안될까? [시청자 컨펌] [Figma] [UIUX]](https://youtu.be/rxnEwoYacdI) 32:14
+- 2026-05-03 [화려하고 이쁘게 만든 UI 디자인 [시청자 컨펌] [Figma] [UIUX]](https://youtu.be/zcgXXM61myw) 21:22
+- 2026-04-29 [믿기 힘든 실무 5년차 UIUX 디자인. 2부 [시청자 컨펌] [Figma] [UIUX]](https://youtu.be/S5IJH2l2yHI) 12:26
+- 2026-04-26 [아무도 사용 못 하는 이상한 디자인 [시청자 컨펌] [Figma] [UIUX]](https://youtu.be/veHfyFTaw9Y) 22:27
+- 2026-04-01 [지금 꼭 알아야 할 2026 디자인 트렌드의 모든 것!ㅣ11년차 UIUX 디자이너가 알려드립니다](https://youtu.be/Q5i9DkDV-FE) 26:00
+- 2026-03-23 [2년동안 이론만 공부한 디자이너...｜시청자 디자인 컨펌 214 #UXUI #UIUX디자인 #피그마](https://youtu.be/hRemEx9lx4E) 24:26 ✕
+- 2026-03-16 [답답해서 직접 수정했습니다. ｜시청자 디자인 컨펌 #214｜UXUI 디자인｜피그마](https://youtu.be/ETYQ9zaYFNw) 24:19
+- 2026-02-23 [UIUX 디자이너가 기본기가 없다면 발생하는 문제 ｜시청자 디자인 컨펌 #212｜UXUI 디자인｜피그마](https://youtu.be/cOXiN80n9hM) 27:40
+- 2026-02-19 [11년차 사수가 신입 디자인 보고 뒷목 잡은 이유｜시청자 디자인 컨펌 #209｜UXUI 디자인｜Figma [1부]](https://youtu.be/psiynSF1Hlc) 16:00
+- 2026-02-02 [이 디자인 습관 못 고치면 5년 뒤에 후회할 겁니다.｜시청자 디자인 컨펌 #210｜UXUI 디자인｜피그마](https://youtu.be/1QFnpFbUBOs) 24:12
+- 2026-01-27 [나야..재도전! 대한민국 디자이너의 미래!  [시청자 디자인 컨펌][Figma][UXUI디자인]](https://youtu.be/XZffksgdttY) 55:35 ✕
+- 2026-01-26 [이건 디자인 피드백 하기도 어렵습니다｜시청자 디자인 컨펌 #209｜UXUI 디자인｜Figma [4부]](https://youtu.be/X3sXSBFthOw) 10:27
+- 2026-01-24 [독학으로 디자인하면 발생하는 문제｜시청자 디자인 컨펌 #209｜UXUI 디자인｜Figma [3부]](https://youtu.be/8-fNNmycg7Y) 12:11
+- 2026-01-20 [디자인 베끼면 발생하는 문제｜시청자 디자인 컨펌 #209｜UXUI 디자인｜Figma [2부]](https://youtu.be/4OLsOwt5UTI) 8:41
+- 2026-01-17 [디자인을 컨닝하면 발생하는 심각한 문제｜시청자 디자인 컨펌 #209｜UXUI 디자인｜Figma [1부]](https://youtu.be/bA5GuTNidLE) 10:26
+- 2026-01-10 [UXUI 디자인이 망해가는 🔥결정적인 신호 3가지🔥 ｜시청자 디자인 컨펌 #208｜UXUI 디자인｜Figma](https://youtu.be/aVEyY--6S2g) 19:46
+- 2026-01-01 [신입 디자이너는 절대 알 수 없는 한 끗 차이 / 망한 UXUI 디자인 살려내기｜시청자 디자인 컨펌 #207｜UXUI 디자인｜Figma](https://youtu.be/bwI6jIH3U9A) 30:51
+- 2025-12-22 [왜 디자이너들은 계속 같은 컬러를 실수를 할까? "명암비 4.5:1 왜 중요할까?"](https://youtu.be/8sMNvinRLu0) 19:43
+- 2025-12-08 [비전공자 UXUI 디자이너가 가장 많이 하는 '실수' 딱 하나만 고쳤습니다 ｜시청자 디자인 컨펌 #206｜UXUI 디자인｜Figma](https://youtu.be/l-y3tR3N_b8) 26:08
+- 2025-11-29 [🔥독학으로 UX 디자인하면 무조건 발생하는 문제 ｜시청자 디자인 컨펌 #205｜UXUI 디자인｜Figma](https://youtu.be/Ah5mgWM8Cuc) 29:12
+- 2025-11-22 [UXUI 디자인이 어려운 이유 [시청자 컨펌] [Figma]](https://youtu.be/L8XzzZOze7w) 29:23
+- 2025-11-15 [화려한 UXUI 디자인보다 중요한 건 언어와 흐름입니다 [시청자 컨펌] [Figma]](https://youtu.be/ENIvZFD9iLM) 22:22
+- 2025-11-12 [시청자 UXUI 디자인, 왜 전달력이 떨어졌을까? [시청자 컨펌] [Figma]](https://youtu.be/IPRDf2caww8) 15:49
+- 2025-11-08 [논리적으로 기준을 같고 UX디자인 해야 하는 이유 [2편] [시청자 디자인 컨펌] [Figma]](https://youtu.be/8h2SwptQzFE) 29:22
+- 2025-11-05 [11년차 디자이너가 리뷰하는 시청자 UXUI디자인..[1편] [시청자컨펌] [Figma]](https://youtu.be/IcWw0O4SorU) 19:14
+- 2025-11-02 [🔥이쁘지만 절대 사용하고 싶지 않은 시청자 UXUI 디자인 [2편] [시청자컨펌] [Figma]](https://youtu.be/L_E7QweLfvo) 17:06
+- 2025-10-28 [말도 안되는 UX디자인, 원인을 바로 찾아드릴게요 [1편] [시청자컨펌] [Figma]](https://youtu.be/5TO_nXVBFPc) 12:24
+- 2025-10-22 [07. 신입에게 반드시 컨펌을 받아야 하는 이유 [Figma][UXdesign]](https://youtu.be/5wjtxn2uKoI) 6:05
+- 2025-10-22 [06. 이제 디자인을 잘하는 것보다 방향을 잘 잡아야 합니다. [Figma][UXdesign]](https://youtu.be/WU2Pp4uvmus) 8:03
+- 2025-10-15 [03. 논리 없는 디자인은 아무리 예뻐도 버려집니다 [Figma][UXdesign]](https://youtu.be/hIz9plCwolk) 9:32
+- 2025-10-09 [01.이걸 모르고 디자인한다면 절대 성장 못합니다. [Figma][UXdesign]](https://youtu.be/0U0IaLxfJUI) 8:38
+- 2025-09-20 [제발!! 애플 디자인 좀 따라하지 마세요 [시청자컨펌] [Figma]](https://youtu.be/VPJDJkfkAe8) 24:29
+- 2025-03-29 [30분 모바일 디자인 끝장내기 [무작정따라하기] [Figma]](https://youtu.be/rWjd0Mf96hg) 41:38
+- 2025-03-08 [모두가 봐야하는 디자인 기본기의 중요성 [시청자컨펌] [Figma]](https://youtu.be/lJ8EemBTV04) 32:10
+- 2025-02-15 [모바일 디자인이 처음이세요? [무작정따라하기] [Figma]](https://youtu.be/LgxDJQsF0TM) 33:12
+- 2024-12-14 [애플 디자인을 이렇게 바꿨다고....? [시청자컨펌] [Figma]](https://youtu.be/sknQQQ4Utso) 20:13
