@@ -1,18 +1,12 @@
 import React, { useEffect, useRef } from "react";
-import { View, Image, StyleSheet, Animated, Easing } from "react-native";
+import { View, StyleSheet, Animated, Easing } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import Text from "@/components/ui/Text";
 import { useAuth } from "@/contexts/AuthContext";
 import { colors, spacing } from "@/styles";
-import { text, ui } from "@/styles/foundation";
+import { SplashMark, Tagline } from "@/components/Brand";
 
-// 네이티브 스플래시(app.config expo-splash-screen)와 같은 이미지·크기(200)를 화면 가운데에 그려서
-// 스플래시 → 인트로가 이어지는 순간 로고가 튀지 않게 함. 그 뒤 아래 문구와 진행 막대가 살짝 떠오름.
-// (예전: 60×27px 로고를 120×54로 늘려 흐릿 + 아무 움직임 없이 1.2초 대기)
-const SPLASH = require("@/assets/brand/splash.png");
-const LOGO_SIZE = 200; // app.config imageWidth와 같게
 
 // AuthContext의 loading 자체가 최소 노출 시간을 보장하므로, 로딩 종료 후엔 짧게만 대기
 const NAVIGATE_DELAY_MS = 300;
@@ -49,11 +43,12 @@ export default function IntroScreen() {
     <View style={styles.container}>
       {/* 흰 바탕에서 상태 표시줄 아이콘이 흰색으로 떠서 안 보였음 → 진하게 */}
       <StatusBar style="dark" />
-      <Image source={SPLASH} style={styles.logo} />
-      {/* 문구는 로그인 화면과 같은 자리(로고 바로 아래) — 인트로 → 로그인 전환에서 안 움직이게 */}
-      <Animated.View style={[styles.taglineWrap, { opacity: fade }]}>
-        <Text style={styles.tagline}>일본 여행, 타비 하나로</Text>
-      </Animated.View>
+      {/* 로고·문구는 components/Brand — 네이티브 스플래시·로그인과 같은 자리라 전환에서 안 움직임 */}
+      <SplashMark>
+        <Animated.View style={{ opacity: fade }}>
+          <Tagline />
+        </Animated.View>
+      </SplashMark>
 
       <Animated.View
         style={[
@@ -78,11 +73,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  logo: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-    resizeMode: "contain",
-  },
   bottom: {
     position: "absolute",
     left: 0,
@@ -94,6 +84,4 @@ const styles = StyleSheet.create({
   // 가는 진행 막대(무채색) — 빙글 도는 스피너 대신 요즘 앱들처럼 조용하게
   track: { width: 48, height: 3, borderRadius: 2, backgroundColor: colors.neutral200, overflow: "hidden" },
   thumb: { width: 24, height: 3, borderRadius: 2, backgroundColor: colors.textPrimary },
-  taglineWrap: { position: "absolute", left: 0, right: 0, top: "50%", marginTop: 50, alignItems: "center" },
-  tagline: { ...text.t6, color: ui.sub },
 });

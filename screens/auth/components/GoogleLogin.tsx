@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TouchableOpacity, ActivityIndicator, StyleSheet, Alert, Linking, View } from "react-native";
-import Text from "@/components/ui/Text";
-import { Ionicons } from "@expo/vector-icons";
+import { Alert, Linking } from "react-native";
+import { Button } from "@/components/kit";
 import { ENV } from "@/config/env";
-import { colors, radius } from "@/styles";
+import { social } from "@/styles/foundation";
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -89,41 +88,6 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
     }
   };
 
-  return (
-    <TouchableOpacity
-      style={styles.btn}
-      onPress={handlePress}
-      disabled={loading}
-      activeOpacity={0.7}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color={colors.textSecondary} />
-      ) : (
-        <>
-          <Ionicons name="logo-google" size={18} color="#4285F4" />
-          <Text style={styles.label}>Google로 시작하기</Text>
-        </>
-      )}
-    </TouchableOpacity>
-  );
+  // 보조 버튼 — kit Button line + Google 마크 색(foundation social)
+  return <Button variant="line" icon="logo-google" iconColor={social.google.mark} label="Google로 시작하기" onPress={handlePress} loading={loading} />;
 }
-
-const styles = StyleSheet.create({
-  btn: {
-    width: "100%",
-    height: 52,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md, borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.textPrimary,
-  },
-});

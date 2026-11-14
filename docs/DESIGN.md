@@ -30,6 +30,15 @@
 - 읽어야 하는 글자색은 흰 바탕과 회색 면(#F4F4F5) 둘 다 4.5:1 이상 — 가장 연한 글자는 `textTertiary`(#6B6F74). `neutral500`(3.2:1)은 아이콘·placeholder·비활성 전용.
 - 공간이 모자라면 글자를 줄이기 전에 정보를 덜거나 화면을 나눈다.
 
+## 부품·움직임·브랜드(2026-11-14)
+
+- 움직임은 `foundation.motion` 두 가지만: item(목록이 차례로, kit `FadeUp` 기본) / hero(화면 진입 때 큰 덩어리, `FadeUp preset="hero"`).
+- 스플래시 로고·한 줄 소개는 `components/Brand`(`SplashMark`, `Tagline`) — 네이티브 스플래시·인트로·로그인이 같은 크기·자리(`foundation.brand`). 화면에서 로고 그림을 직접 넣지 않는다.
+- 버튼은 kit `Button`: fill(화면당 하나) / weak / line / kakao(카카오 로그인만). 아이콘은 `icon`으로 글자 앞에.
+- 소셜 로그인 색(`foundation.social`)은 각 회사 가이드 값이라 타비 색 규칙의 예외 — 로그인 버튼 밖에서 쓰지 않는다.
+- 말풍선 kit `Tip`: 바로 아래 버튼에 붙는 짧은 한마디, 화면에 하나만.
+- 로그인: 로고가 스플래시 자리에서 위로(`brand.loginLift`) + 아래 버튼 덩어리(Tip·카카오·Google line·약관 t7). 설명을 늘어놓지 않는다.
+
 ## 일본어 금지
 
 화면에 일본어가 보이면 안 된다(2026-11-07 사용자). 보이면 원인을 찾아 고친다.

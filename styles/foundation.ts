@@ -54,6 +54,25 @@ export const corner = {
   full: radius.full,
 } as const;
 
+// 움직임은 두 가지만. item=목록·카드가 차례로 뜸(kit FadeUp 기본), hero=화면 진입 때 큰 덩어리(로그인 버튼 등)
+export const motion = {
+  item: { duration: 240, stagger: 50, distance: 10 },
+  hero: { duration: 420, delay: 120, distance: 24 },
+} as const;
+
+// 브랜드: 네이티브 스플래시(app.config imageWidth)·인트로·로그인이 같은 로고 크기·자리를 써서 전환이 끊기지 않게
+export const brand = {
+  splashSize: 200,
+  tagline: "일본 여행, 타비 하나로",
+  loginLift: 88, // 로그인에서 로고가 스플래시 자리(정중앙)에서 위로 올라가는 거리 — 정중앙이면 위가 비고 버튼과 붙어 보임
+} as const;
+
+// 소셜 로그인 색 — 각 회사 버튼 가이드가 정한 값이라 타비 색 규칙의 예외. 로그인 버튼에만 쓴다
+export const social = {
+  kakao: { bg: "#FEE500", fg: "rgba(0,0,0,0.85)", symbol: "#000000" },
+  google: { mark: "#4285F4" },
+} as const;
+
 // 지도·사진 위에 떠 있는 것 공통 그림자
 export const float = {
   shadowColor: colors.shadow,
