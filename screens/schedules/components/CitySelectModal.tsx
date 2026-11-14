@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
 
   cityEn: {
     color: colors.neutral200,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
 });

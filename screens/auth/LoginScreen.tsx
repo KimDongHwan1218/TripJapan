@@ -116,8 +116,8 @@ const styles = StyleSheet.create({
 
   // 약관
   terms: {
-    fontSize: 11,
-    color: "rgba(255,255,255,0.4)",
+    fontSize: 12,
+    color: "rgba(255,255,255,0.7)",
     textAlign: "center",
     lineHeight: 14,
     marginTop: 4,

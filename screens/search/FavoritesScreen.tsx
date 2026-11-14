@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
 
   empty: { flex: 1, justifyContent: "center", alignItems: "center", gap: 12, marginTop: 80 },
   emptyText: { fontSize: 16, fontWeight: "600", color: colors.textSecondary },
-  emptySubText: { fontSize: 12, color: colors.neutral500 },
+  emptySubText: { fontSize: 13, color: colors.textTertiary },
 
   dot: { width: 14, height: 14, borderRadius: radius.sm, borderCurve: "continuous", backgroundColor: colors.primary, borderWidth: 2.5, borderColor: colors.surface },
 

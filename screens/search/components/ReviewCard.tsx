@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   reviewerAvatar: { width: 26, height: 26, borderRadius: radius.md, borderCurve: "continuous", backgroundColor: colors.neutral100 },
   reviewerAvatarPlaceholder: { justifyContent: "center", alignItems: "center" },
   reviewerName: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.textPrimary },
-  reviewDate: { fontSize: 11, color: colors.textTertiary },
+  reviewDate: { fontSize: 12, color: colors.textTertiary },
   reviewCardTop: {
     flexDirection: "row",
     alignItems: "center",
@@ -136,5 +136,5 @@ const styles = StyleSheet.create({
   },
   reviewEditText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
   reviewDeleteText: { fontSize: 12, fontWeight: "600", color: colors.danger },
-  reviewReportText: { fontSize: 12, fontWeight: "600", color: colors.neutral500 },
+  reviewReportText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
 });

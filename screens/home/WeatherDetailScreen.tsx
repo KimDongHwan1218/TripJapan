@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   forecastDate: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
     color: colors.textTertiary,
     textAlign: "center",
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     lineHeight: 48,
   },
   forecastTemp: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "500",
     color: colors.textSecondary,
     textAlign: "center",

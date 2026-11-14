@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, marginBottom: 8, gap: 8,
   },
   connectorLine: { flex: 1, height: 1, backgroundColor: colors.neutral100 },
-  connectorText: { fontSize: 11, color: colors.textTertiary, fontWeight: "500" },
+  connectorText: { fontSize: 12, color: colors.textTertiary, fontWeight: "500" },
 
   empty: {
     fontSize: 12, color: colors.textTertiary,

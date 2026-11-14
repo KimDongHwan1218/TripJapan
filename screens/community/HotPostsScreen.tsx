@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
   },
-  metaNum: { fontSize: 12, fontWeight: "600", color: colors.neutral500, marginRight: spacing.xs },
+  metaNum: { fontSize: 12, fontWeight: "600", color: colors.textTertiary, marginRight: spacing.xs },
 
   // 빈 상태
   empty: {

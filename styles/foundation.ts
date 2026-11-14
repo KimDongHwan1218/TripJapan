@@ -23,15 +23,17 @@ export const ui = {
 } as const;
 
 // 글자는 이 여덟 단계만. t3=화면 제목, t4=섹션 제목, t5=항목 제목, t6=본문, t7=보조, t8=아주 작은 라벨
+// 마디아 기준(2026-11-14, docs/research/madia.md): 제목–본문은 최소 2px 차이(16/15는 화면에서 같아 보임 → t5 17),
+// 화면 제목은 24 이상, 행간은 큰 제목 약 130%·본문 140~147%. 자간 -2.5%는 components/ui/Text가 모든 글자에 넣는다.
 export const text = {
-  t1: { fontSize: 30, lineHeight: 40, fontWeight: "700", letterSpacing: -0.6, color: ui.ink },
-  t2: { fontSize: 26, lineHeight: 35, fontWeight: "700", letterSpacing: -0.5, color: ui.ink },
-  t3: { fontSize: 22, lineHeight: 30, fontWeight: "700", letterSpacing: -0.4, color: ui.ink },
-  t4: { fontSize: 20, lineHeight: 28, fontWeight: "700", letterSpacing: -0.3, color: ui.ink },
-  t5: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: ui.ink },
+  t1: { fontSize: 30, lineHeight: 39, fontWeight: "700", color: ui.ink },
+  t2: { fontSize: 26, lineHeight: 34, fontWeight: "700", color: ui.ink },
+  t3: { fontSize: 24, lineHeight: 32, fontWeight: "700", color: ui.ink },
+  t4: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: ui.ink },
+  t5: { fontSize: 17, lineHeight: 24, fontWeight: "600", color: ui.ink },
   t6: { fontSize: 15, lineHeight: 22, fontWeight: "400", color: ui.body },
-  t7: { fontSize: 13, lineHeight: 18, fontWeight: "400", color: ui.sub },
-  t8: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: ui.sub },
+  t7: { fontSize: 13, lineHeight: 19, fontWeight: "400", color: ui.sub },
+  t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
 } as const;
 
 // 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양

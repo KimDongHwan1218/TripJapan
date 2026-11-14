@@ -3,7 +3,8 @@
 폰으로 확인하는 작업을 할 때만 읽는다. CLAUDE.md에서 옮김.
 
 - adb 경로: `"$LOCALAPPDATA/Microsoft/WinGet/Packages/Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe/platform-tools/adb.exe"` (Bash에서 PATH에 없을 수 있음).
-- 최초 1회 페어링: 폰 개발자 옵션 → 무선 디버깅 → "페어링 코드로 기기 페어링"의 IP:포트·코드로 `adb pair IP:PORT CODE`. 이후엔 무선 디버깅 메인 화면의 IP:포트로 `adb connect IP:PORT` (포트는 켤 때마다 바뀜).
+- 최초 1회 페어링: 폰 개발자 옵션 → 무선 디버깅 → "페어링 코드로 기기 페어링"의 IP:포트·코드로 `adb pair IP:PORT CODE`. 이후엔 무선 디버깅 메인 화면의 IP:포트로 `adb connect IP:PORT` (포트는 켤 때마다 바뀜). 폰 IP는 늘 `192.168.1.60`(사용자) — 사용자가 포트·코드만 알려 준다.
+- ⚠️ 2026-11-07에 preview APK가 dev build를 덮어써 설치됨(같은 패키지). 이 상태에선 JS가 APK에 들어 있어 Metro 코드 수정이 폰에 안 보이고 개발 메뉴도 안 열린다. 코드 확인하려면 dev build 재설치 또는 새 APK 필요.
 - **스크린샷은 단계별 버전으로 보관(2026-10-08 사용자 요청)**: `bash scripts/device.sh version vNNN_YYYY-MM-DD_단계명` → `bash scripts/device.sh snap 설명` → `screenshots/vNNN_.../NN_설명.png`. `screenshots/`는 gitignore(실명·게시글 아이 사진 등 개인정보, 공개 저장소), 목록만 `docs/SCREENSHOTS.md`에 커밋. 작업 단계(탐색/수정/검증)마다 새 버전 폴더.
 - **빠른 탐색(2026-10-08)**: 폰 애니메이션 **꺼둔 상태**(`device.sh anim off`, 되돌리기 `anim on`). 고정 sleep 대신 `device.sh waitfor "글자" [초]` / `tapw "글자"`(나타나면 탭). 화면 구조 조회 1회 2~3초라 왕복 ~9초.
 - **Maestro 2.11**(정해진 경로 반복 순회용): `bash scripts/maestro.sh maestro/flows/tour.yaml` → 7화면 71초(JVM 기동 ~15초 포함), 스크린샷은 현재 버전 폴더로 복사됨. Java 17(`C:/Program Files/Microsoft/jdk-17*`), 한글 셀렉터는 `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8` 필수(래퍼에 있음).

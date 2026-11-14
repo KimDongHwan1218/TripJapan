@@ -258,6 +258,6 @@ const styles = StyleSheet.create({
   textBoxResult: {
     backgroundColor: colors.primarySoft,
   },
-  textBoxLabel: { fontSize: 11, fontWeight: "600", color: colors.textTertiary },
+  textBoxLabel: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
   textBoxContent: { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
 });

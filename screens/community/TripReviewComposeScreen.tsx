@@ -266,9 +266,9 @@ const styles = StyleSheet.create({
   placeThumbPlaceholder: { backgroundColor: colors.neutral100, justifyContent: "center", alignItems: "center" },
   placeName: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.textPrimary },
   placeDoneBadge: { flexDirection: "row", alignItems: "center", gap: 2 },
-  placeDoneText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+  placeDoneText: { fontSize: 12, fontWeight: "600", color: colors.primary },
   placeWriteBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
-  placeWriteBtnText: { fontSize: 11, fontWeight: "700", color: colors.primaryHover },
+  placeWriteBtnText: { fontSize: 12, fontWeight: "700", color: colors.primaryHover },
 
   checkboxRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 },
   checkbox: {
