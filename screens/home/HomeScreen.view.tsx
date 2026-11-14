@@ -85,7 +85,7 @@ export default function HomeScreenView(p: HomeProps) {
                 <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
               </View>
               <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
-              <Text style={t.sub}>{weather.label || "불러오는 중"}</Text>
+              <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
             </Press>
             <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
               <View style={s.halfHead}>

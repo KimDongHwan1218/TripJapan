@@ -5,6 +5,7 @@ import Spinner from "@/components/ui/Spinner";
 import Header from "@/components/Header/Header";
 import { layout, colors, spacing, radius } from "@/styles";
 import { CITY_META } from "@/constants/cities";
+import { fetchWeather } from "@/utils/weatherApi";
 
 // ── 도시 설정 ─────────────────────────────────────────────────
 
@@ -73,12 +74,7 @@ export default function WeatherDetailScreen({ route }: Props) {
   useEffect(() => {
     const coords = CITY_COORDS[selectedCity] ?? CITY_COORDS["도쿄"];
     setLoading(true);
-    fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}` +
-      `&daily=temperature_2m_max,temperature_2m_min,weather_code` +
-      `&timezone=Asia%2FTokyo&forecast_days=7`
-    )
-      .then((r) => r.json())
+    fetchWeather({ lat: coords.lat, lon: coords.lon, daily: "temperature_2m_max,temperature_2m_min,weather_code", forecastDays: 7 })
       .then((data) => {
         const days: DayForecast[] = data.daily.time.map((d: string, i: number) => ({
           date: d,

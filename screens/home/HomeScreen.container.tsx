@@ -21,7 +21,7 @@ export default function HomeScreenContainer() {
   const { user } = useAuth();
   const { activeTrip, tripDays, schedules } = useTrip();
   const city = activeTrip?.city ?? "Tokyo";
-  const { weatherCode, temperature } = useWeather(city);
+  const { weatherCode, temperature, failed: weatherFailed } = useWeather(city);
   const { exchangeRate, exchangeRateDiff } = useExchangeRate();
 
   const t = new Date();
@@ -40,6 +40,7 @@ export default function HomeScreenContainer() {
       todaySchedules={todaySchedules}
       temperature={temperature}
       weatherCode={weatherCode}
+      weatherFailed={weatherFailed}
       exchangeRate={exchangeRate}
       exchangeRateDiff={exchangeRateDiff}
       onPressMyTrip={() => tabNavigation.navigate("일정")}

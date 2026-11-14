@@ -11,6 +11,7 @@ export type HomeProps = {
   todaySchedules: Schedule[];
   temperature: number | null;
   weatherCode: number | null;
+  weatherFailed?: boolean;
   exchangeRate: number | null;
   exchangeRateDiff: number | null;
   onPressMyTrip: () => void;
