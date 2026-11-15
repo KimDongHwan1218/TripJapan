@@ -8,6 +8,7 @@ import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ImageGrid from "@/components/ui/ImageGrid";
+import { BackButton } from "@/components/kit";
 import { getCategoryLabel } from "../utils/postSelectors";
 
 // ── Types ──────────────────────────────────────────────────────
@@ -209,9 +210,7 @@ export default function TaviTalkPostDetailView({
     >
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onGoBack} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton onPress={onGoBack} />
         <View style={styles.headerActions}>
           {isMyPost ? (
             <>

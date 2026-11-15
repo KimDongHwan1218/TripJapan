@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { BackButton } from "@/components/kit";
 import { View, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import Text from "@/components/ui/Text";
 import { useRoute, useNavigation } from "@react-navigation/native";
@@ -69,9 +70,7 @@ export default function PastTripScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton />
         <View style={styles.headerInfo}>
           <Text style={styles.headerCity}>{getCityLabel(city)}</Text>
           <Text style={styles.headerDate}>{start_date} · {nights}</Text>

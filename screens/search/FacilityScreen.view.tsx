@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Chip, ListRow, Press } from "@/components/kit";
+import { Asset, Chip, ListRow, Press, BackButton } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
@@ -118,9 +118,7 @@ export default function FacilityScreenView({
       )}
 
       <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <Press onPress={onBack} style={s.round} accessibilityLabel="뒤로" scaleTo={0.9}>
-          <Ionicons name="chevron-back" size={iconSize.l} color={ui.ink} />
-        </Press>
+        <BackButton floating onPress={onBack} />
         {kinds.map((k) => {
           const on = k.key === kind?.key;
           return (

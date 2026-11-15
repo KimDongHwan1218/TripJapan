@@ -49,6 +49,8 @@
 
 - 움직임은 `foundation.motion` 두 가지만: item(목록이 차례로, kit `FadeUp` 기본) / hero(화면 진입 때 큰 덩어리, `FadeUp preset="hero"`).
 - 스플래시 로고·한 줄 소개는 `components/Brand`(`SplashMark`, `Tagline`) — 네이티브 스플래시·인트로·로그인이 같은 크기·자리(`foundation.brand`). 화면에서 로고 그림을 직접 넣지 않는다.
+- 뒤로는 kit `BackButton` 하나: 기본 배경 없음(44 터치·24 아이콘), `floating`은 지도·사진 위에서만 흰 원 + 그림자(대비가 유일한 이유). 지도 위 둥근 버튼(공유·저장)은 `FloatButton`. 화면에서 뒤로 버튼을 직접 만들지 않는다(2026-11-16, 13곳 통일).
+- 구글 지도로 넘기는 버튼은 `components/GoogleMapsIcon`(4색 핀). "G" 로고를 쓰지 않는다.
 - 버튼은 kit `Button`: fill(화면당 하나) / weak / line / kakao(카카오 로그인만). 아이콘은 `icon`으로 글자 앞에.
 - 소셜 로그인 색(`foundation.social`)은 각 회사 가이드 값이라 타비 색 규칙의 예외 — 로그인 버튼 밖에서 쓰지 않는다.
 - 말풍선 kit `Tip`: 바로 아래 버튼에 붙는 짧은 한마디, 화면에 하나만.

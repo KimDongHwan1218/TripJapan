@@ -14,6 +14,7 @@ import TripEditScreenView from "./TripEditScreen.view";
 import SortableScheduleList from "./components/SortableScheduleList";
 import TimeSheet from "./components/TimeSheet";
 import { SearchField } from "@/components/mix/SearchField";
+import { BackButton } from "@/components/kit";
 import NumberMarker from "@/components/NumberMarker";
 
 // 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
@@ -162,9 +163,7 @@ export default function TripEditSearchView(p: Props) {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerBtn} hitSlop={8}>
-          <Ionicons name={searchMode ? "close" : "chevron-back"} size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton onPress={searchMode ? exitSearch : p.onDone} icon={searchMode ? "close" : "chevron-back"} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {searchMode ? `${cur ? `Day ${p.currentDayIndex + 1}` : ""}에 장소 추가` : dayLabel}
         </Text>

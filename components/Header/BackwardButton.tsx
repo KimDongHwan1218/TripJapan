@@ -1,16 +1,13 @@
 import React from "react";
-import { useNavigation } from "@react-navigation/native";
-import { colors } from "@/styles";
-import IconButton from "@/components/ui/IconButton";
+import { BackButton } from "@/components/kit";
 
 interface Props {
   type?: boolean | "simple" | "arrow" | "round";
 }
 
 const BackwardButton: React.FC<Props> = () => {
-  const navigation = useNavigation();
-
-  return <IconButton name="chevron-back" size={24} color={colors.textPrimary} onPress={() => navigation.goBack()} />;
+  // 뒤로 버튼은 kit BackButton 하나로(모양·크기 통일). type은 예전 호출 호환용으로만 남김
+  return <BackButton />;
 };
 
 export default BackwardButton;
