@@ -126,6 +126,62 @@ export function CoverGrid({ items }: { items: CoverItem[] }) {
   );
 }
 
+// 사진만 격자(인스타 탐색식) — 아이디·제목·뱃지 없이 사진만. 구경하는 피드는 사진이 전부(docs/research/community-designs.md).
+// 6장씩 한 덩어리: 큰 칸(2×2) 하나 + 작은 칸 둘(옆에 세로로) + 아래 작은 칸 셋. 큰 칸은 덩어리마다 왼쪽·오른쪽 번갈아
+export type ExploreItem = { key: string; uri: string; onPress: () => void };
+export function ExploreGrid({ items }: { items: ExploreItem[] }) {
+  const { width } = useWindowDimensions();
+  const { cols, gap } = express.explore;
+  const cell = (width - gap * (cols - 1)) / cols;
+  const big = cell * 2 + gap;
+  const tile = (it: ExploreItem | undefined, size: number, k: string) =>
+    it ? (
+      <Pressable key={it.key} onPress={it.onPress} accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        <Image source={{ uri: it.uri }} style={{ width: size, height: size, backgroundColor: ui.tint }} resizeMode="cover" />
+      </Pressable>
+    ) : (
+      <View key={k} style={{ width: size, height: size }} />
+    );
+  const blocks: ExploreItem[][] = [];
+  for (let i = 0; i < items.length; i += 6) blocks.push(items.slice(i, i + 6));
+  return (
+    <View style={{ gap }}>
+      {blocks.map((b, bi) => {
+        const pair = (
+          <View style={{ gap }}>
+            {tile(b[1], cell, `${bi}-1`)}
+            {tile(b[2], cell, `${bi}-2`)}
+          </View>
+        );
+        return (
+          <View key={b[0].key} style={{ gap }}>
+            <View style={{ flexDirection: "row", gap }}>
+              {bi % 2 === 0 ? (
+                <>
+                  {tile(b[0], big, `${bi}-0`)}
+                  {pair}
+                </>
+              ) : (
+                <>
+                  {pair}
+                  {tile(b[0], big, `${bi}-0`)}
+                </>
+              )}
+            </View>
+            {b.length > 3 ? (
+              <View style={{ flexDirection: "row", gap }}>
+                {tile(b[3], cell, `${bi}-3`)}
+                {tile(b[4], cell, `${bi}-4`)}
+                {tile(b[5], cell, `${bi}-5`)}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 // 게시판 글 한 줄(트위터·커뮤니티형): 아바타 | 닉네임·뱃지·시간 / 본문 / 사진 / 반응 수
 export function PostRow({
   nickname,

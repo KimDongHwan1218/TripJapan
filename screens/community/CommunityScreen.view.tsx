@@ -5,7 +5,7 @@ import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Asset, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
-import { Avatar, CoverGrid, PostRow } from "@/components/express";
+import { Avatar, ExploreGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -93,9 +93,9 @@ function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void 
 export default function CommunityScreenView(p: Props) {
   const photo = p.tab === "photo";
 
-  // 사진 탭 머리: 이벤트(열린 동안만) + 2열 표지
+  // 사진 탭: 이벤트(열린 동안만) + 사진만 격자(인스타 탐색식, 아이디·제목·뱃지 없음 — 2026-11-15 사용자)
   const photoHeader = (
-    <View style={{ paddingTop: 12, gap: 12 }}>
+    <View style={{ paddingTop: p.events.length ? 12 : 0, gap: 12 }}>
       {p.events.map((ev) => {
         const until = eventUntil(ev);
         return (
@@ -111,17 +111,7 @@ export default function CommunityScreenView(p: Props) {
           </Press>
         );
       })}
-      <CoverGrid
-        items={p.posts.map((post) => ({
-          key: String(post.id),
-          uri: post.image_urls![0],
-          title: post.title || post.content,
-          nickname: post.nickname,
-          avatar: post.profile_image_url,
-          badge: post.author_badge,
-          onPress: () => p.onPressPost(post.id),
-        }))}
-      />
+      <ExploreGrid items={p.posts.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressPost(post.id) }))} />
     </View>
   );
 

@@ -9,7 +9,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, spacing, radius } from "@/styles";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
 import type { Place } from "./hooks/usePlaceSearch";
-import type { RouteSegment } from "./hooks/useRouteInfo";
+import type { RouteSegment } from "@/hooks/useRouteInfo";
 import SortableScheduleList from "./components/SortableScheduleList";
 import NumberMarker from "@/components/NumberMarker";
 

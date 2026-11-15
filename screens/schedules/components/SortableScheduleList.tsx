@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule } from "@/contexts/TripContext";
-import type { RouteSegment } from "../hooks/useRouteInfo";
+import type { RouteSegment } from "@/hooks/useRouteInfo";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);

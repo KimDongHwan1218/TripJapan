@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-11-15: 타비톡 사진 탭 인스타 탐색식(ExploreGrid, 사진만). 장소 상세 길찾기 앱 안에서(내 위치 → 도보 경로·시간, 5km 넘으면 구글 지도). useRouteInfo를 hooks/로 옮김, useMyLocation·domain/geo 추가.
 - 2026-11-15: 대여 자전거 시설 154곳 추가(xlsx→CSV, 서버 facilityKinds bicycle). 홈·타비톡 vs SNS·커뮤니티 디자인 비교(docs/research/community-designs.md) — 이미지 탭은 사진만, 글 목록은 제목 주인공·아바타/뱃지 제거 제안.
 - 2026-11-14: 두 겹 시스템 표현 층 적용(feat/expression-layer) — components/express, foundation.express, 홈 아래(장소 사진 카드 + 여행자들의 사진 2열, 제목 누르면 이동), 타비톡 탭 한 줄(그림 아이콘 + 게시판), 프로필 화면(다녀온 도시, 도시 스탬프 뱃지, 사진). 서버 badges·프로필 API. 홈 장소 카드 일본어 이름 제외.
 - 2026-11-14: 날씨 멈춤 — 한국(KT)에서 api.open-meteo.com 연결이 끊김(타 지역에도 보고). 서버 /weather가 대신 받아 10분 캐시, 앱은 서버 먼저·실패 시 직접, 시간 제한과 "불러오지 못했어요". 두 겹 시스템 시안 아티팩트 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH .

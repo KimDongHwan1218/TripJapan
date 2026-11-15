@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Spinner from "@/components/ui/Spinner";
 import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import type { TripCity } from "@/constants/cities";
-import type { RouteInfo } from "./hooks/useRouteInfo";
+import type { RouteInfo } from "@/hooks/useRouteInfo";
 import { EmptyTrip, TripMap, type VisitedPlace } from "./components/ScheduleViews";
 
 export type { VisitedPlace };
