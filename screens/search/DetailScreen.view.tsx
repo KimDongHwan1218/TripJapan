@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
+import GoogleMapsIcon from "@/components/GoogleMapsIcon";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Asset, Button, Press, type } from "@/components/kit";
+import { Asset, BackButton, Button, FloatButton, Press, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
@@ -133,16 +134,16 @@ export default function DetailView(p: DetailProps) {
         </MapView>
       )}
       <View style={[s.floatRow, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <RoundBtn icon="chevron-back" label="뒤로" onPress={p.onBack} />
+        <BackButton floating onPress={p.onBack} />
         <View style={{ flexDirection: "row", gap: 8 }}>
           {photos.length > 1 && !region && (
             <View style={s.counter}>
               <Text style={s.counterText}>{index + 1} / {photos.length}</Text>
             </View>
           )}
-          <RoundBtn icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
+          <FloatButton icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
           {p.onToggleFavorite && (
-            <RoundBtn icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label="저장" onPress={p.onToggleFavorite} />
+            <FloatButton icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label="저장" onPress={p.onToggleFavorite} />
           )}
         </View>
       </View>
@@ -165,7 +166,7 @@ export default function DetailView(p: DetailProps) {
                     <Text style={t.sub}>{formatKm(p.distanceKm)}</Text>
                   ) : null}
                   <Press onPress={() => openDirections(place)} style={s.gmaps} scaleTo={0.9} accessibilityLabel="구글 지도로 길찾기">
-                    <Ionicons name="logo-google" size={iconSize.s} color={social.google.mark} />
+                    <GoogleMapsIcon size={iconSize.m} />
                   </Press>
                 </View>
               </View>
@@ -255,13 +256,6 @@ export default function DetailView(p: DetailProps) {
   );
 }
 
-function RoundBtn({ icon, label, onPress, color = mix.ink }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color?: string }) {
-  return (
-    <Press onPress={onPress} style={s.round} accessibilityLabel={label} scaleTo={0.9}>
-      <Ionicons name={icon} size={iconSize.m} color={color} />
-    </Press>
-  );
-}
 
 const s = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },

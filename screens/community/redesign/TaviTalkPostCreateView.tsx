@@ -3,6 +3,7 @@ import { View, ScrollView, TouchableOpacity, StyleSheet, KeyboardAvoidingView, P
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
+import { BackButton } from "@/components/kit";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BOARDS = [
@@ -34,9 +35,7 @@ export default function TaviTalkPostCreateView({ onGoBack }: Props) {
     >
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onGoBack} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton onPress={onGoBack} />
         <Text style={styles.headerTitle}>글쓰기</Text>
         <View style={{ width: 32 }} />
       </View>

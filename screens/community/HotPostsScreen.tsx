@@ -1,4 +1,5 @@
 import React from "react";
+import { BackButton } from "@/components/kit";
 import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -72,9 +73,7 @@ export default function HotPostsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* 헤더 */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton />
         <View style={styles.headerTextBox}>
           <Text style={styles.headerTitle}>실시간 인기글</Text>
           <Text style={styles.headerSub}>지금 가장 뜨거운 게시글</Text>

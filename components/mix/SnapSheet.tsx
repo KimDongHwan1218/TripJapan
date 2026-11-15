@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { Animated, PanResponder, StyleSheet, View } from "react-native";
 import { radius } from "@/styles/radius";
 import { corner, ui } from "@/styles/foundation";
@@ -14,6 +14,7 @@ export function SnapSheet({
   min = 0.16,
   background = ui.page,
   header,
+  level,
   children,
 }: {
   h: number;
@@ -22,6 +23,8 @@ export function SnapSheet({
   min?: number;
   background?: string;
   header?: React.ReactNode;
+  // 밖에서 단계를 정할 때(검색 지도: 핀을 누르면 내림=2, 닫으면 중간=1). 바뀔 때만 움직임
+  level?: 0 | 1 | 2;
   children: React.ReactNode;
 }) {
   const sheetH = h * high;
@@ -42,6 +45,10 @@ export function SnapSheet({
     at.current = i;
     Animated.spring(y, { toValue: stopsRef.current[i], useNativeDriver: true, speed: 18, bounciness: 3 }).start();
   };
+  useEffect(() => {
+    if (level != null && h) snapTo(level);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, h]);
   const pan = useMemo(
     () =>
       PanResponder.create({

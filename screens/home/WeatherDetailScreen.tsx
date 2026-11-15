@@ -170,14 +170,14 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   mainText: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
     color: colors.textPrimary,
-    lineHeight: 28,
+    lineHeight: 25,
     letterSpacing: -0.5,
   },
   mainTextBold: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
     color: colors.textPrimary,
   },

@@ -26,12 +26,12 @@ export const ui = {
 // 마디아 기준(2026-11-14, docs/research/madia.md): 제목–본문은 최소 2px 차이(16/15는 화면에서 같아 보임 → t5 17),
 // 화면 제목은 24 이상, 행간은 큰 제목 약 130%·본문 140~147%. 자간 -2.5%는 components/ui/Text가 모든 글자에 넣는다.
 export const text = {
-  t1: { fontSize: 30, lineHeight: 39, fontWeight: "700", color: ui.ink },
-  t2: { fontSize: 26, lineHeight: 34, fontWeight: "700", color: ui.ink },
-  t3: { fontSize: 24, lineHeight: 32, fontWeight: "700", color: ui.ink },
-  t4: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: ui.ink },
-  t5: { fontSize: 17, lineHeight: 24, fontWeight: "600", color: ui.ink },
-  t6: { fontSize: 15, lineHeight: 22, fontWeight: "400", color: ui.body },
+  t1: { fontSize: 26, lineHeight: 34, fontWeight: "700", color: ui.ink },
+  t2: { fontSize: 22, lineHeight: 29, fontWeight: "700", color: ui.ink },
+  t3: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: ui.ink },
+  t4: { fontSize: 18, lineHeight: 25, fontWeight: "700", color: ui.ink },
+  t5: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: ui.ink },
+  t6: { fontSize: 14, lineHeight: 21, fontWeight: "400", color: ui.body },
   t7: { fontSize: 13, lineHeight: 19, fontWeight: "400", color: ui.sub },
   t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
 } as const;

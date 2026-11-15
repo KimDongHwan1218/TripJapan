@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral100,
   },
   arrowText: {
-    fontSize: 20,
+    fontSize: 18,
     color: colors.textPrimary,
   },
   bottomButtons: {

@@ -50,10 +50,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   logoText: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
     color: colors.textPrimary,
     letterSpacing: -0.5,
-    lineHeight: 28,
+    lineHeight: 25,
   },
 });

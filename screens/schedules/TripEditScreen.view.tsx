@@ -11,6 +11,7 @@ import type { Schedule, TripDay } from "@/contexts/TripContext";
 import type { Place } from "./hooks/usePlaceSearch";
 import type { RouteSegment } from "@/hooks/useRouteInfo";
 import SortableScheduleList from "./components/SortableScheduleList";
+import { BackButton } from "@/components/kit";
 import NumberMarker from "@/components/NumberMarker";
 
 type DaySchedule = {
@@ -79,9 +80,7 @@ export default function TripEditScreenView({
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* 상단 검색 바 */}
       <View style={styles.searchBar}>
-        <TouchableOpacity onPress={onDone} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton onPress={onDone} />
 
         <View style={styles.searchInputWrap}>
           <TextInput

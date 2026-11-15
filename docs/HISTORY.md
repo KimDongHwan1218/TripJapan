@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-11-16: 3차 반영 — 검색 카테고리를 지도 + 사진 시트로(서버 /places 영역 조회, 핀 미리보기 카드), 글자 크기 한 단계 줄임(t1~t6·역할 스케일·화면 숫자), 뒤로 버튼 BackButton/FloatButton 통일, 구글 지도 핀 아이콘. 실기기 확인. 미리보기 카드가 안 보이던 원인: kit Press의 style(안쪽 상자)에 absolute → 위치는 outerStyle로.
 - 2026-11-16: 2차 반영 — 글 목록 커뮤니티형(PostRow), 홈 사진 가로 한 줄(PhotoStrip), 상세 거리·구글 아이콘을 이름 옆으로·하단 버튼 제거·현위치 잇는 선(도보 경로/직선 점선), 유튜버 추천 장소 도시 필터(오사카가 후쿠오카에 섞임).
 - 2026-11-15: 타비톡 사진 탭 인스타 탐색식(ExploreGrid, 사진만). 장소 상세 길찾기 앱 안에서(내 위치 → 도보 경로·시간, 5km 넘으면 구글 지도). useRouteInfo를 hooks/로 옮김, useMyLocation·domain/geo 추가.
 - 2026-11-15: 대여 자전거 시설 154곳 추가(xlsx→CSV, 서버 facilityKinds bicycle). 홈·타비톡 vs SNS·커뮤니티 디자인 비교(docs/research/community-designs.md) — 이미지 탭은 사진만, 글 목록은 제목 주인공·아바타/뱃지 제거 제안.

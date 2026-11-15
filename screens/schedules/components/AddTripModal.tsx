@@ -9,7 +9,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { colors } from "@/styles";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
-import { BottomCTA, Button } from "@/components/kit";
+import { BottomCTA, Button, BackButton } from "@/components/kit";
 import { CityStep, DateStep } from "./AddTripSteps";
 
 export interface AddTripModalProps {
@@ -128,9 +128,7 @@ export default function AddTripModal({ visible, onClose, initialCity }: AddTripM
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={handleBack}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <View style={[styles.container, { paddingTop: insets.top }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityLabel="뒤로">
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
+          <BackButton onPress={handleBack} />
           {step === 1 ? (
             <CityStep
               onPick={(c) => {

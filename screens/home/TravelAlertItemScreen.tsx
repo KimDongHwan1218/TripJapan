@@ -1,4 +1,5 @@
 import React from "react";
+import { BackButton } from "@/components/kit";
 import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,9 +20,7 @@ export default function TravelAlertItemScreen() {
     <View style={[layout.screen, { paddingTop: insets.top }]}>
       {/* Figma: "여행 경보" 가운데 타이틀 + back */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>여행 경보</Text>
         <View style={{ width: 38 }} />
       </View>

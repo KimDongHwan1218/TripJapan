@@ -2,11 +2,12 @@ import React, { useEffect, useRef } from "react";
 import { Animated, ActivityIndicator, Easing, Image, ImageSourcePropType, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
-import { corner, iconSize, motion, social, text, ui } from "@/styles/foundation";
+import { corner, float as floatShadow, iconSize, motion, social, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
 // 뼈대는 회색 페이지 + 흰 카드 + ListRow 하나. 시안 화면은 전부 이 부품 조합으로만 만든다(일관성이 최고 가치).
@@ -259,12 +260,33 @@ export function SubTop({ onBack, title, right, background }: { onBack: () => voi
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.sub, { paddingTop: insets.top, height: 56 + insets.top }, background ? { backgroundColor: background } : null]}>
-      <Press onPress={onBack} style={s.iconBtn} accessibilityLabel="뒤로" scaleTo={0.9}>
-        <Ionicons name="chevron-back" size={iconSize.l} color={kit.text1} />
-      </Press>
+      <BackButton onPress={onBack} />
       <Text style={[type.t3, s.subTitle]} numberOfLines={1}>{title ?? ""}</Text>
       <View style={s.topRight}>{right}</View>
     </View>
+  );
+}
+
+// 뒤로 버튼은 이것 하나(2026-11-16 사용자 "투명·흰 배경이 제멋대로"). 기본은 배경 없음(44 터치, 24 아이콘).
+// floating = 지도·사진 위에 떠 있을 때만 흰 원 + 그림자 — 배경이 지도라 대비가 필요한 경우가 유일한 이유.
+// onPress를 안 주면 이전 화면으로. icon은 검색 모드 닫기처럼 같은 자리에 "close"를 쓸 때만
+export function BackButton({ onPress, floating = false, icon = "chevron-back", label = "뒤로" }: { onPress?: () => void; floating?: boolean; icon?: "chevron-back" | "close"; label?: string }) {
+  const navigation = useNavigation();
+  const go = onPress ?? (() => navigation.goBack());
+  if (floating) return <FloatButton icon={icon} label={label} onPress={go} />;
+  return (
+    <Press onPress={go} style={s.iconBtn} accessibilityLabel={label} scaleTo={0.9}>
+      <Ionicons name={icon} size={iconSize.l} color={kit.text1} />
+    </Press>
+  );
+}
+
+// 지도·사진 위에 떠 있는 둥근 버튼(뒤로·공유·저장 등) — 흰 원 40 + float 그림자
+export function FloatButton({ icon, label, onPress, color = kit.text1 }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color?: string }) {
+  return (
+    <Press onPress={onPress} style={s.float} accessibilityLabel={label} scaleTo={0.9}>
+      <Ionicons name={icon} size={iconSize.m} color={color} />
+    </Press>
   );
 }
 
@@ -367,6 +389,7 @@ const s = StyleSheet.create({
   sub: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, backgroundColor: kit.bg },
   subTitle: { flex: 1 }, // 뒤로 버튼 바로 오른쪽, 왼쪽 정렬(2026-11-07 사용자)
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  float: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center", ...floatShadow },
   link: { height: 44, justifyContent: "center", paddingHorizontal: 4 },
   title: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 8 },
   page: { flex: 1, backgroundColor: kit.bg },

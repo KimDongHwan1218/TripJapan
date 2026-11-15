@@ -107,5 +107,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  moreText: { color: colors.textWhite, fontSize: 20, fontWeight: "700" },
+  moreText: { color: colors.textWhite, fontSize: 18, fontWeight: "700" },
 });

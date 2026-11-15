@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   baggage: { fontSize: 14, color: colors.success, marginBottom: 16 },
 
   timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  time: { fontSize: 20, fontWeight: "700", color: colors.textPrimary },
+  time: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
   plane: { fontSize: 18, color: colors.textTertiary },
 
   subInfoRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
 
   priceRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 16 },
   priceLabel: { fontSize: 14, color: colors.textSecondary },
-  priceValue: { fontSize: 20, fontWeight: "700", color: colors.textPrimary },
+  priceValue: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
 
   noticeBox: { backgroundColor: colors.backgroundSubtle, padding: 16, borderRadius: radius.md },
   noticeTitle: { fontSize: 14, fontWeight: "700", marginBottom: 8, color: colors.textPrimary },
