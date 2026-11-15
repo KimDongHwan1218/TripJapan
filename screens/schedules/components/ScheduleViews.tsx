@@ -11,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
-import type { RouteInfo } from "../hooks/useRouteInfo";
+import type { RouteInfo } from "@/hooks/useRouteInfo";
 import { koreanOnly } from "@/utils/korean";
 import ScheduleMap from "./ScheduleMap";
 

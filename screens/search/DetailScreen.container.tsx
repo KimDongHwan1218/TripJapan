@@ -11,6 +11,13 @@ import { useToast } from "@/contexts/ToastContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ENV } from "@/config/env";
 import DetailView from "./DetailScreen.view";
+import { useMyLocation } from "@/hooks/useMyLocation";
+import { useRouteInfo } from "@/hooks/useRouteInfo";
+import { distanceKm } from "@/domain/geo";
+
+// 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
+// 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
+const WALK_MAX_KM = 5;
 
 type RouteProps = RouteProp<SearchStackParamList, "DetailScreen">;
 type NavProp = NativeStackNavigationProp<SearchStackParamList, "DetailScreen">;
@@ -37,6 +44,13 @@ export default function DetailScreenContainer() {
   const { user, accessToken } = useAuth();
 
   const favorited = !isYoutuberPlace && typeof placeId === "number" && isFavorite(placeId);
+
+  const me = useMyLocation();
+  const dest = place?.latitude != null && place?.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null;
+  const km = me && dest ? distanceKm(me, dest) : null;
+  const walkable = km !== null && km <= WALK_MAX_KM;
+  const routeInfo = useRouteInfo(walkable && me && dest ? [me, dest] : [], "walking");
+  const walk = walkable && routeInfo ? { duration: routeInfo.segments[0]?.duration ?? "", distance: routeInfo.segments[0]?.distance ?? "", points: routeInfo.polylinePoints, me: me! } : null;
 
   const myReview = user
     ? place?.reviews.find((r) => String(r.user_id) === String(user.id))
@@ -133,6 +147,9 @@ export default function DetailScreenContainer() {
 
   return (
     <DetailView
+      walk={walk}
+      // 300km 넘으면(일본 밖, 여행 준비 중) 거리는 의미가 없어 숨김
+      distanceKm={km !== null && km <= 300 ? km : null}
       place={place}
       youtuberMeta={youtuberMeta}
       loading={loading}

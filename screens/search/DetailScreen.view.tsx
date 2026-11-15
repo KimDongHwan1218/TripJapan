@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import MapView, { Marker, Polyline } from "react-native-maps";
+import { formatKm } from "@/domain/geo";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
@@ -19,6 +20,9 @@ import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/plac
 
 
 type DetailProps = {
+  // 내 위치 → 장소 도보 경로(5km 이내일 때만). 없으면 거리만 또는 아무것도 없음
+  walk: { duration: string; distance: string; points: { latitude: number; longitude: number }[]; me: { latitude: number; longitude: number } } | null;
+  distanceKm: number | null;
   place: PlaceDetail | null;
   youtuberMeta: YoutuberMeta | null;
   loading: boolean;
@@ -55,6 +59,12 @@ export default function DetailView(p: DetailProps) {
   const [index, setIndex] = useState(0);
   const [h, setH] = useState(0);
   const [w, setW] = useState(0);
+  const mapRef = useRef<MapView>(null);
+  // 경로가 오면 내 위치와 장소가 다 보이게 맞춤. 시트 자리는 MapView mapPadding이 이미 빼 줘서 여기선 더하지 않음(더했더니 경로가 위로 잘렸음)
+  useEffect(() => {
+    if (!p.walk || !h) return;
+    mapRef.current?.fitToCoordinates([p.walk.me, ...p.walk.points], { edgePadding: { top: 140, right: 60, bottom: 60, left: 60 }, animated: true });
+  }, [p.walk, h]);
 
   if (p.error) {
     return (
@@ -108,7 +118,8 @@ export default function DetailView(p: DetailProps) {
         </View>
       )}
       {h > 0 && region && (
-        <MapView customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false}>
+        <MapView ref={mapRef} customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false} showsUserLocation showsMyLocationButton={false}>
+          {p.walk ? <Polyline coordinates={p.walk.points} strokeColor={mix.red} strokeWidth={4} /> : null}
           {pin}
         </MapView>
       )}
@@ -216,7 +227,22 @@ export default function DetailView(p: DetailProps) {
       )}
 
       <View style={s.tossBar}>
-          <Button label="길찾기" onPress={() => openDirections(place)} />
+          {p.walk ? (
+            // 가까우면 길은 지도에 이미 그려져 있음 — 버튼 대신 도보 시간만
+            <View style={s.walkRow}>
+              <Ionicons name="walk" size={iconSize.l} color={mix.ink} />
+              <Text style={type.t5}>도보 {p.walk.duration}</Text>
+              <Text style={t.sub}>{p.walk.distance}</Text>
+            </View>
+          ) : (
+            // 멀거나(대중교통 경로는 앱 안에서 못 받음) 위치를 모르면 구글 지도로
+            <View style={s.walkRow}>
+              {p.distanceKm !== null ? <Text style={[type.t5, { flex: 1 }]}>여기서 {formatKm(p.distanceKm)}</Text> : null}
+              <View style={p.distanceKm !== null ? undefined : { flex: 1 }}>
+                <Button variant="line" icon="navigate-outline" label="Google 지도로 길찾기" onPress={() => openDirections(place)} />
+              </View>
+            </View>
+          )}
       </View>
     </View>
   );
@@ -241,5 +267,6 @@ const s = StyleSheet.create({
   photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
   photo: { width: 240, height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
   addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
+  walkRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52 },
   tossBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: mix.gutter, paddingVertical: 12, backgroundColor: mix.bg },
 });

@@ -8,7 +8,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { CITY_META } from "@/constants/cities";
 import { usePlaceSearch, poiDetails, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
 import { koreanOnly } from "@/utils/korean";
-import { useRouteInfo } from "./hooks/useRouteInfo";
+import { useRouteInfo } from "@/hooks/useRouteInfo";
 import TripEditSearchView from "./TripEditScreen.view.search";
 import { useToast } from "@/contexts/ToastContext";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
