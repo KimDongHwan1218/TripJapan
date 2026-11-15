@@ -3,6 +3,8 @@ import { ENV } from "@/config/env";
 import { supabase } from "@/utils/supabaseClient";
 import { mapYoutuberCategoryToAppCategory } from "../utils/mapYoutuberCategory";
 import type { BadgeType } from "../types";
+import { CITY_META, type TripCity } from "@/constants/cities";
+import { distanceKm } from "@/domain/geo";
 
 const API_BASE = ENV.API_BASE_URL;
 const PAGE_SIZE = 30;
@@ -21,7 +23,12 @@ export type Place = {
   source?: "youtuber";
 };
 
-async function fetchYoutuberPlaces(selectedCategory: string, query: string): Promise<Place[]> {
+// 유튜버 추천은 우리 서버를 거치지 않아 지역 필터가 없었음 → 후쿠오카 목록에 오사카 맛집이 섞였음(2026-11-16 실기기).
+// 도시를 고른 경우 도시 중심에서 40km 안만(CITY_META가 좌표 단일 출처)
+const YOUTUBER_RADIUS_KM = 40;
+
+async function fetchYoutuberPlaces(selectedCategory: string, query: string, region = ""): Promise<Place[]> {
+  const center = region ? CITY_META[region as TripCity]?.center : null;
   const { data, error } = await supabase
     .from("youtuber_places")
     .select("id, name, address, category, thumbnail_url, latitude, longitude, info");
@@ -45,6 +52,7 @@ async function fetchYoutuberPlaces(selectedCategory: string, query: string): Pro
       source: "youtuber" as const,
     }))
     .filter((p) => !selectedCategory || p.category === selectedCategory)
+    .filter((p) => !center || (p.latitude != null && p.longitude != null && distanceKm({ latitude: center.lat, longitude: center.lng }, { latitude: p.latitude, longitude: p.longitude }) <= YOUTUBER_RADIUS_KM))
     .filter((p) => {
       if (!query) return true;
       const q = query.toLowerCase();
@@ -89,7 +97,7 @@ async function loadFirstPage(category: string, query: string, region: string) {
   const job = (async () => {
     const [apiPlaces, youtuberPlaces] = await Promise.all([
       fetchPlacesPage(category, query, 0, region),
-      fetchYoutuberPlaces(category, query),
+      fetchYoutuberPlaces(category, query, region),
     ]);
     // 서버가 깨어나는 중이라 빈 결과가 온 걸 캐시하면 1분간 빈 화면이 됨 — 결과가 있을 때만 저장
     if (apiPlaces.length || youtuberPlaces.length) {

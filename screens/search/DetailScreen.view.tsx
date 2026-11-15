@@ -11,7 +11,7 @@ import { Asset, Button, Press, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { corner, float, iconSize, ui } from "@/styles/foundation";
+import { corner, float, iconSize, social, ui } from "@/styles/foundation";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
@@ -23,6 +23,7 @@ type DetailProps = {
   // 내 위치 → 장소 도보 경로(5km 이내일 때만). 없으면 거리만 또는 아무것도 없음
   walk: { duration: string; distance: string; points: { latitude: number; longitude: number }[]; me: { latitude: number; longitude: number } } | null;
   distanceKm: number | null;
+  me: { latitude: number; longitude: number } | null;
   place: PlaceDetail | null;
   youtuberMeta: YoutuberMeta | null;
   loading: boolean;
@@ -61,10 +62,14 @@ export default function DetailView(p: DetailProps) {
   const [w, setW] = useState(0);
   const mapRef = useRef<MapView>(null);
   // 경로가 오면 내 위치와 장소가 다 보이게 맞춤. 시트 자리는 MapView mapPadding이 이미 빼 줘서 여기선 더하지 않음(더했더니 경로가 위로 잘렸음)
-  useEffect(() => {
-    if (!p.walk || !h) return;
-    mapRef.current?.fitToCoordinates([p.walk.me, ...p.walk.points], { edgePadding: { top: 140, right: 60, bottom: 60, left: 60 }, animated: true });
-  }, [p.walk, h]);
+  // 경로가 지도보다 먼저 오면(캐시) 맞춤이 무시돼서 지도 준비(onMapReady) 때도 한 번 더
+  const fit = () => {
+    if (!h || !p.me || !place) return;
+    const pts = p.walk ? [p.walk.me, ...p.walk.points] : p.distanceKm !== null && hasCoords(place) ? [p.me, { latitude: place.latitude!, longitude: place.longitude! }] : null;
+    // 지도가 처음 위치(initialRegion)를 잡는 것보다 늦게 맞춰야 덮이지 않음
+    if (pts) setTimeout(() => mapRef.current?.fitToCoordinates(pts, { edgePadding: { top: 140, right: 60, bottom: 60, left: 60 }, animated: true }), 350);
+  };
+  useEffect(fit, [p.walk, p.me, p.distanceKm, h, place]);
 
   if (p.error) {
     return (
@@ -118,8 +123,12 @@ export default function DetailView(p: DetailProps) {
         </View>
       )}
       {h > 0 && region && (
-        <MapView ref={mapRef} customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false} showsUserLocation showsMyLocationButton={false}>
+        <MapView ref={mapRef} customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false} showsUserLocation showsMyLocationButton={false} onMapReady={fit}>
+          {/* 현위치에서 잇는 선(일정 지도처럼): 가까우면 도보 경로, 멀면 직선 점선 */}
           {p.walk ? <Polyline coordinates={p.walk.points} strokeColor={mix.red} strokeWidth={4} /> : null}
+          {!p.walk && p.me && p.distanceKm !== null && region ? (
+            <Polyline coordinates={[p.me, { latitude: region.latitude, longitude: region.longitude }]} strokeColor={mix.red} strokeWidth={3} lineDashPattern={[10, 8]} geodesic />
+          ) : null}
           {pin}
         </MapView>
       )}
@@ -143,7 +152,23 @@ export default function DetailView(p: DetailProps) {
           h={h}
           header={
             <View style={s.head}>
-              <Text style={type.t2}>{title}</Text>
+              <View style={s.titleRow}>
+                <Text style={[type.t2, { flex: 1 }]}>{title}</Text>
+                {/* 거리·길찾기는 이름 옆에 작게(2026-11-16 사용자). 가까우면 도보 시간, 멀면 거리. 구글 지도는 아이콘 하나 */}
+                <View style={s.reach}>
+                  {p.walk ? (
+                    <>
+                      <Ionicons name="walk" size={iconSize.s} color={mix.ink} />
+                      <Text style={[t.sub, { color: mix.ink, fontWeight: "600" }]}>{p.walk.duration}</Text>
+                    </>
+                  ) : p.distanceKm !== null ? (
+                    <Text style={t.sub}>{formatKm(p.distanceKm)}</Text>
+                  ) : null}
+                  <Press onPress={() => openDirections(place)} style={s.gmaps} scaleTo={0.9} accessibilityLabel="구글 지도로 길찾기">
+                    <Ionicons name="logo-google" size={iconSize.s} color={social.google.mark} />
+                  </Press>
+                </View>
+              </View>
               {meta ? <Text style={[t.sub, { marginTop: 4 }]}>{meta}</Text> : null}
             </View>
           }
@@ -226,24 +251,6 @@ export default function DetailView(p: DetailProps) {
         </SnapSheet>
       )}
 
-      <View style={s.tossBar}>
-          {p.walk ? (
-            // 가까우면 길은 지도에 이미 그려져 있음 — 버튼 대신 도보 시간만
-            <View style={s.walkRow}>
-              <Ionicons name="walk" size={iconSize.l} color={mix.ink} />
-              <Text style={type.t5}>도보 {p.walk.duration}</Text>
-              <Text style={t.sub}>{p.walk.distance}</Text>
-            </View>
-          ) : (
-            // 멀거나(대중교통 경로는 앱 안에서 못 받음) 위치를 모르면 구글 지도로
-            <View style={s.walkRow}>
-              {p.distanceKm !== null ? <Text style={[type.t5, { flex: 1 }]}>여기서 {formatKm(p.distanceKm)}</Text> : null}
-              <View style={p.distanceKm !== null ? undefined : { flex: 1 }}>
-                <Button variant="line" icon="navigate-outline" label="Google 지도로 길찾기" onPress={() => openDirections(place)} />
-              </View>
-            </View>
-          )}
-      </View>
     </View>
   );
 }
@@ -267,6 +274,7 @@ const s = StyleSheet.create({
   photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
   photo: { width: 240, height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
   addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
-  walkRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52 },
-  tossBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: mix.gutter, paddingVertical: 12, backgroundColor: mix.bg },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  reach: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
+  gmaps: { width: 32, height: 32, marginLeft: 4, borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, alignItems: "center", justifyContent: "center" },
 });

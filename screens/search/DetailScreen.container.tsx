@@ -148,6 +148,7 @@ export default function DetailScreenContainer() {
   return (
     <DetailView
       walk={walk}
+      me={km !== null && km <= 300 ? me : null}
       // 300km 넘으면(일본 밖, 여행 준비 중) 거리는 의미가 없어 숨김
       distanceKm={km !== null && km <= 300 ? km : null}
       place={place}

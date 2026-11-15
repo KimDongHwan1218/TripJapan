@@ -12,7 +12,7 @@ import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
-import { CoverGrid, LinkTitle, PhotoTile, PhotoTileRow } from "@/components/express";
+import { LinkTitle, PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
 
 // 홈 — 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 맨 위는 이맘때 가기 좋은 도시(누르면 그 도시로 여행 만들기),
@@ -122,20 +122,11 @@ export default function HomeScreenView(p: HomeProps) {
           </PhotoTileRow>
         </FadeUp>
 
-        {photos.length >= 2 ? (
+        {/* 사람들의 사진은 피드가 아니라 맛보기 — 정사각 사진만 가로 한 줄, 제목을 누르면 타비톡(2026-11-16 사용자, 2차 시안) */}
+        {photos.length ? (
           <FadeUp index={3} style={{ marginTop: 36, gap: 12 }}>
             <LinkTitle title="여행자들의 사진" onPress={p.onPressTaviTalk} />
-            <CoverGrid
-              items={photos.slice(0, 4).map((post) => ({
-                key: String(post.id),
-                uri: post.image_urls![0],
-                title: post.title || post.content,
-                nickname: post.nickname,
-                avatar: post.profile_image_url,
-                badge: post.author_badge,
-                onPress: () => p.onPressTaviTalkPost(post.id),
-              }))}
-            />
+            <PhotoStrip items={photos.slice(0, 12).map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))} />
           </FadeUp>
         ) : null}
       </ScrollView>

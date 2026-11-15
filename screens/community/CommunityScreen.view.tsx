@@ -48,16 +48,11 @@ export function FeedRow({ post, onPress, onPressAuthor }: { post: Post; onPress:
   const body = post.trip ? `장소 ${reviews.length}곳${avg !== null ? ` · ★ ${avg.toFixed(1)}` : ""}` : post.content;
   return (
     <PostRow
-      nickname={post.nickname}
-      avatar={post.profile_image_url}
-      badge={post.author_badge}
-      meta={timeAgo(post.created_at)}
       title={title}
       body={body}
+      meta={[post.nickname ?? "사용자", timeAgo(post.created_at), `댓글 ${post.commentsCount}`, `좋아요 ${post.likesCount}`].join(" · ")}
       image={img}
-      counts={`댓글 ${post.commentsCount} · 좋아요 ${post.likesCount}`}
       onPress={onPress}
-      onPressAuthor={onPressAuthor && post.user_id != null ? () => onPressAuthor(post.user_id) : undefined}
     />
   );
 }

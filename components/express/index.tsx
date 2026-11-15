@@ -182,47 +182,32 @@ export function ExploreGrid({ items }: { items: ExploreItem[] }) {
   );
 }
 
-// 게시판 글 한 줄(트위터·커뮤니티형): 아바타 | 닉네임·뱃지·시간 / 본문 / 사진 / 반응 수
-export function PostRow({
-  nickname,
-  avatar,
-  badge,
-  meta,
-  title,
-  body,
-  image,
-  counts,
-  onPress,
-  onPressAuthor,
-}: {
-  nickname?: string | null;
-  avatar?: string | null;
-  badge?: { city: string; count: number } | null;
-  meta: string;
-  title?: string | null;
-  body?: string | null;
-  image?: string | null;
-  counts: string;
-  onPress: () => void;
-  onPressAuthor?: () => void;
-}) {
+// 게시판 글 한 줄 — 커뮤니티 문법(디시·에브리타임·당근 동네생활 공통): 제목이 주인공.
+// 제목 t6 굵게 / 미리보기 t7 한 줄 / 메타 t8 한 줄(닉네임·시간·댓글·좋아요), 사진은 오른쪽 작은 썸네일.
+// 아바타·뱃지는 줄마다 붙이지 않음 — 정보형 커뮤니티에서 "누가"는 2순위(docs/research/community-designs.md, 2026-11-16 사용자)
+export function PostRow({ title, body, meta, image, onPress }: { title?: string | null; body?: string | null; meta: string; image?: string | null; onPress: () => void }) {
   return (
     <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
-      <Pressable onPress={onPressAuthor} disabled={!onPressAuthor} accessibilityLabel={`${nickname ?? "사용자"} 프로필`}>
-        <Avatar uri={avatar} />
-      </Pressable>
-      <View style={{ flex: 1, gap: 6 }}>
-        <View style={s.byline}>
-          <Text style={[text.t7, { color: ui.ink, fontWeight: "700" }]} numberOfLines={1}>{nickname ?? "사용자"}</Text>
-          {badge ? <StampBadge city={badge.city} count={badge.count} /> : null}
-          <Text style={text.t7} numberOfLines={1}>· {meta}</Text>
-        </View>
-        {title ? <Text style={[text.t6, { color: ui.ink, fontWeight: "600" }]} numberOfLines={2}>{title}</Text> : null}
-        {body ? <Text style={text.t6} numberOfLines={3}>{body}</Text> : null}
-        {image ? <Image source={{ uri: image }} style={s.rowImg} resizeMode="cover" /> : null}
-        <Text style={text.t7}>{counts}</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        {title ? <Text style={[text.t6, { color: ui.ink, fontWeight: "700" }]} numberOfLines={1}>{title}</Text> : null}
+        {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
+        <Text style={[text.t8, { fontWeight: "400", marginTop: 2 }]} numberOfLines={1}>{meta}</Text>
       </View>
+      {image ? <Image source={{ uri: image }} style={s.rowThumb} resizeMode="cover" /> : null}
     </Press>
+  );
+}
+
+// 사진만 가로 한 줄(홈 맛보기) — 정사각, 글자 없음. 제목(LinkTitle)을 누르면 전체로
+export function PhotoStrip({ items }: { items: ExploreItem[] }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: ui.gutter, gap: express.strip.gap }}>
+      {items.map((it) => (
+        <Pressable key={it.key} onPress={it.onPress} accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+          <Image source={{ uri: it.uri }} style={s.stripImg} resizeMode="cover" />
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -237,6 +222,7 @@ const s = StyleSheet.create({
   tileImg: { width: express.tile.w, height: express.tile.h, borderRadius: corner.control, overflow: "hidden", backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", gap: express.gap, paddingHorizontal: ui.gutter },
   byline: { flexDirection: "row", alignItems: "center", gap: 6 },
-  row: { flexDirection: "row", gap: 12, paddingHorizontal: ui.gutter, paddingVertical: 16, backgroundColor: ui.page },
-  rowImg: { width: "100%", height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: ui.gutter, paddingVertical: 14, backgroundColor: ui.page, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  rowThumb: { width: express.thumb, height: express.thumb, borderRadius: corner.small, backgroundColor: ui.tint },
+  stripImg: { width: express.strip.size, height: express.strip.size, borderRadius: corner.small, backgroundColor: ui.tint },
 });
