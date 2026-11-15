@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
     marginBottom: 20,
   },
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   regionName: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
     textAlign: "center",
   },

@@ -150,11 +150,11 @@ export const typography: {
 // 자간은 여기서 정하지 않는다 — components/ui/Text가 모든 글자에 -2.5%를 넣음(마디아 기준, 2026-11-14).
 // micro(11px)는 배지·딱지 전용. 읽어야 하는 글자는 12 이상.
 export const type = {
-  display: { fontSize: 32, lineHeight: 40, fontWeight: "700" },
-  number: { fontSize: 40, lineHeight: 48, fontWeight: "700" }, // D7 예외: 환율·기온 같은 큰 숫자만
-  title: { fontSize: 24, lineHeight: 32, fontWeight: "700" },
-  heading: { fontSize: 20, lineHeight: 28, fontWeight: "700" },
-  section: { fontSize: 18, lineHeight: 26, fontWeight: "700" },
+  display: { fontSize: 28, lineHeight: 36, fontWeight: "700" },
+  number: { fontSize: 36, lineHeight: 44, fontWeight: "700" }, // D7 예외: 환율·기온 같은 큰 숫자만
+  title: { fontSize: 20, lineHeight: 28, fontWeight: "700" },
+  heading: { fontSize: 18, lineHeight: 25, fontWeight: "700" },
+  section: { fontSize: 16, lineHeight: 23, fontWeight: "700" },
   bodyStrong: { fontSize: 16, lineHeight: 23, fontWeight: "600" },
   body: { fontSize: 14, lineHeight: 20, fontWeight: "400" },
   caption: { fontSize: 12, lineHeight: 17, fontWeight: "500" },

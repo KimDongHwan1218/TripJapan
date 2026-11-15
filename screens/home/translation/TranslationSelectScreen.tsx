@@ -85,18 +85,16 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   titleLine1: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: "700",
     color: colors.textPrimary,
-    letterSpacing: -0.5,
-    lineHeight: 32,
+    lineHeight: 25,
   },
   titleLine2: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: "700",
     color: colors.textPrimary,
-    letterSpacing: -0.5,
-    lineHeight: 32,
+    lineHeight: 25,
   },
 
   cards: {
