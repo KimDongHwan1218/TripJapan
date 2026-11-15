@@ -27,7 +27,7 @@ export type Place = {
 // 도시를 고른 경우 도시 중심에서 40km 안만(CITY_META가 좌표 단일 출처)
 const YOUTUBER_RADIUS_KM = 40;
 
-async function fetchYoutuberPlaces(selectedCategory: string, query: string, region = ""): Promise<Place[]> {
+export async function fetchYoutuberPlaces(selectedCategory: string, query: string, region = ""): Promise<Place[]> {
   const center = region ? CITY_META[region as TripCity]?.center : null;
   const { data, error } = await supabase
     .from("youtuber_places")
