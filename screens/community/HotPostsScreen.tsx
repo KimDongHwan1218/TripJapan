@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: radius.xs,
   },
-  categoryChipText: { fontSize: 11, fontWeight: "600", color: colors.textTertiary },
+  categoryChipText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
 
   date: { ...typography.caption, color: colors.neutral300 },
 

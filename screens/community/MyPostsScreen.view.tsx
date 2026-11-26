@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: radius.full,
   },
-  categoryText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+  categoryText: { fontSize: 12, fontWeight: "600", color: colors.primary },
 
   date: { ...typography.caption, color: colors.textTertiary },
 

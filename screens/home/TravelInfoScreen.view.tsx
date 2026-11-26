@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   thumbnail: { width: 100, height: 100 },
   cardBody: { flex: 1, padding: spacing.md, justifyContent: "center", gap: 4 },
   categoryBadge: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.primary,
     marginBottom: 2,
