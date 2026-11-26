@@ -138,7 +138,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 const deleteAccount = async () => {
     if (!user?.id || !accessToken) {
-      throw new Error("인증된 유저 정보를 찾을 수 없습니다.");
+      throw new Error("로그인 정보를 찾지 못했어요.");
     }
 
     try {

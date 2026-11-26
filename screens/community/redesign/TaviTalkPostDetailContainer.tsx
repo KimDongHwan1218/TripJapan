@@ -53,7 +53,7 @@ export default function TaviTalkPostDetailContainer() {
   const handleSubmitComment = () => {
     submitComment(input, () => {
       setInput("");
-      showToast("댓글이 등록됐습니다.", "success");
+      showToast("댓글이 등록됐어요.", "success");
     });
   };
 
@@ -72,10 +72,10 @@ export default function TaviTalkPostDetailContainer() {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!res.ok) throw new Error("삭제 실패");
-      showToast("게시글이 삭제됐습니다.", "info");
+      showToast("게시글이 삭제됐어요.", "info");
       navigation.goBack();
     } catch {
-      showToast("게시글 삭제에 실패했습니다.", "error");
+      showToast("게시글 삭제에 실패했어요.", "error");
     }
   };
 
@@ -86,9 +86,9 @@ export default function TaviTalkPostDetailContainer() {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!res.ok) throw new Error("댓글 삭제 실패");
-      showToast("댓글이 삭제됐습니다.", "info");
+      showToast("댓글이 삭제됐어요.", "info");
     } catch {
-      showToast("댓글 삭제에 실패했습니다.", "error");
+      showToast("댓글 삭제에 실패했어요.", "error");
     }
   };
 
@@ -107,12 +107,12 @@ export default function TaviTalkPostDetailContainer() {
       if (res.status === 409) {
         showToast("이미 신고한 게시글입니다.", "info");
       } else if (!res.ok) {
-        showToast("신고에 실패했습니다.", "error");
+        showToast("신고에 실패했어요.", "error");
       } else {
-        showToast("신고가 접수됐습니다.", "success");
+        showToast("신고가 접수됐어요.", "success");
       }
     } catch {
-      showToast("신고에 실패했습니다.", "error");
+      showToast("신고에 실패했어요.", "error");
     }
   };
 

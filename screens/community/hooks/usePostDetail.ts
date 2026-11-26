@@ -48,7 +48,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
 
   useEffect(() => {
     if (!postId || Number.isNaN(postId)) {
-      Alert.alert("잘못된 접근", "유효한 게시글 ID가 전달되지 않았습니다.");
+      Alert.alert("잘못된 접근", "게시글을 찾지 못했어요.");
       onInvalidId();
       return;
     }
@@ -91,7 +91,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       }
     } catch (err: any) {
       console.error("loadAll error", err);
-      Alert.alert("오류", "게시글을 불러오는 중 오류가 발생했습니다.");
+      Alert.alert("오류", "게시글을 불러오는 중 오류가 생겼어요.");
     } finally {
       setLoading(false);
     }
@@ -111,7 +111,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       setComments((prev) => [...prev, newComment]);
       onSuccess();
     } catch (err) {
-      Alert.alert("오류", "댓글 작성에 실패했습니다.");
+      Alert.alert("오류", "댓글 작성에 실패했어요.");
     } finally {
       setSubmittingComment(false);
     }

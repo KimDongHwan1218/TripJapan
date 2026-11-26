@@ -59,9 +59,9 @@ export default function ImageTranslationScreen() {
       });
       const data = await res.json();
       setOriginalText(data.originalText ?? "");
-      setResult(data.translatedText ?? "⚠️ 번역 결과가 없습니다.");
+      setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
-      setResult("⚠️ 번역 요청 중 오류가 발생했습니다.");
+      setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
       setLoading(false);
     }

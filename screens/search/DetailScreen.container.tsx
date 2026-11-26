@@ -84,11 +84,11 @@ export default function DetailScreenContainer() {
         category: place.category,
       });
       showToast(
-        favorited ? "즐겨찾기에서 제거됐습니다." : "즐겨찾기에 추가됐습니다.",
+        favorited ? "저장을 취소했어요." : "저장했어요.",
         favorited ? "info" : "success"
       );
     } catch {
-      showToast("즐겨찾기 저장에 실패했습니다. 다시 시도해주세요.", "error");
+      showToast("즐겨찾기 저장에 실패했어요. 다시 시도해주세요.", "error");
     }
   };
 
@@ -108,10 +108,10 @@ export default function DetailScreenContainer() {
               const body = await res.json().catch(() => null);
               throw new Error(body?.message);
             }
-            showToast("리뷰가 삭제되었습니다.", "success");
+            showToast("리뷰가 삭제됐어요.", "success");
             refetch();
           } catch (err: any) {
-            showToast(err.message || "리뷰 삭제에 실패했습니다. 다시 시도해주세요.", "error");
+            showToast(err.message || "리뷰 삭제에 실패했어요. 다시 시도해주세요.", "error");
           }
         },
       },
@@ -130,9 +130,9 @@ export default function DetailScreenContainer() {
           const body = await res.json().catch(() => null);
           throw new Error(body?.message);
         }
-        showToast("신고가 접수되었습니다.", "success");
+        showToast("신고가 접수됐어요.", "success");
       } catch (err: any) {
-        showToast(err.message || "신고 접수에 실패했습니다. 다시 시도해주세요.", "error");
+        showToast(err.message || "신고 접수에 실패했어요. 다시 시도해주세요.", "error");
       }
     };
 

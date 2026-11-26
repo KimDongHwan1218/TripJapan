@@ -29,7 +29,7 @@ export function useMyPosts(userId: string | undefined) {
         .map((p: any) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));
       setPosts(mine);
     } catch (err: any) {
-      setError("게시글을 불러오지 못했습니다.");
+      setError("게시글을 불러오지 못했어요.");
     } finally {
       setLoading(false);
     }

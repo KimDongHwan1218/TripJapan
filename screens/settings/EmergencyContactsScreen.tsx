@@ -18,7 +18,7 @@ function openCall(number: string) {
   const url = `tel:${number.replace(/[^0-9+]/g, "")}`;
   Linking.canOpenURL(url).then((can) => {
     if (can) Linking.openURL(url);
-    else Alert.alert("전화 연결 불가", "이 기기에서는 전화를 지원하지 않습니다.");
+    else Alert.alert("전화 연결 불가", "이 기기에서는 전화를 지원하지 않아요.");
   });
 }
 

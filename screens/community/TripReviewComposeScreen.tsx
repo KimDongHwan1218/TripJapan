@@ -103,12 +103,12 @@ export default function TripReviewComposeScreen() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message ?? "여행후기 게시에 실패했습니다.");
+        throw new Error(body?.message ?? "여행후기 게시에 실패했어요.");
       }
-      showToast("여행후기가 등록됐습니다.", "success");
+      showToast("여행후기가 등록됐어요.", "success");
       navigation.navigate("CommunityScreen", { fromCreate: true });
     } catch (err: any) {
-      showToast(err.message ?? "여행후기 게시에 실패했습니다.", "error");
+      showToast(err.message ?? "여행후기 게시에 실패했어요.", "error");
     } finally {
       setSubmitting(false);
     }

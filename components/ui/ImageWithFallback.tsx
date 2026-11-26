@@ -9,7 +9,7 @@ type Props = Omit<ImageProps, "source" | "onError" | "onLoad" | "onLoadStart"> &
   containerStyle?: StyleProp<ViewStyle>;
 };
 
-// 네트워크 이미지 로딩 중엔 스켈레톤을, 실패 시엔(또는 source가 없으면) "불러오지 못했습니다" 아이콘을 보여준다.
+// 네트워크 이미지 로딩 중엔 스켈레톤을, 실패 시엔(또는 source가 없으면) "불러오지 못했어요" 아이콘을 보여준다.
 export default function ImageWithFallback({ source, style, containerStyle, ...rest }: Props) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 

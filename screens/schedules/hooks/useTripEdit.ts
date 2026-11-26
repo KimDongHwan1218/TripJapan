@@ -25,7 +25,7 @@ export function useTripEdit(tripDayId: number) {
     try {
       await addSchedule(tripDayId, payload);
     } catch {
-      Alert.alert("오류", "일정 추가에 실패했습니다.");
+      Alert.alert("오류", "일정 추가에 실패했어요.");
     } finally {
       setSaving(false);
     }
@@ -36,7 +36,7 @@ export function useTripEdit(tripDayId: number) {
     try {
       await updateSchedule(scheduleId, payload);
     } catch {
-      Alert.alert("오류", "일정 수정에 실패했습니다.");
+      Alert.alert("오류", "일정 수정에 실패했어요.");
     } finally {
       setSaving(false);
     }
@@ -53,7 +53,7 @@ export function useTripEdit(tripDayId: number) {
           try {
             await deleteSchedule(scheduleId);
           } catch {
-            Alert.alert("오류", "일정 삭제에 실패했습니다.");
+            Alert.alert("오류", "일정 삭제에 실패했어요.");
           } finally {
             setSaving(false);
           }

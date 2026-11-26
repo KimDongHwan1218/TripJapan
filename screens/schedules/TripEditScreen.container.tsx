@@ -151,7 +151,7 @@ export default function TripEditScreenContainer() {
       showToast(`${place.name}을(를) Day ${currentDayIndex + 1}에 추가했어요`, "success");
       return true;
     } catch {
-      Alert.alert("오류", "일정 추가에 실패했습니다.");
+      Alert.alert("오류", "일정 추가에 실패했어요.");
       return false;
     } finally {
       setAddingPlace(false);
@@ -162,7 +162,7 @@ export default function TripEditScreenContainer() {
     try {
       await deleteSchedule(scheduleId);
     } catch {
-      Alert.alert("오류", "일정 삭제에 실패했습니다.");
+      Alert.alert("오류", "일정 삭제에 실패했어요.");
     }
   };
 

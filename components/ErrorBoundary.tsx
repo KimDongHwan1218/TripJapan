@@ -28,7 +28,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <View style={styles.container}>
           <EmptyState
             icon="warning-outline"
-            title="문제가 발생했습니다"
+            title="문제가 생겼어요"
             description="일시적인 오류일 수 있어요. 다시 시도해주세요."
             actionLabel="다시 시도"
             onAction={this.handleRetry}

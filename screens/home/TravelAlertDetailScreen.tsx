@@ -61,7 +61,7 @@ export default function TravelAlertDetailScreen() {
         <View style={styles.centerWrap}>
           <EmptyState
             icon="alert-circle-outline"
-            title="여행경보 정보를 불러오지 못했습니다"
+            title="여행경보 정보를 불러오지 못했어요"
             description="네트워크 상태를 확인하고 다시 시도해주세요."
             actionLabel="다시 시도"
             onAction={load}
