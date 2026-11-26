@@ -70,7 +70,7 @@ export function PhotoTile({ uri, category, title, sub, onPress }: { uri?: string
         {uri && !broken ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
       </View>
       <View style={{ gap: 2 }}>
-        <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={1}>{title}</Text>
+        <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={2}>{title}</Text>
         {sub ? <Text style={text.t7} numberOfLines={1}>{sub}</Text> : null}
       </View>
     </Press>
