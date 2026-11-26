@@ -9,20 +9,19 @@ import { mix, PhotoCard, SearchPill, ToolButton } from "@/components/mix";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { CATEGORY_TONE } from "@/styles/tones";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
 type Tile = { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; kind: "category" | "anime" | "conbini" | "facility" };
 
 const TILES: Tile[] = [
-  { key: "attraction", label: "관광지", icon: "location", kind: "category" },
-  { key: "restaurant", label: "맛집", icon: "restaurant", kind: "category" },
-  { key: "cafe", label: "카페", icon: "cafe", kind: "category" },
-  { key: "shopping", label: "쇼핑", icon: "bag-handle", kind: "category" },
-  { key: "anime", label: "애니성지", icon: "film", kind: "anime" },
-  { key: "conbini", label: "편의점", icon: "storefront", kind: "conbini" },
-  { key: "facility", label: "편의시설", icon: "briefcase", kind: "facility" },
+  { key: "attraction", label: "관광지", icon: "location-outline", kind: "category" },
+  { key: "restaurant", label: "맛집", icon: "restaurant-outline", kind: "category" },
+  { key: "cafe", label: "카페", icon: "cafe-outline", kind: "category" },
+  { key: "shopping", label: "쇼핑", icon: "bag-handle-outline", kind: "category" },
+  { key: "anime", label: "애니성지", icon: "film-outline", kind: "anime" },
+  { key: "conbini", label: "편의점", icon: "storefront-outline", kind: "conbini" },
+  { key: "facility", label: "편의시설", icon: "briefcase-outline", kind: "facility" },
 ];
 const CITIES = Object.keys(CITY_META) as TripCity[];
 
@@ -63,7 +62,7 @@ export default function SearchHubScreen() {
         <FadeUp index={1} style={s.tools}>
           {TILES.map((tile) => (
             <View key={tile.key} style={s.toolCell}>
-              <ToolButton icon={tile.icon} tone={CATEGORY_TONE[tile.key] ?? "blue"} label={tile.label} onPress={() => pressTile(tile)} />
+              <ToolButton icon={tile.icon} label={tile.label} onPress={() => pressTile(tile)} />
             </View>
           ))}
         </FadeUp>
