@@ -132,24 +132,14 @@ export function PhotoCardSkeleton({ style, ratio = 1 }: { style?: StyleProp<View
   );
 }
 
-// 도구 버튼: 회색 칸 + 채운 색 아이콘 + 이름 — 설정 탭 아이콘과 같은 모양. 파스텔 칸은 쓰지 않음(2026-11-05 사용자)
-export function ToolButton({
-  icon,
-  tone,
-  label,
-  onPress,
-  boxSize = 52,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  tone: ToneKey;
-  label: string;
-  boxSize?: number;
-  onPress: () => void;
-}) {
+// 도구 버튼: 면 없이 잉크 선 아이콘 + 이름(홈 도구 줄, 검색 허브 타일 공용).
+// 예전엔 회색 칸 + 종류마다 다른 색 아이콘 — 칸 일곱 개가 같은 무게에 일곱 색이라 산만했음
+// (2026-11-26 마디아 컨펌 영상 "아이콘은 한 톤, 색은 빼는 것", 사용자 "검색 탭도 같은 문제"). icon은 -outline 이름으로 넘김
+export function ToolButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.tool} scaleTo={0.92} accessibilityLabel={label}>
-      <Asset icon={icon} color={tones[tone].fg} size={boxSize} />
-      <Text style={[t.sub, s.toolLabel]} numberOfLines={1}>{label}</Text>
+      <Ionicons name={icon} size={iconSize.l} color={ui.ink} />
+      <Text style={[text.t7, s.toolLabel]} numberOfLines={1}>{label}</Text>
     </Press>
   );
 }
@@ -195,9 +185,9 @@ const s = StyleSheet.create({
   overlay: { position: "absolute", top: 4, right: 4 },
   cover: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: mix.bg },
   skel: { height: 12, borderRadius: corner.small, backgroundColor: ui.line },
-  tool: { alignItems: "center", gap: 8, paddingVertical: 4 },
+  tool: { alignItems: "center", gap: 6, paddingVertical: 6 },
   photoEmpty: { borderWidth: 1, borderColor: ui.line },
-  toolLabel: { color: ui.ink, fontWeight: "600" },
+  toolLabel: { color: ui.ink, fontWeight: "500" },
   more: { flexDirection: "row", alignItems: "center", gap: 2, height: 44 },
   hair: { height: 1, backgroundColor: mix.line },
   section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, marginBottom: 12 },
