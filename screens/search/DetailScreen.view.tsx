@@ -269,6 +269,8 @@ export default function DetailView(p: DetailProps) {
                   <Text style={[t.section, { marginBottom: 12 }]}>리뷰</Text>
                 )}
                 <View style={{ gap: 8 }}>
+                  {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
+                  {place.reviews.length === 0 ? <Text style={t.sub}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
                   {place.reviews.map((r) => (
                     <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
                   ))}
