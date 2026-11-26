@@ -122,7 +122,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
         loading: false,
       });
     } catch {
-      patchState(category, { loading: false, error: "게시글을 불러오지 못했습니다." });
+      patchState(category, { loading: false, error: "게시글을 불러오지 못했어요." });
     }
   }, [patchState]);
 

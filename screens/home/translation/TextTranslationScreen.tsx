@@ -33,13 +33,13 @@ export default function TextTranslationScreen() {
       const res = await fetch(`${SERVER_URL}/translate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // 서버(/translate)는 req.body.text를 읽음 — 예전엔 q로 보내서 항상 "번역 결과가 없습니다"였음
+        // 서버(/translate)는 req.body.text를 읽음 — 예전엔 q로 보내서 항상 "번역 결과가 없어요"였음
         body: JSON.stringify({ text: inputText, source: sourceLang, target: targetLang }),
       });
       const data = await res.json();
-      setResult(data.translatedText ?? "⚠️ 번역 결과가 없습니다.");
+      setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
-      setResult("⚠️ 번역 요청 중 오류가 발생했습니다.");
+      setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
       setLoading(false);
     }

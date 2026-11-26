@@ -48,7 +48,7 @@ export function useCachedQuery<T>(
         cache.set(key!, result);
         setData(result);
       } catch (e: any) {
-        setError(e?.message ?? "요청에 실패했습니다");
+        setError(e?.message ?? "요청에 실패했어요");
       } finally {
         setLoading(false);
       }

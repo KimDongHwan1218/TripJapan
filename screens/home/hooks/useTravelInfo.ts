@@ -38,7 +38,7 @@ export function useTravelInfo(category: TravelCategory) {
       const data = await res.json();
       setItems(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      setError("여행 정보를 불러오지 못했습니다.");
+      setError("여행 정보를 불러오지 못했어요.");
     } finally {
       setLoading(false);
     }

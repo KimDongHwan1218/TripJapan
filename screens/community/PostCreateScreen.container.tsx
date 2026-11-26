@@ -33,11 +33,11 @@ export default function PostCreateScreenContainer() {
       editPostId: editPost?.id,
       onSuccess: (newPost) => {
         if (editPost) {
-          showToast("게시글이 수정됐습니다.", "success");
+          showToast("게시글이 수정됐어요.", "success");
           navigation.goBack(); // 상세로 돌아가면 useFocusEffect 없이도 재진입 시 새로 불러옴
           return;
         }
-        showToast("게시글이 등록됐습니다.", "success");
+        showToast("게시글이 등록됐어요.", "success");
         navigation.navigate("CommunityScreen", { newPost, fromCreate: true });
       },
     });

@@ -23,12 +23,12 @@ export default function NoticeDetailScreen() {
         const res = await fetch(`${ENV.API_BASE_URL}/notices/${notice.id}`);
         if (res.ok) {
           const data = await res.json();
-          setContent(data.content ?? "내용을 불러올 수 없습니다.");
+          setContent(data.content ?? "내용을 불러올 수 없어요.");
         } else {
-          setContent("내용을 불러올 수 없습니다.");
+          setContent("내용을 불러올 수 없어요.");
         }
       } catch {
-        setContent("내용을 불러올 수 없습니다.");
+        setContent("내용을 불러올 수 없어요.");
       } finally {
         setLoading(false);
       }

@@ -69,7 +69,7 @@ export default function VoiceTranslationScreen() {
       setRecognizedText("");
       setResult("");
     } catch {
-      Alert.alert("오류", "녹음을 시작할 수 없습니다.");
+      Alert.alert("오류", "녹음을 시작할 수 없어요.");
     }
   };
 
@@ -119,7 +119,7 @@ export default function VoiceTranslationScreen() {
       const { translatedText } = await transRes.json();
       setResult(translatedText);
     } catch {
-      Alert.alert("오류", "음성 인식에 실패했습니다.\n다시 시도해주세요.");
+      Alert.alert("오류", "음성 인식에 실패했어요.\n다시 시도해주세요.");
     } finally {
       setLoading(false);
     }
