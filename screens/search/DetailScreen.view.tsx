@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import MapView, { Marker, MapMarker, Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import GoogleMapsIcon from "@/components/GoogleMapsIcon";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Asset, BackButton, BottomCTA, Button, Press, SquareButton, type } from "@/components/kit";
+import { Asset, BackButton, BottomCTA, Button, Press, SquareButton, Stars, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
@@ -61,7 +61,9 @@ export default function DetailView(p: DetailProps) {
   const [index, setIndex] = useState(0);
   const [h, setH] = useState(0);
   const [w, setW] = useState(0);
+  const [allPhotos, setAllPhotos] = useState(false);
   const mapRef = useRef<MapView>(null);
+  const pinRef = useRef<MapMarker>(null);
   // 경로가 오면 내 위치와 장소가 다 보이게 맞춤. 시트 자리는 MapView mapPadding이 이미 빼 줘서 여기선 더하지 않음(더했더니 경로가 위로 잘렸음)
   // 경로가 지도보다 먼저 오면(캐시) 맞춤이 무시돼서 지도 준비(onMapReady) 때도 한 번 더
   const fit = () => {
@@ -93,11 +95,17 @@ export default function DetailView(p: DetailProps) {
   const title = place.name_ko || place.name;
   const address = koreanOnly(place.address);
   const description = koreanOnly(place.description);
-  const meta = [avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : null, extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null), p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null]
+  const meta = [avg !== null ? `${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : null, extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null), p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null]
     .filter(Boolean)
     .join(" · ");
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
-  const pin = region ? <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} /> : null;
+  // 이름 말풍선 — 빨간 핀 위에 구글 지도 말풍선(info window)으로 이름을 띄워 둠(2026-11-26 마디아 영상: 위치는 이름 말풍선으로).
+  // 직접 그린 말풍선 핀은 안드로이드에서 핀 그림이 좁게 잘려("맥도"까지만) 구글 말풍선을 씀
+  const pin = region ? <Marker ref={pinRef} coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} title={title} /> : null;
+  // 사진은 4장까지 보이고 넷째 칸에 남은 수(+N), 누르면 전부(영상: 몇 장인지 보여야 함)
+  const PHOTO_MAX = 4;
+  const shownPhotos = allPhotos || photos.length <= PHOTO_MAX ? photos : photos.slice(0, PHOTO_MAX);
+  const morePhotos = photos.length - PHOTO_MAX + 1;
   const heroH = h * 0.6;
 
   return (
@@ -124,7 +132,13 @@ export default function DetailView(p: DetailProps) {
         </View>
       )}
       {h > 0 && region && (
-        <MapView ref={mapRef} customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false} showsUserLocation showsMyLocationButton={false} onMapReady={fit}>
+        <MapView ref={mapRef} customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false} showsUserLocation showsMyLocationButton={false} onMapReady={() => {
+            // 장소를 다시 불러올 때(리뷰 쓰고 돌아옴 등) 지도가 크기를 재기 전에 initialRegion을 받아 도시 전체로 멀어졌음 → 준비되면 한 번 더 맞춤
+            if (region) mapRef.current?.animateToRegion(region, 0);
+            fit();
+            // 지도가 뜬 뒤 이름 말풍선을 열어 둠
+            setTimeout(() => pinRef.current?.showCallout(), 600);
+          }}>
           {/* 현위치에서 잇는 선(일정 지도처럼): 가까우면 도보 경로, 멀면 직선 점선 */}
           {p.walk ? <Polyline coordinates={p.walk.points} strokeColor={mix.red} strokeWidth={4} /> : null}
           {!p.walk && p.me && p.distanceKm !== null && region ? (
@@ -168,7 +182,12 @@ export default function DetailView(p: DetailProps) {
                   </Press>
                 </View>
               </View>
-              {meta ? <Text style={[t.sub, { marginTop: 4 }]}>{meta}</Text> : null}
+              {meta ? (
+                <View style={s.metaRow}>
+                  {avg !== null ? <Stars value={avg} /> : null}
+                  <Text style={[t.sub, { flexShrink: 1 }]} numberOfLines={1}>{meta}</Text>
+                </View>
+              ) : null}
             </View>
           }
         >
@@ -176,14 +195,23 @@ export default function DetailView(p: DetailProps) {
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: h * 0.4 + 96 + BAR_H }}>
             {region && photos.length > 0 ? (
               <FlatList
-                data={photos}
+                data={shownPhotos}
                 horizontal
                 keyExtractor={(u, i) => `${u}-${i}`}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={s.photoRow}
-                renderItem={({ item }) => (
-                  <Image source={{ uri: item }} style={[s.photo, photos.length === 1 && { width: w - mix.gutter * 2 }]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />
-                )}
+                renderItem={({ item, index: i }) => {
+                  const img = <Image source={{ uri: item }} style={[s.photo, photos.length === 1 && { width: w - mix.gutter * 2 }]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />;
+                  if (allPhotos || photos.length <= PHOTO_MAX || i < PHOTO_MAX - 1) return img;
+                  return (
+                    <Press onPress={() => setAllPhotos(true)} scaleTo={0.97} accessibilityLabel={`사진 ${morePhotos}장 더 보기`}>
+                      {img}
+                      <View style={s.moreCover}>
+                        <Text style={[type.t3, { color: "#FFFFFF" }]}>+{morePhotos}</Text>
+                      </View>
+                    </Press>
+                  );
+                }}
               />
             ) : null}
             {description || p.youtuberMeta?.ratingNote ? (
@@ -237,7 +265,14 @@ export default function DetailView(p: DetailProps) {
 
             {p.onPressWriteReview && (
               <Sec>
-                <Text style={[t.section, { marginBottom: 12 }]}>{avg !== null ? `★ ${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : "리뷰"}</Text>
+                {avg !== null ? (
+                  <View style={[s.metaRow, { marginBottom: 12 }]}>
+                    <Stars value={avg} size={18} />
+                    <Text style={t.section}>{`${avg.toFixed(1)} · 리뷰 ${place.reviews.length}`}</Text>
+                  </View>
+                ) : (
+                  <Text style={[t.section, { marginBottom: 12 }]}>리뷰</Text>
+                )}
                 <View style={{ gap: 8 }}>
                   {place.reviews.map((r) => (
                     <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
@@ -273,6 +308,8 @@ export default function DetailView(p: DetailProps) {
 const BAR_H = 76;
 
 const s = StyleSheet.create({
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+  moreCover: { ...StyleSheet.absoluteFillObject, borderRadius: corner.control, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
   head: { paddingHorizontal: mix.gutter, paddingBottom: 12 },
   secPlain: { paddingHorizontal: mix.gutter },

@@ -60,7 +60,7 @@ export default function DetailScreenContainer() {
     if (typeof placeId !== "number") return;
     navigation.navigate("ReviewWrite", {
       placeId,
-      placeName: place?.name ?? "",
+      placeName: place?.name_ko || place?.name || "",
       existingReview: {
         id: review.id,
         rating: review.rating,
@@ -163,7 +163,7 @@ export default function DetailScreenContainer() {
         isInfoPlace ? undefined :
         isYoutuberPlace || typeof placeId !== "number"
           ? undefined
-          : () => navigation.navigate("ReviewWrite", { placeId, placeName: place?.name ?? "" })
+          : () => navigation.navigate("ReviewWrite", { placeId, placeName: place?.name_ko || place?.name || "" })
       }
       hasMyReview={!!myReview}
       currentUserId={user?.id}

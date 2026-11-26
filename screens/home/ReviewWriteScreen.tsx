@@ -3,6 +3,7 @@ import Text, { TextInput } from "@/components/ui/Text";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useReviewWrite } from "./hooks/useReviewWrite";
+import { koreanOnly } from "@/utils/korean";
 import Header from "@/components/Header/Header";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 
@@ -21,7 +22,6 @@ export default function ReviewWriteScreen() {
   const {
     isEditMode,
     rating, setRating,
-    title, setTitle,
     content, setContent,
     images,
     maxImages,
@@ -30,6 +30,7 @@ export default function ReviewWriteScreen() {
     removeImage,
     submit,
   } = useReviewWrite(placeId, existingReview);
+  const ready = rating > 0 && content.trim().length > 0;
 
   return (
     <View style={styles.container}>
@@ -40,7 +41,8 @@ export default function ReviewWriteScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.placeName}>{placeName}</Text>
+          {/* 일본어 이름은 보여 주지 않음(화면에 일본어 금지 — 마クドナルド가 떴음) */}
+          {koreanOnly(placeName) ? <Text style={styles.placeName}>{placeName}</Text> : null}
 
           {/* 별점 */}
           <View style={styles.ratingSection}>
@@ -58,15 +60,7 @@ export default function ReviewWriteScreen() {
             </View>
           </View>
 
-          {/* 제목 */}
-          <Text style={styles.label}>제목 (선택)</Text>
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="리뷰 제목을 입력하세요"
-            style={styles.input}
-            placeholderTextColor={colors.textTertiary}
-          />
+          {/* 제목 칸은 없앰(2026-11-26 사용자 "선택으로 하지 말고 없애") — 예전 리뷰의 제목은 수정해도 그대로 남음 */}
 
           {/* 내용 */}
           <Text style={styles.label}>내용</Text>
@@ -105,10 +99,11 @@ export default function ReviewWriteScreen() {
           </View>
 
           {/* 제출 버튼 */}
+          {/* 별점·내용을 넣기 전엔 비활성(마디아 영상: 입력 전 주 버튼은 비활성 — 예전엔 눌러야 경고가 떴음) */}
           <TouchableOpacity
-            style={[styles.submitBtn, loading && { opacity: 0.6 }]}
+            style={[styles.submitBtn, (loading || !ready) && { opacity: 0.35 }]}
             onPress={() => submit(() => navigation.goBack())}
-            disabled={loading}
+            disabled={loading || !ready}
           >
             {loading ? (
               <ActivityIndicator color={colors.textWhite} />
