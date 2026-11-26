@@ -47,7 +47,9 @@ export default function HomeScreenView(p: HomeProps) {
     ? pre
       ? `${getCityLabel(trip.city)} 여행까지\n${daysUntil(trip.start_date)}일 남았어요`
       : `${getCityLabel(trip.city)} 여행\n${p.tripPhase?.dayNumber ?? 1}일차예요`
-    : `${p.nickname ? `${p.nickname}님, ` : ""}\n여행을 떠나볼까요?`;
+    : p.tripLoading
+      ? `${p.nickname ? `${p.nickname}님, ` : ""}\n `
+      : `${p.nickname ? `${p.nickname}님, ` : ""}\n여행을 떠나볼까요?`;
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -65,6 +67,9 @@ export default function HomeScreenView(p: HomeProps) {
                 onPress={p.onPressMyTrip}
               />
             </View>
+          ) : p.tripLoading ? (
+            // 읽는 동안은 내 여행 줄 자리만 비워 둠(도시 카드를 그렸다 지우지 않게)
+            <View style={{ height: 76, marginTop: 12 }} />
           ) : (
             <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 16 }}>

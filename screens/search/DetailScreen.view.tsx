@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Asset, BackButton, Button, FloatButton, Press, type } from "@/components/kit";
+import { Asset, BackButton, BottomCTA, Button, Press, SquareButton, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
@@ -141,16 +141,14 @@ export default function DetailView(p: DetailProps) {
               <Text style={s.counterText}>{index + 1} / {photos.length}</Text>
             </View>
           )}
-          <FloatButton icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
-          {p.onToggleFavorite && (
-            <FloatButton icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label="저장" onPress={p.onToggleFavorite} />
-          )}
         </View>
       </View>
 
       {h > 0 && (
         <SnapSheet
           h={h}
+          // 내림 단계에서도 이름이 아래 고정 줄에 가리지 않게 줄 높이만큼 더 보이게
+          min={0.16 + BAR_H / h}
           header={
             <View style={s.head}>
               <View style={s.titleRow}>
@@ -175,7 +173,7 @@ export default function DetailView(p: DetailProps) {
           }
         >
           {/* 내려간 시트의 아랫부분은 화면 밖이라, 그만큼 더 스크롤되게 여백을 둠 */}
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: h * 0.4 + 96 }}>
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: h * 0.4 + 96 + BAR_H }}>
             {region && photos.length > 0 ? (
               <FlatList
                 data={photos}
@@ -245,17 +243,34 @@ export default function DetailView(p: DetailProps) {
                     <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
                   ))}
                 </View>
-                {!p.hasMyReview && <Button variant="line" label="리뷰 쓰기" onPress={p.onPressWriteReview} style={{ marginTop: 16 }} />}
               </Sec>
             )}
           </ScrollView>
         </SnapSheet>
+      )}
+      {/* 아래 고정 줄 [저장][공유][리뷰 쓰기] — 지도 위에 떠 있던 공유·저장을 옮김(2026-11-26 사용자 A안, 캔버스 4차).
+          지도 오른쪽 위는 지도 조작 자리라 "이 장소" 동작으로 안 읽혔음. 리뷰를 이미 썼거나 못 쓰는 곳(시설)은 큰 버튼이 길찾기 */}
+      {h > 0 && (
+        <BottomCTA background={ui.page}>
+          {p.onToggleFavorite && (
+            <SquareButton icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label={p.favorited ? "저장 취소" : "저장"} onPress={p.onToggleFavorite} />
+          )}
+          <SquareButton icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
+          {p.onPressWriteReview && !p.hasMyReview ? (
+            <View style={{ flex: 1 }}><Button label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View>
+          ) : hasCoords(place) ? (
+            <View style={{ flex: 1 }}><Button label="길찾기" onPress={() => openDirections(place)} /></View>
+          ) : null}
+        </BottomCTA>
       )}
 
     </View>
   );
 }
 
+
+// 아래 고정 줄 높이(버튼 52 + 위아래 12)
+const BAR_H = 76;
 
 const s = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },

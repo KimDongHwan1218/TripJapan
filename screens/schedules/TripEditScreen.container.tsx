@@ -13,6 +13,7 @@ import TripEditSearchView from "./TripEditScreen.view.search";
 import { useToast } from "@/contexts/ToastContext";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
 import { ENV } from "@/config/env";
+import { sortSchedules } from "@/domain/schedule";
 
 type RouteProps = RouteProp<ScheduleStackParamList, "TripEditScreen">;
 type NavProp = NativeStackNavigationProp<ScheduleStackParamList>;
@@ -31,7 +32,7 @@ export default function TripEditScreenContainer() {
   const navigation = useNavigation<NavProp>();
   const { tripDayId } = route.params;
 
-  const { activeTrip, tripDays, schedules, addSchedule, updateSchedule, deleteSchedule } = useTrip();
+  const { activeTrip, tripDays, schedules, addSchedule, updateSchedule, deleteSchedule, reorderSchedules } = useTrip();
 
   // 이 화면은 메인 화면에서 넘겨받은 하루(tripDayId)만 편집한다
   const currentDayIndex = useMemo(() => {
@@ -57,24 +58,12 @@ export default function TripEditScreenContainer() {
     if (query.length >= 2) searchPlaces(query, { immediate: true });
   };
 
-  // dayId별 로컬 순서 (드래그 순서 유지용) — key: dayId, value: 정렬된 scheduleId 배열
-  const [localOrders, setLocalOrders] = useState<Record<number, number[]>>({});
-
-  // 모든 day 섹션 데이터 (로컬 순서 적용)
-  const schedulesByDay: DaySchedule[] = useMemo(() => {
-    return tripDays.map((day) => {
-      const raw = schedules.filter((s) => s.trip_day_id === day.id);
-      const order = localOrders[day.id];
-      if (!order) return { day, schedules: raw };
-
-      // 저장된 순서대로 정렬, 순서에 없는 새 항목은 뒤에 추가
-      const ordered = [
-        ...order.map((id) => raw.find((s) => s.id === id)).filter(Boolean) as Schedule[],
-        ...raw.filter((s) => !order.includes(s.id)),
-      ];
-      return { day, schedules: ordered };
-    });
-  }, [tripDays, schedules, localOrders]);
+  // 모든 day 섹션 데이터. 순서는 서버에 저장된 sort_order(TripContext.reorderSchedules) — 예전엔 이 화면 상태에만
+  // 있어서 일정 화면으로 돌아가면 초기화됐음(2026-11-26)
+  const schedulesByDay: DaySchedule[] = useMemo(
+    () => tripDays.map((day) => ({ day, schedules: schedules.filter((s) => s.trip_day_id === day.id).sort(sortSchedules) })),
+    [tripDays, schedules]
+  );
 
   const currentDay = schedulesByDay[currentDayIndex];
 
@@ -180,7 +169,7 @@ export default function TripEditScreenContainer() {
   const handleReorder = (newOrder: Schedule[]) => {
     const dayId = schedulesByDay[currentDayIndex]?.day.id;
     if (!dayId) return;
-    setLocalOrders((prev) => ({ ...prev, [dayId]: newOrder.map((s) => s.id) }));
+    reorderSchedules(dayId, newOrder.map((s) => s.id)).catch(() => showToast("순서를 저장하지 못했어요"));
   };
 
   // 시안 C: 지도에 보이는 장소 아이콘(POI)을 누르면 그 장소를 바로 선택 — A는 길게 눌러야 하고 아이콘에서 조금만

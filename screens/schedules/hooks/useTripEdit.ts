@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert } from "react-native";
 import { useTrip } from "@/contexts/TripContext";
 import type { Schedule } from "@/contexts/TripContext";
+import { sortSchedules } from "@/domain/schedule";
 
 export function useTripEdit(tripDayId: number) {
   const { schedules, addSchedule, updateSchedule, deleteSchedule } = useTrip();
@@ -9,7 +10,7 @@ export function useTripEdit(tripDayId: number) {
 
   const daySchedules = schedules
     .filter((s) => s.trip_day_id === tripDayId)
-    .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+    .sort(sortSchedules);
 
   async function handleAdd(payload: {
     activity: string;

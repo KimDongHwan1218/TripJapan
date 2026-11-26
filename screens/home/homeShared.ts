@@ -9,6 +9,8 @@ export type HomeProps = {
   activeTrip: Trip | null;
   tripPhase: TripPhase | null;
   todaySchedules: Schedule[];
+  // 저장해 둔 여행을 아직 못 읽었음 — 이때 "여행 없음" 화면을 그리면 앱을 켤 때 도시 카드가 잠깐 떴다 바뀜(2026-11-26)
+  tripLoading: boolean;
   temperature: number | null;
   weatherCode: number | null;
   weatherFailed?: boolean;

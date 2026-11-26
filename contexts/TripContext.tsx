@@ -29,6 +29,8 @@ export type Schedule = {
   latitude: number | null;
   longitude: number | null;
   place_id: string | null;
+  // 그날 안의 순서(0부터). 2026-11-26 추가 — 예전 일정은 null일 수 있음(정렬은 domain/schedule sortSchedules)
+  sort_order?: number | null;
 };
 
 export type LoadState<T> = {
@@ -52,6 +54,7 @@ type TripContextType = {
   addSchedule: (tripdayid: number, payload: any) => Promise<void>;
   updateSchedule: (scheduleid: number, payload: any) => Promise<void>;
   deleteSchedule: (scheduleid: number) => Promise<void>;
+  reorderSchedules: (tripDayId: number, ids: number[]) => Promise<void>;
 
   loadTrips: (opts?: { silent?: boolean }) => Promise<void>;
   loadTripFull: (tripId: number, opts?: { silent?: boolean }) => Promise<void>;
@@ -232,6 +235,24 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // 드래그한 순서 저장. 화면은 바로 바꾸고 서버에 저장, 실패하면 되돌림.
+  // 예전엔 편집 화면 상태에만 있어서 일정 화면으로 돌아가면 시간순으로 초기화됨(2026-11-26 박현욱 제보)
+  const reorderSchedules = async (tripDayId: number, ids: number[]) => {
+    let before: Schedule[] = [];
+    setSchedules((prev) => {
+      before = prev;
+      const rank = new Map(ids.map((id, i) => [id, i]));
+      return prev.map((s) => (rank.has(s.id) ? { ...s, sort_order: rank.get(s.id)! } : s));
+    });
+    try {
+      await axios.patch(`${API_BASE}/schedules/reorder`, { trip_day_id: tripDayId, ids }, { headers: authHeaders });
+    } catch (e: any) {
+      console.error("순서 저장 실패", e?.response?.data ?? e?.message);
+      setSchedules(before);
+      throw e;
+    }
+  };
+
   const deleteTrip = async (tripId: number) => {
     await axios.delete(`${API_BASE}/trips/${tripId}`, { headers: authHeaders });
 
@@ -379,6 +400,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         addSchedule,
         updateSchedule,
         deleteSchedule,
+        reorderSchedules,
         loadTrips,
         loadTripFull,
         setActiveTripById,
