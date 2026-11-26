@@ -3,11 +3,11 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { Asset, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
-import { CategoryBar, mix, PhotoCard, t, ToolButton } from "@/components/mix";
+import { CategoryBar, mix, PhotoCard, t } from "@/components/mix";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
-import { getWeatherInfo } from "@/domain/weather";
+import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
-import { corner, iconSize, text, ui } from "@/styles/foundation";
+import { corner, iconSize, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil } from "./homeShared";
@@ -19,9 +19,14 @@ import { hasJapanese } from "@/utils/korean";
 // 그 아래 대시보드 위젯은 테두리 없이 연한 면 + 큰 숫자(토스 방식). 테두리 칸은 AI 디자인처럼 보였음(2026-11-07 사용자).
 const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
-// 날씨 아이콘은 선 모양으로(없으면 그대로)
-const outline = (name: keyof typeof Ionicons.glyphMap) =>
-  (`${name}-outline` in Ionicons.glyphMap ? `${name}-outline` : name) as keyof typeof Ionicons.glyphMap;
+function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.small} scaleTo={0.96} accessibilityLabel={label}>
+      <Ionicons name={icon} size={iconSize.m} color={color} />
+      <Text style={s.smallLabel} numberOfLines={1}>{label}</Text>
+    </Press>
+  );
+}
 
 export default function HomeScreenView(p: HomeProps) {
   const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
@@ -76,38 +81,31 @@ export default function HomeScreenView(p: HomeProps) {
           )}
         </FadeUp>
 
-        {/* 날씨·환율(2026-11-26 캔버스 6차 A, 사용자 채택): 회색 칸 다섯 개가 같은 무게라 눈 갈 곳이 없었음 →
-            면을 걷고 위아래 선 두 줄, 숫자만 크게(text.figure). 아이콘은 잉크 한 톤 선, 색은 환율 오르내림에만 */}
         <FadeUp index={1} style={s.board}>
-          <View style={s.figures}>
-            <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.figure} scaleTo={0.97} accessibilityLabel="날씨">
-              <View style={s.figureHead}>
-                <Ionicons name={outline(weather.icon)} size={iconSize.s} color={ui.ink} />
-                <Text style={text.t7}>{getCityLabel(p.city)} 날씨</Text>
+          <View style={s.row}>
+            <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
+              <View style={s.halfHead}>
+                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
+                <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
               </View>
-              <Text style={text.figure}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
-              <Text style={text.t7}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
+              <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
+              <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
             </Press>
-            <View style={s.vline} />
-            <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.figure} scaleTo={0.97} accessibilityLabel="환율">
-              <View style={s.figureHead}>
-                <Ionicons name="cash-outline" size={iconSize.s} color={ui.ink} />
-                <Text style={text.t7}>100엔</Text>
+            <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
+              <View style={s.halfHead}>
+                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>100엔</Text>
+                <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
               </View>
-              <Text style={text.figure}>
-                {p.exchangeRate !== null ? Math.round(p.exchangeRate) : "—"}
-                {p.exchangeRate !== null ? <Text style={[text.t3, { fontWeight: "400" }]}>원</Text> : null}
-              </Text>
-              <Text style={text.t7}>
-                {diff ? "어제보다 " : "오늘 환율"}
-                {diff ? <Text style={[text.t7, { color: up ? colors.danger : colors.fall }]}>{`${up ? "▲" : "▼"}${Math.abs(diff)}`}</Text> : null}
+              <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
+              <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
+                {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : "오늘 환율"}
               </Text>
             </Press>
           </View>
-          <View style={s.tools}>
-            <ToolButton icon="language-outline" label="번역" onPress={p.onPressTranslation} />
-            <ToolButton icon="shield-checkmark-outline" label="여행 경보" onPress={p.onPressTravelAlert} />
-            <ToolButton icon="chatbubbles-outline" label="타비톡" onPress={p.onPressTaviTalk} />
+          <View style={s.row}>
+            <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
+            <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
+            <SmallTool icon="chatbubbles" color={ui.body} label="타비톡" onPress={p.onPressTaviTalk} />
           </View>
         </FadeUp>
 
@@ -142,13 +140,10 @@ export default function HomeScreenView(p: HomeProps) {
 }
 
 const s = StyleSheet.create({
-  // 선으로 가두면 표처럼 딱딱해 보였음(2026-11-26 사용자) → 선 없이 여백으로만 나눔. 두 칸은 같은 너비·같은 시작점
-  board: { paddingHorizontal: kit.gutter, paddingTop: 36 },
-  // 날씨·환율을 둥근 테두리 판 하나에 — 면 없이 두면 "툭 던져둔 느낌"(사용자), 칸 다섯 개는 산만했음. 색 없는 테두리 하나로만 묶음
-  figures: { flexDirection: "row", paddingVertical: 22, borderRadius: corner.card, borderWidth: 1, borderColor: ui.line },
-  vline: { width: 1, backgroundColor: ui.line, marginVertical: 6 },
-  // 칸 가운데 정렬 — 왼쪽 정렬이면 날씨가 화면 왼쪽 끝에 붙어 보이고 아래 도구 줄(가운데)과 축이 어긋났음(2026-11-26 사용자)
-  figure: { gap: 4, alignItems: "center" },
-  figureHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tools: { flexDirection: "row", marginTop: 20 },
+  board: { paddingHorizontal: kit.gutter, paddingTop: 28, gap: 8 },
+  row: { flexDirection: "row", gap: 8 },
+  half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
+  halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  small: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, borderRadius: corner.card, backgroundColor: ui.tint },
+  smallLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
 });

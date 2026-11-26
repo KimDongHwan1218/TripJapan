@@ -34,9 +34,6 @@ export const text = {
   t6: { fontSize: 14, lineHeight: 21, fontWeight: "400", color: ui.body },
   t7: { fontSize: 13, lineHeight: 19, fontWeight: "400", color: ui.sub },
   t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
-  // 숫자 하나에 힘을 줄 때(홈 기온·환율). 크게, 대신 굵기는 가볍게 — 마디아 컨펌 영상 "50%를 44로, 세니까 두께는 약하게"(2026-11-26).
-  // 화면에 한두 개만 쓴다
-  figure: { fontSize: 36, lineHeight: 44, fontWeight: "400", color: ui.ink },
 } as const;
 
 // 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양
