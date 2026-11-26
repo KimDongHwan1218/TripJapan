@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-11-26: 6차(feat/round6) — 홈 날씨·환율 A안(면 없이 text.figure 큰 숫자, 선도 없이 여백만 — 선은 "딱딱하다"로 뺌), mix ToolButton 한 톤 선 아이콘(홈 도구·검색 허브 공용), 여행 중 일정 목록 지난 곳 회색·다음 갈 곳 빨강(domain scheduleItemStates). 실기기 확인, 테스트 여행 삭제.
 - 2026-11-26: 5차(feat/round5) — 앱 접근 권한 안내 화면(처음 한 번), 검색 허브 검색창 연한 회색·44, 장소 이름 2줄. 마디아 컨펌 영상 2~4편(4oHocvHY-B4, 6RLf5iKBtUU, XBC0vat4JIo) 화면까지 비교 → 캔버스 6차: 홈 날씨·환율 위젯 시안 A(면 없이 큰 숫자, 추천)/B(줄 목록), 다음 후보는 여행 중 일정 목록의 지난 곳·지금 갈 곳 구분. 실기기 확인.
 - 2026-11-26: 마디아 시청자 컨펌 영상(nTbckygsz4M) 화면까지 보고 타비와 비교 — 영상은 yt-dlp로 받아 ffmpeg로 장면 캡처(winget 설치, 실행 파일은 %LOCALAPPDATA%/Microsoft/WinGet/Packages 아래, 영상·캡처는 임시 폴더). 앱 접근 권한 안내 화면이 없음(시안만 캔버스 5차, 결정 대기), 홈 사진 칸이 깨진 사진이면 빈 회색 → 아이콘(PhotoTile). 이름 2줄·검색창 크기는 결정 대기.
 - 2026-11-26: 4차(feat/round4) — 일정 순서 서버 저장(schedules.sort_order, PATCH /schedules/reorder, 정렬은 domain sortSchedules 하나로; 박현욱 제보), 장소 상세 A안(아래 고정 줄 하트·공유·리뷰 쓰기, kit SquareButton), kit Button 글자만일 때 버튼 폭 사용(모달 안 "여행 / 만들기" 두 줄 꺾임), 홈 시작 때 여행 읽는 동안 도시 카드 대신 빈 자리·떠나기 전엔 첫날 일정 표시. Supabase 일시 정지 복구 후 SQL 실행(사용자). 실기기 확인, 테스트 여행은 삭제.

@@ -17,3 +17,25 @@ export function getScheduleStatus(
   if (diff > 0) return "UPCOMING";
   return "DONE";
 }
+
+// 일정 목록의 칸 상태(여행 중 일정 화면) — 지난 곳은 흐리게, 지금 갈 곳 하나만 강조.
+// 2026-11-26 마디아 컨펌 영상(시간표): "지난 건 비활성, 현재만 강조, 시간보다 내용"
+// - 지난 날: 전부 done / 앞으로의 날: 전부 later
+// - 오늘: 시간이 있는 일정은 시간으로 판단. 순서는 사용자가 정하므로, 뒤쪽 일정이 지났으면 그 앞은 다 지난 것으로 봄.
+//   지나지 않은 첫 일정이 now(다음 갈 곳). 시간이 하나도 없으면 판단할 수 없어 강조하지 않음
+export type ItemState = "done" | "now" | "later";
+const hasTime = (s: Schedule) => !!s.time && !s.time.startsWith("00:00");
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function scheduleItemStates(dayDate: string, items: Schedule[], now = new Date()): ItemState[] {
+  const day = dayDate.slice(0, 10);
+  const today = ymd(now);
+  if (day < today) return items.map(() => "done");
+  if (day > today) return items.map(() => "later");
+  const st: ItemState[] = items.map((it) => (hasTime(it) && getScheduleStatus(it, now) === "DONE" ? "done" : "later"));
+  const lastDone = st.lastIndexOf("done");
+  for (let i = 0; i < lastDone; i++) st[i] = "done";
+  const next = st.indexOf("later");
+  if (next >= 0 && items.some(hasTime)) st[next] = "now";
+  return st;
+}

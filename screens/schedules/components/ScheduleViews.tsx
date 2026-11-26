@@ -6,10 +6,11 @@ import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } 
 import Spinner from "@/components/ui/Spinner";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { mix, PhotoCard, t } from "@/components/mix";
-import { corner, float, iconSize } from "@/styles/foundation";
+import { corner, float, iconSize, ui } from "@/styles/foundation";
 import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
+import { scheduleItemStates } from "@/domain/scheduleStatus";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { RouteInfo } from "@/hooks/useRouteInfo";
 import { koreanOnly } from "@/utils/korean";
@@ -58,6 +59,8 @@ export function TripMap(p: TripMapProps) {
   const [h, setH] = useState(0);
   const cur = p.schedulesByDay[p.currentDayIndex];
   const list = cur?.schedules ?? [];
+  // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus)
+  const states = cur ? scheduleItemStates(cur.day.date, list) : [];
   const today = new Date().toDateString();
 
   return (
@@ -86,21 +89,29 @@ export function TripMap(p: TripMapProps) {
             })}
           </ScrollView>
           <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-            {list.map((item, i) => (
-              <View key={item.id} style={s.item}>
-                <View style={s.rail}>
-                  <View style={s.pin}>
-                    <Text style={s.pinText}>{i + 1}</Text>
+            {list.map((item, i) => {
+              const st = states[i];
+              return (
+                <View key={item.id} style={s.item}>
+                  <View style={s.rail}>
+                    <View style={[s.pin, st === "now" ? s.pinNow : st === "done" ? s.pinDone : null]}>
+                      <Text style={s.pinText}>{i + 1}</Text>
+                    </View>
+                    {i < list.length - 1 && <View style={s.line} />}
                   </View>
-                  {i < list.length - 1 && <View style={s.line} />}
+                  <View style={s.itemBody}>
+                    <Text style={[t.name, st === "done" && { color: ui.sub }]} numberOfLines={2}>{item.activity}</Text>
+                    {/* 이름 아래엔 시간만 — 오른쪽 끝 시간은 어색했고, 주소는 필요 없다(2026-11-14 사용자) */}
+                    {time(item) || st === "now" ? (
+                      <Text style={t.sub}>
+                        {st === "now" ? <Text style={[t.sub, { color: mix.red, fontWeight: "700" }]}>{time(item) ? "다음 " : "다음"}</Text> : null}
+                        {time(item)}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
-                <View style={s.itemBody}>
-                  <Text style={t.name} numberOfLines={2}>{item.activity}</Text>
-                  {/* 이름 아래엔 시간만 — 오른쪽 끝 시간은 어색했고, 주소는 필요 없다(2026-11-14 사용자) */}
-                  {time(item) ? <Text style={t.sub}>{time(item)}</Text> : null}
-                </View>
-              </View>
-            ))}
+              );
+            })}
             {cur && (
               <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add} />
             )}
@@ -176,7 +187,10 @@ const s = StyleSheet.create({
   dayTextOn: { color: "#FFFFFF" },
   item: { flexDirection: "row", gap: 12, paddingHorizontal: mix.gutter },
   rail: { width: 26, alignItems: "center" },
-  pin: { width: 26, height: 26, borderRadius: corner.full, backgroundColor: mix.red, alignItems: "center", justifyContent: "center" },
+  // 핀: 기본 잉크, 다음 갈 곳만 빨강, 지난 곳은 연회색(예전엔 전부 빨강이라 지금 어디인지 안 보였음)
+  pin: { width: 26, height: 26, borderRadius: corner.full, backgroundColor: mix.ink, alignItems: "center", justifyContent: "center" },
+  pinNow: { backgroundColor: mix.red },
+  pinDone: { backgroundColor: ui.lineStrong },
   pinText: { ...t.sub, fontWeight: "700", color: "#FFFFFF" },
   line: { flex: 1, width: 2, backgroundColor: mix.line, marginVertical: 4 },
   itemBody: { flex: 1, paddingBottom: 20 },
