@@ -312,6 +312,20 @@ export function IconBtn({ icon, onPress, label, color = kit.text1 }: { icon: key
   );
 }
 
+// 별점 — 별 다섯 개(반 개 단위). "★ 4.1" 한 개보다 다섯 개가 한눈에 읽힘(2026-11-26 마디아 영상 "별 다섯 개가 훨씬 직관적").
+// 넓은 자리(장소 상세 제목 아래·리뷰 영역)에만 쓰고, 좁은 목록 카드는 "★ 4.1" 글자 그대로
+export function Stars({ value, size = 14 }: { value: number; size?: number }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 1 }} accessibilityLabel={`별점 ${value.toFixed(1)}점`}>
+      {[1, 2, 3, 4, 5].map((i) => {
+        const icon = value >= i - 0.25 ? "star" : value >= i - 0.75 ? "star-half" : "star";
+        const on = value >= i - 0.75;
+        return <Ionicons key={i} name={icon} size={size} color={on ? tones.yellow.fg : ui.lineStrong} />;
+      })}
+    </View>
+  );
+}
+
 // 필터 칩 — 선택은 잉크로 채움(탭 밑줄·날짜 선택과 같은 색)
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   return (
