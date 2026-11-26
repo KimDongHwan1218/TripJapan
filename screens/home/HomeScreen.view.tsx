@@ -88,6 +88,7 @@ export default function HomeScreenView(p: HomeProps) {
               <Text style={text.figure}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
               <Text style={text.t7}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
             </Press>
+            <View style={s.vline} />
             <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.figure} scaleTo={0.97} accessibilityLabel="환율">
               <View style={s.figureHead}>
                 <Ionicons name="cash-outline" size={iconSize.s} color={ui.ink} />
@@ -143,9 +144,11 @@ export default function HomeScreenView(p: HomeProps) {
 const s = StyleSheet.create({
   // 선으로 가두면 표처럼 딱딱해 보였음(2026-11-26 사용자) → 선 없이 여백으로만 나눔. 두 칸은 같은 너비·같은 시작점
   board: { paddingHorizontal: kit.gutter, paddingTop: 36 },
-  figures: { flexDirection: "row", gap: 16 },
+  // 날씨·환율을 둥근 테두리 판 하나에 — 면 없이 두면 "툭 던져둔 느낌"(사용자), 칸 다섯 개는 산만했음. 색 없는 테두리 하나로만 묶음
+  figures: { flexDirection: "row", paddingVertical: 22, borderRadius: corner.card, borderWidth: 1, borderColor: ui.line },
+  vline: { width: 1, backgroundColor: ui.line, marginVertical: 6 },
   // 칸 가운데 정렬 — 왼쪽 정렬이면 날씨가 화면 왼쪽 끝에 붙어 보이고 아래 도구 줄(가운데)과 축이 어긋났음(2026-11-26 사용자)
   figure: { gap: 4, alignItems: "center" },
   figureHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tools: { flexDirection: "row", marginTop: 28, marginHorizontal: -8 },
+  tools: { flexDirection: "row", marginTop: 20 },
 });
