@@ -64,7 +64,7 @@ type Props = {
   onOpen: (p: Place) => void;
 };
 
-// 시트 목록 한 칸 — 사진이 있으면 사진이 주인공, 없으면 작은 줄
+// 시트 목록 한 칸 — 사진이 있으면 사진이 주인공, 없으면 작은 줄. 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
 function PlaceCard({ p, meta, onPress }: { p: Place; meta: string; onPress: () => void }) {
   const name = p.name_ko || p.name;
   if (p.thumbnail_url) {
@@ -73,7 +73,7 @@ function PlaceCard({ p, meta, onPress }: { p: Place; meta: string; onPress: () =
         <Image source={{ uri: p.thumbnail_url }} style={s.cardImg} resizeMode="cover" />
         <View style={s.cardRow}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={text.t5} numberOfLines={1}>{name}</Text>
+            <Text style={text.t5} numberOfLines={2}>{name}</Text>
             {meta ? <Text style={text.t7} numberOfLines={1}>{meta}</Text> : null}
           </View>
           {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
@@ -85,7 +85,7 @@ function PlaceCard({ p, meta, onPress }: { p: Place; meta: string; onPress: () =
     <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name}>
       <PlaceAsset category={p.category} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={text.t5} numberOfLines={1}>{name}</Text>
+        <Text style={text.t5} numberOfLines={2}>{name}</Text>
         {meta ? <Text style={text.t7} numberOfLines={1}>{meta}</Text> : null}
       </View>
     </Press>

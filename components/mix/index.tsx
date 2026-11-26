@@ -36,12 +36,13 @@ export function StatusCover() {
   return <View pointerEvents="none" style={[s.cover, { height: insets.top }]} />;
 }
 
-// 알약 검색바
+// 누르면 검색 화면으로 가는 검색바(여기서 입력하지 않음). 연한 회색 면 + 낮은 높이 — 흰 알약에 그림자까지 주면
+// 화면에서 가장 무거워 보였음(2026-11-26 마디아 컨펌 영상 "모바일 검색창은 눌러서 넘어가는 자리라 40 정도, 과하지 않게")
 export function SearchPill({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} accessibilityLabel={label} style={s.pill}>
-      <Ionicons name="search" size={iconSize.m} color={mix.ink} />
-      <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{label}</Text>
+      <Ionicons name="search" size={iconSize.m} color={ui.sub} />
+      <Text style={[text.t6, { flex: 1, color: ui.sub }]} numberOfLines={1}>{label}</Text>
     </Press>
   );
 }
@@ -180,14 +181,11 @@ const s = StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    height: 52,
+    gap: 8,
+    height: 44,
     borderRadius: corner.full,
-    paddingHorizontal: 20,
-    backgroundColor: mix.bg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ui.lineStrong,
-    ...float,
+    paddingHorizontal: 16,
+    backgroundColor: ui.tint,
   },
   bar: { flexDirection: "row", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: mix.line },
   barItem: { alignItems: "center", paddingTop: 12, paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
