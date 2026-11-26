@@ -11,6 +11,7 @@
   ⚠️ 하단 탭은 글자("홈")로 누르면 **안드로이드 시스템 홈 버튼**이 눌림 → `id: "tab-home|schedule|talk|search|settings"`(MainTabNavigator tabBarButtonTestID)로 누를 것. 정규식의 `\?`는 파싱 에러 → `.` 사용. 딥링크는 안 쓰기로 함(사용자).
 - 폰 조작 스크립트: `scripts/device.sh` (tap/tapt 글자탭/swipe/back/ui/snap/launch/focus). 연결 기기는 자동 감지(페어링된 mdns 이름이라 포트가 바뀌어도 됨). 연결이 끊기면 `adb devices`/`adb mdns services`로 확인.
 - 스크린샷 `adb exec-out screencap -p > shot.png`(Read로 확인), 조작 `adb shell input tap X Y` / `input swipe` / `input keyevent 4`(뒤로), 요소 좌표는 `adb shell uiautomator dump` 활용. 한글 텍스트 입력은 adb `input text`로 안 됨.
+- dev client 첫 화면(서버 고르기)에서 Connect가 "Invalid URL host"로 실패하면: `adb reverse tcp:8081 tcp:8081` 후 `adb shell am start -a android.intent.action.VIEW -d "exp+tripjapan://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" com.hwan1218.tripjapan`(2026-11-26).
 - 앱 실행: `npx expo start`(--go 없이) → 폰의 **dev build 앱(com.hwan1218.tripjapan, 2026-07-21 설치)**이 dev 서버에 붙음. 사용자는 "Expo Go"라고 부르지만 실제론 dev client. 코드 반영 안 되면 `adb shell input keyevent 82` → Reload. 앱이 꺼지면 `adb shell monkey -p com.hwan1218.tripjapan -c android.intent.category.LAUNCHER 1`.
 - 이 dev build엔 옛 Maps 키(삭제됨)가 박혀 있음 — 즐겨찾기 지도 타일은 정상으로 떠서 당장 영향은 확인 안 됨. 지도 이상하면 dev build 재빌드(EAS development, `eas env`에 새 키 등록) 고려.
 - PowerShell에서 `npx`가 막히면 실행 정책 문제 → `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`(2026-10-01 적용함).

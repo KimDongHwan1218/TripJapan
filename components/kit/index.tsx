@@ -223,11 +223,15 @@ export function Button({
     <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
-      ) : (
+      ) : icon ? (
         <View style={s.btnRow}>
-          {icon ? <Ionicons name={icon} size={iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} /> : null}
-          <Text style={[type.t5, { color: fg, fontWeight: "700" }]}>{label}</Text>
+          <Ionicons name={icon} size={iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} />
+          <Text style={[type.t5, { color: fg, fontWeight: "700" }]} numberOfLines={1}>{label}</Text>
         </View>
+      ) : (
+        // 글자만 있을 땐 버튼 너비를 다 쓰고 가운데 정렬. 글자 폭에 맞춰 줄이면 모달 안(여행 만들기)에서 폭이 실제보다
+        // 좁게 재져 "여행 / 만들기" 두 줄로 꺾였음(2026-11-26 실기기)
+        <Text style={[type.t5, s.btnLabel, { color: fg, fontWeight: "700" }]} numberOfLines={1}>{label}</Text>
       )}
     </Press>
   );
@@ -286,6 +290,16 @@ export function FloatButton({ icon, label, onPress, color = kit.text1 }: { icon:
   return (
     <Press onPress={onPress} style={s.float} accessibilityLabel={label} scaleTo={0.9}>
       <Ionicons name={icon} size={iconSize.m} color={color} />
+    </Press>
+  );
+}
+
+// 아래 고정 줄(BottomCTA)에서 큰 버튼 옆에 붙는 네모 아이콘 버튼 — 저장·공유처럼 글자 없이 알 수 있는 동작.
+// 높이는 Button과 같은 52, 테두리는 line 버튼과 같음(2026-11-26 장소 상세 A안)
+export function SquareButton({ icon, label, onPress, color = kit.text1 }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color?: string }) {
+  return (
+    <Press onPress={onPress} style={s.square} accessibilityLabel={label} scaleTo={0.92}>
+      <Ionicons name={icon} size={iconSize.l} color={color} />
     </Press>
   );
 }
@@ -404,7 +418,9 @@ const s = StyleSheet.create({
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
+  square: { width: 52, height: 52, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderColor: ui.lineStrong, alignItems: "center", justifyContent: "center" },
   btnRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  btnLabel: { alignSelf: "stretch", textAlign: "center" },
   tipWrap: { alignItems: "center" },
   tip: { height: 30, paddingHorizontal: 12, justifyContent: "center", borderRadius: corner.full, backgroundColor: ui.ink },
   tipTail: { width: 10, height: 10, marginTop: -6, backgroundColor: ui.ink, transform: [{ rotate: "45deg" }] },

@@ -5,6 +5,7 @@ import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view
 import { useTrip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { getTripPhase } from "@/domain/tripPhase";
+import { sortSchedules } from "@/domain/schedule";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
@@ -79,8 +80,8 @@ export default function SchedulingScreenContainer() {
   const schedulesByDay: DaySchedule[] = useMemo(() => {
     return tripDays.map((day) => ({
       day,
-      // 서버와 같은 시간순 — 방금 추가·시간 변경한 일정도 바로 제자리에
-      schedules: schedules.filter((s) => s.trip_day_id === day.id).sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "")),
+      // 서버와 같은 순서(끌어서 정한 순서 → 시간순)
+      schedules: schedules.filter((s) => s.trip_day_id === day.id).sort(sortSchedules),
     }));
   }, [tripDays, schedules]);
 

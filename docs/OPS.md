@@ -9,6 +9,7 @@
   EAS dev build(`development` 프로필)는 커스텀 네이티브 모듈이 필요할 때만. Android Studio/JDK는 미설치(로컬 네이티브 빌드 필요 시 설치).
   사용자 결정(2026-10-08): **APK는 로컬 빌드하지 않고 EAS(Expo 서버)로** — 로컬 SDK 설치 시도했다가 전부 원상복구함.
   npm 11의 allow-scripts 때문에 sharp/supabase CLI 등의 install 스크립트가 실행 안 됐음 — 문제 생기면 `npm approve-scripts`.
+- ⚠️ Supabase 무료 프로젝트는 1주일 안 쓰면 **일시 정지** → 주소가 DNS에서 사라져(ENOTFOUND) 서버·앱 데이터가 전부 "fetch failed". 대시보드에서 Restore(2026-11-26 발생).
 - **환경변수**: 앱 `.env`는 git 미추적, 형식은 `.env.example`. Supabase는 `EXPO_PUBLIC_SUPABASE_URL/ANON_KEY`, 지도는 `MAPS_PLATFORM_API_KEY`(app.config extra). EAS 클라우드 빌드엔 `eas env:create`로 따로 등록해야 함.
 - 아직 mock/미완: 홈 SpecialBanner·커뮤니티 BoardPromoBanner(MOCK 배지), Hotel/Tour 홈(WebView URL·위젯 TODO), 편의점 화면(스켈레톤만), FlightDetail mock 폴백, 공지 mock 폴백.
 - 빈 파일(0바이트) 다수: `components/ui/Card.tsx`, `components/Header/constants.ts|styles.ts`, `types/*.ts`, `utils/date.ts`, `domain/booking.ts` 등 — 정리 대상.

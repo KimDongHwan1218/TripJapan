@@ -15,13 +15,18 @@ export function groupSchedulesByDay(
     day,
     schedules: schedules
       .filter((s) => s.trip_day_id === day.id)
-      .sort(sortByTime),
+      .sort(sortSchedules),
   }));
 }
 
-// 일정 시간 정렬 (HH:mm 기준)
-function sortByTime(a: Schedule, b: Schedule) {
-  return a.time.localeCompare(b.time);
+// 하루 안 일정 순서 — 사용자가 끌어서 정한 순서(sort_order) 먼저, 없으면(예전 일정) 시간순, 같으면 추가한 순.
+// 화면마다 시간순으로 따로 정렬해서 드래그 순서가 일정 화면에서 초기화됐음(2026-11-26) → 정렬은 여기 하나만 쓴다
+export function sortSchedules(a: Schedule, b: Schedule) {
+  const ao = a.sort_order ?? Number.MAX_SAFE_INTEGER;
+  const bo = b.sort_order ?? Number.MAX_SAFE_INTEGER;
+  if (ao !== bo) return ao - bo;
+  const t = (a.time ?? "").localeCompare(b.time ?? "");
+  return t !== 0 ? t : a.id - b.id;
 }
 
 // index 이동 (범위 보호)
