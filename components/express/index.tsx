@@ -62,10 +62,12 @@ export function StampBadge({ city, count = 1, size = express.stamp.s, interactiv
 
 // 가로로 넘기는 사진 카드(4:5) — 장소처럼 정보가 있는 사진. 사진이 없으면 카테고리 아이콘
 export function PhotoTile({ uri, category, title, sub, onPress }: { uri?: string | null; category?: string | null; title: string; sub?: string; onPress: () => void }) {
+  // 사진 주소가 깨졌으면(더미 dummy.image 등) 빈 회색 칸 대신 아이콘 — 홈 타비 PICK이 큰 회색 상자만 보였음(2026-11-26)
+  const [broken, setBroken] = useState(false);
   return (
     <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 8 }} scaleTo={0.97} accessibilityLabel={title}>
       <View style={s.tileImg}>
-        {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <PlaceAsset category={category} size={56} />}
+        {uri && !broken ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
       </View>
       <View style={{ gap: 2 }}>
         <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={1}>{title}</Text>
