@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  tagChipText: { fontSize: 11, color: colors.textTertiary },
+  tagChipText: { fontSize: 12, color: colors.textTertiary },
 
   sourceRow: { flexDirection: "row", gap: 16, marginTop: 4 },
   sourceLink: { fontSize: 12, fontWeight: "600", color: colors.primary },
