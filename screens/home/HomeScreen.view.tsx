@@ -144,7 +144,8 @@ const s = StyleSheet.create({
   // 선으로 가두면 표처럼 딱딱해 보였음(2026-11-26 사용자) → 선 없이 여백으로만 나눔. 두 칸은 같은 너비·같은 시작점
   board: { paddingHorizontal: kit.gutter, paddingTop: 36 },
   figures: { flexDirection: "row", gap: 16 },
-  figure: { gap: 4 },
+  // 칸 가운데 정렬 — 왼쪽 정렬이면 날씨가 화면 왼쪽 끝에 붙어 보이고 아래 도구 줄(가운데)과 축이 어긋났음(2026-11-26 사용자)
+  figure: { gap: 4, alignItems: "center" },
   figureHead: { flexDirection: "row", alignItems: "center", gap: 6 },
   tools: { flexDirection: "row", marginTop: 28, marginHorizontal: -8 },
 });
