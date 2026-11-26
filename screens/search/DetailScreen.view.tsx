@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image, Linking, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import MapView, { Marker, MapMarker, Polyline } from "react-native-maps";
+import MapView, { Marker, Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import GoogleMapsIcon from "@/components/GoogleMapsIcon";
 import { Ionicons } from "@expo/vector-icons";
@@ -63,7 +63,6 @@ export default function DetailView(p: DetailProps) {
   const [w, setW] = useState(0);
   const [allPhotos, setAllPhotos] = useState(false);
   const mapRef = useRef<MapView>(null);
-  const pinRef = useRef<MapMarker>(null);
   // 경로가 오면 내 위치와 장소가 다 보이게 맞춤. 시트 자리는 MapView mapPadding이 이미 빼 줘서 여기선 더하지 않음(더했더니 경로가 위로 잘렸음)
   // 경로가 지도보다 먼저 오면(캐시) 맞춤이 무시돼서 지도 준비(onMapReady) 때도 한 번 더
   const fit = () => {
@@ -99,9 +98,7 @@ export default function DetailView(p: DetailProps) {
     .filter(Boolean)
     .join(" · ");
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
-  // 이름 말풍선 — 빨간 핀 위에 구글 지도 말풍선(info window)으로 이름을 띄워 둠(2026-11-26 마디아 영상: 위치는 이름 말풍선으로).
-  // 직접 그린 말풍선 핀은 안드로이드에서 핀 그림이 좁게 잘려("맥도"까지만) 구글 말풍선을 씀
-  const pin = region ? <Marker ref={pinRef} coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} title={title} /> : null;
+  const pin = region ? <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} /> : null;
   // 사진은 4장까지 보이고 넷째 칸에 남은 수(+N), 누르면 전부(영상: 몇 장인지 보여야 함)
   const PHOTO_MAX = 4;
   const shownPhotos = allPhotos || photos.length <= PHOTO_MAX ? photos : photos.slice(0, PHOTO_MAX);
@@ -136,8 +133,6 @@ export default function DetailView(p: DetailProps) {
             // 장소를 다시 불러올 때(리뷰 쓰고 돌아옴 등) 지도가 크기를 재기 전에 initialRegion을 받아 도시 전체로 멀어졌음 → 준비되면 한 번 더 맞춤
             if (region) mapRef.current?.animateToRegion(region, 0);
             fit();
-            // 지도가 뜬 뒤 이름 말풍선을 열어 둠
-            setTimeout(() => pinRef.current?.showCallout(), 600);
           }}>
           {/* 현위치에서 잇는 선(일정 지도처럼): 가까우면 도보 경로, 멀면 직선 점선 */}
           {p.walk ? <Polyline coordinates={p.walk.points} strokeColor={mix.red} strokeWidth={4} /> : null}
