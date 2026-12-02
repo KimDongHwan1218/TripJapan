@@ -7,6 +7,8 @@
 - 🔧 refreshToken이 401로 거절되면 로그아웃 → 로그인 화면(7905dbe). 예전엔 무효 토큰으로 로그인된 척 남아 인증 요청이 조용히 실패.
 - 처음 설치 후 한 번: 앱 접근 권한 안내(PermissionNoticeScreen, 필수 없음·선택 위치·사진·마이크, `@permission_notice_v1`) → 확인 → 아래 흐름. 새 권한을 쓰면 안내 목록(container ITEMS)에도 추가.
 - 스플래시 → `AuthContext`가 저장된 토큰으로 바로 로그인 상태 복원(최소 1.2초 인트로) → `MainTabs`. 비로그인이면 Intro → Login(카카오/구글, 서버 프록시+폴링).
+- ❌ 로그인 상태로 앱을 켤 때마다 알림 권한 창 + 푸시 토큰 등록 → 서버에 `/users/:id/push-token`이 없어 매번 404(2026-12-02 오토파일럿, 자동 등록 빼는 브랜치 push-on-demand 결재 대기). 푸시는 지금 아무도 못 받음.
+- ❌ 로그인 브라우저를 닫고 돌아오면 버튼이 5분 동안 멈춤(login-cancel 결재 대기).
 - 하단 탭 5개: 홈 / 일정 / 타비톡 / 검색 / 설정. 탭 단일 탭 = 그 탭의 마지막 화면 유지, 같은 탭 재탭 = 스택 루트로(스크롤 맨 위로는 안 감).
 
 ## 1. 홈 (HomeStack)
@@ -59,7 +61,7 @@
 - 즐겨찾기: 목록/지도 토글. 🔧 지도 중심 = 첫 번째 즐겨찾기(예전엔 좌표 평균이라 도시 사이 산간이 떠서 마커가 안 보였음).
 
 ## 5. 설정 (SettingsStack)
-- 프로필 카드 → 프로필 편집(닉네임/이메일/전화/소개) ✅, 알림 설정(마스터+3종) ✅, 공지사항(⚠️ 테스트 글 "ㅇㅅㅇ?" 1건) → 상세, 약관/개인정보 탭 ✅, 고객센터(⚠️ 더미 연락처 support@tavi.app / 010-1234-5678), 긴급 연락처 ✅, 로그아웃·회원 탈퇴(미실행).
+- 프로필 카드 → 프로필 편집(닉네임/이메일/전화/소개) ✅, 알림 설정(마스터+3종) ✅, 공지사항(⚠️ 테스트 글 "ㅇㅅㅇ?" 1건) → 상세, 약관/개인정보 탭 ✅, 고객센터(⚠️ 더미 연락처 support@tavi.app / 010-1234-5678), 긴급 연락처 ✅, 로그아웃·회원 탈퇴(❌ 서버에 `DELETE /users/:id`가 없어 탈퇴가 실패하는데 앱이 숨기고 로그아웃만 함 — 계정·데이터가 남음. 무엇을 지울지 사용자 결정 대기, 2026-12-02 오토파일럿).
 
 ## 6. 코드상 미사용(어디서도 import 안 됨)
 CommunityTopTabs, TaviTalkPostCreateView, FlightList, HotelList, JapanMap, Popupads, SectionHeader, FlightHotDeals, CalendarFullModal, CitySelectModal, ScheduleDetailModal, ScheduleList, TripPickerModal, useTripEdit, SchedulingScreen.styles, ProfileCard, SettingSwitchRow, Center, ScreenWrapper, ImageWithFallback, IconSymbol(.ios), TabBarBackground(.ios), useAsyncState, useCachedQuery, useDebounce, useScheduleDays, useScheduleMap, domain/scheduleStatus, domain/trip, utils/authEnv, utils/getPublicUrl, utils/pickImage, constants/languages·routes·time, 0바이트 파일들.
