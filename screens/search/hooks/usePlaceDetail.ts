@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ENV } from "@/config/env";
 import { supabase } from "@/utils/supabaseClient";
 
@@ -54,7 +54,13 @@ export function usePlaceDetail(placeId: number | string, source?: "youtuber") {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // 요청 번호 — 포커스 새로고침·리뷰 삭제 뒤 새로고침·다시 시도가 겹치면 먼저 보낸 응답이 늦게 와서
+  // 새 응답을 덮을 수 있었음(2026-12-02 코드 리뷰). 마지막 요청만 반영, 화면을 떠난 뒤엔 반영 안 함
+  const seq = useRef(0);
+  useEffect(() => () => { seq.current = -1; }, []);
   const fetchPlaceDetail = useCallback(async () => {
+    const my = ++seq.current;
+    const stale = () => my !== seq.current;
     setLoading(true);
     setError(false);
     try {
@@ -67,6 +73,7 @@ export function usePlaceDetail(placeId: number | string, source?: "youtuber") {
           .eq("id", placeId)
           .single();
         if (sbError) throw sbError;
+        if (stale()) return;
 
         setPlace({
           id: data.id,
@@ -89,14 +96,16 @@ export function usePlaceDetail(placeId: number | string, source?: "youtuber") {
         const res = await fetch(`${API_BASE}/places/${placeId}`);
         if (!res.ok) throw new Error(`장소 조회 실패: ${res.status}`);
         const data = await res.json();
+        if (stale()) return;
         setPlace({ ...data, images: data.images ?? [], reviews: data.reviews ?? [] });
         setYoutuberMeta(null);
       }
     } catch (err) {
+      if (stale()) return;
       console.error("place detail fetch 실패", err);
       setError(true);
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, [placeId, source]);
 
