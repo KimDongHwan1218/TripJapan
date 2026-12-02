@@ -21,22 +21,29 @@ export default function ImageTranslationScreen() {
   const targetLang: Lang = sourceLang === "ja" ? "ko" : "ja";
   const titleLine1 = sourceLang === "ja" ? "이미지로" : "이미지를";
 
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  // 여행 중엔 메뉴판·간판을 바로 찍는 일이 많아서 카메라도(예전엔 앨범만 — 카메라 아이콘인데 앨범이 열렸음)
+  const pickImage = async (from: "camera" | "library" = "library") => {
+    const perm =
+      from === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
     // 예전엔 거부하면 아무 반응이 없어서 버튼이 고장 난 것처럼 보였음
-    if (status !== "granted") {
-      Alert.alert("사진 접근이 필요해요", "번역할 사진을 고르려면 설정에서 사진 접근을 허용해 주세요.", [
+    if (perm.status !== "granted") {
+      const what = from === "camera" ? "카메라" : "사진";
+      Alert.alert(`${what} 접근이 필요해요`, `번역할 사진을 ${from === "camera" ? "찍으려면" : "고르려면"} 설정에서 ${what} 접근을 허용해 주세요.`, [
         { text: "닫기", style: "cancel" },
         { text: "설정 열기", onPress: () => Linking.openSettings() },
       ]);
       return;
     }
 
-    const picked = await ImagePicker.launchImageLibraryAsync({
+    const options: ImagePicker.ImagePickerOptions = {
       allowsEditing: true,
       // 원본(quality 1)은 요즘 폰 사진이 5~15MB라 올리는 데 오래 걸리고 서버 크기 제한에 걸림. 글자 인식엔 0.7이면 충분
       quality: 0.7,
-    });
+    };
+    const picked =
+      from === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     if (picked.canceled) return;
 
     const uri = picked.assets[0].uri;
@@ -96,17 +103,29 @@ export default function ImageTranslationScreen() {
         <LanguageBar source={sourceLang} onSwap={() => { setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
 
         {/* 이미지 선택 영역 — 320×164 맞춤 */}
-        <TouchableOpacity style={styles.imageArea} onPress={pickImage} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.imageArea} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="앨범에서 사진 고르기">
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
           ) : (
             <View style={styles.imagePlaceholder}>
               <Ionicons name="camera-outline" size={36} color={colors.neutral300} />
-              <Text style={styles.imagePlaceholderText}>이미지를 선택하세요</Text>
-              <Text style={styles.imagePlaceholderSub}>갤러리에서 사진을 선택합니다</Text>
+              <Text style={styles.imagePlaceholderText}>메뉴판·간판 사진을 골라 주세요</Text>
+              <Text style={styles.imagePlaceholderSub}>누르면 앨범이 열려요</Text>
             </View>
           )}
         </TouchableOpacity>
+
+        {/* 바로 찍기 / 앨범 */}
+        <View style={styles.sourceRow}>
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("camera")} activeOpacity={0.7}>
+            <Ionicons name="camera-outline" size={18} color={colors.textPrimary} />
+            <Text style={styles.sourceText}>사진 찍기</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("library")} activeOpacity={0.7}>
+            <Ionicons name="images-outline" size={18} color={colors.textPrimary} />
+            <Text style={styles.sourceText}>앨범에서 고르기</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* 번역하기 버튼 — Figma: 308×50 pill */}
         <TouchableOpacity
@@ -187,6 +206,19 @@ const styles = StyleSheet.create({
   },
   imagePlaceholderText: { fontSize: 14, fontWeight: "600", color: colors.textTertiary },
   imagePlaceholderSub: { fontSize: 12, color: colors.neutral300 },
+
+  sourceRow: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12, width: 320 },
+  sourceBtn: {
+    flex: 1,
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.neutral100,
+  },
+  sourceText: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
 
   button: {
     marginHorizontal: 28,
