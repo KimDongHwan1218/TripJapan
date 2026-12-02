@@ -143,7 +143,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await AsyncStorage.removeItem("refreshToken");
   };
 
-  console.log("user:", user);
 
 const deleteAccount = async () => {
     if (!user?.id || !accessToken) {
@@ -184,8 +183,6 @@ const deleteAccount = async () => {
     if (payload.phone !== undefined) userPayload.phone = payload.phone;
     if (payload.email !== undefined) userPayload.email = payload.email;
 
-    console.log(userPayload);
-
     if (Object.keys(userPayload).length > 0) {
       const res = await fetch(`${API_BASE}/users/${user.id}`, {
         method: "PATCH",
@@ -195,8 +192,6 @@ const deleteAccount = async () => {
         },
         body: JSON.stringify(userPayload),
       });
-
-      console.log(res);
 
       if (!res.ok) throw new Error("유저 정보 업데이트 실패");
     }
