@@ -70,12 +70,19 @@ export default function WeatherDetailScreen({ route }: Props) {
   );
   const [forecast, setForecast] = useState<DayForecast[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
+  // 예전: 실패하면 예보를 비우고 '로딩 || !today'라 스피너가 끝없이 돌았음, 칩을 빨리 바꾸면 늦게 온 이전 도시 응답이
+  // 새 도시 이름 아래 보였음(2026-12-02 코드 리뷰) → 오류 문구·다시 시도, 지난 요청 응답은 버림
   useEffect(() => {
+    let alive = true;
     const coords = CITY_COORDS[selectedCity] ?? CITY_COORDS["도쿄"];
     setLoading(true);
+    setError(false);
     fetchWeather({ lat: coords.lat, lon: coords.lon, daily: "temperature_2m_max,temperature_2m_min,weather_code", forecastDays: 7 })
       .then((data) => {
+        if (!alive) return;
         const days: DayForecast[] = data.daily.time.map((d: string, i: number) => ({
           date: d,
           maxTemp: Math.round(data.daily.temperature_2m_max[i]),
@@ -84,9 +91,16 @@ export default function WeatherDetailScreen({ route }: Props) {
         }));
         setForecast(days);
       })
-      .catch(() => setForecast([]))
-      .finally(() => setLoading(false));
-  }, [selectedCity]);
+      .catch(() => {
+        if (!alive) return;
+        setForecast([]);
+        setError(true);
+      })
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [selectedCity, attempt]);
 
   const today = forecast[0];
 
@@ -97,7 +111,11 @@ export default function WeatherDetailScreen({ route }: Props) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Figma: 메인 텍스트 x=20 y=122(화면기준), 두줄 */}
         <View style={styles.mainBlock}>
-          {loading || !today ? (
+          {error ? (
+            <TouchableOpacity onPress={() => setAttempt((n) => n + 1)} activeOpacity={0.7}>
+              <Text style={styles.mainText}>{"날씨를 불러오지 못했어요.\n"}<Text style={styles.mainTextBold}>눌러서 다시 시도</Text></Text>
+            </TouchableOpacity>
+          ) : loading || !today ? (
             <Spinner size="small" />
           ) : (
             <Text style={styles.mainText}>
