@@ -61,6 +61,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken: savedRefresh }),
       });
+      // 콜드스타트면 응답이 30~60초 늦음 — 그사이 로그아웃·다른 계정 로그인을 했으면 이 응답은 옛 세션 것.
+      // 예전엔 늦게 온 401이 새로 로그인한 계정을 로그아웃시키거나, 성공 응답이 옛 토큰을 다시 넣었음(2026-12-02 코드 리뷰)
+      if ((await AsyncStorage.getItem("refreshToken")) !== savedRefresh) return null;
       // 서버가 refreshToken 자체를 거절(401)하면 저장된 세션은 더 이상 쓸 수 없음 — 서버 JWT_SECRET 변경
       // 등으로 토큰이 무효가 됐는데도 로그인된 척 남아서 좋아요/즐겨찾기 등이 조용히 전부 실패하던 문제가
       // 있었음 → 로그아웃해서 로그인 화면으로. (네트워크 오류·5xx는 세션 유지)
