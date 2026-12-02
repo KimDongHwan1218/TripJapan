@@ -45,6 +45,10 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   const [liked, setLiked] = useState(false);
   const [loading, setLoading] = useState(!seed);
   const [submittingComment, setSubmittingComment] = useState(false);
+  // 누르는 중 다시 누르기 막기 — 좋아요를 빠르게 두 번 누르면 요청 두 개가 엇갈려 하트와 숫자가 서버와 달라졌고,
+  // 댓글 등록을 두 번 누르면 같은 댓글이 두 개 생겼음(2026-12-02 오토파일럿)
+  const likeBusy = useRef(false);
+  const commentBusy = useRef(false);
 
   useEffect(() => {
     if (!postId || Number.isNaN(postId)) {
@@ -79,8 +83,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       setPost(pJson);
       setImages(imgs);
 
-      if (!cRes.ok) throw new Error(`comments fetch failed: ${cRes.status}`);
-      setComments(await cRes.json());
+      // 댓글만 실패하면 글은 보여 주고 댓글만 비움 — 예전엔 글이 떠 있는데도 "게시글을 불러오는 중 오류" 창이 떴음
+      if (cRes.ok) setComments(await cRes.json());
+      else console.error("comments fetch failed", cRes.status);
 
       if (lRes.ok) {
         const lJson = await lRes.json();
@@ -98,7 +103,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   }
 
   async function submitComment(input: string, onSuccess: () => void) {
-    if (!input.trim()) return;
+    if (!input.trim() || commentBusy.current) return;
+    commentBusy.current = true;
     setSubmittingComment(true);
     try {
       const res = await fetch(`${API_BASE}/community/comments`, {
@@ -113,11 +119,14 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     } catch (err) {
       Alert.alert("오류", "댓글 작성에 실패했어요.");
     } finally {
+      commentBusy.current = false;
       setSubmittingComment(false);
     }
   }
 
   async function toggleLike() {
+    if (likeBusy.current) return;
+    likeBusy.current = true;
     // optimistic update: 즉시 UI 반영 (좋아요/취소 토글이므로 현재 liked 상태 기준으로 증감)
     const prevCount = likesCount ?? 0;
     const prevLiked = liked;
@@ -145,6 +154,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       // 실패 시 rollback
       setLiked(prevLiked);
       setLikesCount(prevCount);
+    } finally {
+      likeBusy.current = false;
     }
   }
 
