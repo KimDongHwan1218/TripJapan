@@ -29,7 +29,6 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-settings"
 - takeScreenshot: ci_06_settings
-- back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
 - tapOn:
     id: "tab-search"
