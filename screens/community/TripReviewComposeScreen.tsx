@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BackButton } from "@/components/kit";
+import { SubTop } from "@/components/kit";
 import { View, TouchableOpacity, ScrollView, Image, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, radius } from "@/styles";
+import { colors, radius } from "@/styles";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -124,12 +124,9 @@ export default function TripReviewComposeScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.headerTitle}>여행후기 작성</Text>
-        <View style={{ width: 32 }} />
-      </View>
+    <View style={styles.container}>
+      {/* 옛 손 헤더 → 공통 SubTop(리듬 점검 옛 헤더, 2026-12-02 오토파일럿) */}
+      <SubTop onBack={() => navigation.goBack()} title="여행후기 작성" background={colors.surface} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>내 여행 선택</Text>
@@ -240,18 +237,6 @@ export default function TripReviewComposeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 12 },
   sectionLabel: { fontSize: 14, fontWeight: "700", color: colors.textPrimary, marginTop: 8 },
 
