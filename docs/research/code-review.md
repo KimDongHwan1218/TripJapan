@@ -128,3 +128,49 @@
 10. **아무도 안 쓰는 파일·부품** — `components/layout/` 셋 다(`SafeAreaWrapper` 0줄, `Center`, `ScreenWrapper`), `components/ui/Card.tsx`·`ui/styles.ts`(0줄), `ui/ImageWithFallback.tsx`, `ui/IconSymbol(.ios).tsx`, `ui/TabBarBackground(.ios).tsx`(Expo 템플릿 잔재), kit `ListHeader`·`Section`·`IconBtn`·`Segment`, mix `StatusCover`·`PhotoCardSkeleton`·`MoreLink`·`Hairline`·`SectionTitle`, express `CoverGrid`·`badgeLabel` export(내부에서만), `Header`의 오른쪽 버튼 4개(`rightButtons`를 넘기는 화면 없음 → `ui/IconButton`도 같이 안 쓰임, 그리고 IconButton엔 접근성 이름 prop이 없음), `navigationRef.tsx`. 항공·호텔·투어 스택 파일은 사용자 결정으로 남김.
     - 주의: `styles/foundation.ts:41` 주석은 "구역 간격은 kit `Section`을 쓴다"인데 실제로 쓰는 화면이 없음 → 지우면 주석도 고칠 것. 영향: 작다.
 - 문제 없음: `Spinner`·`Skeleton`·`FadeUp`·`IntroScreen`의 애니메이션은 언마운트 때 멈춤, `SettledMarker`(타이머 정리, 바뀔 때만 추적), 알림 응답 리스너 정리, `RootStackNavigator`의 권한 안내 → 로그인 분기, 탭바 숨김 대상 화면 이름(실제 라우트와 일치).
+
+## 서버 라우트: 여행·일정·커뮤니티·장소 (2026-12-02)
+
+`TripJapan_Server/routes/` 기준(auth·users·profiles·translation·autopilot·admin은 따로 봄). 줄 번호는 지금 main.
+
+1. **장소 리뷰 작성에 인증이 없고 작성자를 body에서 받아요** — `routes/places.js:429-484` `POST /places/:id/reviews`
+   - 문제: `requireAuth` 없음 + `user_id`를 body 그대로 씀 → 아무나 남의 user_id로 리뷰(닉네임·사진 붙어서 보임)를 쓸 수 있음. `user_id`를 빼면 null로 들어가 unique(place_id, user_id)에 안 걸려 같은 장소에 별점 무한 등록. `rating`도 범위 확인이 없어 `rating: 1000` 한 개로 평균 별점을 망가뜨림(DB에 check 없음).
+   - 제안: `requireAuth` + `user_id = req.userId`, `rating`은 1~5 정수만. 앱 `useReviewWrite.ts:82`가 작성일 땐 Bearer를 안 보내니 같이 고침. 영향: 크다(보안·별점 조작).
+2. **일정 수정으로 남의 여행에 일정을 끼워 넣을 수 있어요** — `routes/schedules.js:126` `PATCH /schedules/:id`, `:66` `POST /schedules`
+   - 문제: 소유 확인은 "지금 이 일정"만 보고 `update(req.body)`로 body 전체를 씀 → 내 일정에 `{ trip_day_id: 남의 Day id }`를 보내면 그 일정이 남의 여행으로 옮겨감(id는 순번이라 추측 쉬움). POST도 `{ ...req.body }`라 `id` 등 임의 컬럼을 넣을 수 있음.
+   - 제안: 허용 필드만 골라 씀(`time, activity, notes, place_name, latitude, longitude, place_id, sort_order`), `trip_day_id`를 바꾸려면 새 Day도 `isTripDayOwnedByUser` 확인. 영향: 크다(보안).
+3. **여행 수정이 body를 그대로 써서 여행을 남에게 넘길 수 있어요** — `routes/trips.js:77-93` `PATCH /trips/:id`
+   - 문제: `update(req.body)` → `{ user_id: 남의 id }`로 내 여행을 남의 목록·도시 뱃지(`cityBadges`)에 넣을 수 있음. 날짜를 바꿔도 `trip_days`를 다시 만들지 않아 일정과 어긋남. 앱은 이 라우트를 안 씀.
+   - 제안: 라우트를 지우거나 `city`만 허용(날짜 변경은 trip_days 재생성과 함께). 영향: 중간(보안, 지금 앱 사용처 없음).
+4. **여행 기간 상한이 없어 요청 하나로 서버가 멈춰요** — `routes/trips.js:33-61` `POST /trips`
+   - 문제: `start ≤ end`만 확인 → `end_date: "9999-12-31"`이면 약 290만 개 trip_days를 메모리에서 만들어 한 번에 insert 시도 → Render 무료 인스턴스 메모리 초과·다운.
+   - 제안: 일수 상한(예: 60일) 넘으면 400. 영향: 크다(누구나 로그인만 하면 서버 다운).
+5. **예약 라우트 전체에 인증이 없어요** — `routes/bookings.js:7-118`(`/bookings` 연결됨)
+   - 문제: `GET /bookings/user/:userId`·`GET/PATCH/DELETE /bookings/:id`를 아무나 호출 → 남의 예약 조회·수정·삭제. 지금은 표가 비어 있고 POST는 없는 컬럼(title·status 등)이라 항상 500.
+   - 제안: 안 쓰면 `server.js`에서 연결을 빼고, 쓸 거면 `requireAuth` + `user_id = req.userId` 조건. 같은 이유로 `routes/images.js:7` `POST /users/images`(인증 없이 images 표에 아무 행이나)도 빼거나 인증. 영향: 중간(지금 데이터 없음).
+6. **이벤트 글 마감 뒤 수정 막기가 우회돼요** — `routes/community.js:256-260` `PATCH /community/posts/:id`
+   - 문제: 마감 확인을 body의 `category`로만 함 → category를 안 보내면 `eventPostError(undefined)`가 통과해 마감된 이벤트 글을 심사 중에 고칠 수 있음. category를 일반 게시판으로 바꿔 이벤트에서 빼는 것도 가능.
+   - 제안: DB의 기존 글 category로 마감 확인, category 변경은 같은 종류(일반↔일반)만. 영향: 중간.
+7. **임시저장 글이 id만 알면 누구에게나 보여요** — `routes/community.js:153-169` `GET /community/posts/:id`
+   - 문제: 목록은 `is_draft=false`로 거르는데 상세는 안 거름 → id 순번으로 남의 임시저장 글을 읽을 수 있음. 없는 id는 `.single()` 오류로 404가 아닌 500.
+   - 제안: `.eq("is_draft", false)` + `maybeSingle()` 후 없으면 404(본인 초안은 `/posts/draft/:userId`로 봄). 영향: 중간(개인정보).
+8. **좋아요 두 번 누르면 두 개 들어가요** — `routes/community.js:477-499` `like-toggle`
+   - 문제: 조회 후 insert(경주) + likes 표에 unique(post_id, user_id) 없음(마이그레이션에 없음) → 빠른 연타·재시도로 중복 행, 이후 토글은 `.single()`이 여러 행 오류(error를 안 봄)로 "없음" 판정돼 계속 늘기만 함. insert·delete 오류도 안 봐서 실패해도 `liked: true`.
+   - 제안: unique(post_id, user_id) 추가 + `upsert(... ignoreDuplicates)`/delete 결과로 판정, 오류는 throw. 영향: 중간(좋아요 수 부풀림).
+9. **장소 검색어에 쉼표·괄호가 있으면 500** — `routes/places.js:152-154`(`GET /places` keyword), `:198`(`/places/search` q)
+   - 문제: 검색어를 PostgREST `or()` 문자열에 그대로 넣음 → "도쿄, 시부야"나 `(`가 들어가면 필터 문법 오류로 500(오류 메시지 그대로 응답). `%`·`_`도 와일드카드로 동작.
+   - 제안: `,()"` 제거 또는 큰따옴표로 감싸기 + `%`·`_` 이스케이프. 영향: 중간(사용자 입력으로 바로 재현).
+10. **`/places/nearest` 반경 상한이 없어요** — `routes/places.js:332-349`
+    - 문제: `radius`를 그대로 써서 `radius=10000000`이면 13만 건 표를 limit 없이 조회(PostgREST 1000행 캡에 걸려 결과도 틀림). `/facilities`는 상한(30km)이 있음.
+    - 제안: `Math.min(radius, 500)` 정도 + `.limit(500)`. 영향: 중간(부하).
+11. **리뷰 수(`review_count`) 갱신이 읽고-쓰기라 동시에 쓰면 어긋나요** — `routes/places.js:470-481`, `:545-555`
+    - 문제: 두 사람이 동시에 쓰면 +1이 한 번만 반영. 숨김 리뷰도 셈.
+    - 제안: RPC로 `review_count = review_count + 1`(조회수 `increment_views`와 같은 방식) 또는 count로 다시 계산. 같이: 목록 평균 별점 `getAvgRatingMap`(`:18`)은 `is_hidden`을 안 걸러 신고로 숨긴 리뷰가 목록 별점엔 반영됨(상세는 거름). 영향: 작다.
+12. **게시글 목록에 상한이 없고 여행후기 글마다 조회 2~3번** — `routes/community.js:121-125`, `:24-66` `attachTripReviewData`
+    - 문제: `limit`이 없으면 전체, 있어도 상한 없음(`limit=100000`). 여행후기 글마다 trip_days·schedules·place_reviews를 따로 조회(N+1).
+    - 제안: 기본 20·최대 50, trip_days·schedules를 trip_id 목록으로 한 번에 받아 묶기. 영향: 작다(지금 글 15개) → 글이 늘면 중간.
+13. **오류 응답에 내부 메시지가 그대로 나가요** — `middlewares/errorHandler.js:4`, `routes/places.js:170`·`:466`
+    - 문제: Supabase/Postgres 메시지(`invalid input syntax for type bigint: "abc"`, 컬럼·제약 이름)를 클라이언트에 줌. 숫자가 아닌 id(`/community/posts/abc`, `/anime-pilgrimage/titles/abc/spots` 등)가 전부 400이 아닌 500.
+    - 제안: 응답은 "서버 오류"만, 상세는 로그로. Postgres `22P02`는 400으로. 영향: 작다.
+14. **작은 것** — `community.js:79` `upload-url`에 filename 확인 없음(없으면 500, 경로를 마음대로 정함 → 서버가 `post-images/{userId}/{uuid}`로 만들어 줄 것), `community.js:503` `likes-count?user_id=`로 아무나 남이 누른 글 확인 가능(토큰의 userId로 판단 권장), `community.js:574` 조회수는 인증·중복 제한 없이 무한 증가, `animePilgrimage.js:22-36` 작품 목록 요청마다 성지 2,480행을 3번에 나눠 받음(모듈 캐시 몇 분이면 충분), `places.js:109` `limit=-5`면 range가 뒤집혀 500. 영향: 작다.
+- 문제 없음: 여행 목록·상세·삭제·visited-places(소유 확인), 일정 조회·생성·삭제·reorder의 Day 소유 확인, 글·댓글 수정·삭제 소유 확인, 신고 중복 확인, 즐겨찾기(전부 토큰 userId, bulk 500개 상한), 리뷰 수정·삭제·신고(본인·7일 확인, userId는 숫자라 `!==` 비교 정상), `/places` 목록·`/facilities` 상한, 공지·배너·슬라이드(공개 읽기). `routes/storages.js`는 `server.js`에 연결 안 됨.
