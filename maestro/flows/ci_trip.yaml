@@ -8,7 +8,11 @@
 # '여행 경보'·'번역'이 화면 밖). back을 전부 빼고 "탭 다시 누르기(첫 화면으로)"로 이동. 시작할 때 지난 실행이 남긴 여행도 먼저 지움.
 appId: com.hwan1218.tripjapan
 ---
-- launchApp
+# 여행을 만들면 일정 화면 지도(showsUserLocation)가 처음 떠서 안드로이드 위치 권한 창이 앱을 덮음 → 탭 바·'여행기록'을
+# 못 찾고 멈췄음(8회차 실행 46986967948). 이 흐름에선 권한을 미리 허용(권한 안내 화면은 ci_smoke가 이미 찍음)
+- launchApp:
+    permissions:
+      all: allow
 - extendedWaitUntil:
     visible:
       id: "tab-home"
@@ -43,6 +47,10 @@ appId: com.hwan1218.tripjapan
 - tapOn: "29"
 - takeScreenshot: ci_t2_trip_dates_picked
 - tapOn: "여행 만들기"
+# 그래도 시스템 권한 창이 뜨면 허용(에뮬레이터 언어에 따라 영어·한국어)
+- tapOn:
+    text: "(?i)(while using the app|앱 사용 중에만 허용|allow)"
+    optional: true
 # 만든 뒤엔 일정 탭 첫 화면(지도 + 아래 시트). 지도 위 '여행기록' 알약이 보이면 다 그려진 것
 - extendedWaitUntil:
     visible: "여행기록"
