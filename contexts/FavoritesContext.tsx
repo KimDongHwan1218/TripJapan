@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,8 +39,17 @@ const FavoritesContext = createContext<FavoritesContextType | null>(null);
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<FavoritePlace[]>([]);
   const { user, accessToken } = useAuth();
+  const lastUserId = useRef<string | number | null>(null);
 
   useEffect(() => {
+    // 로그아웃하면 이전 사용자 즐겨찾기가 기기에 남아 그대로 보였음(2026-12-02 코드 리뷰) → 로그인했던 사용자가 나가면 비움
+    if (!user && lastUserId.current != null) {
+      lastUserId.current = null;
+      setFavorites([]);
+      AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
+      return;
+    }
+    lastUserId.current = user?.id ?? null;
     const load = async () => {
       if (user && accessToken) {
         try {
@@ -55,14 +65,33 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         } catch {}
       }
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      if (raw) setFavorites(JSON.parse(raw));
+      if (raw) {
+        try {
+          setFavorites(JSON.parse(raw));
+        } catch {}
+      }
     };
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  const save = async (updated: FavoritePlace[]) => {
-    setFavorites(updated);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  // 바꾸기는 항상 '지금 목록' 기준(함수형). 예전엔 누를 때의 목록을 previous로 찍어 두고 실패하면 통째로 되돌려서,
+  // A·B를 연달아 누르고 A만 실패하면 B까지 사라졌음(2026-12-02 코드 리뷰) → 실패하면 그 항목만 되돌림
+  const update = useCallback((fn: (prev: FavoritePlace[]) => FavoritePlace[]) => {
+    setFavorites((prev) => {
+      const next = fn(prev);
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+  const addLocal = (places: FavoritePlace[]) =>
+    update((prev) => {
+      const have = new Set(prev.map((f) => f.id));
+      return [...places.filter((p) => !have.has(p.id)), ...prev];
+    });
+  const removeLocal = (ids: number[]) => {
+    const set = new Set(ids);
+    update((prev) => prev.filter((f) => !set.has(f.id)));
   };
 
   const isFavorite = useCallback(
@@ -72,12 +101,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const toggleFavorite = useCallback(
     async (place: FavoritePlace) => {
-      const previous = favorites;
       const exists = favorites.some((f) => f.id === place.id);
-      const updated = exists
-        ? favorites.filter((f) => f.id !== place.id)
-        : [place, ...favorites];
-      await save(updated);
+      if (exists) removeLocal([place.id]);
+      else addLocal([place]);
 
       if (user && accessToken) {
         try {
@@ -96,17 +122,19 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
               });
           if (!res.ok) throw new Error(`즐겨찾기 동기화 실패: ${res.status}`);
         } catch (err) {
-          console.error("즐겨찾기 서버 동기화 실패, 로컬 상태 롤백", err);
-          await save(previous);
+          console.error("즐겨찾기 서버 동기화 실패, 이 항목만 되돌림", err);
+          if (exists) addLocal([place]);
+          else removeLocal([place.id]);
           throw err;
         }
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [favorites, user, accessToken]
   );
 
   const syncBulk = useCallback(
-    async (path: string, placeIds: number[], previous: FavoritePlace[]) => {
+    async (path: string, placeIds: number[], undo: () => void) => {
       if (!user || !accessToken) return;
       try {
         const res = await fetch(`${API_BASE}/favorites/${path}`, {
@@ -116,8 +144,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         });
         if (!res.ok) throw new Error(`즐겨찾기 일괄 동기화 실패: ${res.status}`);
       } catch (err) {
-        console.error("즐겨찾기 일괄 동기화 실패, 로컬 상태 롤백", err);
-        await save(previous);
+        console.error("즐겨찾기 일괄 동기화 실패, 이번 변경만 되돌림", err);
+        undo();
         throw err;
       }
     },
@@ -126,23 +154,25 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const addFavorites = useCallback(
     async (places: FavoritePlace[]) => {
-      const previous = favorites;
       const known = new Set(favorites.map((f) => f.id));
       const added = places.filter((p) => !known.has(p.id));
       if (!added.length) return;
-      await save([...added, ...favorites]);
-      await syncBulk("bulk", added.map((p) => p.id), previous);
+      addLocal(added);
+      await syncBulk("bulk", added.map((p) => p.id), () => removeLocal(added.map((p) => p.id)));
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [favorites, syncBulk]
   );
 
   const removeFavorites = useCallback(
     async (placeIds: number[]) => {
-      const previous = favorites;
       const ids = new Set(placeIds);
-      await save(favorites.filter((f) => !ids.has(f.id)));
-      await syncBulk("bulk/remove", placeIds, previous);
+      const removed = favorites.filter((f) => ids.has(f.id));
+      if (!removed.length) return;
+      removeLocal(removed.map((f) => f.id));
+      await syncBulk("bulk/remove", removed.map((f) => f.id), () => addLocal(removed));
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [favorites, syncBulk]
   );
 
