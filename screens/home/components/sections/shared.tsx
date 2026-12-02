@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { View, Image, StyleProp, ViewStyle, ImageStyle } from "react-native";
+import { View, Image, InteractionManager, StyleProp, ViewStyle, ImageStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
-import { prefetchPlaces, usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
+import { usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
+import { prefetchCategoryMaps } from "@/screens/search/hooks/usePlacesInBounds";
 import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
@@ -35,10 +36,17 @@ export function useTaviPick(region = "") {
   const navigation = useNavigation<TabNav>();
   const [cat, setCat] = useState<PickCategory>(PICK_CATEGORIES[0]);
   const { places, loading } = usePlaces(cat.apiKey, "", region);
-  // 카테고리 전환이 즉시 보이도록 전부 미리 받아 둠
+  // 검색에서 관광·맛집·카페·쇼핑을 눌렀을 때 바로 보이게 그 지도 첫 화면을 미리 받아 둠(2026-12-02 사용자 #17 반려).
+  // 예전엔 홈이 열리자마자 목록용 /places 4개를 같이 보내 첫 화면을 늦추면서도, 지도 화면은 그걸 못 썼음.
+  // 이제 홈 '전체'가 뜨고(= 서버도 깨어남) 화면 전환·애니메이션이 끝난 뒤, 하나씩 차례로
+  const ready = !loading && places.length > 0;
   useEffect(() => {
-    prefetchPlaces(PICK_CATEGORIES.map((c) => c.apiKey), region);
-  }, [region]);
+    if (!ready) return;
+    const task = InteractionManager.runAfterInteractions(() => {
+      prefetchCategoryMaps(region || null, PICK_CATEGORIES.filter((c) => c.apiKey).map((c) => c.apiKey));
+    });
+    return () => task.cancel();
+  }, [ready, region]);
 
   const openPlace = (place: Place) =>
     navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any);

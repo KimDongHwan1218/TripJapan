@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import type { Region } from "react-native-maps";
 import { ENV } from "@/config/env";
+import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/cities";
 import { fetchYoutuberPlaces, type Place } from "./usePlaces";
 
 // 검색 지도(3차 시안): 지도 화면 영역 안의 장소. 서버 GET /places?minLat…(사진 있는 곳 먼저) + 유튜버 추천(앱이 Supabase로 직접).
@@ -7,33 +9,90 @@ import { fetchYoutuberPlaces, type Place } from "./usePlaces";
 export type Bounds = { minLat: number; maxLat: number; minLng: number; maxLng: number };
 const LIMIT = 150;
 
+export const toBounds = (r: Region): Bounds => ({
+  minLat: r.latitude - r.latitudeDelta / 2,
+  maxLat: r.latitude + r.latitudeDelta / 2,
+  minLng: r.longitude - r.longitudeDelta / 2,
+  maxLng: r.longitude + r.longitudeDelta / 2,
+});
+
+// 카테고리 지도를 처음 열 때 보이는 곳 — 도시 전체보다 조금 좁게(시내 중심이 보이는 정도).
+// 홈 미리 받기와 화면이 같은 영역(= 같은 캐시 키)을 써야 미리 받은 게 쓰이므로 여기 하나로
+export const categoryStartRegion = (city?: string | null): Region =>
+  cityRegion(city && city in CITY_META ? (city as TripCity) : DEFAULT_CITY, 0.6);
+
 const inBox = (b: Bounds) => (p: Place) =>
   p.latitude != null && p.longitude != null && p.latitude >= b.minLat && p.latitude <= b.maxLat && p.longitude >= b.minLng && p.longitude <= b.maxLng;
 
+const keyOf = (b: Bounds, category: string, query: string) =>
+  `${b.minLat.toFixed(4)},${b.maxLat.toFixed(4)},${b.minLng.toFixed(4)},${b.maxLng.toFixed(4)}|${category}|${query}`;
+
+// 결과 캐시 — 홈이 다 뜬 뒤 미리 받아 두면 검색에서 '관광'을 눌렀을 때 바로 보임(2026-12-02 사용자 #17 반려:
+// "미리 받아야 관광 눌렀을 때 쓸데없이 로딩 안 하지"). 예전 홈 미리 받기는 목록용 /places를 받아서 지도 화면이 못 썼음.
+// 5분 지나면 다시 받음. 실패·빈 결과(잠든 서버가 깨는 중)는 저장하지 않음. 같은 키 요청이 겹치면 한 번만
+const TTL_MS = 5 * 60 * 1000;
+const done = new Map<string, { at: number; places: Place[] }>();
+const running = new Map<string, Promise<Place[]>>();
+
+function load(b: Bounds, category: string, query: string): Promise<Place[]> {
+  const key = keyOf(b, category, query);
+  const hit = done.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return Promise.resolve(hit.places);
+  const r = running.get(key);
+  if (r) return r;
+  const p = new URLSearchParams({ limit: String(LIMIT), minLat: String(b.minLat), maxLat: String(b.maxLat), minLng: String(b.minLng), maxLng: String(b.maxLng) });
+  if (category) p.set("category", category);
+  if (query) p.set("keyword", query);
+  const job = Promise.all([
+    fetch(`${ENV.API_BASE_URL}/places?${p}`).then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status))))),
+    fetchYoutuberPlaces(category, query).catch(() => [] as Place[]),
+  ])
+    .then(([api, yt]: [Place[], Place[]]) => {
+      // 유튜버 추천(사진 있음)을 앞에
+      const places = [...yt.filter(inBox(b)), ...(Array.isArray(api) ? api : [])];
+      if (places.length) done.set(key, { at: Date.now(), places });
+      return places;
+    })
+    .finally(() => running.delete(key));
+  running.set(key, job);
+  return job;
+}
+
+// 홈에서 부름: 그 도시 카테고리 지도 첫 화면을 하나씩 차례로 미리 받기(한꺼번에 보내 서버를 붙잡지 않게)
+export async function prefetchCategoryMaps(city: string | null | undefined, categories: string[]) {
+  const b = toBounds(categoryStartRegion(city));
+  for (const c of categories) {
+    try {
+      await load(b, c, "");
+    } catch {
+      /* 미리 받기 실패는 조용히 — 화면을 열면 다시 받음 */
+    }
+  }
+}
+
 export function usePlacesInBounds(bounds: Bounds | null, category: string, query: string) {
-  const [places, setPlaces] = useState<Place[]>([]);
+  const key = bounds ? keyOf(bounds, category, query) : "";
+  const cached = key ? done.get(key) : undefined;
+  const [places, setPlaces] = useState<Place[]>(cached?.places ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const key = bounds ? `${bounds.minLat.toFixed(4)},${bounds.maxLat.toFixed(4)},${bounds.minLng.toFixed(4)},${bounds.maxLng.toFixed(4)}|${category}|${query}` : "";
 
   useEffect(() => {
     if (!bounds) return;
     let alive = true;
-    setLoading(true);
+    const hit = done.get(key);
+    const fresh = hit && Date.now() - hit.at < TTL_MS;
+    if (hit) setPlaces(hit.places);
+    if (fresh) {
+      setLoading(false);
+      setError(false);
+      return;
+    }
+    setLoading(!hit);
     setError(false);
-    const p = new URLSearchParams({ limit: String(LIMIT), minLat: String(bounds.minLat), maxLat: String(bounds.maxLat), minLng: String(bounds.minLng), maxLng: String(bounds.maxLng) });
-    if (category) p.set("category", category);
-    if (query) p.set("keyword", query);
-    Promise.all([
-      fetch(`${ENV.API_BASE_URL}/places?${p}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
-      fetchYoutuberPlaces(category, query).catch(() => [] as Place[]),
-    ])
-      .then(([api, yt]: [Place[], Place[]]) => {
-        if (!alive) return;
-        // 유튜버 추천(사진 있음)을 앞에
-        setPlaces([...yt.filter(inBox(bounds)), ...(Array.isArray(api) ? api : [])]);
-      })
-      .catch(() => alive && setError(true))
+    load(bounds, category, query)
+      .then((p) => alive && setPlaces(p))
+      .catch(() => alive && !hit && setError(true))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
