@@ -27,18 +27,31 @@ export type Place = {
 // 도시를 고른 경우 도시 중심에서 40km 안만(CITY_META가 좌표 단일 출처)
 const YOUTUBER_RADIUS_KM = 40;
 
+// 유튜버 추천 표는 조건 없이 통째로 받는데, 검색 지도가 "이 지역 다시 찾기"·검색어 입력마다 다시 받았음(2026-12-02 코드 리뷰).
+// 한 번 받은 행을 10분 동안 재사용하고 카테고리·지역·검색어 필터는 앱에서. 실패는 캐시하지 않음
+const YOUTUBER_TTL_MS = 10 * 60 * 1000;
+let youtuberRows: { at: number; rows: Promise<Record<string, unknown>[]> } | null = null;
+function loadYoutuberRows(): Promise<Record<string, unknown>[]> {
+  if (youtuberRows && Date.now() - youtuberRows.at < YOUTUBER_TTL_MS) return youtuberRows.rows;
+  const rows = Promise.resolve(
+    supabase.from("youtuber_places").select("id, name, address, category, thumbnail_url, latitude, longitude, info")
+  ).then(({ data, error }) => {
+    if (error) {
+      console.error("youtuber_places fetch 실패", error);
+      if (youtuberRows?.rows === rows) youtuberRows = null;
+      return [];
+    }
+    return (data ?? []) as Record<string, unknown>[];
+  });
+  youtuberRows = { at: Date.now(), rows };
+  return rows;
+}
+
 export async function fetchYoutuberPlaces(selectedCategory: string, query: string, region = ""): Promise<Place[]> {
   const center = region ? CITY_META[region as TripCity]?.center : null;
-  const { data, error } = await supabase
-    .from("youtuber_places")
-    .select("id, name, address, category, thumbnail_url, latitude, longitude, info");
+  const data = await loadYoutuberRows();
 
-  if (error) {
-    console.error("youtuber_places fetch 실패", error);
-    return [];
-  }
-
-  return (data ?? [])
+  return data
     .map((row) => ({
       id: row.id as string,
       name: row.name as string,
