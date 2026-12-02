@@ -6,7 +6,9 @@ name: emulator
 on:
   workflow_dispatch:
   push:
-    branches: ["autopilot/**", "claude/**"] # 클라우드 관리자 세션은 claude/ 브랜치만 push할 수 있을 수 있음
+    # master: 빌드까지만 해서 Gradle·npm 캐시를 채움(캐시는 기본 브랜치 것만 다른 브랜치가 읽을 수 있음).
+    # 브랜치 실행마다 Maven에서 새로 받다가 429(요청 과다)·카카오 저장소 시간 초과로 빌드가 실패했음(2026-12-02)
+    branches: ["master", "autopilot/**", "claude/**"] # 클라우드 관리자 세션은 claude/ 브랜치만 push할 수 있을 수 있음
 
 concurrency:
   group: emulator-${{ github.ref }}
@@ -65,17 +67,20 @@ jobs:
           exit 1
 
       - name: KVM 켜기
+        if: github.ref != 'refs/heads/master'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: Maestro 설치
+        if: github.ref != 'refs/heads/master'
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: 에뮬레이터에서 한 바퀴
+        if: github.ref != 'refs/heads/master'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -87,7 +92,7 @@ jobs:
           script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml
 
       - name: 스크린샷을 비공개 Supabase로
-        if: always()
+        if: always() && github.ref != 'refs/heads/master'
         env:
           SUPA_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
