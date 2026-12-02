@@ -65,3 +65,19 @@
 6. **서버 오류·401이 "장소 없음"으로 보임** — `TripReviewComposeScreen.tsx:65`, `SchedulingScreen.container.tsx:70` `res.ok ? … : []`. 제안: 오류 상태 + 다시 시도. 영향: 중간(남음)
 7. **아무도 import 안 하는 화면 조각 10개** — schedules `ScheduleList`·`ScheduleCard`·`ScheduleDetailModal`(387줄)·`CalendarFullModal`·`CitySelectModal`·`TripPickerModal`·`hooks/useTripEdit.ts`, community `CommunityTopTabs`·`redesign/TaviTalkPostCreateView`(317줄), `TripEditScreen.view.tsx`(427줄, 타입으로만 쓰임). 안 쓰는 화면을 남겨 둘지는 사용자 결정 → 질문.
 8. **작은 것** — 하드코딩 색(`#FFFFFF`, 별점 `#F4B400`, 아바타 색 6개, 딤 `rgba(0,0,0,.4)` 여러 곳 → overlay 토큰), 글 매핑 중복(CommunityContext `mapPosts`·useMyPosts), 댓글을 ScrollView+map으로(댓글 많으면 느림 → FlatList), TripContext 쓰기 요청이 401 때 토큰 갱신·재시도 안 함.
+
+## 설정·번역·홈 상세 화면 (2026-12-02, 오토파일럿 4회차)
+
+코드 경로를 따라가 확인(실기기 재현은 안 함). 1번은 서버 브랜치 `autopilot/users-auth`로 고쳐 결재 대기.
+1. **[보안] 회원 정보 API에 본인 확인 없음** — 서버 `routes/users.js` GET·PATCH `/:userId`, `routes/profiles.js` PATCH `/:userId`. 토큰 검사가 없고 users.id가 순번이라 누구나 전 회원 이메일·전화번호 조회·변경 가능. → 고침(requireAuth + 본인만). 남은 것: `POST /profiles/upload-url`(앱 `useProfileUpload`가 토큰을 안 보냄 → 앱 다음 빌드 때 같이), `POST /users/images`(인증 없음, 앱에서 쓰는지 확인 필요).
+2. **회원 탈퇴가 실제로는 아무것도 안 지움** — 앱 `AuthContext.deleteAccount`가 `DELETE /users/:id`를 부르는데 서버에 그 경로가 없음(404를 삼키고 로그아웃만). 스토어 정책상 삭제 필요 → 무엇을 지울지 사용자 결정 대기.
+3. **음성 번역: 녹음 중 뒤로 가면 마이크가 계속 켜짐** — `screens/home/translation/VoiceTranslationScreen.tsx:39-74` 정리 effect 없음 → 다시 들어오면 "녹음을 시작할 수 없어요". 제안: ref + 언마운트 때 stopAndUnloadAsync.
+4. **날씨 상세: 실패하면 스피너가 끝없이, 칩을 빨리 바꾸면 이전 도시 날씨가 뜸** — `WeatherDetailScreen.tsx:74-110`. 제안: 오류 상태 + 다시 시도, alive 플래그.
+5. **환율 상세: 실패하면 스피너가 끝없이** — `ExchangeRateDetailScreen.tsx:35`, `hooks/useExchangeRate.ts:31`(res.ok 안 봄). 홈 쪽은 #19 브랜치에서 고침, 상세는 남음.
+6. **알림 설정이 실제로 아무것도 안 바꿈** — `services/notifications.ts:41`의 `POST /users/:id/push-token`이 서버에 없음(404 삼킴), 토글은 기기 저장소에만. 제안: 서버 경로 추가 전까진 "준비 중" 표시.
+7. **공지사항: 서버 실패·0건이면 가짜 공지("이용약관 개정 안내")가 보임** — `screens/settings/NoticeScreen.tsx:52-54` MOCK_NOTICES. 눌러도 "내용을 불러올 수 없어요". 제안: 가짜 공지 삭제, 오류·빈 상태.
+8. **프로필 저장 실패 시 반응 없음, Hooks 규칙 위반** — `ProfileEditScreen.container.tsx:12`(useState 전에 return null), `:47-50`(try/catch·저장 중 표시 없음).
+9. **번역 결과에 `&#39;`·`&quot;`가 섞임** — 서버 `routes/translation.js` Google 번역 기본 format이 html. 제안: `format: "text"`(서버).
+10. **이미지 번역: 언어 바꾸면 이전 원문이 남음, 원본 크기 그대로 업로드** — `ImageTranslationScreen.tsx:30,77`. 제안: 원문도 지우기, quality 0.7.
+11. **갈 수 없는 화면** — `TravelInfoScreen.*`(어디서도 이동 안 함, Detail 라우트가 자기 자신), 지울지 결정 필요.
+12. **작은 것** — 하드코딩 색(EmergencyContacts·TranslationSelect·domain/weather), 날씨 코드표가 `domain/weather.ts`와 상세 화면에 따로(80~82를 한쪽은 '뇌우' 한쪽은 '소나기'), 번역 화면 안 쓰는 스타일, `TextTranslationScreen` 폭 320/308 고정, RN `Clipboard`(deprecated → expo-clipboard).
