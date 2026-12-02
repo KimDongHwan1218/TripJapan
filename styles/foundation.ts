@@ -36,6 +36,15 @@ export const text = {
   t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
 } as const;
 
+// 세로 리듬은 세 칸만(2026-11-26 리듬 점검: 화면마다 구역 간격이 12~36 손 숫자라 흐름이 끊김).
+// inner=구역 제목과 내용 사이, block=구역과 구역 사이, chapter=성격이 바뀌는 큰 묶음 사이(정보 층 → 표현 층 등).
+// 화면에서 구역 간격을 숫자로 쓰지 말고 kit Section을 쓴다.
+export const rhythm = {
+  inner: 8,
+  block: 32,
+  chapter: 56,
+} as const;
+
 // 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양
 export const iconSize = {
   s: 16, // 글자 옆, 화살표
