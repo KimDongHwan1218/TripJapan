@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, Clipboard } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -52,7 +52,7 @@ export default function TextTranslationScreen() {
   return (
     <View style={layout.screen}>
       {/* Figma: back 버튼만, 타이틀 없음 */}
-      <Header backwardButton="simple" title="텍스트 번역" />
+      <SubTop title="텍스트 번역" background={colors.background} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Figma: "일본어로\n번역" x=20, y=122 두줄 */}

@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, radius } from "@/styles";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
@@ -47,7 +47,7 @@ export default function TranslationSelectScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="번역" />
+      <SubTop title="번역" background={colors.background} />
 
       {/* 홈_번역 스타일: 두줄 제목 */}
       <Text style={styles.v2Lead}>어떤 방식으로 번역할까요?</Text>
