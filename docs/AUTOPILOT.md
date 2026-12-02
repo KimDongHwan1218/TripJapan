@@ -68,7 +68,12 @@
 2. `GET /inbox` → 사용자 메시지는 작업으로 쪼개 `POST /tasks`, 처리한 메시지는 `PATCH /messages/:id {handled:true}`. 선택·승인 결과를 반영.
 3. 대기열에서 todo 하나 → doing. 브랜치 `autopilot/<작업>`에서 고치고 push → GitHub Actions 에뮬레이터 실행 → 스크린샷 확인.
 4. **코드 변경은 전부 사용자 결재 후**(2026-12-02 사용자 지시). 코드는 `autopilot/<작업>` 브랜치에 올리고 CI까지만 — master merge는 하지 않는다.
-   작업은 needs_approval=true, status=review로 두고 `POST /messages`(options: ["승인", "반려"])로 무엇을 왜 바꿨는지·스크린샷 실행 번호를 알린다. 승인(approval=approved)된 것만 다음 회차에 merge.
+   작업은 needs_approval=true, status=review로 두고, 승인(approval=approved)된 것만 다음 회차에 merge.
+   **결재는 대시보드 작업·변경 로그 탭에서만**(2026-12-02 사용자 지시 #15): 대화 탭은 대화만 — 지시 듣고 질문에 답하고, "결재 n건 기다려요" 정도만 알림(options 선택지 안 씀).
+   결재 카드는 쉬운 설명(`explain`: 무엇이 달라지나) + 전후 이미지(`images` 또는 에뮬레이터 실행 비교). 같은 주제는 `grp`(묶음 이름)·`grp_note`(묶음 설명 한 번)로 묶고 승인·반려는 작업마다.
+   사용자가 해야 할 일(SQL 실행·비밀값·실기기 확인)은 `kind=user_todo` 작업으로 — `explain`에 왜·어디서·어떻게·끝나면 무엇이 되는지. (칸은 서버 마이그레이션 20261202020000 이후)
+   서버·대시보드처럼 에뮬레이터가 없는 변경은 Playwright로 그린 전후 그림을 `POST /autopilot/shots`(PNG)로 올리고 받은 경로를 `images`에.
+   전후 비교의 "전"은 `autopilot/baseline`(= master를 그대로 올린 브랜치) 실행 — master push엔 에뮬레이터가 안 돈다. master가 바뀌면 baseline도 다시 push.
    **결재 요청은 스크린샷과 함께**(2026-12-02 사용자 지시, 이후 모든 작업): 코드를 고쳐 브랜치에 push → CI 스크린샷이 나오면 전(master 실행)·후(브랜치 실행) 비교를
    `POST /assets`(시안·스크린샷 탭)로 올리고 그 메시지에 승인/반려를 건다. CI가 아직이면 그 회차엔 결재 요청을 미루고 다음 회차에. 반려 = 원상회복(브랜치 삭제, 이미 합쳤으면 revert).
    결재 없이 해도 되는 것: 디자인 아이디어·UX/UI 개선 제안, 코드 리뷰·최적화 제안(문서·대화로), 조사.

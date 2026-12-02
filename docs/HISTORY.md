@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-02: (오토파일럿 3회차) 사용자 지시 #15 — 대화 탭은 대화만, 결재는 작업 탭에서 묶음 설명+작업별 승인·전후 이미지, 그 아래 "내가 할 일". 서버 브랜치 autopilot/dashboard-approvals(마이그레이션 kind·grp·grp_note·explain·images, POST /shots), 전후 기준 autopilot/baseline. 코드 리뷰 검색 탭 8건·도메인 2건, 여행 일수 하루 많던 버그(getTripPhase) 브랜치 autopilot/trip-days-fix. 전부 결재 대기.
 - 2026-12-02: 다카마쓰 16번째 도시(앱 CITY_META·시코쿠 권역·리쓰린 공원 사진 CC BY 3.0, 서버 별칭·좌표, OSM 장소 1,528곳·한국어 이름 1,229곳 직접 번역). 장소 이름 사전으로 체인점 340개 30,146행 교정(가족엄마→패밀리마트 등). 대시보드 "멈춤"은 사용자 멈춤 메시지 후 회차 종료 → 다음 정시까지 대기였음.
 - 2026-12-02: 사용자 지시 — 결재 요청은 전후 스크린샷과 함께, 반려하면 원상회복(AUTOPILOT.md 관리자 루프 4). 작업 1(리듬 토큰·Section) 승인 → master.
 - 2026-12-02: (오토파일럿 1회차) 세로 리듬 토큰 `foundation.rhythm`(8/32/56)과 kit `Section` 추가, DESIGN.md 「세로 리듬」. 화면 적용은 아직 — 브랜치 autopilot/rhythm-section.
