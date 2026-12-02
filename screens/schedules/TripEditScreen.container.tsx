@@ -256,12 +256,14 @@ export default function TripEditScreenContainer() {
     onAddPlace: () => handleAddPlace(),
     onAddPlaceAt: (time: string | null) => handleAddPlace(selectedPlace, time),
     // 시간 없음은 "00:00"으로 저장(domain/schedule이 숨김)
-    onSetTime: (id: number, time: string | null) => updateSchedule(id, { time: time ?? "00:00" }),
+    onSetTime: (id: number, time: string | null) =>
+      updateSchedule(id, { time: time ?? "00:00" }).catch(() => showToast("시간을 저장하지 못했어요", "error")),
     addingPlace,
     mapRef,
     mapRegion,
     onMapLongPress: handleMapPress,
-    onRename: (id: number, name: string) => updateSchedule(id, { activity: name, place_name: name }),
+    onRename: (id: number, name: string) =>
+      updateSchedule(id, { activity: name, place_name: name }).catch(() => showToast("이름을 바꾸지 못했어요", "error")),
     onReorder: handleReorder,
     onDelete: handleDelete,
     segments: routeInfo?.segments,
