@@ -237,8 +237,8 @@
 이미 다른 결재가 고친 것: 날짜 하한 UTC(#43), 이동 구간 늦은 응답(#43 useRouteInfo), 사진 탭 가상화(#48), 목록 res.ok(#15).
 ✅ 댓글 '익명'·좋아요 수 0·댓글 입력창이 탭바 밑 → `autopilot/post-detail-small`.
 남은 것:
-1. **타비톡 목록 실패가 "첫 글을 남겨보세요"로 보임** — `CommunityScreen.container.tsx`가 `getError`를 안 넘겨서 빈 화면 문구. 제안: 오류 문구 + 다시 시도. 영향: 중간(#15가 res.ok는 넣음 — 합친 뒤 화면만).
-2. **글 쓰기·고치기·지우기 뒤 다른 게시판 목록이 옛것** — 쓰면 '전체'만 새로 받음(이미 받은 '자유' 탭은 fetchPostsIfNeeded가 넘어감), 지우면 상세가 goBack만 해서 목록에 남고 누르면 오류, 고친 제목·상세에서 누른 좋아요 수도 목록에 안 옴. 제안: CommunityContext에 `invalidateAll()`·`removePost(id)`·`patchPost`. 영향: 중간.
+1. ✅(`autopilot/community-error`) **타비톡 목록 실패가 "첫 글을 남겨보세요"로 보임** — `CommunityScreen.container.tsx`가 `getError`를 안 넘겨서 빈 화면 문구. 제안: 오류 문구 + 다시 시도. 영향: 중간(#15가 res.ok는 넣음 — 합친 뒤 화면만).
+2. ✅(`autopilot/community-stale`) **글 쓰기·고치기·지우기 뒤 다른 게시판 목록이 옛것** — 쓰면 '전체'만 새로 받음(이미 받은 '자유' 탭은 fetchPostsIfNeeded가 넘어감), 지우면 상세가 goBack만 해서 목록에 남고 누르면 오류, 고친 제목·상세에서 누른 좋아요 수도 목록에 안 옴. 제안: CommunityContext에 `invalidateAll()`·`removePost(id)`·`patchPost`. 영향: 중간.
 3. **좌표 없는 일정이 섞이면 목록 번호·지도 핀 번호·구간 거리 줄이 어긋남** — 목록은 전체 기준 i+1, 핀·segments는 좌표 있는 것만 셈(`ScheduleViews.tsx`, `SortableScheduleList.tsx`, `ScheduleMap.tsx`). 제안: 핀 번호를 전체 index로, segment는 일정 id로 매핑. 영향: 낮음~중간(#89가 좌표 빈 추가를 줄임).
 4. **끌기 중 칸이 바뀔 때마다 모든 줄 재렌더 + PanResponder 줄 수만큼 새로** `SortableScheduleList.tsx` — 줄을 memo 컴포넌트로, PanResponder는 useRef로 한 번. 영향: 낮음(일정 많을 때 버벅임). #59와 같은 파일이라 그 뒤에.
 - 문제 없음: 일정 요일·오늘 판정(KST에선 같은 날), 인증 필요한 댓글·좋아요·신고·글 삭제는 모두 Bearer 헤더.
