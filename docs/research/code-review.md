@@ -3,6 +3,10 @@
 오토파일럿 관리자가 화면 하나씩 읽고 적는 곳. **결재 전에는 코드를 바꾸지 않는다** — 사용자가 승인한 항목만 작업으로 만든다.
 항목: 위치 → 문제 → 제안 → 영향(크다/작다). 처리되면 줄을 지우고 HISTORY.md에 남긴다.
 
+**브랜치로 고친 것(2026-12-02, 결재 대기·승인 후 master)**: 홈 1(home-prefetch)·4(exchange-failed), 검색 1(youtuber-cache)·2(detail-double-fetch)·4(city-coords)·7(cleanup-unused),
+도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
+남은 결정: 카테고리 이름 통일(화면마다 '관광'/'관광지' — 어느 글자로 맞출지), 안 쓰는 화면 조각 10개를 지울지.
+
 ## 홈 (2026-12-02)
 
 1. **안 쓰는 카테고리 4개를 홈에서 미리 받음** — `screens/home/components/sections/shared.tsx` `useTaviPick`
