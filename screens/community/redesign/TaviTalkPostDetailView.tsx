@@ -329,6 +329,7 @@ export default function TaviTalkPostDetailView({
             disabled={!input.trim() || submittingComment}
             accessibilityRole="button"
             accessibilityLabel="댓글 등록"
+            hitSlop={10}
           >
             {submittingComment ? (
               <ActivityIndicator size="small" color={colors.textWhite} />
