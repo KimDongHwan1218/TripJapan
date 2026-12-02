@@ -104,3 +104,16 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_d10_post_detail
 - tapOn:
     id: "tab-talk"
+# 타비톡 글 검색(#85가 합쳐진 뒤부터 보임 — 없으면 건너뜀)
+- runFlow:
+    when:
+      visible: "글 검색"
+    commands:
+      - tapOn: "글 검색"
+      - inputText: "오사카"
+      - waitForAnimationToEnd:
+          timeout: 8000
+      - takeScreenshot: ci_d11_post_search
+      - hideKeyboard
+      - tapOn:
+          id: "tab-talk"
