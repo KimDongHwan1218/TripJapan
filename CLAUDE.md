@@ -50,7 +50,7 @@
 ## 아키텍처·코드 규칙
 
 - **화면 = container + view 분리**: `XxxScreen.tsx`(re-export 1줄) / `.container.tsx`(데이터·네비게이션) / `.view.tsx`(순수 UI, props만). 새 화면도 이 패턴을 따른다. 화면 전용 훅은 `screens/<탭>/hooks/`, 컴포넌트는 `screens/<탭>/components/`.
-- **전역 상태 = Context** (`contexts/`): Auth, Trip, Community, Favorites, Toast, UI. App.tsx에서 이 순서로 중첩.
+- **전역 상태 = Context** (`contexts/`): Auth, Trip, Community, Favorites, Toast. App.tsx에서 이 순서로 중첩(UI는 안 써서 2026-12-02 삭제).
 - **도메인 로직은 `domain/`** 에 순수 함수로 (tripPhase, schedule, scheduleStatus …). 화면에 로직 중복 금지 — 여러 곳에서 쓰는 건 공통 훅/`constants/`로 끌어올린다.
 - **도시 정보는 `constants/cities.ts`의 `CITY_META`가 단일 출처** (TripCity 15개, ko/en/ja 라벨, 좌표, 이미지). 다른 곳에 도시 좌표 테이블을 하드코딩하지 말 것(과거 버그 원인).
 - **디자인 토큰 `/styles`** (colors/spacing/radius/typography/shadows/layout) 사용, 하드코딩 금지. 브랜드 컬러 Primary Red `#E30003`. 디자인 기준은 Figma.
