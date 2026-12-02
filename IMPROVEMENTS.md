@@ -44,7 +44,7 @@
 
 ## 장기 (인프라)
 
-- [ ] 에러 바운더리 + 네트워크 없을 때 안내 배너 (NetInfo)
+- [ ] ~~에러 바운더리~~(App.tsx `components/ErrorBoundary`로 있음) + 네트워크 없을 때 안내 배너 (NetInfo — 네이티브 모듈이라 다음 개발 빌드 때)
 - [ ] AsyncStorage persist 고도화 (커뮤니티, 검색 데이터)
 - [ ] Render 서버 슬립 warmup ping — 오토파일럿 #75 keep-warm(GitHub Actions 예약) 결재 대기
 
