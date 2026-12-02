@@ -75,7 +75,9 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && cd shots && maestro test ../maestro/flows/ci_smoke.yaml
+          # 첫 실행(46869028135)은 통과했는데 shots/에 그림이 없었음 — Maestro가 스크린샷을 작업 폴더가 아닌
+          # 출력 폴더에 저장 → --test-output-dir로 고정하고, 올릴 때도 저장소 전체에서 ci_*.png를 찾음
+          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml
 
       - name: 스크린샷을 비공개 Supabase로
         if: always()
@@ -84,13 +86,21 @@ jobs:
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           RUN: ${{ github.run_id }}
         run: |
-          [ -d shots ] || exit 0
-          for f in shots/*.png; do
-            [ -e "$f" ] || continue
+          files=$(find . -name 'ci_*.png' -not -path './node_modules/*' -not -path './android/*')
+          if [ -z "$files" ]; then
+            echo "스크린샷을 못 찾음"
+            find . -name '*.png' -newer package.json -not -path './node_modules/*' -not -path './android/*' | head -20
+            exit 1
+          fi
+          fail=0
+          for f in $files; do
             name=$(basename "$f")
-            curl -s -o /dev/null -w "$name %{http_code}\n" -X POST \
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
               "$SUPA_URL/storage/v1/object/autopilot/runs/$RUN/$name" \
               -H "Authorization: Bearer $SERVICE_KEY" \
               -H "Content-Type: image/png" -H "x-upsert: true" \
-              --data-binary "@$f"
+              --data-binary "@$f")
+            echo "$name $code"
+            case "$code" in 2*) ;; *) fail=1 ;; esac
           done
+          exit $fail
