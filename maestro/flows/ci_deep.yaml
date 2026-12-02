@@ -29,6 +29,11 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_d02_exchange
 - tapOn:
     id: "tab-home"
+- scrollUntilVisible: # 홈에 여행 카드가 있으면 도구 둘째 줄이 화면 밖(8회차)
+    element:
+      text: "여행 경보"
+    timeout: 10000
+    optional: true
 - tapOn:
     text: "여행 경보"
     optional: true
@@ -37,6 +42,11 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_d03_travel_alert
 - tapOn:
     id: "tab-home"
+- scrollUntilVisible: # 홈에 여행 카드가 있으면 도구 둘째 줄이 화면 밖(8회차)
+    element:
+      text: "번역"
+    timeout: 10000
+    optional: true
 - tapOn:
     text: "번역"
     optional: true
