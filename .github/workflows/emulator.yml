@@ -77,7 +77,8 @@ jobs:
           disable-animations: true
           # 첫 실행(46869028135)은 통과했는데 shots/에 그림이 없었음 — Maestro가 스크린샷을 작업 폴더가 아닌
           # 출력 폴더에 저장 → --test-output-dir로 고정하고, 올릴 때도 저장소 전체에서 ci_*.png를 찾음
-          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml
+          # 브랜치 이름에 font-scale이 있으면 폰 글자 크기를 1.6배로(큰 글씨 설정 사용자 화면 확인용, 오토파일럿 #71)
+          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && if echo "$GITHUB_REF_NAME" | grep -q font-scale; then adb shell settings put system font_scale 1.6; fi && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml
 
       - name: 스크린샷을 비공개 Supabase로
         if: always()
