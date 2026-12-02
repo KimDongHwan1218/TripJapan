@@ -224,3 +224,10 @@
 6. **지도 `region`을 고정 값으로 줌** `TripEditScreen.view.search.tsx` — `region={p.mapRegion}`(activeTrip이 바뀌면 새 객체)라 앱 시작 직후 여행 정보가 새로 오면 장소로 옮겨 둔 지도가 도시 가운데로 튐. 제안: `initialRegion`. 영향: 작다(타이밍이 겹칠 때만).
 7. **작은 것** — 딤 `rgba(0,0,0,0.4)` 두 곳(overlay 토큰), 검색 결과가 ScrollView+map(최대 6+3줄이라 괜찮음), 디바운스 타이머를 화면을 떠날 때 안 지움(해는 없음), `TripEditScreen.view.tsx`(427줄)는 타입만 가져다 씀(일정·타비톡 7번과 같은 결정).
 - 문제 없음: 검색 경주(요청 번호로 늦은 결과 버림), 뒤로 키가 검색만 닫음, 0.3초 모아 요청·엔터 즉시.
+
+## 지도 핀 묶음(domain/mapCluster) (2026-12-02 오토파일럿 8회차)
+
+1. **한 자리(20m 안)에 여러 곳이 묶인 핀을 누르면 첫 장소만 열림** — `samePoint` 묶음은 "확대 대신 목록으로 보여줘야 하는 묶음"(mapCluster 주석)인데,
+   `CategoryScreen.view.tsx` pressCluster·`FavoritesScreen.tsx`·`AnimePilgrimageDetailScreen.tsx`는 `c.items[0]`만 고름. 편의시설(`FacilityScreen.view.tsx`)만 id 전체를 넘겨 목록으로 보여줌.
+   핀엔 숫자(예: 3)가 보이는데 나머지 2곳은 지도에서 고를 길이 없음(애니성지는 한 장면 여러 스폿이 같은 건물인 경우가 흔함). 제안: 편의시설처럼 아래 시트에 묶음 목록. 영향: 중간, 모양 결정 필요.
+2. 한 곳만 든 칸도 `samePoint=true`(최대-최소=0) — 호출부가 모두 `items.length === 1 ||`로 먼저 걸러서 지금은 해 없음.
