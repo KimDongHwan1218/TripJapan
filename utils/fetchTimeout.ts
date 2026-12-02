@@ -1,3 +1,4 @@
+import axios from "axios";
 import { ENV } from "@/config/env";
 
 // 우리 서버로 가는 fetch에 기본 시간 제한(90초)을 건다.
@@ -26,4 +27,6 @@ export function installFetchTimeout() {
     setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     return original(input, { ...init, signal: ctrl.signal });
   }) as typeof fetch;
+  // TripContext는 axios(기본 인스턴스)를 써서 fetch를 안 거침 — axios 기본값도 같은 90초로
+  if (!axios.defaults.timeout) axios.defaults.timeout = TIMEOUT_MS;
 }
