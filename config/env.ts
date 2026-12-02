@@ -15,4 +15,7 @@ export const ENV = {
   TRANSLATION_SERVER_URL: "https://tavi-server.onrender.com", // 번역 서버 URL (로컬 개발 시 http://192.168.x.x:3000 으로 변경)
   SUPABASE_URL,
   SUPABASE_KEY: SUPABASE_ANON_KEY,
+  // GitHub Actions 에뮬레이터 빌드에만 들어가는 값(docs/AUTOPILOT.md). 사용자용 빌드·.env에는 넣지 않음 →
+  // 비어 있으면 테스트 로그인은 아예 동작하지 않음
+  TEST_LOGIN_SECRET: process.env.EXPO_PUBLIC_TEST_LOGIN_SECRET ?? "",
 };
