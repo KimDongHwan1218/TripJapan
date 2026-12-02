@@ -215,11 +215,11 @@
 
 ## 일정 편집(TripEdit)·장소 검색 훅 (2026-12-02 오토파일럿 8회차)
 
-`screens/schedules/TripEditScreen.container.tsx`, `TripEditScreen.view.search.tsx`, `hooks/usePlaceSearch.ts`. 코드 변경 없음(결재 대기).
+`screens/schedules/TripEditScreen.container.tsx`, `TripEditScreen.view.search.tsx`, `hooks/usePlaceSearch.ts`. ✅ 2·3·4번은 브랜치 `autopilot/trip-edit-fixes`로 고쳐 결재 대기, 나머지는 결재 대기.
 1. **지도를 누를 때마다 구글 유료 호출 최대 4번** `usePlaceSearch.ts` findPlaceAt — 근처 검색 80m·300m(각각 Nearby Search, 비싼 축) → 우리 DB → 역지오코딩 순. 빈 땅을 누르면 4번 다 돌고, 연달아 누르면 앞 요청도 취소 없이 계속 감. 제안: 우리 DB `/places/nearest`(무료)를 50m 안일 때 먼저, 구글 근처 검색은 한 번(150m), 새로 누르면 앞 결과는 버림(요청 번호 — 이미 선택 비교는 있음). 영향: 중간(지도 API 비용).
-2. **고른 DB 장소에 좌표가 없으면 지도 이동에 null** `TripEditScreen.container.tsx` handleSelectPlace — `quickAdd`는 좌표가 비면 상세에서 보충하는데(서버 4518c74 주석) 결과 줄을 눌러 미리 보는 길은 보충 없이 `animateToRegion({latitude: null…})`. 안드로이드 지도 네이티브 오류 가능. 제안: quickAdd의 보충 부분을 함수로 빼서 두 길 모두. 영향: 작다(좌표 빈 장소가 드묾).
-3. **편집 중 보던 여행이 바뀌면 다른 여행의 Day 1에 추가됨** — `currentDayIndex`가 tripDayId를 못 찾으면 0으로. 앱 시작 직후 캐시 여행 → 실제 여행 교체(일정·타비톡 리뷰 3번 경주)와 겹치면 엉뚱한 날에 저장. 제안: 못 찾으면 추가 버튼을 막고 "여행이 바뀌었어요" 안내 후 뒤로. 영향: 작다.
-4. **구글 자동완성 오류가 '결과 없음'으로 보임** — 응답 `status`(REQUEST_DENIED·OVER_QUERY_LIMIT)를 안 봐서 키 제한·한도 초과가 그냥 빈 목록. Maps 콘솔 설정 미해결(OPS.md)과 겹치면 원인을 못 찾음. 제안: status가 OK·ZERO_RESULTS가 아니면 console.warn 한 줄(화면은 그대로 우리 DB 결과). 영향: 작다(진단용).
+2. ✅ **고른 DB 장소에 좌표가 없으면 지도 이동에 null** `TripEditScreen.container.tsx` handleSelectPlace — `quickAdd`는 좌표가 비면 상세에서 보충하는데(서버 4518c74 주석) 결과 줄을 눌러 미리 보는 길은 보충 없이 `animateToRegion({latitude: null…})`. 안드로이드 지도 네이티브 오류 가능. 제안: quickAdd의 보충 부분을 함수로 빼서 두 길 모두. 영향: 작다(좌표 빈 장소가 드묾).
+3. ✅ **편집 중 보던 여행이 바뀌면 다른 여행의 Day 1에 추가됨** — `currentDayIndex`가 tripDayId를 못 찾으면 0으로. 앱 시작 직후 캐시 여행 → 실제 여행 교체(일정·타비톡 리뷰 3번 경주)와 겹치면 엉뚱한 날에 저장. 제안: 못 찾으면 추가 버튼을 막고 "여행이 바뀌었어요" 안내 후 뒤로. 영향: 작다.
+4. ✅ **구글 자동완성 오류가 '결과 없음'으로 보임** — 응답 `status`(REQUEST_DENIED·OVER_QUERY_LIMIT)를 안 봐서 키 제한·한도 초과가 그냥 빈 목록. Maps 콘솔 설정 미해결(OPS.md)과 겹치면 원인을 못 찾음. 제안: status가 OK·ZERO_RESULTS가 아니면 console.warn 한 줄(화면은 그대로 우리 DB 결과). 영향: 작다(진단용).
 5. **한국어 다듬기 두 번** — 검색 결과를 `koreanizePlaces`로 다듬은 뒤, 고를 때 `resolvePlace`가 DB 장소를 다시 다듬음. 제안: 이미 다듬은 장소는 그대로 반환. 영향: 작다.
 6. **지도 `region`을 고정 값으로 줌** `TripEditScreen.view.search.tsx` — `region={p.mapRegion}`(activeTrip이 바뀌면 새 객체)라 앱 시작 직후 여행 정보가 새로 오면 장소로 옮겨 둔 지도가 도시 가운데로 튐. 제안: `initialRegion`. 영향: 작다(타이밍이 겹칠 때만).
 7. **작은 것** — 딤 `rgba(0,0,0,0.4)` 두 곳(overlay 토큰), 검색 결과가 ScrollView+map(최대 6+3줄이라 괜찮음), 디바운스 타이머를 화면을 떠날 때 안 지움(해는 없음), `TripEditScreen.view.tsx`(427줄)는 타입만 가져다 씀(일정·타비톡 7번과 같은 결정).
