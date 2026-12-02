@@ -19,28 +19,32 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d01_weather
-- back
+- tapOn:
+    id: "tab-home"
 - tapOn:
     text: "환율"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d02_exchange
-- back
+- tapOn:
+    id: "tab-home"
 - tapOn:
     text: "여행 경보"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d03_travel_alert
-- back
+- tapOn:
+    id: "tab-home"
 - tapOn:
     text: "번역"
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d04_translation
-- back
+- tapOn:
+    id: "tab-home"
 # 검색: 카테고리 지도·시트 → 첫 장소 상세
 - tapOn:
     id: "tab-search"
@@ -58,30 +62,35 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d06_detail
-- back
-- back
+# 뒤로(back)는 앞 단계가 안 열렸으면 탭 첫 화면에서 앱을 닫아 버림 → 지금 탭을 다시 눌러 첫 화면으로(React Navigation popToTop)
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
 - tapOn:
     text: "애니성지"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d07_anime
-- back
+- tapOn:
+    id: "tab-search"
 - tapOn:
     text: "편의시설"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d08_facility
-- back
-- scrollUntilVisible:
-    element: "저장한 곳 더 보기"
-    optional: true
 - tapOn:
-    text: "저장한 곳 더 보기"
-    optional: true
-- takeScreenshot: ci_d09_favorites
-- back
+    id: "tab-search"
+- runFlow:
+    when:
+      visible: "저장한 곳 더 보기" # 테스트 계정에 저장한 곳이 있을 때만
+    commands:
+      - tapOn: "저장한 곳 더 보기"
+      - takeScreenshot: ci_d09_favorites
+      - tapOn:
+          id: "tab-search"
 # 타비톡: 첫 글 상세
 - tapOn:
     id: "tab-talk"
@@ -93,4 +102,5 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d10_post_detail
-- back
+- tapOn:
+    id: "tab-talk"
