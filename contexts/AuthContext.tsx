@@ -101,6 +101,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           // 상태(무료 서버 슬립)면 이 요청 하나 때문에 앱이 30~60초씩 안 뜨는 문제가 있었음.
           // accessToken은 7일간 유효해서 굳이 시작할 때마다 막아서 기다릴 필요가 없음.
           refreshAccessToken();
+        } else if (ENV.TEST_LOGIN_SECRET) {
+          // 에뮬레이터 자동 테스트 빌드: 테스트 전용 계정으로 바로 로그인(docs/AUTOPILOT.md).
+          // 카카오·구글은 브라우저를 거쳐 자동화가 깨지기 쉬움
+          const res = await fetch(`${API_BASE}/auth/test-login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secret: ENV.TEST_LOGIN_SECRET }),
+          });
+          if (res.ok) await login(await res.json());
         }
       } catch (e) {
         console.error("Auth load error:", e);

@@ -1,0 +1,96 @@
+# 에뮬레이터 자동 테스트(docs/AUTOPILOT.md 1단계).
+# 공개 저장소라 실행 기록이 공개됨 → 스크린샷은 GitHub 첨부로 올리지 않고 비공개 Supabase 버킷(autopilot)으로 바로 보냄.
+# 비밀값은 Secrets로만, 로그에 찍지 않음.
+name: emulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["autopilot/**"]
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: 의존성
+        run: npm ci
+
+      - name: .env 만들기(값은 로그에 안 찍힘)
+        env:
+          SUPA_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPA_ANON: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          MAPS_KEY: ${{ secrets.MAPS_PLATFORM_API_KEY }}
+          TEST_SECRET: ${{ secrets.TEST_LOGIN_SECRET }}
+        run: |
+          {
+            printf 'EXPO_PUBLIC_SUPABASE_URL=%s\n' "$SUPA_URL"
+            printf 'EXPO_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$SUPA_ANON"
+            printf 'MAPS_PLATFORM_API_KEY=%s\n' "$MAPS_KEY"
+            printf 'EXPO_PUBLIC_TEST_LOGIN_SECRET=%s\n' "$TEST_SECRET"
+          } > .env
+
+      - name: 안드로이드 프로젝트 생성
+        run: npx expo prebuild --platform android --no-install
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: APK 빌드(에뮬레이터용 x86_64만, 디버그 서명 릴리스)
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Maestro 설치
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: 에뮬레이터에서 한 바퀴
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && cd shots && maestro test ../maestro/flows/ci_smoke.yaml
+
+      - name: 스크린샷을 비공개 Supabase로
+        if: always()
+        env:
+          SUPA_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RUN: ${{ github.run_id }}
+        run: |
+          [ -d shots ] || exit 0
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            name=$(basename "$f")
+            curl -s -o /dev/null -w "$name %{http_code}\n" -X POST \
+              "$SUPA_URL/storage/v1/object/autopilot/runs/$RUN/$name" \
+              -H "Authorization: Bearer $SERVICE_KEY" \
+              -H "Content-Type: image/png" -H "x-upsert: true" \
+              --data-binary "@$f"
+          done

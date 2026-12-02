@@ -16,6 +16,7 @@
 | 디자인 기준 참고(마디아 철학·규격) | [docs/research/madia.md](docs/research/madia.md) | 글자·색 기준은 적용(DESIGN.md) |
 | 이끌림·커뮤니티 방향(MZ, 유사 SNS) | [docs/research/attraction.md](docs/research/attraction.md) | 두 겹 시스템 적용(DESIGN.md) |
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
+| 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
 | 왜 이렇게 됐는지 찾기 | [docs/HISTORY.md](docs/HISTORY.md) | 필요할 때만 |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 
