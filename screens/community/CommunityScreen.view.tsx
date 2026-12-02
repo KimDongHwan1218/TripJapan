@@ -3,7 +3,8 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Button, Press, Top } from "@/components/kit";
+import { Asset, Press, Top } from "@/components/kit";
+import { Button } from "@/components/kit"; // 따로 줄 — 글 검색(#85)과 같은 import 줄을 고쳐 충돌하지 않게
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
