@@ -174,3 +174,23 @@
     - 제안: 응답은 "서버 오류"만, 상세는 로그로. Postgres `22P02`는 400으로. 영향: 작다.
 14. **작은 것** — `community.js:79` `upload-url`에 filename 확인 없음(없으면 500, 경로를 마음대로 정함 → 서버가 `post-images/{userId}/{uuid}`로 만들어 줄 것), `community.js:503` `likes-count?user_id=`로 아무나 남이 누른 글 확인 가능(토큰의 userId로 판단 권장), `community.js:574` 조회수는 인증·중복 제한 없이 무한 증가, `animePilgrimage.js:22-36` 작품 목록 요청마다 성지 2,480행을 3번에 나눠 받음(모듈 캐시 몇 분이면 충분), `places.js:109` `limit=-5`면 range가 뒤집혀 500. 영향: 작다.
 - 문제 없음: 여행 목록·상세·삭제·visited-places(소유 확인), 일정 조회·생성·삭제·reorder의 Day 소유 확인, 글·댓글 수정·삭제 소유 확인, 신고 중복 확인, 즐겨찾기(전부 토큰 userId, bulk 500개 상한), 리뷰 수정·삭제·신고(본인·7일 확인, userId는 숫자라 `!==` 비교 정상), `/places` 목록·`/facilities` 상한, 공지·배너·슬라이드(공개 읽기). `routes/storages.js`는 `server.js`에 연결 안 됨.
+
+## 서버 라우트: 나머지(프로필·번역 업로드·여행경보·관리자·애니) (2026-12-02)
+
+앞 절에서 안 본 routes/ 나머지와 middlewares를 읽음(서버 실행·네트워크 호출 없이). ✅ = 브랜치로 고침(결재 대기).
+
+1. **프로필 수정 무인증** `profiles.js:31` — URL의 userId만 바꾸면 남의 닉네임·사진 변경, 요청 내용 console.log. → 이미 #28 users-auth가 `requireAuth, onlySelf`로 막음. 로그 삭제는 남음.
+2. ✅ **프로필 업로드 주소 무인증·이름 자유** `profiles.js:6` — 공개 버킷 `profile-images`에 아무 이름·확장자. → 서버가 이름 결정(.jpg), 앱은 토큰 같이 보냄(#56·#57). 인증 필수는 그 앱 빌드 이후.
+3. **예약·이미지 API 무인증** `bookings.js`, `images.js`(`/users/images`) — bookings는 #34 auth-hardening이 해제, ✅ `/users/images`는 #56에서 해제. `storages.js`는 연결 안 된 죽은 코드.
+4. ✅ **번역 업로드 크기 제한 없음** `translation.js:9` — 큰 파일 하나로 512MB 인스턴스 메모리 초과 → 10MB·1개, `/image` 파일 없으면 400.
+5. ✅ **오류 처리기가 전부 500 + 원문** `errorHandler.js` — 잘못된 JSON(400)·큰 본문(413)·22P02도 500, DB 문구 노출 → 상태 구분·고정 문구(앞 절 13번과 같은 것).
+6. ✅ **여행경보 실패가 '경보 없음'으로 30분 캐시** `travelAlerts.js:40-56` — 시간 제한·ok 확인 없음 → 8초, 실패면 지난 캐시 또는 502. serviceKey 인코딩은 키 형식(인코딩/디코딩 키)을 확인해야 해서 보류.
+7. ✅ **관리자 로그인 시도 제한 없음·일반 비교** `admin.js:12` → IP당 10분 10번, timingSafeEqual. 토큰에 `aud:'admin'` 넣기는 남음(requireAdmin 같이 바꿔야).
+8. **애니 작품 목록이 요청마다 2,480행을 3번** `animePilgrimage.js:22-32` — 몇 분 메모리 캐시면 충분(앞 절 14번과 같음). 영향: 중간(콜드스타트 때 느림).
+9. **애니 상세가 places(13만+)를 인덱스 없이 훑음** `animePilgrimage.js:68-72` (`source`+`extra->>title_id`) — `create index … ((extra->>'title_id')) where source = …` 제안. SQL이라 사용자 실행 필요 → 결재 후.
+10. **관리자 장소 이름 목록이 페이지마다 13만 행 정규식 + count exact** `admin.js:621-635` — `count:'estimated'` 또는 첫 페이지만. 영향: 무료 티어 시간 초과 가능.
+11. **관리자 검색 q가 배열이면 500** `admin.js:282·472` — `?q=a&q=b` → `q.replace` 오류. 548줄 `safeTerm` 재사용 권장. 영향: 작다(관리자만).
+12. **이미지 출처 내리기** `imageSources.js:49-70` — 없는 id면 500, 다시 내리면 첫 기록 덮어씀, `stored_path` 접두어 검사 없음(관리자만). 영향: 작다.
+13. ✅ **관리자 페이지 escapeHtml이 따옴표 안 바꿈** `public/admin/index.html:351` — 속성값(`data-name`, `src`)에 쓰여 장소 이름으로 스크립트 주입 가능 → `"` `'` 도 바꿈.
+14. **관리자 리뷰 목록 상한 없음·O(n×m)** `admin.js:348-364`, 리뷰 삭제의 review_count 감소가 읽고-쓰기 경주. 지금은 리뷰 1행이라 급하지 않음.
+- 문제 없음: weather(좌표·필드 화이트리스트, 캐시 상한, 실패 시 지난 값), notices, slides, banners, tips, favorites, 편의시설 CSV 가져오기(관리자 전용, 20MB).
