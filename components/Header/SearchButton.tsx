@@ -33,7 +33,7 @@ const SearchButton: React.FC<Props> = ({ domain }) => {
         returnKeyType="search"
         onSubmitEditing={handleSearch}
       />
-      <IconButton name="search-outline" size={18} color={colors.textTertiary} onPress={handleSearch} style={styles.iconWrapper} />
+      <IconButton name="search-outline" size={18} color={colors.textTertiary} onPress={handleSearch} style={styles.iconWrapper} label="검색" />
     </View>
   );
 };

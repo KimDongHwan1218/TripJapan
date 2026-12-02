@@ -49,7 +49,13 @@ export default function ReviewWriteScreen() {
             <Text style={styles.label}>별점</Text>
             <View style={styles.stars}>
               {[1, 2, 3, 4, 5].map((star) => (
-                <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                <TouchableOpacity
+                  key={star}
+                  onPress={() => setRating(star)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`별점 ${star}점`}
+                  accessibilityState={{ selected: star === rating }}
+                >
                   <Ionicons
                     name={star <= rating ? "star" : "star-outline"}
                     size={32}
@@ -82,6 +88,8 @@ export default function ReviewWriteScreen() {
                 <TouchableOpacity
                   style={styles.removeImageBtn}
                   onPress={() => removeImage(uri)}
+                  accessibilityRole="button"
+                  accessibilityLabel="사진 빼기"
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <Ionicons name="close-circle" size={20} color={colors.textWhite} />

@@ -73,7 +73,7 @@ export default function ProfileEditScreenView({
       >
         {/* 프로필 이미지 */}
         <View style={styles.avatarSection}>
-          <TouchableOpacity onPress={onPickImage} style={styles.avatarWrap} activeOpacity={0.7}>
+          <TouchableOpacity onPress={onPickImage} style={styles.avatarWrap} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="프로필 사진 바꾸기">
             <Image
               source={profileImage ? { uri: profileImage } : profilePlaceholder}
               style={styles.avatar}

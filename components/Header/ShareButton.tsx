@@ -12,7 +12,7 @@ const ShareButton: React.FC<Props> = ({ pageInfo }) => {
     // await shareKakaoLink(pageInfo);
   };
 
-  return <IconButton name="share-outline" size={24} color={colors.textPrimary} onPress={handleShare} />;
+  return <IconButton name="share-outline" size={24} color={colors.textPrimary} onPress={handleShare} label="공유" />;
 };
 
 export default ShareButton;

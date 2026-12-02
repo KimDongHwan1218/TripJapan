@@ -11,7 +11,7 @@ const MapButton: React.FC<Props> = ({ searchQuery }) => {
     console.log("go to SearchMap with query:", searchQuery);
   };
 
-  return <IconButton name="map-outline" size={24} color={colors.textPrimary} onPress={goToMap} />;
+  return <IconButton name="map-outline" size={24} color={colors.textPrimary} onPress={goToMap} label="지도 보기" />;
 };
 
 export default MapButton;

@@ -61,10 +61,10 @@ export default function FavoritesScreen() {
           {favorites.length > 0 ? `저장된 장소 ${favorites.length}곳` : "저장된 장소 없음"}
         </Text>
         <View style={styles.toggle}>
-          <TouchableOpacity style={[styles.toggleBtn, view === "list" && styles.toggleBtnActive]} onPress={() => setView("list")}>
+          <TouchableOpacity style={[styles.toggleBtn, view === "list" && styles.toggleBtnActive]} onPress={() => setView("list")} accessibilityRole="button" accessibilityLabel="목록으로 보기" accessibilityState={{ selected: view === "list" }}>
             <Ionicons name="list" size={20} color={view === "list" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")}>
+          <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")} accessibilityRole="button" accessibilityLabel="지도로 보기" accessibilityState={{ selected: view === "map" }}>
             <Ionicons name="map" size={20} color={view === "map" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
         </View>
@@ -124,7 +124,7 @@ export default function FavoritesScreen() {
                 <Text style={styles.mapCardAddr} numberOfLines={1}>{selectedFav.address}</Text>
                 <Text style={styles.mapCardLink}>상세보기 →</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setSelectedFav(null)} style={styles.mapCardClose}>
+              <TouchableOpacity onPress={() => setSelectedFav(null)} style={styles.mapCardClose} accessibilityRole="button" accessibilityLabel="장소 카드 닫기">
                 <Ionicons name="close" size={16} color={colors.neutral500} />
               </TouchableOpacity>
             </View>
