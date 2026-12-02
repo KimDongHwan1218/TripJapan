@@ -30,6 +30,11 @@ const FAMILY_BY_WEIGHT: Record<string, string> = {
 // 자간 기본값 -2.5%(글자 크기 비례). 마디아 기준(docs/research/madia.md) — 한글 Pretendard는 기본 자간이면
 // 벌어져 보여 거의 모든 텍스트를 -2.5%로 좁힌다. 스타일에 letterSpacing이 있으면 그 값을 쓴다(배지 대문자 등).
 const LETTER_SPACING_RATIO = -0.025;
+
+// 폰 설정 '글자 크기'를 최대 1.3배까지만 따른다. 상한이 없으면 큰 글씨(갤럭시 1.6~2배) 사용자에게
+// 높이가 정해진 칸(탭 바, 칩, 검색창 44, 날씨·환율 위젯 숫자)의 글자가 잘리거나 두 줄로 밀림.
+// 1.3배까지는 그대로 커져서 큰 글씨가 필요한 사람도 읽기 편함. 화면마다 maxFontSizeMultiplier를 주면 그 값을 씀.
+const MAX_FONT_SCALE = 1.3;
 const RN_DEFAULT_FONT_SIZE = 14;
 
 function withPretendard(style: TextProps["style"]) {
@@ -44,12 +49,22 @@ function withPretendard(style: TextProps["style"]) {
   return [style, extra];
 }
 
-const Text = forwardRef<RNText, TextProps>(function Text({ style, ...rest }, ref) {
-  return <RNText ref={ref} style={withPretendard(style)} {...rest} />;
+const Text = forwardRef<RNText, TextProps>(function Text({ style, maxFontSizeMultiplier = MAX_FONT_SCALE, ...rest }, ref) {
+  return <RNText ref={ref} style={withPretendard(style)} maxFontSizeMultiplier={maxFontSizeMultiplier} {...rest} />;
 });
 
-export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput({ style, ...rest }, ref) {
-  return <RNTextInput ref={ref} style={withPretendard(style) as TextInputProps["style"]} {...rest} />;
+export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput(
+  { style, maxFontSizeMultiplier = MAX_FONT_SCALE, ...rest },
+  ref,
+) {
+  return (
+    <RNTextInput
+      ref={ref}
+      style={withPretendard(style) as TextInputProps["style"]}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      {...rest}
+    />
+  );
 });
 
 export default Text;
