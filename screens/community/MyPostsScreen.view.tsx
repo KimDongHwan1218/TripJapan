@@ -2,7 +2,7 @@ import { View, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from "re
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 import type { Post } from "@/contexts/CommunityContext";
 import { getCategoryLabel } from "./utils/postSelectors";
@@ -26,7 +26,7 @@ export default function MyPostsView({
 }: Props) {
   return (
     <View style={styles.container}>
-      <Header backwardButton="simple" title="내가 쓴 글" />
+      <SubTop title="내가 쓴 글" background={colors.background} />
 
       {loading && posts.length === 0 ? (
         <View style={styles.center}>

@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-02: (오토파일럿 2회차) 옛 헤더 → SubTop 2묶음: 내가 쓴 글·여행 정보·환율·알림 설정·고객센터(남은 옛 Header 7개: 번역 4·날씨·리뷰 작성·프로필 편집). 브랜치 autopilot/subtop-batch2(subtop-settings 위), 결재 대기.
 - 2026-12-02: (오토파일럿 2회차) 옛 헤더 → SubTop 1묶음: 설정 공지사항·공지 상세·긴급 연락처·약관(남은 옛 Header 12개). SubTop onBack 선택(기본 뒤로). CI 흐름에 설정 하위 3화면 스크린샷. 브랜치 autopilot/subtop-settings, 결재 대기.
 - 2026-12-02: (오토파일럿 4회차) 승인 8건 master 합침(ea581a2: 여행 일수·유튜버 캐시·여행 삭제 버그·후기 반복·상세 중복 요청·정리·도시 좌표·리뷰 문서), 서버 반려 입력칸 배포(c23fcb7). #17 반려 → 예전 홈 미리 받기는 지도 화면이 못 쓰던 자료였음 → category-prefetch(지도 영역 캐시 + 홈 다 뜬 뒤 차례로). 사용자 #25 → remove-unused(항공·호텔·투어·옛 조각 77파일, '관광' 통일). 보안: 회원 정보 무인증(users-auth), 로그인 가로채기·토큰 typ·리뷰 위조·/bookings·미인증 이메일 합침(auth-hardening + 앱 auth-client). 설정·번역 버그(settings-fixes, weather-codes), 서버 번역 엔티티(translate-format), 이름 재번역 API(place-names-api), CI 빌드 재시도, 옛 헤더 3묶음. 전부 결재 대기.
 - 2026-12-02: (오토파일럿 3회차 이어서) 사용자 #18 "배포는 진행해" → 대시보드 개편 서버 main 4419810(결재 묶음·내가 할 일·위 탭 고정·탭 상태 유지·최근 대화 8개·"지금: …" 줄, GET /state). SQL 7칸 사용자 실행 대기. 버그 브랜치: youtuber-cache(검색 지도 표 통째 재요청), trip-context-fixes(여행 삭제 뒤 다음 여행 안 부름·일정 실패 삼킴·댓글 삭제 남음·여행 요청 경주), community-list-race, cleanup-unused — 결재 대기.
