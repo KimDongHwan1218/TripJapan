@@ -1,0 +1,100 @@
+# CI 두 번째 바퀴: 일정 탭 화면들(2026-12-02 오토파일럿). 테스트 계정엔 여행이 없어서 ci_smoke로는 빈 일정 화면만 찍혔음
+# → 오사카 여행을 만들어 일정·일정 편집·여행기록·지난 여행 화면을 찍고, 끝에 그 여행을 지움(다음 실행·전후 비교가 같은 상태에서 시작).
+# ci_smoke 다음에 돌아서 로그인·권한 안내는 이미 끝남(clearState 안 함). 실패해도 ci_smoke 결과는 그대로 남도록 워크플로가 따로 부름.
+# 달력은 이번 달만 보여서(hideExtraDays) 날짜 숫자 "27"·"29"가 한 번씩만 있음. 이번 달에 그날이 지났으면 다음 달로 넘김
+#
+# 2026-12-02 8회차 고침(실행 46979853172 로그): 여행을 만들면 앱이 navigate("SchedulingScreen")으로 일정 스택 첫 화면에 돌아가서
+# 스택에 화면이 하나뿐 → 흐름의 back이 앱을 닫아 "여행기록"을 못 찾고 멈춤(여행이 지워지지 않고 남음 → 다음 바퀴 ci_deep의 홈이 길어져
+# '여행 경보'·'번역'이 화면 밖). back을 전부 빼고 "탭 다시 누르기(첫 화면으로)"로 이동. 시작할 때 지난 실행이 남긴 여행도 먼저 지움.
+appId: com.hwan1218.tripjapan
+---
+# 여행을 만들면 일정 화면 지도(showsUserLocation)가 처음 떠서 안드로이드 위치 권한 창이 앱을 덮음 → 탭 바·'여행기록'을
+# 못 찾고 멈췄음(8회차 실행 46986967948). 이 흐름에선 권한을 미리 허용(권한 안내 화면은 ci_smoke가 이미 찍음)
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 90000
+- tapOn:
+    id: "tab-schedule"
+# 여행이 있으면 지도 위 '여행기록' 알약, 없으면 빈 화면의 '여행기록' 줄 — 둘 다 같은 글자
+- tapOn: "여행기록"
+# 지난 실행이 남긴 여행 정리(휴지통 → 확인 창 '지우기'), 많아야 5개
+- repeat:
+    times: 5
+    while:
+      visible: "여행 지우기"
+    commands:
+      - tapOn:
+          text: "여행 지우기"
+          index: 0
+      - tapOn: "지우기"
+      - waitForAnimationToEnd:
+          timeout: 5000
+- tapOn: "새 여행 만들기"
+- tapOn: "오사카"
+- takeScreenshot: ci_t1_trip_dates
+- runFlow:
+    when:
+      notVisible: "29"
+    commands:
+      - tapOn:
+          id: "native.arrow.right" # react-native-calendars 다음 달 화살표
+          optional: true
+- tapOn: "27"
+- tapOn: "29"
+- takeScreenshot: ci_t2_trip_dates_picked
+- tapOn: "여행 만들기"
+# 그래도 시스템 권한 창이 뜨면 허용(에뮬레이터 언어에 따라 영어·한국어)
+- tapOn:
+    text: "(?i)(while using the app|앱 사용 중에만 허용|allow)"
+    optional: true
+# 만든 뒤엔 일정 탭 첫 화면(지도 + 아래 시트). 지도 위 '여행기록' 알약이 보이면 다 그려진 것
+- extendedWaitUntil:
+    visible: "여행기록"
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t3_schedule
+- tapOn:
+    text: ".*장소 추가.*" # "이 날 장소 추가" — Maestro 글자 찾기는 전체 일치라 앞뒤 .*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t4_trip_edit
+# back 대신 탭을 다시 눌러 첫 화면으로(React Navigation popToTop) — 편집 화면이 안 열렸어도 안전
+- tapOn:
+    id: "tab-schedule"
+- tapOn:
+    id: "tab-schedule"
+- tapOn: "여행기록"
+- takeScreenshot: ci_t5_history
+- tapOn:
+    text: "오사카.*"
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t6_past_trip
+# 여행기록으로 돌아가기: 첫 화면 → 여행기록(back은 앞 단계가 안 열렸으면 여행기록을 닫아 버림)
+- tapOn:
+    id: "tab-schedule"
+- tapOn:
+    id: "tab-schedule"
+- tapOn: "여행기록"
+# 정리: 만든 여행 지우기(휴지통 → "지우기")
+- repeat:
+    times: 5
+    while:
+      visible: "여행 지우기"
+    commands:
+      - tapOn:
+          text: "여행 지우기"
+          index: 0
+      - tapOn: "지우기"
+      - waitForAnimationToEnd:
+          timeout: 5000
+- takeScreenshot: ci_t7_history_after_delete
