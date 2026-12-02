@@ -45,3 +45,22 @@ appId: com.hwan1218.tripjapan
     text: "약관"
     optional: true
 - takeScreenshot: ci_09_policy
+- back
+# 프로필 편집(테스트 계정 이름 "테스트"), 홈 날씨 상세 — 옛 헤더 → SubTop 4묶음 확인(2026-12-02 오토파일럿)
+- scrollUntilVisible:
+    element:
+      text: "테스트"
+    direction: UP
+    optional: true
+- tapOn:
+    text: "테스트"
+    optional: true
+- takeScreenshot: ci_10_profile_edit
+- back
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    text: "날씨"
+    optional: true
+- takeScreenshot: ci_11_weather
+- back
