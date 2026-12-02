@@ -45,9 +45,14 @@
   - [x] API `TripJapan_Server/routes/autopilot.js` (`/autopilot/*`) — 사용자 = 관리자 사이트 토큰, 에이전트 = `x-autopilot-key`
   - [x] 페이지 `/admin-panel/autopilot.html` 4탭(관리자 사이트 오른쪽 위 링크)
   - [x] 로컬 검증: 무인증 401, 사용자가 로그 쓰기 403, runs 200
-  - [ ] 사용자: SQL 실행, Render 환경변수 `AUTOPILOT_KEY`(긴 무작위 문자열)
-  - [ ] 배포 후 대시보드 열어 보기 → 완료
+  - [x] 사용자: SQL 실행, Render 환경변수 `AUTOPILOT_KEY` (2026-12-02)
+  - [ ] 사용자가 대시보드 열어 보기 → 완료
 - [ ] **3. 관리자 루프** — 클라우드 세션 + 예약 작업(한도 확인 → 대기열 이어서)
+  - [x] 깨어날 때 순서(아래 "관리자 루프")
+  - [ ] 사용자: GitHub를 Claude 계정에 연결(https://claude.ai/connect-github) — 앱·서버 저장소 둘 다 접근 허용
+  - [ ] 사용자: 클라우드 환경 "Default"에 환경변수 `AUTOPILOT_KEY`, 네트워크 접근에 `tavi-server.onrender.com`·`api.github.com` 허용
+  - [ ] 예약 작업 생성(매시간, 아래 프롬프트) → 한 번 수동 실행해 대시보드에 신호 오면 완료
+  - 한도(5시간)에 걸린 시각에 깨면 그 회차는 실패하고 다음 정시에 다시 → 따로 재개 장치 필요 없음(최소 간격 1시간)
 - [ ] **4. 작업자 풀 연결**(무료 한도 도구부터)
 
 ## 관리자 에이전트가 쓰는 API(3단계에서 사용)
@@ -55,6 +60,23 @@
 헤더 `x-autopilot-key`. 깨어나면 `GET /autopilot/inbox`(안 읽은 메시지·선택·승인) → `PUT /state`(working, heartbeat) →
 작업마다 `PATCH /tasks/:id`·`POST /logs` → 질문은 `POST /messages`(options로 선택지) → 쉴 때 `PUT /state`(idle/limited, next_resume_at).
 자세한 칸은 routes/autopilot.js.
+
+## 관리자 루프(3단계 — 예약 작업이 깨울 때마다 이 순서)
+
+1. CLAUDE.md와 이 파일을 읽는다. `PUT /state` → working, heartbeat_at = 지금.
+2. `GET /inbox` → 사용자 메시지는 작업으로 쪼개 `POST /tasks`, 처리한 메시지는 `PATCH /messages/:id {handled:true}`. 선택·승인 결과를 반영.
+3. 대기열에서 todo 하나 → doing. 브랜치 `autopilot/<작업>`에서 고치고 push → GitHub Actions 에뮬레이터 실행 → 스크린샷 확인.
+4. 결정 기준은 기본 루프 그대로: 사소하거나 당연한 것은 master에 merge, 기획·디자인 방향이 걸린 것은 needs_approval=true로 두고 `POST /messages`(선택지)로 묻는다.
+5. 끝나면 `PATCH /tasks/:id`(result = 원인 → 변경 → 검증, commit_sha), `POST /logs`, docs/HISTORY.md 한 줄.
+6. 한도가 가까우면 하던 일을 커밋하고 `PUT /state` → limited, next_resume_at. 일이 없으면 idle.
+
+지키는 것: 앱 저장소는 공개 — 비밀값·스크린샷·실사용자 정보를 커밋·로그·메시지에 넣지 않는다. 서버 main push = 배포라 서버 변경은 승인 받고. 앱 빌드·스토어 배포는 하지 않는다. 실기기 확인이 필요한 건 "실기기 확인 대기"로 남긴다.
+
+## 예약 작업 프롬프트(클라우드 세션은 기억이 없으므로 이것만으로 시작)
+
+> 너는 타비(TripJapan) 앱의 오토파일럿 관리자다. 저장소의 CLAUDE.md와 docs/AUTOPILOT.md를 읽고 "관리자 루프"를 한 회차 실행해라.
+> API는 https://tavi-server.onrender.com/autopilot, 헤더 x-autopilot-key: $AUTOPILOT_KEY(환경변수). 서버가 잠들어 있으면 첫 요청이 30~60초 걸린다.
+> 답변·로그·메시지는 한국어 해요체. 비밀값은 어디에도 출력하지 않는다. 끝날 때 반드시 PUT /state로 상태를 남긴다.
 
 ## 사용자 준비물(1단계)
 
