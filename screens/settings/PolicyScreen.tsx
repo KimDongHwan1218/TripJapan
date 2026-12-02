@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, spacing, colors, radius, typography } from "@/styles";
 
 const TABS = ["이용약관", "개인정보 처리방침"] as const;
@@ -75,7 +75,7 @@ export default function PolicyScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header title="약관 및 개인정보 처리방침" backwardButton="simple" />
+      <SubTop title="약관 및 개인정보 처리방침" background={colors.background} />
 
       {/* 탭 */}
       <View style={styles.tabRow}>

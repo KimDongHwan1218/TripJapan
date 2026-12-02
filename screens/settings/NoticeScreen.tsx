@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, typography, spacing, colors, radius } from "@/styles";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -73,7 +73,7 @@ export default function NoticeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header title="공지사항" backwardButton="simple" />
+      <SubTop title="공지사항" background={colors.background} />
 
       {loading ? (
         <View style={styles.center}>

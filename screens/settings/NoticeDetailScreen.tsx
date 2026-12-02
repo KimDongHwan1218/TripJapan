@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, typography, spacing, colors } from "@/styles";
 import { RouteProp, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
@@ -37,7 +37,7 @@ export default function NoticeDetailScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header title="공지사항" backwardButton="simple" />
+      <SubTop title="공지사항" background={colors.background} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>{notice.title}</Text>
