@@ -67,7 +67,9 @@
 1. CLAUDE.md와 이 파일을 읽는다. `PUT /state` → working, heartbeat_at = 지금.
 2. `GET /inbox` → 사용자 메시지는 작업으로 쪼개 `POST /tasks`, 처리한 메시지는 `PATCH /messages/:id {handled:true}`. 선택·승인 결과를 반영.
 3. 대기열에서 todo 하나 → doing. 브랜치 `autopilot/<작업>`에서 고치고 push → GitHub Actions 에뮬레이터 실행 → 스크린샷 확인.
-4. 결정 기준은 기본 루프 그대로: 사소하거나 당연한 것은 master에 merge, 기획·디자인 방향이 걸린 것은 needs_approval=true로 두고 `POST /messages`(선택지)로 묻는다.
+4. **코드 변경은 전부 사용자 결재 후**(2026-12-02 사용자 지시). 코드는 `autopilot/<작업>` 브랜치에 올리고 CI까지만 — master merge는 하지 않는다.
+   작업은 needs_approval=true, status=review로 두고 `POST /messages`(options: ["승인", "반려"])로 무엇을 왜 바꿨는지·스크린샷 실행 번호를 알린다. 승인(approval=approved)된 것만 다음 회차에 merge.
+   결재 없이 해도 되는 것: 디자인 아이디어·UX/UI 개선 제안, 코드 리뷰·최적화 제안(문서·대화로), 조사.
 5. 끝나면 `PATCH /tasks/:id`(result = 원인 → 변경 → 검증, commit_sha), `POST /logs`, docs/HISTORY.md 한 줄.
 6. 한도가 가까우면 하던 일을 커밋하고 `PUT /state` → limited, next_resume_at. 일이 없으면 idle.
 
