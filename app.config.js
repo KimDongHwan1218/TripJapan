@@ -38,9 +38,8 @@ export default {
         "expo-build-properties",
         {
           android: {
-            extraMavenRepos: [
-              "https://devrepo.kakao.com/nexus/content/groups/public/",
-            ],
+            // 카카오 저장소(devrepo.kakao.com)는 카카오 네이티브 SDK용이었는데 SDK는 빠졌고(로그인은 서버 프록시),
+            // CI 빌드가 이 저장소 접속 시간 초과로 자주 실패해서 뺌(2026-12-02 오토파일럿)
             compileSdkVersion: 35,
             targetSdkVersion: 35,
             useAndroidX: true,
