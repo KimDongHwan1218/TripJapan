@@ -86,6 +86,8 @@
 에뮬레이터 설정 바꿔 찍기(#71·#76이 합쳐진 뒤부터): 브랜치 이름에 `font-scale`이 있으면 글자 1.6배, `dark-mode`가 있으면 다크 모드.
 전후 비교의 "전"은 master + 그 CI 줄만 넣은 `autopilot/<이름>-before` 브랜치를 같이 push.
 줄바꿈 주의: `app.config.js` 등 일부 파일은 CRLF — 파이썬 text 모드로 고치면 LF로 바뀌어 파일 전체가 바뀐 diff·충돌이 됨(7회차 발생) → `open(p, newline="")` 또는 고친 뒤 CRLF로 되돌리고 `git diff --numstat`로 확인.
+Maestro 흐름 쓰는 법(8회차): 탭 첫 화면에서 `back`을 누르면 앱이 닫힘 — 앱이 `navigate`로 스택 첫 화면에 돌아가는 곳(여행 만들기 등)이 있으니 back 대신 같은 탭을 두 번 눌러 첫 화면으로. 스크롤 아래 버튼은 `scrollUntilVisible`. 테스트 계정 상태(여행 등)는 흐름 시작 때 정리. 실패 원인은 공개 Actions 로그(`gh api .../actions/jobs/<id>/logs`)의 Maestro 줄로 찾음.
+같은 테스트 계정을 쓰는 실행이 겹치면 ci_trip끼리 방해함 → 문서만 바꾼 push는 에뮬레이터 안 돌림(#25에 paths-ignore), 같은 흐름을 담은 브랜치 둘을 동시에 push하면 하나는 취소(`POST actions/runs/<id>/cancel`, 진행 중인 건 됨).
 합치기 전 충돌 점검: 임시 worktree에서 결재 대기 브랜치를 번호 순으로 `git merge` → 충돌 목록·tsc(7회차 로그 "충돌 지도").
 
 지키는 것: 앱 저장소는 공개 — 비밀값·스크린샷·실사용자 정보를 커밋·로그·메시지에 넣지 않는다. 서버 main push = 배포라 서버 변경은 승인 받고. 앱 빌드·스토어 배포는 하지 않는다. 실기기 확인이 필요한 건 "실기기 확인 대기"로 남긴다.
