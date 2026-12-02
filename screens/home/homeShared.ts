@@ -14,6 +14,7 @@ export type HomeProps = {
   temperature: number | null;
   weatherCode: number | null;
   weatherFailed?: boolean;
+  exchangeRateFailed?: boolean;
   exchangeRate: number | null;
   exchangeRateDiff: number | null;
   onPressMyTrip: () => void;

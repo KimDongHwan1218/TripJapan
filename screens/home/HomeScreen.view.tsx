@@ -98,7 +98,7 @@ export default function HomeScreenView(p: HomeProps) {
               </View>
               <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
               <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
-                {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : "오늘 환율"}
+                {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : p.exchangeRate === null && p.exchangeRateFailed ? "불러오지 못했어요" : "오늘 환율"}
               </Text>
             </Press>
           </View>

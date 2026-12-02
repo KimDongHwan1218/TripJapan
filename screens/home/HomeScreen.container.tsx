@@ -23,7 +23,7 @@ export default function HomeScreenContainer() {
   const { activeTrip, tripDays, schedules, tripsState, activeTripState } = useTrip();
   const city = activeTrip?.city ?? "Tokyo";
   const { weatherCode, temperature, failed: weatherFailed } = useWeather(city);
-  const { exchangeRate, exchangeRateDiff } = useExchangeRate();
+  const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed } = useExchangeRate();
 
   const t = new Date();
   const todayStr = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
@@ -45,6 +45,7 @@ export default function HomeScreenContainer() {
       weatherCode={weatherCode}
       weatherFailed={weatherFailed}
       exchangeRate={exchangeRate}
+      exchangeRateFailed={exchangeRateFailed}
       exchangeRateDiff={exchangeRateDiff}
       onPressMyTrip={() => tabNavigation.navigate("일정")}
       onPressCity={(createCity) =>
