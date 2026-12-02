@@ -38,7 +38,7 @@
 - [ ] 게시글 검색 (FN-086)
 - [ ] 지하철 노선도 (FN-087)
 - [ ] 여행 준비 체크리스트 (FN-089)
-- [ ] 환율 계산기 고도화 (FN-090, 현재 기본 계산기 구현됨)
+- [ ] 환율 계산기 고도화 (FN-090) — 쉼표·원→엔 방향은 오토파일럿 #79·#82 결재 대기
 - [ ] 공통 API 클라이언트 레이어 (FN-092)
 - [ ] 주요 데이터 로컬 캐시 (FN-093)
 
@@ -46,9 +46,9 @@
 
 - [ ] 에러 바운더리 + 네트워크 없을 때 안내 배너 (NetInfo)
 - [ ] AsyncStorage persist 고도화 (커뮤니티, 검색 데이터)
-- [ ] Render 서버 슬립 warmup ping
+- [ ] Render 서버 슬립 warmup ping — 오토파일럿 #75 keep-warm(GitHub Actions 예약) 결재 대기
 
 ## 보안
 
-- [ ] config/env.ts SUPABASE_KEY 하드코딩 → .env로 이동
+- [x] config/env.ts SUPABASE_KEY 하드코딩 → .env로 이동 (EXPO_PUBLIC_* 주입, 2026-12 확인)
 - [ ] EAS Secret으로 빌드 시 환경변수 관리
