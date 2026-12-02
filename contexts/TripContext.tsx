@@ -188,7 +188,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const createTrip = async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
     if (!accessToken) {
-      throw new Error("로그인이 필요합니다.");
+      throw new Error("로그인이 필요해요.");
     }
 
     const postTrip = (token: string) =>

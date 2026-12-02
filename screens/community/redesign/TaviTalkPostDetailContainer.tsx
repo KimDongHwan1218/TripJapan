@@ -96,7 +96,7 @@ export default function TaviTalkPostDetailContainer() {
 
   const handleReport = async (reason: string) => {
     if (!user?.id) {
-      showToast("로그인이 필요합니다.", "error");
+      showToast("로그인이 필요해요.", "error");
       return;
     }
     try {
