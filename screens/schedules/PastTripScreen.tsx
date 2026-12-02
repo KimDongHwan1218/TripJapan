@@ -1,30 +1,23 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { BackButton } from "@/components/kit";
-import { View, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
+import { SubTop } from "@/components/kit";
+import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { useRoute, useNavigation } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
-import { getScheduleSubtitle } from "@/domain/schedule";
-import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
+import { getScheduleSubtitle, groupSchedulesByDay, type DaySchedule } from "@/domain/schedule";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 
 type RouteParams = { tripId: number; city: string; start_date: string; end_date: string };
 
-type DaySchedule = { day: TripDay; schedules: Schedule[] };
-
 export default function PastTripScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { tripId, city, start_date, end_date } = useRoute<any>().params as RouteParams;
   const { accessToken } = useAuth();
 
-  const [trip, setTrip] = useState<Trip | null>(null);
   const [schedulesByDay, setSchedulesByDay] = useState<DaySchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -40,12 +33,9 @@ export default function PastTripScreen() {
       });
       if (!res.ok) throw new Error(`지난 여행 조회 실패: ${res.status}`);
       const data = await res.json();
-      setTrip(data.trip);
-      const days: DaySchedule[] = (data.trip_days ?? []).map((day: TripDay) => ({
-        day,
-        schedules: (data.schedules ?? []).filter((s: Schedule) => s.trip_day_id === day.id),
-      }));
-      setSchedulesByDay(days);
+      // 하루 안 순서는 domain 정렬 하나로(끌어서 정한 순서) — 예전엔 여기서만 따로 묶고 정렬을 안 해서
+      // 서버 응답 순서에 기대고 있었음(2026-12-02 오토파일럿)
+      setSchedulesByDay(groupSchedulesByDay(data.trip_days ?? [], data.schedules ?? []));
     } catch (e) {
       console.error("PastTripScreen 로딩 실패", e);
       setError(true);
@@ -68,14 +58,10 @@ export default function PastTripScreen() {
   })();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <BackButton />
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerCity}>{getCityLabel(city)}</Text>
-          <Text style={styles.headerDate}>{start_date} · {nights}</Text>
-        </View>
-      </View>
+    <View style={styles.container}>
+      {/* 옛 헤더(흰 바탕 + 밑줄 + 작은 두 줄)였던 것을 다른 화면과 같은 SubTop으로 — 날짜는 본문 첫 줄 */}
+      <SubTop onBack={() => navigation.goBack()} title={`${getCityLabel(city)} 여행`} background={colors.background} />
+      <Text style={styles.headerDate}>{start_date} · {nights}</Text>
 
       {loading ? (
         <View style={styles.center}>
@@ -97,7 +83,7 @@ export default function PastTripScreen() {
                 Day {idx + 1} | {formatDate(ds.day.date)}
               </Text>
               {ds.schedules.length === 0 ? (
-                <Text style={styles.empty}>일정이 없습니다</Text>
+                <Text style={styles.empty}>일정이 없어요</Text>
               ) : (
                 ds.schedules.map((s, i) => (
                   <View key={s.id} style={styles.item}>
@@ -129,20 +115,7 @@ function formatDate(dateStr: string) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    gap: 12,
-  },
-  backBtn: { padding: 4 },
-  headerInfo: { flex: 1 },
-  headerCity: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-  headerDate: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
+  headerDate: { fontSize: 12, color: colors.textTertiary, paddingHorizontal: spacing.md, paddingBottom: 8 },
 
   daySection: {
     backgroundColor: colors.surface,
