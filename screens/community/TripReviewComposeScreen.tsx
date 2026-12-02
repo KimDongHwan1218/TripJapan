@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackButton } from "@/components/kit";
 import { View, TouchableOpacity, ScrollView, Image, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
@@ -42,6 +42,7 @@ export default function TripReviewComposeScreen() {
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
   const [visitedPlaces, setVisitedPlaces] = useState<VisitedPlace[]>([]);
   const [placesLoading, setPlacesLoading] = useState(false);
+  const [placesError, setPlacesError] = useState(false);
   const [isItineraryPublic, setIsItineraryPublic] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -58,27 +59,35 @@ export default function TripReviewComposeScreen() {
   const loadVisitedPlaces = async (trip: Trip) => {
     if (!accessToken) return;
     setPlacesLoading(true);
+    setPlacesError(false);
     try {
       const res = await fetch(`${API_BASE}/trips/${trip.id}/visited-places`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      const data = res.ok ? await res.json() : [];
+      // 서버 오류·401도 예전엔 []로 바꿔 "일정에 등록된 장소가 없어요"로 보였음 → 실패는 실패로
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
       setVisitedPlaces(Array.isArray(data) ? data : []);
     } catch {
       setVisitedPlaces([]);
+      setPlacesError(true);
     } finally {
       setPlacesLoading(false);
     }
   };
 
   // 리뷰쓰기 화면에서 돌아왔을 때 작성완료 상태 갱신
-  useFocusEffect(() => {
-    if (selectedTrip) loadVisitedPlaces(selectedTrip);
-  });
+  // useCallback 없이 넘기면 렌더마다 새 함수 → 포커스 중엔 렌더할 때마다 다시 실행돼서, 여행을 고르면
+  // 받기 → 상태 바뀜 → 렌더 → 또 받기가 끝없이 돌았음(2026-12-02 코드 리뷰)
+  useFocusEffect(
+    useCallback(() => {
+      if (selectedTrip) loadVisitedPlaces(selectedTrip);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedTrip, accessToken])
+  );
 
   const handleSelectTrip = (trip: Trip) => {
-    setSelectedTrip(trip);
-    loadVisitedPlaces(trip);
+    setSelectedTrip(trip); // 장소는 위 포커스 효과가 selectedTrip이 바뀌면 받음(여기서도 부르면 두 번)
   };
 
   const reviewedCount = visitedPlaces.filter((p) => p.reviewed).length;
@@ -156,6 +165,10 @@ export default function TripReviewComposeScreen() {
             <Text style={styles.sectionLabel}>방문한 장소 리뷰</Text>
             {placesLoading ? (
               <Spinner />
+            ) : placesError ? (
+              <Text style={styles.emptyText} onPress={() => selectedTrip && loadVisitedPlaces(selectedTrip)}>
+                장소를 불러오지 못했어요. 눌러서 다시 시도
+              </Text>
             ) : visitedPlaces.length === 0 ? (
               <Text style={styles.emptyText}>일정에 등록된 장소가 없어요</Text>
             ) : (
