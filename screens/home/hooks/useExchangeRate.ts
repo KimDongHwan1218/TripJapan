@@ -8,29 +8,51 @@ import { useEffect, useState } from "react";
 // "어제 날짜"를 따로 받아 비교했는데, ECB 환율은 한국 기준 밤에야 갱신돼서 낮·주말엔
 // latest도 어제 날짜를 가리켜 변동폭이 늘 0으로 나왔음.
 // 변동폭 단위는 exchangeRate와 같은 100엔 기준(1엔 기준으로 반올림하면 작은 변동이 0으로 사라짐).
+// 실패해도 "—"와 "오늘 환율"만 보여서 고장인지 로딩인지 몰랐음(날씨는 failed가 있음), res.ok도 안 봤음.
+// 홈과 환율 상세가 같은 요청을 각각 했음 → 성공한 결과를 같은 날 동안 모듈에 한 칸 캐시(2026-12-02 코드 리뷰)
+type Rate = { rate: number; diff: number | null };
+let cached: { day: string; value: Rate } | null = null;
+const today = () => new Date().toDateString();
+
+async function loadRate(): Promise<Rate> {
+  if (cached && cached.day === today()) return cached.value;
+  const from = new Date();
+  from.setDate(from.getDate() - 7);
+  const fromStr = from.toISOString().split("T")[0];
+  const res = await fetch(`https://api.frankfurter.app/${fromStr}..?from=JPY&to=KRW`);
+  if (!res.ok) throw new Error(`환율 ${res.status}`);
+  const data = await res.json();
+  const dates = Object.keys(data.rates ?? {}).sort();
+  if (dates.length === 0) throw new Error("환율 없음");
+  const latest = data.rates[dates[dates.length - 1]].KRW * 100;
+  const prev = dates.length >= 2 ? data.rates[dates[dates.length - 2]].KRW * 100 : null;
+  const value = { rate: latest, diff: prev == null ? null : Math.round((latest - prev) * 100) / 100 };
+  cached = { day: today(), value };
+  return value;
+}
+
 export function useExchangeRate() {
-  const [exchangeRate, setExchangeRate] = useState<number | null>(null);
-  const [exchangeRateDiff, setExchangeRateDiff] = useState<number | null>(null);
+  const hit = cached && cached.day === today() ? cached.value : null;
+  const [exchangeRate, setExchangeRate] = useState<number | null>(hit?.rate ?? null);
+  const [exchangeRateDiff, setExchangeRateDiff] = useState<number | null>(hit?.diff ?? null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const from = new Date();
-    from.setDate(from.getDate() - 7);
-    const fromStr = from.toISOString().split("T")[0];
-
-    fetch(`https://api.frankfurter.app/${fromStr}..?from=JPY&to=KRW`)
-      .then((res) => res.json())
-      .then((data) => {
-        const dates = Object.keys(data.rates ?? {}).sort();
-        if (dates.length === 0) return;
-        const latest = data.rates[dates[dates.length - 1]].KRW * 100;
-        setExchangeRate(latest);
-        if (dates.length >= 2) {
-          const prev = data.rates[dates[dates.length - 2]].KRW * 100;
-          setExchangeRateDiff(Math.round((latest - prev) * 100) / 100);
-        }
+    let alive = true;
+    loadRate()
+      .then((v) => {
+        if (!alive) return;
+        setExchangeRate(v.rate);
+        setExchangeRateDiff(v.diff);
       })
-      .catch((err) => console.error("Exchange rate fetch error:", err));
+      .catch((err) => {
+        console.error("Exchange rate fetch error:", err);
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  return { exchangeRate, exchangeRateDiff };
+  return { exchangeRate, exchangeRateDiff, failed };
 }

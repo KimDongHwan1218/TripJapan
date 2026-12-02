@@ -9,7 +9,7 @@ import { useExchangeRate } from "./hooks/useExchangeRate";
 // Frankfurter API: ¥100 = X원 → 1¥ = rate/100원
 
 export default function ExchangeRateDetailScreen() {
-  const { exchangeRate, exchangeRateDiff: diff } = useExchangeRate(); // 100¥ 기준 원화
+  const { exchangeRate, exchangeRateDiff: diff, failed } = useExchangeRate(); // 100¥ 기준 원화
   const [yenInput, setYenInput] = useState("1");
 
   // 1¥당 원화: exchangeRate = 100¥ 기준
@@ -32,7 +32,10 @@ export default function ExchangeRateDetailScreen() {
 
       <View style={styles.content}>
         {/* Figma: 메인 텍스트 x=20, y=122, 두줄 */}
-        {exchangeRate === null ? (
+        {exchangeRate === null && failed ? (
+          // 실패하면 점이 끝없이 돌지 않게
+          <Text style={styles.mainText}>환율을 불러오지 못했어요.{"\n"}잠시 뒤 다시 열어 주세요.</Text>
+        ) : exchangeRate === null ? (
           <Spinner size="small" style={{ marginTop: 20 }} />
         ) : (
           <View style={styles.mainBlock}>
