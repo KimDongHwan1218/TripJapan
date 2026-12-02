@@ -34,7 +34,8 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
     try {
       // redirectUri 없이 세션 생성 → 서버가 폴링 모드로 동작
       const sessionRes = await fetch(`${API_BASE}/auth/session/init`);
-      const { tempSessionId } = await sessionRes.json();
+      // secret: 이 세션 결과는 이 비밀값을 아는 쪽(이 앱)만 가져가게(2026-12-02 보안 리뷰 — 남이 만든 세션으로 로그인시켜 토큰 가로채기)
+      const { tempSessionId, secret } = await sessionRes.json();
 
       // 5분 타임아웃
       timeoutRef.current = setTimeout(() => {
@@ -46,7 +47,7 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
       await Linking.openURL(`${API_BASE}/auth/google/start?session=${tempSessionId}`);
 
       // 폴링 시작
-      poll(tempSessionId);
+      poll(tempSessionId, secret);
     } catch (err: any) {
       setLoading(false);
       onError?.(err);
@@ -54,7 +55,7 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
     }
   };
 
-  const poll = async (tempSessionId: string) => {
+  const poll = async (tempSessionId: string, secret?: string) => {
     while (!cancelledRef.current) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       if (cancelledRef.current) break;
@@ -64,7 +65,14 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
         const { status } = await res.json();
 
         if (status === "success") {
-          const consumeRes = await fetch(`${API_BASE}/auth/session/consume/${tempSessionId}`);
+          const consumeRes = await fetch(`${API_BASE}/auth/session/consume/${tempSessionId}${secret ? `?secret=${encodeURIComponent(secret)}` : ""}`);
+          // 실패(400)여도 onSuccess를 불러 토큰 없이 로그인하려다 예외가 났음 → 실패로 처리
+          if (!consumeRes.ok) {
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            setLoading(false);
+            if (!cancelledRef.current) Alert.alert("로그인 실패", "로그인 정보를 받지 못했어요. 다시 시도해주세요.");
+            return;
+          }
           const data = await consumeRes.json();
           if (cancelledRef.current) return;
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
