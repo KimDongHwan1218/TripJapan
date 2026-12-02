@@ -81,3 +81,17 @@
 10. **이미지 번역: 언어 바꾸면 이전 원문이 남음, 원본 크기 그대로 업로드** — `ImageTranslationScreen.tsx:30,77`. 제안: 원문도 지우기, quality 0.7.
 11. **갈 수 없는 화면** — `TravelInfoScreen.*`(어디서도 이동 안 함, Detail 라우트가 자기 자신), 지울지 결정 필요.
 12. **작은 것** — 하드코딩 색(EmergencyContacts·TranslationSelect·domain/weather), 날씨 코드표가 `domain/weather.ts`와 상세 화면에 따로(80~82를 한쪽은 '뇌우' 한쪽은 '소나기'), 번역 화면 안 쓰는 스타일, `TextTranslationScreen` 폭 320/308 고정, RN `Clipboard`(deprecated → expo-clipboard).
+
+## 인증·즐겨찾기 (2026-12-02, 오토파일럿 4회차)
+
+코드로 확인. 1~5는 서버 `autopilot/auth-hardening` + 앱 `autopilot/auth-client`로 고쳐 결재 대기.
+1. **[보안] 로그인 토큰 가로채기** — 서버 `routes/auth.js` `/session/init`이 아무 redirectUri나 받고, `/session/consume/:id`는 id만 알면 결과를 가져감 → 허용 목록·10분 만료·secret(지금은 보낼 때만 검사, **새 앱 빌드가 퍼지면 필수로 바꿀 것**).
+2. **[보안] refresh 토큰을 API에 씀, 관리자 토큰이 requireAuth를 userId 없이 통과, /auth/refresh가 access·관리자 토큰으로 재발급** → typ(access/refresh), userId 필수.
+3. **[보안] 리뷰 작성자 위조** — `POST /places/:id/reviews`가 본문 user_id를 믿음 → 토큰 우선(토큰 없는 요청은 **새 앱 빌드 뒤 거절로 바꿀 것**).
+4. **[보안] /bookings 전체 무인증**(앱 안 씀) → 연결 해제.
+5. **[보안] 미인증 이메일로 계정 합침** → 카카오 is_email_verified·구글 email_verified일 때만.
+6. **[보안] 남은 것** — `/auth/kakao/token`이 토큰의 app_id를 확인 안 함(다른 카카오 앱 토큰으로 로그인), `POST /users/images` 무인증, `/translate/*` 무인증(번역 비용 남용 가능), 로그아웃해도 서버에서 토큰 무효화 없음, 토큰이 AsyncStorage 평문(SecureStore 권장).
+7. **토큰 재발급 경쟁** — `AuthContext.tsx:54-82` 시작 때 백그라운드 refresh가 늦게 오면 그사이 다른 계정으로 로그인한 세션을 덮음, 진행 중 refresh 공유 없음, 401 재시도는 여행 생성 한 곳뿐. 제안: 공통 fetch 래퍼(401 → refresh 하나 공유 → 재시도).
+8. **즐겨찾기** — 실패 시 요청 전 목록으로 통째 되돌려 연달아 누른 다른 변경까지 사라짐(`FavoritesContext.tsx:75,100,120`), 로그아웃 뒤 이전 사용자 즐겨찾기가 기기에 남아 보임(`:57`).
+9. **로그인 버튼 다시 누르면 폴링 두 개** — `KakaoLogin.tsx:29-48` 이전 타이머를 안 지우고 cancelledRef를 되돌림.
+- 문제 없음: test-login은 비밀값 없으면 404·timingSafeEqual, favorites·trips·schedules·community 쓰기는 requireAuth + 토큰 userId.
