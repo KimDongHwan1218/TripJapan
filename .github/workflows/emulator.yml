@@ -55,6 +55,17 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # 러너엔 RN 0.81이 쓰는 NDK 27.1.12297006이 없어 Gradle이 빌드 중에 받는데, 받은 zip이 깨져 빌드가 실패하는 일이 있었음
+      # (2026-12-02 7회차 실행 46978616828 "Error on ZipFile unknown archive") → 빌드 전에 sdkmanager로 받고, 실패하면 다시.
+      # RN을 올려 NDK 버전이 바뀌면 이 단계는 그냥 헛받기만 하고 Gradle이 새 버전을 받음(실패 아님)
+      - name: NDK 미리 받기
+        run: |
+          for i in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" > /dev/null && exit 0
+            echo "NDK 받기 실패($i/3) — 10초 뒤 다시"; sleep 10
+          done
+          echo "NDK 미리 받기 실패 — Gradle이 다시 시도함"
+
       - name: APK 빌드(에뮬레이터용 x86_64만, 디버그 서명 릴리스)
         working-directory: android
         # 카카오 SDK 저장소(devrepo.kakao.com)가 GitHub 실행기에서 가끔 접속 시간 초과 → 빌드 통째 실패(2026-12-02 #19·#17 실행).
