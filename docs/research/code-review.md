@@ -19,3 +19,33 @@
    - 제안: 날씨와 같게 `failed` 상태 추가. 홈과 환율 상세가 각각 같은 요청을 다시 함 → 모듈 캐시 한 칸(같은 날이면 재사용).
    - 영향: 중간(외부 API 실패 시 안내, 요청 1개 절약).
 5. **같은 계산 두 번** — `HomeScreen.container.tsx`에서 `getTripPhase(activeTrip)`를 두 번 부름(오늘 일정 고를 때·props). 한 번 계산해 같이 씀. 영향: 작다.
+
+## 검색 탭 (2026-12-02)
+
+1. **유튜버 추천 표를 조건 없이 통째로 받음, 캐시 없음** — `screens/search/hooks/usePlaces.ts:30` `fetchYoutuberPlaces`, `usePlacesInBounds.ts:29`
+   - 문제: `youtuber_places`를 where·limit 없이 전부 받은 뒤 앱에서 거름. 지도 영역 조회는 "이 지역 다시 찾기"·검색어 입력(350ms)마다 다시 전부 받음.
+   - 제안: 모듈 캐시 한 칸(TTL)으로 한 번만 받거나, 쿼리에 위경도 범위·카테고리 조건. 영향: 크다(표가 커질수록 지도 조회가 느려짐).
+2. **장소 상세 첫 진입에 같은 요청 2번, 늦은 응답이 새 응답을 덮을 수 있음** — `usePlaceDetail.ts:103` useEffect + `DetailScreen.container.tsx:37` useFocusEffect
+   - 제안: useFocusEffect 하나만 남기고, `usePlaces`처럼 요청 번호로 최신 응답만 반영. 영향: 중간(첫 진입 요청 2 → 1, 리뷰 삭제 직후 화면 깜빡임 방지).
+3. **카테고리 이름표가 여러 벌, 편의시설 종류가 앱에 박혀 있음** — `CategoryScreen.view.tsx:22`(CATS·CAT_LABEL 한 파일에 두 벌), `SearchHubScreen.tsx:18`, `components/ReviewCard.tsx:97`(locker·charging 포함), 홈 `HomeScreen.view.tsx:20`·`sections/shared.tsx:26`
+   - 문제: "관광"/"관광지"처럼 화면마다 이름이 다름. 편의시설 종류는 서버 `facilityKinds.js`가 단일 출처인데 리뷰 카드에 하드코딩 → 새 종류는 영어 key가 그대로 보임.
+   - 제안: `constants/placeCategories.ts` 하나(key·이름·아이콘), 편의시설은 서버 종류 목록 사용. 영향: 중간.
+4. **도시 좌표 하드코딩(CITY_META 단일 출처 규칙 위반)** — `FavoritesScreen.tsx:36`(도쿄역), `AnimePilgrimageDetailScreen.tsx:24`(일본 전체), 일정 `ScheduleMap.tsx:74`
+   - 제안: `CITY_META[...].center`, 일본 전체는 `constants/cities.ts`에 `JAPAN_REGION`으로. 영향: 중간(과거 같은 원인의 버그 있었음).
+5. **지도를 끌 때마다 시트 목록 카드 전부 다시 그림** — `CategoryScreen.container.tsx:81-95`(onRegionChangeComplete=setRegion), `CategoryScreen.view.tsx` PlaceCard(memo 아님)·인라인 renderItem, `FacilityScreen.view.tsx:155-187` 같은 구조
+   - 제안: PlaceCard를 memo로, renderItem·keyExtractor·핸들러를 useCallback으로, 목록 시트를 region과 분리. 영향: 중간(저사양 폰에서 지도 끌기 버벅임).
+6. **애니 성지 스팟 요청·변환이 두 파일에 따로** — `AnimePilgrimageListScreen.tsx:45`, `AnimePilgrimageDetailScreen.tsx:64`(res.ok 안 봄 → 서버 오류도 "0곳"), `useAnimeTitles.ts`(들어올 때마다 다시 요청)
+   - 제안: `useAnimeSpots` 훅 하나 + `useCachedQuery`. 영향: 작다~중간.
+7. **빈 파일·안 쓰는 import·스타일** — `components/PlaceCard.tsx`(0바이트, 아무도 import 안 함), `ReviewCard.tsx` import 10개(FlatList·ScrollView·Linking·Button·ImageLightbox 등), SubTop 전환 뒤 남은 `header/backBtn/title` 스타일(Favorites·Conbini·AnimeDetail), `FacilityScreen.view.tsx` `round`. 영향: 작다.
+8. **흰색·반투명 검정 하드코딩** — `#FFFFFF`(CategoryScreen·FacilityScreen·DetailScreen view), `rgba(0,0,0,.45/.6)`(DetailScreen) → `colors.textInverse`, scrim 토큰. 영향: 작다.
+- 문제 없음: 인증 필요한 호출(리뷰 삭제·신고)엔 Bearer 있음(단 로그아웃 상태 가드 없음), 긴 목록은 전부 FlatList.
+
+## 도메인 로직 (2026-12-02)
+
+1. **여행 일수(totalDays)가 늘 하루 많음** — `domain/tripPhase.ts:20`
+   - 원인: 끝 날을 23:59:59.999로 잡고 `Math.round(차이) + 1` → 3일 여행(12/2~12/4)이 4, 당일 여행이 2. 실행해서 확인(TZ=Asia/Seoul).
+   - 지금 영향: 일정 화면이 지난 여행일 때 "마지막 날" 고르는 곳 하나뿐이고 `Math.min`으로 잘려서 눈에 안 띔. 앞으로 "N일 중 M일차" 같은 표시에 쓰면 바로 틀림.
+   - 같은 함수가 인자로 받은 `today`를 자정으로 바꿔 버림(호출한 쪽 Date가 변함).
+   - 제안: 시작·끝 모두 자정으로 두고 `round(차이)+1`, today는 복사해서 씀. 영향: 작다(지금) / 잠재 버그.
+2. **안 쓰는 도메인 파일** — `domain/booking.ts`(빈 파일), `domain/trip.ts`(`isActiveTrip`, 아무도 안 씀, TripContext의 Trip과 다른 모양), `hooks/useScheduleDays.ts`·`hooks/useScheduleMap.ts`(아무도 import 안 함 — 일정 화면은 `groupSchedulesByDay`를 쓰지 않고 같은 코드를 컨테이너에 다시 씀, `SchedulingScreen.container.tsx:80`).
+   - 제안: 일정 컨테이너가 `groupSchedulesByDay`를 쓰게 하고 나머지는 지움. 영향: 작다.
