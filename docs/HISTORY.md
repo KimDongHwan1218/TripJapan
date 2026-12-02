@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-02: 오토파일럿 2단계 — 서버 autopilot 테이블 6개(SQL 사용자 실행 대기), /autopilot API(사용자 토큰·에이전트 키 분리), 관리자 사이트 autopilot.html 4탭(에이전트/작업·변경 로그/시안·스크린샷/대화). 1단계 사용자 준비 완료·test-login 배포 확인, 앱 push는 Claude가 하기로.
 - 2026-12-02: 오토파일럿 1단계 준비(docs/AUTOPILOT.md) — 무료 구성(claude.ai 클라우드 관리자 + GitHub Actions 에뮬레이터 + Render·Supabase 대시보드). 서버 /auth/test-login(비밀값 없으면 404), 앱 CI 빌드 전용 테스트 로그인, .github/workflows/emulator.yml, maestro/flows/ci_smoke.yaml. push·비밀값 등록 사용자 승인 대기.
 - 2026-11-26: 흐름·리듬 점검(캔버스 8차 리듬 점검표) — 원인 셋: 구역 간격 규칙 없음(화면마다 12~36 손 숫자), 화면마다 주인공 구역 없음(홈 강 4개, 검색 끝이 제일 무거움), 옛 헤더 화면 16개로 말투 끊김. 문구 말투 해요체로 통일(22파일 46곳). 마디아 3차 묶음(3ZXBb8Ol_2M 감정·피드백 설계, 9D4P9_Tr4rA, MJKb-4dqjVg, RpK39Ps8n3E, ng_XUF1UaDE) 분석.
 - 2026-11-26: 마디아 2차 묶음 5개(iHqhtvWn_0s, CmoUZyhGWOw, KU1vGO4LPyw, pCc9GspeYfg, CYhJxtcL5B0) 분석 — 캔버스 7차. 장소 상세 리뷰 없을 때 안내 문구. 나머지(카드·회색으로 감싸지 말 것, 공통 모듈 반복, 시트 안쪽 스크롤·고정 버튼, 사진 위 아이콘 원)는 이미 맞음.

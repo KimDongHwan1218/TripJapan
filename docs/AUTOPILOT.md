@@ -37,11 +37,24 @@
   - [x] 서버 `POST /auth/test-login` (TEST_LOGIN_SECRET 없으면 404, 테스트 계정 자동 생성)
   - [x] 앱: CI 빌드에만 들어가는 테스트 로그인(EXPO_PUBLIC_TEST_LOGIN_SECRET 있을 때)
   - [x] `.github/workflows/emulator.yml` + `maestro/flows/ci_smoke.yaml`
-  - [ ] 사용자 준비: 앱·서버 push 승인, Render 환경변수, GitHub Secrets, Supabase 버킷 `autopilot`
+  - [x] 사용자 준비: Render 환경변수, GitHub Secrets, Supabase 버킷 `autopilot` (2026-12-02 완료, push는 Claude가 하기로)
+  - [x] 서버 배포 확인: test-login 틀린 값 → 401
   - [ ] 첫 실행 → 홈 스크린샷이 Supabase에 올라오면 완료
 - [ ] **2. 대시보드 4페이지 + 대기열 테이블**(서버·관리자 사이트, SQL은 사용자 실행)
+  - [x] 마이그레이션 `TripJapan_Server/supabase/migrations/20261202000000_autopilot.sql` (작업자·작업·로그·대화·시안·관리자상태)
+  - [x] API `TripJapan_Server/routes/autopilot.js` (`/autopilot/*`) — 사용자 = 관리자 사이트 토큰, 에이전트 = `x-autopilot-key`
+  - [x] 페이지 `/admin-panel/autopilot.html` 4탭(관리자 사이트 오른쪽 위 링크)
+  - [x] 로컬 검증: 무인증 401, 사용자가 로그 쓰기 403, runs 200
+  - [ ] 사용자: SQL 실행, Render 환경변수 `AUTOPILOT_KEY`(긴 무작위 문자열)
+  - [ ] 배포 후 대시보드 열어 보기 → 완료
 - [ ] **3. 관리자 루프** — 클라우드 세션 + 예약 작업(한도 확인 → 대기열 이어서)
 - [ ] **4. 작업자 풀 연결**(무료 한도 도구부터)
+
+## 관리자 에이전트가 쓰는 API(3단계에서 사용)
+
+헤더 `x-autopilot-key`. 깨어나면 `GET /autopilot/inbox`(안 읽은 메시지·선택·승인) → `PUT /state`(working, heartbeat) →
+작업마다 `PATCH /tasks/:id`·`POST /logs` → 질문은 `POST /messages`(options로 선택지) → 쉴 때 `PUT /state`(idle/limited, next_resume_at).
+자세한 칸은 routes/autopilot.js.
 
 ## 사용자 준비물(1단계)
 
