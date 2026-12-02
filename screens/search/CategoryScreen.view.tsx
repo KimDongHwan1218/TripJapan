@@ -16,6 +16,7 @@ import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 import type { Place } from "./hooks/usePlaces";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
 // 시안: 아티팩트 3차 "검색 — 지도 + 사진 시트", "검색 — 핀 누름"
@@ -25,7 +26,6 @@ export const CATS = [
   { key: "cafe", label: "카페" },
   { key: "shopping", label: "쇼핑" },
 ];
-const CAT_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 const ANCHOR = { x: 0.5, y: 0.5 };
 type Pt = Place & { latitude: number; longitude: number };
 
@@ -37,7 +37,7 @@ function reach(me: { latitude: number; longitude: number } | null, p: Place) {
   return km <= 3 ? `도보 ${Math.max(1, Math.round((km / 4.8) * 60))}분` : formatKm(km);
 }
 function metaOf(p: Place, me: { latitude: number; longitude: number } | null) {
-  return [CAT_LABEL[p.category ?? ""], p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}` : null, reach(me, p)].filter(Boolean).join(" · ");
+  return [PLACE_CATEGORY_LABEL[p.category ?? ""], p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}` : null, reach(me, p)].filter(Boolean).join(" · ");
 }
 
 type Props = {

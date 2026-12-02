@@ -10,7 +10,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   cafe: "카페",
   restaurant: "음식점",
   shopping: "쇼핑",
-  attraction: "관광지",
+  attraction: "관광",
 };
 
 type Props = {
