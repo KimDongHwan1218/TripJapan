@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Asset, Press, Top } from "@/components/kit";
-import { Button } from "@/components/kit"; // 따로 줄 — 글 검색(#85)과 같은 import 줄을 고쳐 충돌하지 않게
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
@@ -14,6 +13,7 @@ import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import { BOARDS, getCategoryLabel } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
+import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
 
 export { Avatar };
 
