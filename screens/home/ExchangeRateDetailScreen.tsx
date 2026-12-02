@@ -42,25 +42,22 @@ export default function ExchangeRateDetailScreen() {
           <View style={styles.mainBlock}>
             <Text style={styles.mainText}>
               {"지금 환율은\n"}
-              <Text style={styles.mainTextBold}>
-                1일본 엔 당 {rateStr}원
-              </Text>
-              {" 입니다."}
+              <Text style={styles.mainTextBold}>1엔에 {rateStr}원</Text>
+              {"이에요"}
             </Text>
 
             {/* Figma: "전날 기준 30▲ 입니다." x=20, y=182 */}
             {/* diff는 100엔 기준(useExchangeRate) — 위 1엔 기준 숫자와 헷갈리지 않게 단위를 명시 */}
             {diff !== null && (
               <Text style={styles.subText}>
-                {"전날 대비 100엔당 "}
+                {"어제보다 100엔에 "}
                 {diff === 0 ? (
-                  "변동 없음"
+                  "그대로예요"
                 ) : (
                   <Text style={[styles.diffText, { color: isUp ? colors.danger : colors.fall }]}>
                     {Math.abs(diff)}원{isUp ? " ▲" : " ▼"}
                   </Text>
                 )}
-                {diff === 0 ? "" : " 입니다."}
               </Text>
             )}
           </View>
