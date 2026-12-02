@@ -21,7 +21,7 @@ export default function PostCreateScreenContainer() {
   const [title, setTitle] = useState(editPost?.title ?? "");
   const [body, setBody] = useState(editPost?.content ?? "");
 
-  const { loading, images, pickImages, submitPost } = usePostCreate(editPost?.image_urls ?? []);
+  const { loading, images, pickImages, removeImage, submitPost } = usePostCreate(editPost?.image_urls ?? []);
   const { showToast } = useToast();
 
   function handleSubmit() {
@@ -59,6 +59,7 @@ export default function PostCreateScreenContainer() {
       onChangeTitle={setTitle}
       onChangeBody={setBody}
       onPickImages={pickImages}
+      onRemoveImage={removeImage}
       onSubmit={handleSubmit}
       onCancel={() => navigation.goBack()}
     />
