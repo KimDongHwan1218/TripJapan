@@ -186,7 +186,7 @@
 5. ✅ **오류 처리기가 전부 500 + 원문** `errorHandler.js` — 잘못된 JSON(400)·큰 본문(413)·22P02도 500, DB 문구 노출 → 상태 구분·고정 문구(앞 절 13번과 같은 것).
 6. ✅ **여행경보 실패가 '경보 없음'으로 30분 캐시** `travelAlerts.js:40-56` — 시간 제한·ok 확인 없음 → 8초, 실패면 지난 캐시 또는 502. serviceKey 인코딩은 키 형식(인코딩/디코딩 키)을 확인해야 해서 보류.
 7. ✅ **관리자 로그인 시도 제한 없음·일반 비교** `admin.js:12` → IP당 10분 10번, timingSafeEqual. 토큰에 `aud:'admin'` 넣기는 남음(requireAdmin 같이 바꿔야).
-8. **애니 작품 목록이 요청마다 2,480행을 3번** `animePilgrimage.js:22-32` — 몇 분 메모리 캐시면 충분(앞 절 14번과 같음). 영향: 중간(콜드스타트 때 느림).
+8. ✅ **애니 작품 목록이 요청마다 2,480행을 3번** `animePilgrimage.js:22-32` — 10분 캐시로 고침(#65 anime-titles-cache, 앞 절 14번과 같음). 영향: 중간(콜드스타트 때 느림).
 9. **애니 상세가 places(13만+)를 인덱스 없이 훑음** `animePilgrimage.js:68-72` (`source`+`extra->>title_id`) — `create index … ((extra->>'title_id')) where source = …` 제안. SQL이라 사용자 실행 필요 → 결재 후.
 10. **관리자 장소 이름 목록이 페이지마다 13만 행 정규식 + count exact** `admin.js:621-635` — `count:'estimated'` 또는 첫 페이지만. 영향: 무료 티어 시간 초과 가능.
 11. **관리자 검색 q가 배열이면 500** `admin.js:282·472` — `?q=a&q=b` → `q.replace` 오류. 548줄 `safeTerm` 재사용 권장. 영향: 작다(관리자만).
