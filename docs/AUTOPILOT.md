@@ -32,14 +32,14 @@
 
 ## 단계와 진행 상황
 
-- [ ] **1. 에뮬레이터 시험(GitHub Actions)** — 가장 불확실한 부분부터
+- [x] **1. 에뮬레이터 시험(GitHub Actions)** — 가장 불확실한 부분부터
   - [x] 계획 문서(이 파일)
   - [x] 서버 `POST /auth/test-login` (TEST_LOGIN_SECRET 없으면 404, 테스트 계정 자동 생성)
   - [x] 앱: CI 빌드에만 들어가는 테스트 로그인(EXPO_PUBLIC_TEST_LOGIN_SECRET 있을 때)
   - [x] `.github/workflows/emulator.yml` + `maestro/flows/ci_smoke.yaml`
   - [x] 사용자 준비: Render 환경변수, GitHub Secrets, Supabase 버킷 `autopilot` (2026-12-02 완료, push는 Claude가 하기로)
   - [x] 서버 배포 확인: test-login 틀린 값 → 401
-  - [ ] 첫 실행 → 홈 스크린샷이 Supabase에 올라오면 완료
+  - [x] 첫 실행 → 홈 스크린샷이 Supabase에 올라오면 완료 (2026-12-02 실행 46872029931: 7장, 테스트 계정 로그인·데이터 로딩 확인. 빌드~끝 약 20분)
 - [ ] **2. 대시보드 4페이지 + 대기열 테이블**(서버·관리자 사이트, SQL은 사용자 실행)
   - [x] 마이그레이션 `TripJapan_Server/supabase/migrations/20261202000000_autopilot.sql` (작업자·작업·로그·대화·시안·관리자상태)
   - [x] API `TripJapan_Server/routes/autopilot.js` (`/autopilot/*`) — 사용자 = 관리자 사이트 토큰, 에이전트 = `x-autopilot-key`
@@ -49,9 +49,10 @@
   - [ ] 사용자가 대시보드 열어 보기 → 완료
 - [ ] **3. 관리자 루프** — 클라우드 세션 + 예약 작업(한도 확인 → 대기열 이어서)
   - [x] 깨어날 때 순서(아래 "관리자 루프")
-  - [ ] 사용자: GitHub를 Claude 계정에 연결(https://claude.ai/connect-github) — 앱·서버 저장소 둘 다 접근 허용
-  - [ ] 사용자: 클라우드 환경 "Default"에 환경변수 `AUTOPILOT_KEY`, 네트워크 접근에 `tavi-server.onrender.com`·`api.github.com` 허용
-  - [ ] 예약 작업 생성(매시간, 아래 프롬프트) → 한 번 수동 실행해 대시보드에 신호 오면 완료
+  - [x] 사용자: GitHub 연결, 클라우드 환경 "Default" 환경변수 `AUTOPILOT_KEY`·네트워크 허용
+  - [x] 예약 작업 「타비 오토파일럿 관리자」 매시 34분, Opus 5.5 (https://claude.ai/code/routines/trig_013DW5C56m5BpRBdtBZavTUq)
+  - [x] 첫 수동 실행: 상태 신호·inbox 확인, 대기열 1번(리듬 토큰·Section) 작업 → autopilot/rhythm-section push·CI 시작
+  - [ ] 작업자 API 키 칸 SQL(20261202010000) 실행 후 대시보드·관리자 overview 정상 확인 → 완료
   - 한도(5시간)에 걸린 시각에 깨면 그 회차는 실패하고 다음 정시에 다시 → 따로 재개 장치 필요 없음(최소 간격 1시간)
 - [ ] **4. 작업자 풀 연결**(무료 한도 도구부터)
 
