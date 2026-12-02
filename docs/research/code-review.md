@@ -242,3 +242,16 @@
 3. **좌표 없는 일정이 섞이면 목록 번호·지도 핀 번호·구간 거리 줄이 어긋남** — 목록은 전체 기준 i+1, 핀·segments는 좌표 있는 것만 셈(`ScheduleViews.tsx`, `SortableScheduleList.tsx`, `ScheduleMap.tsx`). 제안: 핀 번호를 전체 index로, segment는 일정 id로 매핑. 영향: 낮음~중간(#89가 좌표 빈 추가를 줄임).
 4. **끌기 중 칸이 바뀔 때마다 모든 줄 재렌더 + PanResponder 줄 수만큼 새로** `SortableScheduleList.tsx` — 줄을 memo 컴포넌트로, PanResponder는 useRef로 한 번. 영향: 낮음(일정 많을 때 버벅임). #59와 같은 파일이라 그 뒤에.
 - 문제 없음: 일정 요일·오늘 판정(KST에선 같은 날), 인증 필요한 댓글·좋아요·신고·글 삭제는 모두 Bearer 헤더.
+
+## 여행 경보·여행 정보·여행기록·로그인·관리자 사이트 (2026-12-02 오토파일럿 9회차)
+
+이미 다른 결재가 다룬 것: 여행 정보 화면 통째 삭제(#24 — 어디서도 안 열리고 상세 라우트가 목록 화면을 다시 띄움), 로그인 약관 눌러 읽기(#69),
+여행경보 서버 실패가 '경보 없음'으로 30분 캐시(#56), '없습니다' 문구(#83), 실시간 인기글 화면 진입로 없음(7회차 13번), 카메라 권한 안내(#78).
+1. ✅(`autopilot/alert-history-fixes`, #95) **여행기록 목록 실패가 "아직 여행이 없어요"** — `TripHistoryScreen.tsx`가 `tripsState.status === "error"`를 안 봄. 오류 문구 + 다시 시도.
+2. ✅(같은 브랜치) **옛 손 헤더 3화면** — 여행 경보 목록·본문(`TravelAlertDetailScreen`·`TravelAlertItemScreen`), 여행후기 작성(`TripReviewComposeScreen`) → SubTop.
+   남은 옛 헤더: 글쓰기(`PostCreateScreen.view.tsx`, #62가 같은 파일이라 그 뒤에), 실시간 인기글(진입로 없음 — 지울지 결정 뒤).
+3. **글 상세가 `screens/community/redesign/` 폴더에 남아 있음** — 지금 쓰는 화면(`TaviTalkPostDetailContainer`)인데 이름이 시안 폴더라 "시안을 코드에 두지 않는다" 규칙과 헷갈림.
+   제안: `PostDetailScreen.tsx`/`.container.tsx`/`.view.tsx`로 옮기기(동작 같음). 영향: 작음 — #63·#91이 같은 파일을 고쳐서 그 둘이 합쳐진 뒤에.
+4. **거리 표시 경계** `domain/geo.ts` formatKm — 0.995~0.999km가 "1000m"로 보임(`Math.round(km*100)*10`). 제안: 반올림 뒤 1000m 이상이면 km로. 영향: 아주 작음.
+- 문제 없음: 관리자 사이트 두 페이지(index·autopilot)는 사용자 글·이름·주소를 모두 escapeHtml/esc로 넣음(innerHTML 71곳 확인), 인트로 화면 타이머·애니메이션 정리, 권한 안내 목록이 실제 요청 권한과 같음.
+- 통합 점검: 결재 대기 앱 브랜치 58개를 master에 차례로 합치면 42개는 그대로, 합친 결과 tsc 오류 0. 충돌은 문서 9·CI 설정 3·코드 2쌍(#24·#50 × #2 홈, #45 × #23 검색 카테고리) — 합칠 때 관리자가 푼다.
