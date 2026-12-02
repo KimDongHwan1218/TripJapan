@@ -6,7 +6,7 @@ name: emulator
 on:
   workflow_dispatch:
   push:
-    branches: ["autopilot/**"]
+    branches: ["autopilot/**", "claude/**"] # 클라우드 관리자 세션은 claude/ 브랜치만 push할 수 있을 수 있음
 
 concurrency:
   group: emulator-${{ github.ref }}
