@@ -76,6 +76,7 @@ export default function CommunityScreenContainer() {
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
       onPressMe={() => myId != null && navigation.navigate("ProfileScreen", { userId: myId })}
+      onPressSearch={() => navigation.navigate("PostSearchScreen")}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
     />
   );

@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Press, Top } from "@/components/kit";
+import { Asset, IconBtn, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
@@ -36,6 +36,7 @@ type Props = {
   onPressBoard: (board: { key: string; label: string; notice?: string }) => void;
   events: EventBoard[];
   onPressMe: () => void;
+  onPressSearch: () => void;
   onPressWrite: () => void;
 };
 
@@ -118,9 +119,12 @@ export default function CommunityScreenView(p: Props) {
         background={mix.bg}
         suffix="톡"
         right={
-          <Press onPress={p.onPressMe} scaleTo={0.9} style={s.me} accessibilityLabel="내 프로필">
-            <Avatar uri={p.userAvatar} size={32} />
-          </Press>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <IconBtn icon="search" label="글 검색" onPress={p.onPressSearch} />
+            <Press onPress={p.onPressMe} scaleTo={0.9} style={s.me} accessibilityLabel="내 프로필">
+              <Avatar uri={p.userAvatar} size={32} />
+            </Press>
+          </View>
         }
       />
       <Tabs tab={p.tab} onChange={p.onChangeTab} />
