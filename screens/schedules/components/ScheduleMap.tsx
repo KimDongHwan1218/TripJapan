@@ -6,7 +6,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import * as Location from "expo-location";
 import { colors, radius } from "@/styles";
 import type { Schedule } from "@/contexts/TripContext";
-import { CITY_META, type TripCity } from "@/constants/cities";
+import { CITY_META, cityRegion, DEFAULT_CITY, type TripCity } from "@/constants/cities";
 import NumberMarker from "@/components/NumberMarker";
 
 type Props = {
@@ -71,7 +71,7 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
     ? cityCenter
     : userLocation
     ? { latitude: userLocation.latitude, longitude: userLocation.longitude, latitudeDelta: 0.05, longitudeDelta: 0.05 }
-    : { latitude: 35.6812, longitude: 139.7671, latitudeDelta: 0.1, longitudeDelta: 0.1 };
+    : cityRegion(DEFAULT_CITY, 1.25);
 
   return (
     <MapView

@@ -236,6 +236,16 @@ export const CITY_META: Record<TripCity, CityMeta> = {
 };
 // 화면에 보여줄 한글 도시명. DB/라우트엔 TripCity 영문 키("Tokyo")가 저장돼 있어서
 // 그대로 출력하면 "오늘 Tokyo 여행"처럼 영문이 섞여 나오던 곳들이 있었음
+// 지도 기본 위치 — 화면마다 도쿄역·일본 중앙 좌표를 손으로 적어 두던 것(2026-12-02 코드 리뷰)을 여기로.
+// 도시 좌표는 CITY_META가 단일 출처(과거 버그 원인)
+export const cityRegion = (city: TripCity, zoom = 1) => {
+  const m = CITY_META[city];
+  return { latitude: m.center.lat, longitude: m.center.lng, latitudeDelta: m.region.latDelta * zoom, longitudeDelta: m.region.lngDelta * zoom };
+};
+export const DEFAULT_CITY: TripCity = "Tokyo";
+// 일본 전체가 보이는 정도(데이터 없음·지도 준비 전)
+export const JAPAN_REGION = { latitude: 36.5, longitude: 138.0, latitudeDelta: 12, longitudeDelta: 12 };
+
 export function getCityLabel(city?: string | null): string {
   if (!city) return "";
   return CITY_META[city as TripCity]?.label.ko ?? city;

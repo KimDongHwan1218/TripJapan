@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
+import { cityRegion, DEFAULT_CITY } from "@/constants/cities";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
 
@@ -33,7 +34,7 @@ export default function FavoritesScreen() {
         latitudeDelta: 0.08,
         longitudeDelta: 0.08,
       }
-    : { latitude: 35.6812, longitude: 139.7671, latitudeDelta: 0.12, longitudeDelta: 0.12 };
+    : cityRegion(DEFAULT_CITY, 1.5);
 
   const mapRef = useRef<MapView>(null);
   const [region, setRegion] = useState<Region | null>(null);
