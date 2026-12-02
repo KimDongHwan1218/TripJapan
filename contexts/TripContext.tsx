@@ -110,10 +110,15 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   schedulesRef.current = schedules;
 
   // silent: 저장해 둔 데이터를 이미 보여주고 있을 때 — 로딩 상태로 바꾸지 않고, 실패해도 기존 화면 유지
+  // 요청 번호: 앱 시작 때 저장된 여행 A(silent)와 새로 고른 여행 B를 동시에 받는데, 늦게 온 A가 B를 덮어
+  // 끝난 여행이 다시 보이는 경주가 있었음(2026-12-02 코드 리뷰) → 마지막 요청의 응답만 반영
+  const loadSeq = useRef(0);
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
+    const my = ++loadSeq.current;
     if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
     try {
       const res = await axios.get(`${API_BASE}/trips/${tripId}/full`, { headers: headers() });
+      if (my !== loadSeq.current) return;
       const { trip, trip_days, schedules } = res.data;
 
       setActiveTrip(trip);
@@ -122,7 +127,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
       setActiveTripState({ status: "success", data: trip });
     } catch {
-      if (opts?.silent) return;
+      if (opts?.silent || my !== loadSeq.current) return;
       setActiveTripState({
         status: "error",
         data: null,
