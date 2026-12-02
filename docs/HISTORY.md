@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-02: (오토파일럿 1회차) 세로 리듬 토큰 `foundation.rhythm`(8/32/56)과 kit `Section` 추가, DESIGN.md 「세로 리듬」. 화면 적용은 아직 — 브랜치 autopilot/rhythm-section.
 - 2026-12-02: 사용자 지시 — 결재 전 코드 변경 금지(오토파일럿 관리자 규칙에도 반영). 사진 카드 글씨를 사진 안으로(캔버스 9차 A/B/C, A 추천) — 도시 사진 15장 중 10장이 10~18KB라 고화질 교체 필요. 다카마쓰 라멘 CSV(112곳) 검토: 좌표·주소 없음, 사진 108장 Rights_Status=unknown·Is_Active=0, 다카마쓰는 15개 도시 밖·places에 해당 가게 없음 → 사용자 결정 대기.
 - 2026-12-02: 오토파일럿 2단계 — 서버 autopilot 테이블 6개(SQL 사용자 실행 대기), /autopilot API(사용자 토큰·에이전트 키 분리), 관리자 사이트 autopilot.html 4탭(에이전트/작업·변경 로그/시안·스크린샷/대화). 1단계 사용자 준비 완료·test-login 배포 확인, 앱 push는 Claude가 하기로.
 - 2026-12-02: 오토파일럿 1단계 준비(docs/AUTOPILOT.md) — 무료 구성(claude.ai 클라우드 관리자 + GitHub Actions 에뮬레이터 + Render·Supabase 대시보드). 서버 /auth/test-login(비밀값 없으면 404), 앱 CI 빌드 전용 테스트 로그인, .github/workflows/emulator.yml, maestro/flows/ci_smoke.yaml. push·비밀값 등록 사용자 승인 대기.

@@ -7,7 +7,7 @@ import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
-import { corner, float as floatShadow, iconSize, motion, social, text, ui } from "@/styles/foundation";
+import { corner, float as floatShadow, iconSize, motion, rhythm, social, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
 // 뼈대는 회색 페이지 + 흰 카드 + ListRow 하나. 시안 화면은 전부 이 부품 조합으로만 만든다(일관성이 최고 가치).
@@ -119,6 +119,46 @@ export function ListHeader({ title, right }: { title: string; right?: React.Reac
     <View style={s.header}>
       <Text style={type.t4}>{title}</Text>
       {right}
+    </View>
+  );
+}
+
+// 구역 하나 = 제목(선택) + 내용. 세로 간격은 foundation rhythm 세 칸만 쓴다(화면에서 margin 숫자를 쓰지 않게).
+// space: 위 구역과의 거리 — block(기본, 32) / chapter(성격이 바뀌는 큰 묶음, 56) / none(화면 첫 구역).
+// onPress를 주면 제목이 곧 이동 버튼(제목 + ›, 두 겹 시스템의 LinkTitle 규칙) — "더 보기" 글자를 따로 두지 않는다.
+// 내용은 좌우 여백을 넣지 않는다(사진 줄은 화면 끝까지 가야 해서) — 제목만 gutter.
+export function Section({
+  title,
+  right,
+  onPress,
+  space = "block",
+  children,
+  style,
+}: {
+  title?: string;
+  right?: React.ReactNode;
+  onPress?: () => void;
+  space?: "block" | "chapter" | "none";
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const top = space === "none" ? 0 : rhythm[space];
+  return (
+    <View style={[{ marginTop: top }, style]}>
+      {title ? (
+        <View style={s.sectionHead}>
+          {onPress ? (
+            <Press onPress={onPress} style={s.sectionLink} scaleTo={0.98} accessibilityLabel={`${title} 더 보기`}>
+              <Text style={type.t4} numberOfLines={1}>{title}</Text>
+              <Ionicons name="chevron-forward" size={iconSize.m} color={kit.text1} />
+            </Press>
+          ) : (
+            <Text style={[type.t4, s.sectionTitle]} numberOfLines={1}>{title}</Text>
+          )}
+          {right}
+        </View>
+      ) : null}
+      {children}
     </View>
   );
 }
@@ -424,6 +464,9 @@ const s = StyleSheet.create({
   pageBody: { gap: 12, paddingTop: 4 },
   card: { backgroundColor: kit.card, borderRadius: kit.radius, borderCurve: "continuous", overflow: "hidden", marginHorizontal: 12, paddingVertical: 8 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, marginBottom: rhythm.inner, minHeight: 32 },
+  sectionTitle: { flexShrink: 1 },
+  sectionLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 },
   asset: { borderRadius: corner.thumb, backgroundColor: kit.iconBg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderCurve: "continuous" },
   rowPress: { backgroundColor: kit.card },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, paddingVertical: 12, minHeight: 64 },
