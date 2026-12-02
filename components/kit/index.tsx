@@ -127,11 +127,13 @@ export function ListHeader({ title, right }: { title: string; right?: React.Reac
 // space: 위 구역과의 거리 — block(기본, 32) / chapter(성격이 바뀌는 큰 묶음, 56) / none(화면 첫 구역).
 // onPress를 주면 제목이 곧 이동 버튼(제목 + ›, 두 겹 시스템의 LinkTitle 규칙) — "더 보기" 글자를 따로 두지 않는다.
 // 내용은 좌우 여백을 넣지 않는다(사진 줄은 화면 끝까지 가야 해서) — 제목만 gutter.
+// large: 표현 층(사진 줄·사진 표지) 구역 제목은 t3(20) — 예전 express LinkTitle과 같은 크기(홈 2026-12-02).
 export function Section({
   title,
   right,
   onPress,
   space = "block",
+  large = false,
   children,
   style,
 }: {
@@ -139,21 +141,23 @@ export function Section({
   right?: React.ReactNode;
   onPress?: () => void;
   space?: "block" | "chapter" | "none";
+  large?: boolean;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   const top = space === "none" ? 0 : rhythm[space];
+  const titleType = large ? type.t3 : type.t4;
   return (
     <View style={[{ marginTop: top }, style]}>
       {title ? (
         <View style={s.sectionHead}>
           {onPress ? (
             <Press onPress={onPress} style={s.sectionLink} scaleTo={0.98} accessibilityLabel={`${title} 더 보기`}>
-              <Text style={type.t4} numberOfLines={1}>{title}</Text>
+              <Text style={titleType} numberOfLines={1}>{title}</Text>
               <Ionicons name="chevron-forward" size={iconSize.m} color={kit.text1} />
             </Press>
           ) : (
-            <Text style={[type.t4, s.sectionTitle]} numberOfLines={1}>{title}</Text>
+            <Text style={[titleType, s.sectionTitle]} numberOfLines={1}>{title}</Text>
           )}
           {right}
         </View>
