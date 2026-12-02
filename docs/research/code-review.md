@@ -65,3 +65,32 @@
 6. **서버 오류·401이 "장소 없음"으로 보임** — `TripReviewComposeScreen.tsx:65`, `SchedulingScreen.container.tsx:70` `res.ok ? … : []`. 제안: 오류 상태 + 다시 시도. 영향: 중간(남음)
 7. **아무도 import 안 하는 화면 조각 10개** — schedules `ScheduleList`·`ScheduleCard`·`ScheduleDetailModal`(387줄)·`CalendarFullModal`·`CitySelectModal`·`TripPickerModal`·`hooks/useTripEdit.ts`, community `CommunityTopTabs`·`redesign/TaviTalkPostCreateView`(317줄), `TripEditScreen.view.tsx`(427줄, 타입으로만 쓰임). 안 쓰는 화면을 남겨 둘지는 사용자 결정 → 질문.
 8. **작은 것** — 하드코딩 색(`#FFFFFF`, 별점 `#F4B400`, 아바타 색 6개, 딤 `rgba(0,0,0,.4)` 여러 곳 → overlay 토큰), 글 매핑 중복(CommunityContext `mapPosts`·useMyPosts), 댓글을 ScrollView+map으로(댓글 많으면 느림 → FlatList), TripContext 쓰기 요청이 401 때 토큰 갱신·재시도 안 함.
+
+## 공통 Context·훅·유틸 (2026-12-02)
+
+1. **회원 탈퇴가 실제로는 안 되는데 된 것처럼 로그아웃함** — `contexts/AuthContext.tsx:148-176` `deleteAccount`
+   - 원인: 서버에 `DELETE /users/:userId`가 없음(`TripJapan_Server/routes/users.js`엔 GET·PATCH뿐) → 항상 404. 앱은 `!response.ok`·catch에서 throw를 주석 처리해 두고("api 연결 후 주석해제") 무조건 `logout()`.
+   - 결과: "탈퇴하기" → 로그인 화면으로 가서 탈퇴된 줄 알지만 계정·여행·글이 그대로 남음. 같은 카카오로 다시 들어오면 전부 살아 있음. 설정 화면엔 실패 알림("탈퇴하지 못했어요")이 이미 있는데 안 뜸.
+   - 제안: 서버에 인증 확인하는 탈퇴 라우트 추가 + 앱은 실패 시 throw(주석 해제). 영향: 크다(개인정보·스토어 계정 삭제 정책).
+2. **(서버) 프로필·유저 수정에 인증 확인이 없음** — `TripJapan_Server/routes/users.js:46` `PATCH /users/:userId`, `routes/profiles.js:31` `PATCH /profiles/:userId`
+   - 문제: 앱은 Bearer를 보내지만 서버가 토큰을 안 봄 → 아무나 남의 userId로 이메일·전화·닉네임·프로필 사진을 바꿀 수 있음.
+   - 제안: 토큰의 userId와 `:userId`가 같을 때만 허용. 영향: 크다(보안).
+3. **늦게 온 경로가 지금 Day의 경로를 덮음** — `hooks/useRouteInfo.ts:63-172`
+   - 문제: 요청 취소·최신 확인이 없음. 일정 화면에서 Day1(요청 중) → Day2(캐시 있음)로 넘기면 Day2가 먼저 보였다가 Day1 응답이 와서 Day2 화면에 Day1 선·구간 시간이 그려짐. 캐시 없는 Day로 넘길 땐 새 응답 전까지 이전 Day 구간이 남아 일정 카드 사이 시간이 어긋나 보임.
+   - 제안: effect에 `let alive = true` + cleanup에서 false, 결과 반영 전 확인. key가 바뀌면 먼저 `setRouteInfo(null)`.
+   - 같이: 대중교통 분기(`fetchSegment`·transit, 약 60줄)는 2026-10 토글 제거 후 아무도 안 씀(세 곳 모두 "walking") → 지움. 영향: 중간.
+4. **여행 만들기 달력의 "오늘"이 새벽엔 어제** — `screens/schedules/components/AddTripModal.tsx:28` (공통 날짜 유틸 `utils/date.ts`가 빈 파일이라 여기서 찾음)
+   - 원인: `new Date().toISOString()`은 UTC 날짜 → 한국 0~9시엔 어제가 `minDate`가 되어 어제 시작 여행을 만들 수 있음. 모듈 최상단 상수라 앱을 켠 채 자정을 넘기면 하루 늦은 날짜로 고정.
+   - 제안: 컴포넌트 안에서 로컬 날짜로(`domain/scheduleStatus.ts`의 `ymd`를 꺼내 공용으로). 영향: 작다~중간.
+5. **사용자 정보를 매 렌더 로그로 찍음** — `AuthContext.tsx:146` `console.log("user:", user)`(이메일·전화 포함), `:187`·`:199` `updateProfile`의 payload·응답 로그. 제안: 지움. 영향: 작다(로그·성능).
+6. **로그아웃 직후 늦게 온 토큰 갱신이 토큰을 되살림** — `AuthContext.tsx:54-82` `refreshAccessToken`
+   - 문제: 시작할 때 백그라운드 갱신은 콜드스타트면 30~60초 걸림. 그사이 로그아웃(또는 다른 계정으로 로그인)하면 응답이 와서 `accessToken`을 옛 계정 토큰으로 씀 → user는 없는데 토큰은 있거나, B 계정 화면에 A 토큰.
+   - 제안: 시작 시 읽은 refreshToken이 반영 직전에도 저장값과 같을 때만 반영(또는 세대 번호 ref). 영향: 작다(드묾).
+7. **토스트 하나 띄울 때마다 useToast 쓰는 화면 전부 다시 그림** — `contexts/ToastContext.tsx:58` `value={{ showToast }}`
+   - 문제: 토스트가 message·type 상태를 같은 Provider에 둬서 띄울 때마다 새 value 객체 → 소비처 10곳 재렌더. AuthContext value·함수도 메모 안 됨(`:239`, 영향은 더 작음).
+   - 제안: `useMemo(() => ({ showToast }), [showToast])`. 같이: `#2E7D32`·`#fff`·`#000` 하드코딩 → `colors.success`·`textInverse` 등 토큰. 영향: 작다.
+8. **useCachedQuery도 늦은 응답이 새 key를 덮을 수 있음** — `hooks/useCachedQuery.ts:35-57`
+   - 지금은 쓰는 곳이 `useFacilityKinds`(고정 key) 하나라 안 드러남. key가 바뀌는 곳에 쓰면 A 응답이 B 화면에 들어가고 B 로딩도 꺼짐. 제안: 요청 번호 ref로 최신만 반영. `invalidateCachedQuery`는 아무도 안 씀. 영향: 작다(잠재).
+9. **아무도 안 쓰는 파일** — `contexts/UIContext.tsx`+`hooks/useModal.ts`(유일한 사용처 `ScheduleDetailModal`이 이미 안 쓰이는 조각 → App.tsx의 `UIProvider`도 빼면 됨, `openScheduleCreate`는 open·setPayload·setVisible을 세 번 중복 호출), `hooks/useAsyncState.ts`, `hooks/useDebounce.ts`, `hooks/useColorScheme(.web).ts`, `utils/date.ts`(0줄), `utils/pickImage.ts`(SDK 54에서 deprecated인 `MediaTypeOptions`), `utils/getPublicUrl.ts`, `utils/authEnv.ts`(`services/notifications.ts`가 다른 방식으로 자체 `isExpoGo`를 씀), App.tsx의 빈 `<>`. `hooks/useScheduleDays`·`useScheduleMap`은 이미 지워짐.
+   - 제안: 지움(CLAUDE.md "전역 상태" 줄에서 UI도 뺌). 영향: 작다.
+- 문제 없음: `koreanize`(시간 제한·서버 응답 순서대로 매칭, 한 번에 최대 18문장 < 서버 30), `weatherApi`(res.ok·시간 제한), `useMyLocation`(한 번만 받고 언마운트 확인, 위치 감시 없음), `ErrorBoundary`(대체 화면이 Provider 밖에서도 됨), `SaveButton`, 인증 필요한 호출(updateProfile·deleteAccount)엔 Bearer 있음.
