@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Press, Top } from "@/components/kit";
+import { Asset, Button, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
@@ -26,6 +26,7 @@ type Props = {
   posts: Post[];
   flatListRef: React.RefObject<FlatList<any> | null>;
   loading: boolean;
+  error: string | null;
   loadingMore: boolean;
   refreshing: boolean;
   userAvatar: string | null;
@@ -110,7 +111,16 @@ export default function CommunityScreenView(p: Props) {
     </View>
   );
 
-  const empty = <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>;
+  // 서버 실패(잠든 서버·5xx)도 예전엔 "첫 글을 남겨보세요"로 보였음(2026-12-02 8회차) → 실패 문구 + 다시 시도
+  const empty =
+    p.error && !p.loading ? (
+      <View style={{ alignItems: "center" }}>
+        <Text style={s.empty}>글을 불러오지 못했어요</Text>
+        <Button variant="line" label="다시 시도" onPress={p.onRefresh} />
+      </View>
+    ) : (
+      <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>
+    );
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
