@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-02: (오토파일럿 2회차) 이미지 출처 대장(사용자 제안) — 서버 브랜치 autopilot/image-sources: image_sources 표·검사·/admin/image-sources, 서버 docs/DB.md. SQL 실행·결재 대기.
 - 2026-12-02: (오토파일럿 2회차) 코드 리뷰 문서 docs/research/code-review.md 시작 — 홈 5건(안 쓰는 카테고리 prefetch 4개, 안 쓰는 import·빈 파일, 시안 잔재, 환율 실패 표시, getTripPhase 중복). 결재 대기.
 - 2026-12-02: 오토파일럿 2단계 — 서버 autopilot 테이블 6개(SQL 사용자 실행 대기), /autopilot API(사용자 토큰·에이전트 키 분리), 관리자 사이트 autopilot.html 4탭(에이전트/작업·변경 로그/시안·스크린샷/대화). 1단계 사용자 준비 완료·test-login 배포 확인, 앱 push는 Claude가 하기로.
 - 2026-12-02: 오토파일럿 1단계 준비(docs/AUTOPILOT.md) — 무료 구성(claude.ai 클라우드 관리자 + GitHub Actions 에뮬레이터 + Render·Supabase 대시보드). 서버 /auth/test-login(비밀값 없으면 404), 앱 CI 빌드 전용 테스트 로그인, .github/workflows/emulator.yml, maestro/flows/ci_smoke.yaml. push·비밀값 등록 사용자 승인 대기.
