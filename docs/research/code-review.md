@@ -49,3 +49,15 @@
    - 제안: 시작·끝 모두 자정으로 두고 `round(차이)+1`, today는 복사해서 씀. 영향: 작다(지금) / 잠재 버그.
 2. **안 쓰는 도메인 파일** — `domain/booking.ts`(빈 파일), `domain/trip.ts`(`isActiveTrip`, 아무도 안 씀, TripContext의 Trip과 다른 모양), `hooks/useScheduleDays.ts`·`hooks/useScheduleMap.ts`(아무도 import 안 함 — 일정 화면은 `groupSchedulesByDay`를 쓰지 않고 같은 코드를 컨테이너에 다시 씀, `SchedulingScreen.container.tsx:80`).
    - 제안: 일정 컨테이너가 `groupSchedulesByDay`를 쓰게 하고 나머지는 지움. 영향: 작다.
+
+## 일정·타비톡 (2026-12-02)
+
+버그 1~4는 브랜치 `autopilot/trip-context-fixes`로 고쳐 결재 대기(위 검색 1번은 `autopilot/youtuber-cache`).
+1. **보던 여행을 지워도 다음 여행을 안 부름, 다른 여행을 지우면 보던 일정이 비워짐** — `contexts/TripContext.tsx` deleteTrip(setState updater 안에서 판단). 같은 원인: reorderSchedules 실패 시 []로 되돌릴 수 있음. → 고침
+2. **일정 수정·삭제 실패를 삼킴** — updateSchedule/deleteSchedule catch에서 throw 안 함 → 편집 화면 실패 알림이 안 뜸. → 고침
+3. **앱 시작 때 여행 상세 요청 두 개가 경주** — `loadTripFull`(캐시 여행 A·새로 고른 B 동시 요청)에 요청 번호 확인 없음 → 늦게 온 A가 끝난 여행을 다시 활성으로. 제안: 요청 번호 ref. 영향: 중간(남음)
+4. **댓글 삭제해도 화면에 남음** — `TaviTalkPostDetailContainer.tsx` → 고침
+5. **커뮤니티 "더 보기"와 새로고침이 겹치면 옛 목록으로 덮음** — `CommunityContext.tsx` loadMorePosts가 만들 때의 목록 기준, `res.ok` 확인 없음, 실패해도 hasMore 그대로라 계속 재요청. 제안: 카테고리별 요청 번호 + `setState(prev => …)`. 영향: 중간(남음)
+6. **서버 오류·401이 "장소 없음"으로 보임** — `TripReviewComposeScreen.tsx:65`, `SchedulingScreen.container.tsx:70` `res.ok ? … : []`. 제안: 오류 상태 + 다시 시도. 영향: 중간(남음)
+7. **아무도 import 안 하는 화면 조각 10개** — schedules `ScheduleList`·`ScheduleCard`·`ScheduleDetailModal`(387줄)·`CalendarFullModal`·`CitySelectModal`·`TripPickerModal`·`hooks/useTripEdit.ts`, community `CommunityTopTabs`·`redesign/TaviTalkPostCreateView`(317줄), `TripEditScreen.view.tsx`(427줄, 타입으로만 쓰임). 안 쓰는 화면을 남겨 둘지는 사용자 결정 → 질문.
+8. **작은 것** — 하드코딩 색(`#FFFFFF`, 별점 `#F4B400`, 아바타 색 6개, 딤 `rgba(0,0,0,.4)` 여러 곳 → overlay 토큰), 글 매핑 중복(CommunityContext `mapPosts`·useMyPosts), 댓글을 ScrollView+map으로(댓글 많으면 느림 → FlatList), TripContext 쓰기 요청이 401 때 토큰 갱신·재시도 안 함.
