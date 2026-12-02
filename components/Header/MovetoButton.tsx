@@ -15,7 +15,6 @@ export default function MovetoButton({ target, label }: { target: string; label?
         size={22}
         color={colors.textPrimary}
         onPress={() => navigation.navigate(target)}
-        label="기록 보기"
       />
     );
   }
