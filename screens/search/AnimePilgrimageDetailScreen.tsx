@@ -15,13 +15,14 @@ import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
+import { JAPAN_REGION } from "@/constants/cities";
 
 const API_BASE = ENV.API_BASE_URL;
 
 type Grade = "A" | "B" | "C" | "D";
 
-// 지도 준비 전/데이터 없음 상태의 fallback — 일본 전역이 보이는 정도
-const JAPAN_FALLBACK_REGION = { latitude: 36.5, longitude: 138.0, latitudeDelta: 12, longitudeDelta: 12 };
+// 지도 준비 전/데이터 없음 상태의 fallback — 일본 전역이 보이는 정도(constants/cities)
+const JAPAN_FALLBACK_REGION = JAPAN_REGION;
 
 type Spot = {
   id: number;
