@@ -5,7 +5,7 @@ import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view
 import { useTrip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { getTripPhase } from "@/domain/tripPhase";
-import { sortSchedules } from "@/domain/schedule";
+import { groupSchedulesByDay } from "@/domain/schedule";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
@@ -77,13 +77,8 @@ export default function SchedulingScreenContainer() {
     navigation.navigate("ReviewWrite", { placeId: place.id, placeName: place.name });
   };
 
-  const schedulesByDay: DaySchedule[] = useMemo(() => {
-    return tripDays.map((day) => ({
-      day,
-      // 서버와 같은 순서(끌어서 정한 순서 → 시간순)
-      schedules: schedules.filter((s) => s.trip_day_id === day.id).sort(sortSchedules),
-    }));
-  }, [tripDays, schedules]);
+  // 서버와 같은 순서(끌어서 정한 순서 → 시간순) — 묶기·정렬은 domain 하나만 씀
+  const schedulesByDay: DaySchedule[] = useMemo(() => groupSchedulesByDay(tripDays, schedules), [tripDays, schedules]);
 
   // 오늘이 여행 몇 일차인지 계산 (진행중일 때만 의미 있음 — 시작 전/종료 후는 dayNumber가 없음)
   const todayDayNumber = useMemo(() => {

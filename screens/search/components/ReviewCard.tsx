@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { View, Image, FlatList, StyleSheet, ScrollView, TouchableOpacity, Linking, NativeSyntheticEvent, NativeScrollEvent, useWindowDimensions } from "react-native";
+import { View, Image, StyleSheet, TouchableOpacity } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius, shadows } from "@/styles";
+import { colors, radius } from "@/styles";
 import { Review } from "../hooks/usePlaceDetail";
-import Button from "@/components/ui/Button";
 import ImageGrid from "@/components/ui/ImageGrid";
-import ImageLightbox from "@/components/ui/ImageLightbox";
 
 const REVIEW_MAX_LENGTH = 120;
 const REVIEW_EDIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;

@@ -29,16 +29,6 @@ export function sortSchedules(a: Schedule, b: Schedule) {
   return t !== 0 ? t : a.id - b.id;
 }
 
-// index 이동 (범위 보호)
-export function clampDayIndex(
-  index: number,
-  max: number
-) {
-  if (index < 0) return 0;
-  if (index > max) return max;
-  return index;
-}
-
 // 일정 카드의 굵은 글씨(activity) 아래에 보여줄 얇은 글씨 텍스트.
 // 검색/지도로 장소를 추가하면 activity와 place_name이 같은 값(장소명)으로 저장돼서
 // 두 줄이 완전히 똑같은 텍스트를 반복하는 문제가 있었음 — notes(주소)를 우선 쓰고,
