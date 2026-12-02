@@ -148,5 +148,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     }
   }
 
-  return { post, images, comments, likesCount, liked, loading, submittingComment, submitComment, toggleLike, reload: loadAll };
+  // 댓글 삭제가 성공해도 목록에서 안 빠졌음(토스트만 뜨고 그대로 남아 다시 누르면 404) — 2026-12-02 코드 리뷰
+  const removeComment = (commentId: number) => setComments((prev) => prev.filter((c) => c.id !== commentId));
+
+  return { post, images, comments, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
 }

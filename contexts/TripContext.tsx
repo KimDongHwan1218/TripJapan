@@ -102,6 +102,12 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const activeTripRef = useRef<Trip | null>(null);
   activeTripRef.current = activeTrip;
+  // 삭제·되돌리기에서 "지금 값"을 읽으려고. setState updater 안에서 바깥 변수에 담으면 updater가 다음 렌더에
+  // 늦게 실행될 때(같은 이벤트에서 setState를 여러 번 부르면 그럴 수 있음) 빈 값을 읽었음(2026-12-02 코드 리뷰)
+  const tripsRef = useRef<Trip[]>([]);
+  tripsRef.current = trips;
+  const schedulesRef = useRef<Schedule[]>([]);
+  schedulesRef.current = schedules;
 
   // silent: 저장해 둔 데이터를 이미 보여주고 있을 때 — 로딩 상태로 바꾸지 않고, 실패해도 기존 화면 유지
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
@@ -225,22 +231,21 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const updateSchedule = async (scheduleid: number, payload: any) => {
     try {
-      console.log("payload", payload);
       const res = await axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: authHeaders });
       // 서버는 { message, schedule }을 돌려줌 — res.data를 그대로 넣으면 일정 한 칸이 깨짐
       setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? res.data.schedule : sch));
     }
     catch (e) {
       console.error("스케줄 수정 실패", e);
+      throw e;
     }
   };
 
   // 드래그한 순서 저장. 화면은 바로 바꾸고 서버에 저장, 실패하면 되돌림.
   // 예전엔 편집 화면 상태에만 있어서 일정 화면으로 돌아가면 시간순으로 초기화됨(2026-11-26 박현욱 제보)
   const reorderSchedules = async (tripDayId: number, ids: number[]) => {
-    let before: Schedule[] = [];
+    const before = schedulesRef.current;
     setSchedules((prev) => {
-      before = prev;
       const rank = new Map(ids.map((id, i) => [id, i]));
       return prev.map((s) => (rank.has(s.id) ? { ...s, sort_order: rank.get(s.id)! } : s));
     });
@@ -256,33 +261,21 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const deleteTrip = async (tripId: number) => {
     await axios.delete(`${API_BASE}/trips/${tripId}`, { headers: authHeaders });
 
-    // functional update로 stale closure 방지
-    let wasActive = false;
-    let remaining: Trip[] = [];
+    // 지운 여행이 보던 여행인지는 setState 전에 판단 — updater 안에서 정하면 늦게 실행돼 늘 false였고,
+    // 보던 여행을 지워도 다음 여행을 안 불렀음. 다른 여행(지난 여행)을 지울 때 보던 일정까지 비우던 것도 고침
+    const wasActive = activeTripRef.current?.id === tripId;
+    const remaining = tripsRef.current.filter((t) => t.id !== tripId);
 
-    setTrips((prev) => {
-      remaining = prev.filter((t) => t.id !== tripId);
-      return remaining;
-    });
-    setActiveTrip((prev) => {
-      if (prev?.id === tripId) {
-        wasActive = true;
-        return null;
-      }
-      return prev;
-    });
+    setTrips((prev) => prev.filter((t) => t.id !== tripId));
     setTripDays((prev) => prev.filter((d) => d.trip_id !== tripId));
+    if (!wasActive) return;
 
-    // 삭제된 trip이 active였으면 schedules도 초기화
-    // (다음 여행이 있으면 loadTripFull로 새로 로드)
+    setActiveTrip(null);
     setSchedules([]);
-
     // 남은 여행 중 진행중/예정인 여행이 없으면 activeTrip은 null로 유지 (이미 끝난 여행을 다시 active로 잡지 않음)
-    if (wasActive && remaining.length > 0) {
-      const next = pickClosestUpcomingTrip(remaining);
-      if (next) {
-        await loadTripFull(next.id);
-      }
+    const next = pickClosestUpcomingTrip(remaining);
+    if (next) {
+      await loadTripFull(next.id);
     }
   };
 
@@ -293,6 +286,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     }
     catch (e) {
       console.error("스케줄 삭제 실패", e);
+      throw e; // 화면이 실패를 알 수 있게(삭제 실패 알림이 한 번도 안 떴음)
     }
   };
 

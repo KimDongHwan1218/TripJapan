@@ -36,6 +36,7 @@ export default function TaviTalkPostDetailContainer() {
     submittingComment,
     submitComment,
     toggleLike,
+    removeComment,
     reload,
   } = usePostDetail(postId, () => navigation.goBack(), user?.id ? Number(user.id) : undefined);
 
@@ -86,6 +87,7 @@ export default function TaviTalkPostDetailContainer() {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!res.ok) throw new Error("댓글 삭제 실패");
+      removeComment(commentId);
       showToast("댓글이 삭제됐어요.", "info");
     } catch {
       showToast("댓글 삭제에 실패했어요.", "error");
