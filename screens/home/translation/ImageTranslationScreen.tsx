@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   imagePlaceholderText: { fontSize: 14, fontWeight: "600", color: colors.textTertiary },
   imagePlaceholderSub: { fontSize: 12, color: colors.neutral300 },
 
-  sourceRow: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12, width: 320 },
+  sourceRow: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12 },
   sourceBtn: {
     flex: 1,
     height: 44,
