@@ -94,3 +94,37 @@
 9. **아무도 안 쓰는 파일** — `contexts/UIContext.tsx`+`hooks/useModal.ts`(유일한 사용처 `ScheduleDetailModal`이 이미 안 쓰이는 조각 → App.tsx의 `UIProvider`도 빼면 됨, `openScheduleCreate`는 open·setPayload·setVisible을 세 번 중복 호출), `hooks/useAsyncState.ts`, `hooks/useDebounce.ts`, `hooks/useColorScheme(.web).ts`, `utils/date.ts`(0줄), `utils/pickImage.ts`(SDK 54에서 deprecated인 `MediaTypeOptions`), `utils/getPublicUrl.ts`, `utils/authEnv.ts`(`services/notifications.ts`가 다른 방식으로 자체 `isExpoGo`를 씀), App.tsx의 빈 `<>`. `hooks/useScheduleDays`·`useScheduleMap`은 이미 지워짐.
    - 제안: 지움(CLAUDE.md "전역 상태" 줄에서 UI도 뺌). 영향: 작다.
 - 문제 없음: `koreanize`(시간 제한·서버 응답 순서대로 매칭, 한 번에 최대 18문장 < 서버 30), `weatherApi`(res.ok·시간 제한), `useMyLocation`(한 번만 받고 언마운트 확인, 위치 감시 없음), `ErrorBoundary`(대체 화면이 Provider 밖에서도 됨), `SaveButton`, 인증 필요한 호출(updateProfile·deleteAccount)엔 Bearer 있음.
+
+## 공통 컴포넌트·서비스·내비게이션 (2026-12-02)
+
+1. **푸시 토큰을 앱 켤 때마다 등록하는데, 서버에 받는 곳이 없어요** — `App.tsx:31-35`, `services/notifications.ts:31-51`
+   - 문제: 서버엔 `POST /users/:id/push-token`이 없음(`TripJapan_Server` 전체에 push-token 없음) → 매번 404인데 `res.ok`를 안 봐서 조용히 실패. 그런데도 로그인 상태로 앱을 켤 때마다 알림 권한 창 요청 + Expo 토큰 요청을 함.
+   - 같이: 알림 설정에서 "앱 푸시 알림"을 꺼도(`NotificationSettingsScreen`) App.tsx는 설정을 안 보고 등록함. 첫 로그인 직후 아무 설명 없이 알림 권한 창이 뜨는데, 권한 안내 화면(`PermissionNoticeScreen.container.tsx`)엔 알림이 없고 "기능을 처음 쓸 때 물어봐요"라고 적혀 있음.
+   - 제안: 서버 라우트(인증 확인 포함)가 생기기 전까진 App.tsx 자동 등록을 빼고 알림 설정 스위치에서만 등록. 생기면 `res.ok` 확인, 같은 토큰이면 다시 안 보냄(AsyncStorage에 마지막 토큰), projectId는 `app.config.js` 값(`Constants.expoConfig.extra.eas.projectId`)으로. 안드로이드 13+는 권한 요청 전에 알림 채널(`setNotificationChannelAsync`)이 있어야 창이 뜨는 걸로 알고 있어 실기기 확인 필요.
+   - 영향: 중간(필요 없는 권한 창·요청, 알림 끔 설정 무시).
+2. **카카오·구글 로그인 창을 그냥 닫으면 버튼이 5분 동안 돌기만 해요** — `screens/auth/components/KakaoLogin.tsx:29-53`, `GoogleLogin.tsx` 같은 자리
+   - 문제: 브라우저를 열고 폴링하는 동안 `loading`이라 kit Button이 눌리지 않음. 사용자가 브라우저에서 뒤로 가 앱에 돌아오면 취소 수단 없이 5분 타임아웃까지 스피너만 보임(앱을 꺼야 함). `/auth/session/init`이 콜드스타트 502(HTML)면 `res.json()` 오류 문구("JSON Parse error…")가 그대로 알림에 뜸.
+   - 제안: 폴링 중에도 버튼은 다시 누를 수 있게(누르면 이전 폴링 취소 + 새 세션), 또는 AppState가 active로 돌아오면 "로그인을 마치지 않았어요" + 재시도. `res.ok` 확인 후 한국어 안내. 두 파일이 90줄 거의 같은 코드라 `useOAuthPolling(provider)` 훅 하나로.
+   - 영향: 중간(첫 화면에서 막힘).
+3. **사진 탭 격자가 가상화되지 않아 글이 늘수록 무거워져요** — `components/express/index.tsx:134-185` `ExploreGrid`(타비톡 `CommunityScreen.view.tsx:109`에서 FlatList 머리글로 씀)
+   - 문제: 받은 사진 글 전부를 한 번에 그리고, 더 불러올 때마다 격자 전체(이미지 수십~수백 장)를 다시 만듦. 화면 밖 사진도 계속 메모리에 있음.
+   - 제안: 6장 덩어리(block)를 FlatList `data`로 두고 덩어리 하나를 `renderItem`(memo)으로. 영향: 중간(사진 글이 쌓이면 스크롤·메모리).
+4. **사진 크게 보기 닫기 버튼에 이름이 없어요** — `components/ui/ImageLightbox.tsx:43-49`
+   - 문제: 아이콘만 있는 TouchableOpacity라 TalkBack이 "버튼"으로만 읽어 닫는 법을 알 수 없음.
+   - 제안: `accessibilityRole="button" accessibilityLabel="닫기"`. 같이: kit `Press`가 `disabled`일 때 `accessibilityState`가 없고, `Chip`·`Segment`·mix `CategoryBar`도 선택 상태(`selected`)를 안 알림. 영향: 작다.
+5. **`navigation/navigationRef.tsx`가 아무 데도 연결 안 돼요** — App.tsx(`:28`, `:50`)는 자기 `useRef`를 NavigationContainer에 붙이고, 공용 `navigationRef`·`navigate()`는 아무도 안 씀.
+   - 문제: 나중에 알림 탭 이동 등에 `navigate()`를 쓰면 `isReady()`가 늘 false라 조용히 아무 일도 안 일어남.
+   - 제안: App.tsx가 공용 `navigationRef`를 쓰게 하거나 파일을 지움(App.tsx의 지역 ref도 쓰는 곳 없음). 영향: 작다(잠재).
+6. **탭 파라미터 타입이 비어 있어 `as any`로 넘김** — `navigation/MainTabNavigator.tsx:20-26`
+   - 문제: 홈·일정·타비톡이 `undefined`로만 정의돼 중첩 이동(`HomeScreen.container.tsx:52·60`, `JapanMap.tsx:244`)이 `as any`로 타입 검사를 건너뜀. `ReviewWrite` 파라미터 타입도 스택 네 곳에 따로 있고 홈 쪽(`HomeStackNavigator.tsx:20`)만 `existingReview`가 빠짐.
+   - 제안: `NavigatorScreenParams<ScheduleStackParamList>` 등으로, ReviewWrite 타입은 한 곳에 두고 가져다 씀. 영향: 작다.
+7. **누름 반응이 JS 스레드에서 돌아요** — `components/kit/index.tsx:56-58` `Press`
+   - 문제: 배경색 보간 때문에 `useNativeDriver: false` → 글자·카드 전부의 누름 축소가 JS에서 계산됨. 목록 불러오는 중(JS 바쁨)엔 눌러도 늦게 반응. 대부분은 `pressedBg`를 안 씀.
+   - 제안: `pressedBg`가 없으면 native driver로(값 두 개로 분리). 영향: 작다.
+8. **시트가 처음 잰 높이에 묶여요** — `components/mix/SnapSheet.tsx:36-39`, `:48-51`
+   - 문제: 위치는 처음 `h`일 때 한 번만 맞춤. 부모 높이가 나중에 바뀌면(첫 onLayout 뒤 다시 잼, 키보드) 시트 높이(`h*high`)는 바뀌는데 이동량은 옛 값 → `level`을 안 주는 화면에선 끌기 전까지 시트가 어긋난 위치.
+   - 제안: `h`가 바뀌면 `snapTo(at.current)`. 영향: 작다.
+9. **하드코딩 색** — kit `Button`·`Chip`·`Tip`의 `"#FFFFFF"`(`kit/index.tsx:260·373·383` → `colors.textInverse`), `SnapSheet.tsx:99`·`express:220`의 `shadowColor: "#000"`(→ `colors.shadow`), `express:222` 잠긴 뱃지 베일, `ImageLightbox.tsx:62·70·80`·`ImageGrid.tsx:106`의 `rgba(...)`(→ scrim 토큰 하나). 탭바 `MainTabNavigator.tsx` 높이 62·글자 12·아이콘 24도 숫자(그리고 `tabBarLabel`을 직접 그려 `tabBarLabelStyle`은 안 쓰임). 영향: 작다.
+10. **아무도 안 쓰는 파일·부품** — `components/layout/` 셋 다(`SafeAreaWrapper` 0줄, `Center`, `ScreenWrapper`), `components/ui/Card.tsx`·`ui/styles.ts`(0줄), `ui/ImageWithFallback.tsx`, `ui/IconSymbol(.ios).tsx`, `ui/TabBarBackground(.ios).tsx`(Expo 템플릿 잔재), kit `ListHeader`·`Section`·`IconBtn`·`Segment`, mix `StatusCover`·`PhotoCardSkeleton`·`MoreLink`·`Hairline`·`SectionTitle`, express `CoverGrid`·`badgeLabel` export(내부에서만), `Header`의 오른쪽 버튼 4개(`rightButtons`를 넘기는 화면 없음 → `ui/IconButton`도 같이 안 쓰임, 그리고 IconButton엔 접근성 이름 prop이 없음), `navigationRef.tsx`. 항공·호텔·투어 스택 파일은 사용자 결정으로 남김.
+    - 주의: `styles/foundation.ts:41` 주석은 "구역 간격은 kit `Section`을 쓴다"인데 실제로 쓰는 화면이 없음 → 지우면 주석도 고칠 것. 영향: 작다.
+- 문제 없음: `Spinner`·`Skeleton`·`FadeUp`·`IntroScreen`의 애니메이션은 언마운트 때 멈춤, `SettledMarker`(타이머 정리, 바뀔 때만 추적), 알림 응답 리스너 정리, `RootStackNavigator`의 권한 안내 → 로그인 분기, 탭바 숨김 대상 화면 이름(실제 라우트와 일치).
