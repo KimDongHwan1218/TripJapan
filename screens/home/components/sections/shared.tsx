@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
-import { prefetchPlaces, usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
+import { usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
 import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
@@ -31,28 +31,18 @@ export const PLACE_CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap>
   shopping: "bag-handle",
 };
 
+// 홈 타비 PICK — 카테고리 바가 홈에서 빠져 "전체"만 쓰는데, 관광·맛집·카페·쇼핑까지 미리 받아
+// 홈 첫 진입에 places 요청이 5개였음(콜드스타트 서버에 부담, 2026-12-02 코드 리뷰) → "전체" 하나만
 export function useTaviPick(region = "") {
   const navigation = useNavigation<TabNav>();
-  const [cat, setCat] = useState<PickCategory>(PICK_CATEGORIES[0]);
-  const { places, loading } = usePlaces(cat.apiKey, "", region);
-  // 카테고리 전환이 즉시 보이도록 전부 미리 받아 둠
-  useEffect(() => {
-    prefetchPlaces(PICK_CATEGORIES.map((c) => c.apiKey), region);
-  }, [region]);
+  const { places, loading } = usePlaces("", "", region);
 
   const openPlace = (place: Place) =>
     navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any);
 
-  const openMore = () => {
-    if (!cat.apiKey) return navigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any);
-    navigation.navigate("검색", {
-      screen: "CategoryScreen",
-      params: { categoryKey: cat.apiKey, categoryLabel: cat.screenLabel },
-      initial: false,
-    } as any);
-  };
+  const openMore = () => navigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any);
 
-  return { cat, setCat, places, loading, openPlace, openMore };
+  return { places, loading, openPlace, openMore };
 }
 
 export function useLatestTalk(limit: number) {
