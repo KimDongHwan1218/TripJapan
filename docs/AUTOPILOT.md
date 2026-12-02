@@ -81,7 +81,7 @@
 5. 끝나면 `PATCH /tasks/:id`(result = 원인 → 변경 → 검증, commit_sha), `POST /logs`, docs/HISTORY.md 한 줄.
 6. 한도가 가까우면 하던 일을 커밋하고 `PUT /state` → limited, next_resume_at. 일이 없으면 idle.
 
-클라우드 세션의 한계(2026-12-02 4·5회차 확인): master 직접 push는 거부됨(기록 문서도 autopilot/ 브랜치로 올리고 결재 때 같이 합침), Supabase에 직접 못 붙음(프록시 차단 — 스크린샷 서명 주소도 못 열어서 그림은 대시보드에서만 보임), DB 키 없음(→ 장소 이름 재번역은 서버 `/autopilot/place-names` 경유, 결재 #26), 브랜치 삭제는 권한 거부(반려 브랜치는 남겨 두고 작업을 done 처리). 서브에이전트로 코드 리뷰를 돌릴 땐 작업 폴더 브랜치를 바꾸지 말고 git worktree로 따로 작업.
+클라우드 세션의 한계(2026-12-02 4·5회차 확인): master 직접 push는 거부됨(기록 문서도 autopilot/ 브랜치로 올리고 결재 때 같이 합침), Supabase에 직접 못 붙음(프록시 차단 — 스크린샷 서명 주소도 못 열어서 그림은 대시보드에서만 보임), DB 키 없음(→ 장소 이름 재번역은 서버 `/autopilot/place-names` 경유, 결재 #26), 브랜치 삭제는 권한 거부(반려 브랜치는 남겨 두고 작업을 done 처리). 서브에이전트로 코드 리뷰를 돌릴 땐 작업 폴더 브랜치를 바꾸지 말고 git worktree로 따로 작업. 6회차: 한 회차에 브랜치를 여러 개 push하면 뒤쪽 push에 에뮬레이터가 안 뜨는 일이 있음 → `POST actions/workflows/emulator.yml/dispatches {ref}`로 직접 실행(됨). 대기열에 1시간 넘게 멈춘 실행은 취소 API가 거부돼서 같은 브랜치에 다시 push(concurrency가 옛 실행을 취소).
 
 지키는 것: 앱 저장소는 공개 — 비밀값·스크린샷·실사용자 정보를 커밋·로그·메시지에 넣지 않는다. 서버 main push = 배포라 서버 변경은 승인 받고. 앱 빌드·스토어 배포는 하지 않는다. 실기기 확인이 필요한 건 "실기기 확인 대기"로 남긴다.
 
