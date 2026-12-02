@@ -19,6 +19,8 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
   const [loading, setLoading] = useState(false);
   const cancelledRef = useRef(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 버튼을 다시 누르면 이전 폴링이 cancelledRef=false로 되살아나 두 개가 같이 돌았음(2026-12-02 코드 리뷰) → 회차 번호로 이전 회차를 끝냄
+  const runRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -30,6 +32,8 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
   const handlePress = async () => {
     setLoading(true);
     cancelledRef.current = false;
+    const run = ++runRef.current;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
     try {
       // redirectUri 없이 세션 생성 → 서버가 폴링 모드로 동작
@@ -39,7 +43,7 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
 
       // 5분 타임아웃
       timeoutRef.current = setTimeout(() => {
-        cancelledRef.current = true;
+        if (runRef.current === run) runRef.current++;
         setLoading(false);
       }, 5 * 60 * 1000);
 
@@ -47,7 +51,7 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
       await Linking.openURL(`${API_BASE}/auth/google/start?session=${tempSessionId}`);
 
       // 폴링 시작
-      poll(tempSessionId, secret);
+      poll(tempSessionId, secret, run);
     } catch (err: any) {
       setLoading(false);
       onError?.(err);
@@ -55,10 +59,11 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
     }
   };
 
-  const poll = async (tempSessionId: string, secret?: string) => {
-    while (!cancelledRef.current) {
+  const poll = async (tempSessionId: string, secret: string | undefined, run: number) => {
+    const stale = () => cancelledRef.current || runRef.current !== run;
+    while (!stale()) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
-      if (cancelledRef.current) break;
+      if (stale()) break;
 
       try {
         const res = await fetch(`${API_BASE}/auth/session/status/${tempSessionId}`);
@@ -70,11 +75,11 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
           if (!consumeRes.ok) {
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
             setLoading(false);
-            if (!cancelledRef.current) Alert.alert("로그인 실패", "로그인 정보를 받지 못했어요. 다시 시도해주세요.");
+            if (!stale()) Alert.alert("로그인 실패", "로그인 정보를 받지 못했어요. 다시 시도해주세요.");
             return;
           }
           const data = await consumeRes.json();
-          if (cancelledRef.current) return;
+          if (stale()) return;
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
           setLoading(false);
           onSuccess(data);
@@ -82,7 +87,7 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
         }
 
         if (status === "invalid") {
-          if (!cancelledRef.current) {
+          if (!stale()) {
             setLoading(false);
             Alert.alert("로그인 실패", "세션이 만료되었습니다. 다시 시도해주세요.");
           }
