@@ -13,7 +13,8 @@ export type TripCity =
   | "Fukuoka"
   | "Beppu"
   | "Yufuin"
-  | "Okinawa";
+  | "Okinawa"
+  | "Takamatsu";
   // 도시 하나에 대한 모든 메타 정보
 export type CityMeta = {
   key: TripCity;
@@ -219,6 +220,19 @@ export const CITY_META: Record<TripCity, CityMeta> = {
     center: { lat: 26.2124, lng: 127.6809 },
     region: { latDelta: 0.12, lngDelta: 0.12 },
   },
+
+  // 16번째 도시(2026-12-02 사용자). 사진은 위키미디어 공용 CC BY 3.0 — 출처는 assets/cities/CREDITS.md
+  Takamatsu: {
+    key: "Takamatsu",
+    label: {
+      ko: "다카마쓰",
+      en: "Takamatsu",
+      ja: "高松",
+    },
+    image: require("@/assets/cities/takamatsu.jpg"),
+    center: { lat: 34.3428, lng: 134.0466 },
+    region: { latDelta: 0.08, lngDelta: 0.08 },
+  },
 };
 // 화면에 보여줄 한글 도시명. DB/라우트엔 TripCity 영문 키("Tokyo")가 저장돼 있어서
 // 그대로 출력하면 "오늘 Tokyo 여행"처럼 영문이 섞여 나오던 곳들이 있었음
@@ -228,12 +242,13 @@ export function getCityLabel(city?: string | null): string {
 }
 
 // 지방(권역)별 묶음 — 여행 만들기 도시 선택 시안 C 등에서 "어느 쪽으로 가는지"부터 보이게.
-// 도시 목록과 따로 놀지 않게 CITY_META 키만 참조(15개 전부 한 번씩)
+// 도시 목록과 따로 놀지 않게 CITY_META 키만 참조(16개 전부 한 번씩)
 export const CITY_AREAS: { label: string; cities: TripCity[] }[] = [
   { label: "간토", cities: ["Tokyo", "Yokohama", "Hakone"] },
   { label: "간사이", cities: ["Osaka", "Kyoto", "Kobe", "Nara"] },
   { label: "주부", cities: ["Nagoya", "Takayama"] },
   { label: "홋카이도", cities: ["Sapporo", "Otaru"] },
+  { label: "시코쿠", cities: ["Takamatsu"] },
   { label: "규슈", cities: ["Fukuoka", "Beppu", "Yufuin"] },
   { label: "오키나와", cities: ["Okinawa"] },
 ];
