@@ -206,7 +206,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
       )}
 
       {items.length === 0 && (
-        <Text style={styles.empty}>일정이 없습니다. 지도에서 장소를 추가해보세요.</Text>
+        <Text style={styles.empty}>일정이 없어요. 지도에서 장소를 추가해 보세요.</Text>
       )}
     </View>
   );

@@ -80,7 +80,7 @@ export default function TravelInfoView({
           }
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>해당 카테고리에 정보가 없습니다.</Text>
+              <Text style={styles.emptyText}>이 분류엔 아직 정보가 없어요.</Text>
             </View>
           }
           renderItem={({ item }) => (

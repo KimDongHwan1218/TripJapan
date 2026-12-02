@@ -92,7 +92,7 @@ export default function TravelAlertDetailScreen() {
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
             <View style={styles.centerWrap}>
-              <Text style={styles.emptyText}>현재 발령 중인 일본 여행경보가 없습니다.</Text>
+              <Text style={styles.emptyText}>지금 내려진 일본 여행경보는 없어요.</Text>
             </View>
           }
         />

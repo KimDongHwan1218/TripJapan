@@ -107,7 +107,7 @@ export default function TaviTalkPostDetailContainer() {
         body: JSON.stringify({ reporter_id: Number(user.id), reason }),
       });
       if (res.status === 409) {
-        showToast("이미 신고한 게시글입니다.", "info");
+        showToast("이미 신고한 글이에요.", "info");
       } else if (!res.ok) {
         showToast("신고에 실패했어요.", "error");
       } else {

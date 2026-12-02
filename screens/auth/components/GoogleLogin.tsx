@@ -76,7 +76,7 @@ export default function GoogleLoginButton({ onSuccess, onError }: Props) {
         if (status === "invalid") {
           if (!cancelledRef.current) {
             setLoading(false);
-            Alert.alert("로그인 실패", "세션이 만료되었습니다. 다시 시도해주세요.");
+            Alert.alert("로그인 실패", "로그인 시간이 지났어요. 다시 해 주세요.");
           }
           return;
         }

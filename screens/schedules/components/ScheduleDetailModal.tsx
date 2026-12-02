@@ -72,7 +72,7 @@ export default function ScheduleDetailModal() {
 
   const activityError =
     touched.activity && !activity.trim()
-      ? "할 일은 필수입니다"
+      ? "할 일을 적어 주세요"
       : null;
 
   const hasError = !!activityError;
@@ -106,7 +106,7 @@ export default function ScheduleDetailModal() {
 
     Alert.alert(
       "일정 삭제",
-      "이 일정은 복구할 수 없습니다.\n정말 삭제할까요?",
+      "지운 일정은 되돌릴 수 없어요.\n정말 삭제할까요?",
       [
         { text: "취소", style: "cancel" },
         {
