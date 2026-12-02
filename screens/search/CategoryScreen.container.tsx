@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MapView, { Region } from "react-native-maps";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -7,6 +7,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import CategoryScreenView, { CATS } from "./CategoryScreen.view";
+import type { Place } from "./hooks/usePlaces";
 import { usePlacesInBounds, type Bounds } from "./hooks/usePlacesInBounds";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
@@ -60,6 +61,9 @@ export default function CategoryScreenContainer() {
     region.latitudeDelta / searchedAt.latitudeDelta > 1.6 ||
     region.latitudeDelta / searchedAt.latitudeDelta < 0.5;
 
+  // 시트 카드(memo)가 지도를 끌 때 다시 그려지지 않게 같은 함수를 유지
+  const openDetail = useCallback((p: Place) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source }), [navigation]);
+
   const area = searchedAt === initialRegion ? meta.label.ko : "이 지역";
   const catLabel = CATS.find((c) => c.key === cat)?.label ?? "장소";
 
@@ -92,7 +96,7 @@ export default function CategoryScreenContainer() {
         setBounds(toBounds(region));
       }}
       onSelect={setSelected}
-      onOpen={(p) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source })}
+      onOpen={openDetail}
     />
   );
 }
