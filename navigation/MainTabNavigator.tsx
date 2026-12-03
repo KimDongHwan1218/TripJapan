@@ -70,6 +70,9 @@ export default function MainTabs() {
       <StatusBar style="dark" />
 
       <Tab.Navigator
+        // 시안 D: 타비톡은 탭 버튼이 없고 둘러보기 [여행자 이야기] 칸으로 들어감. 기본값(firstRoute)이면 거기서 안드로이드 뒤로가
+        // 둘러보기가 아니라 홈으로 튐(17회차 점검) → 지나온 탭 순서대로 돌아가게
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           tabBarStyle,
