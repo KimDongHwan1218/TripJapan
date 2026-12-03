@@ -8,6 +8,18 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 서버 오늘 합친 6브랜치 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
+
+push-tokens·post-search·admin-queries·anime-titles-cache·badge-kst·weather-rain-prob. 인증 누락·필터 주입 없음, post-search·weather-rain-prob 문제 없음.
+1. ✅(`autopilot/server-small-fixes-24`, #216) 푸시 보내기 묶음 하나가 연결 오류면 전체 500 → 다시 누르면 중복 발송, 시간 제한 없음(utils/expoPush.js).
+2. ✅(#216) 보낼 토큰 `.limit(5000)` 정렬 없음 → 1000행 상한에서 말없이 잘림(routes/push.js).
+3. **알고 둠**: `/push/token` upsert onConflict token — 남의 Expo 토큰 문자열을 알면 그 폰을 자기 계정으로 가져감. 같은 폰 계정 바꾸기용 설계, 토큰을 알기 어려워 위험 낮음.
+4. 사진 내리기 재시도 409 — 이미 #193(image-sources-fixes)에서 고침.
+5. ✅(#216) 애니 성지 개수 정렬 없이 쪽 나누기(routes/animePilgrimage.js) → `.order("id")`.
+6. ✅(#216) 관리자 `safeTerm`이 `"` `\` `:`를 안 막아 500(routes/admin.js) → 커뮤니티 검색과 같은 글자.
+7. 뱃지 trips 조회 limit 없음(utils/badges.js:12) — 1000행 넘으면 잘림. 사용자 7명이라 지금은 둠. 영향: 작다.
+- 앱 master WeatherDetailScreen은 아직 `precipitation_probability_max`를 안 부름(앱 쪽 미병합), 앱 master 푸시 토큰은 옛 경로(→ push-token-app 결재 대기).
+
 ## 서버·앱 API 대조(서브에이전트, 2026-12-03 오토파일럿 23회차)
 
 **404·실패**: 푸시 토큰 옛 경로(→ #170), 탈퇴 DELETE /users 없음(→ 고르기 #202), 관리자 장소 사진 업로드 401(→ 서버 admin-upload-url #209).
