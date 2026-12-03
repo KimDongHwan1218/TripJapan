@@ -57,9 +57,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const refreshing = useRef<Promise<string | null> | null>(null);
   const refreshAccessToken = (): Promise<string | null> => {
     if (!refreshing.current) {
-      refreshing.current = refreshOnce().finally(() => {
-        refreshing.current = null;
+      const p: Promise<string | null> = refreshOnce().finally(() => {
+        if (refreshing.current === p) refreshing.current = null; // 로그인·로그아웃으로 이미 비웠으면 새 것을 지우지 않음
       });
+      refreshing.current = p;
     }
     return refreshing.current;
   };
@@ -140,6 +141,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그인
   const login = async (data: AuthData) => {
+    refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(data.user);
     setAccessToken(data.accessToken);
 
@@ -150,6 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그아웃
   const logout = async () => {
+    refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(null);
     setAccessToken(null);
 
