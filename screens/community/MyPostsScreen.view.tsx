@@ -1,11 +1,17 @@
-import { View, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from "react-native";
+import React, { useMemo, useState } from "react";
+import { View, FlatList, StyleSheet, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
-import { layout, colors, spacing, typography, radius } from "@/styles";
+import EmptyState from "@/components/ui/EmptyState";
+import { Segment, SubTop } from "@/components/kit";
+import { mix, t } from "@/components/mix";
+import { ui } from "@/styles/foundation";
 import type { Post } from "@/contexts/CommunityContext";
-import { getCategoryLabel } from "./utils/postSelectors";
+import { FeedRow } from "./CommunityScreen.view";
+
+// 내가 쓴 글 — 정보 구조(2026-12-03, docs/research/ia-audit.md 내가 쓴 글).
+// 예전: 옛 Header + 게시판 배지 카드(타비톡 목록과 다른 모양), 최신순뿐. 내 글에서 궁금한 건 "반응이 생긴 글"이라
+// [최신순 | 반응 많은 순]을 두고, 줄 모양은 타비톡 피드(FeedRow)와 같게. 진입점은 내 정보 탭 '내가 쓴 글'.
 
 type Props = {
   posts: Post[];
@@ -16,115 +22,48 @@ type Props = {
   onRefresh: () => void;
 };
 
-export default function MyPostsView({
-  posts,
-  loading,
-  error,
-  onPressPost,
-  onGoBack,
-  onRefresh,
-}: Props) {
-  return (
-    <View style={styles.container}>
-      <Header backwardButton="simple" title="내가 쓴 글" />
+const keyExtractor = (item: Post) => item.id.toString();
+const reaction = (p: Post) => (p.commentsCount ?? 0) * 2 + (p.likesCount ?? 0); // 댓글이 좋아요보다 "답할 일"이라 더 무겁게
 
+export default function MyPostsView({ posts, loading, error, onPressPost, onGoBack, onRefresh }: Props) {
+  const [sort, setSort] = useState(0);
+  const data = useMemo(() => (sort === 0 ? posts : [...posts].sort((a, b) => reaction(b) - reaction(a))), [posts, sort]);
+
+  return (
+    <View style={s.screen}>
+      <SubTop onBack={onGoBack} title="내가 쓴 글" background={mix.bg} />
       {loading && posts.length === 0 ? (
-        <View style={styles.center}>
+        <View style={s.center}>
           <Spinner size="small" onRetry={onRefresh} />
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
-            <Text style={styles.retryText}>다시 시도</Text>
-          </TouchableOpacity>
+        <View style={s.center}>
+          <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description={error} actionLabel="다시 시도" onAction={onRefresh} />
         </View>
       ) : (
         <FlatList
-          data={posts}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.content}
-          refreshControl={
-            <RefreshControl refreshing={loading} onRefresh={onRefresh} tintColor={colors.primary} />
-          }
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="document-text-outline" size={48} color={colors.neutral300} />
-              <Text style={styles.emptyText}>아직 작성한 게시글이 없어요</Text>
-            </View>
-          }
-          renderItem={({ item }) => (
-            <TouchableOpacity style={styles.card} onPress={() => onPressPost(item.id)}>
-              <View style={styles.cardTop}>
-                <View style={styles.categoryBadge}>
-                  <Text style={styles.categoryText}>
-                    {getCategoryLabel(item.category)}
-                  </Text>
-                </View>
-                <Text style={styles.date}>
-                  {item.created_at ? new Date(item.created_at).toLocaleDateString("ko-KR") : ""}
-                </Text>
+          data={data}
+          keyExtractor={keyExtractor}
+          renderItem={({ item }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} />}
+          contentContainerStyle={{ paddingBottom: 48 }}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[ui.red]} />}
+          ListHeaderComponent={
+            posts.length > 1 ? (
+              <View style={s.seg}>
+                <Segment items={["최신순", "반응 많은 순"]} index={sort} onChange={setSort} />
               </View>
-
-              <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
-              <Text style={styles.preview} numberOfLines={2}>{item.content}</Text>
-
-              <View style={styles.metaRow}>
-                <View style={styles.metaItem}>
-                  <Ionicons name="heart-outline" size={16} color={colors.textTertiary} />
-                  <Text style={styles.metaText}>{item.likesCount ?? 0}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Ionicons name="chatbubble-outline" size={16} color={colors.textTertiary} />
-                  <Text style={styles.metaText}>{item.commentsCount ?? 0}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Ionicons name="eye-outline" size={16} color={colors.textTertiary} />
-                  <Text style={styles.metaText}>{item.views ?? 0}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          )}
+            ) : null
+          }
+          ListEmptyComponent={<Text style={s.empty}>아직 쓴 글이 없어요. 타비톡에서 첫 글을 남겨 보세요</Text>}
         />
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { ...layout.screen },
-  content: { padding: spacing.lg, gap: spacing.md },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.md },
-
-  empty: { alignItems: "center", marginTop: 80, gap: spacing.sm },
-  emptyText: { ...typography.body, color: colors.textTertiary },
-
-  errorText: { ...typography.body, color: colors.danger },
-  retryBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.sm },
-  retryText: { color: colors.primaryHover, fontWeight: "600" },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-
-  categoryBadge: {
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.full,
-  },
-  categoryText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-
-  date: { ...typography.caption, color: colors.textTertiary },
-
-  title: { fontSize: 16, fontWeight: "700", color: colors.textPrimary, lineHeight: 24 },
-  preview: { ...typography.body, color: colors.textSecondary, lineHeight: 20 },
-
-  metaRow: { flexDirection: "row", gap: spacing.md, marginTop: spacing.xs },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaText: { ...typography.caption, color: colors.textTertiary },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: mix.bg },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  seg: { paddingHorizontal: mix.gutter, paddingTop: 8, paddingBottom: 8 },
+  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
 });
