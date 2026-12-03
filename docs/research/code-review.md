@@ -15,6 +15,11 @@
 **아무도 안 부르는 서버 경로(지울지 나중에)**: POST /auth/kakao/token·google/token(#203이 막음), GET /users/:id, PATCH /trips/:id(도시만), GET /schedules?trip_day_id=,
 /community posts/draft 3개·PATCH comments/:id·GET posts/hot(#172가 씀)·?q= 검색(#161이 씀), POST /translate/speech-to-text(앱은 /stt), DELETE /push/token(#170이 씀).
 **알고 둔 것**: 리뷰 작성 토큰 없으면 본문 user_id를 믿음(places.js — 설치된 옛 앱 호환, 다음 빌드 뒤 막기).
+**제안(결재 전, 코드 안 바꿈) — 401 재시도를 한 곳에서**: 토큰 만료(401) 때 갱신 후 다시 보내는 곳은 TripContext뿐(여행 만들기 + #212 쓰기 5개).
+즐겨찾기·타비톡 글쓰기·댓글·좋아요·신고·리뷰·프로필 사진·번역(13파일)은 401이면 그냥 실패 → 며칠 안 켠 앱을 열자마자 쓰면 실패만.
+AuthContext에 `authFetch(path, init)`(지금 토큰으로 보내고 401이면 refreshAccessToken 후 한 번 더)를 두고 하나씩 옮기기(FN-092 공통 API 클라이언트의 첫 단계).
+정보 구조 시안(ia-base)이 같은 화면을 많이 고쳐서, 시안을 고른 뒤 하는 게 충돌이 적음. 영향: 중간.
+관리자 사이트 XSS 점검(23회차): 사용자 글·장소 이름·사진 주소를 innerHTML에 넣는 55곳 모두 escapeHtml — 문제 없음.
 
 ## 22회차 결재 대기 앱 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 23회차)
 
