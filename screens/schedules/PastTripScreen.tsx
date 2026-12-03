@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { BackButton } from "@/components/kit";
-import { View, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
+import { kit, Press, SubTop, type } from "@/components/kit";
+import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
-import { getScheduleSubtitle } from "@/domain/schedule";
+import { getScheduleSubtitle, sortSchedules } from "@/domain/schedule";
 import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -18,8 +17,11 @@ type RouteParams = { tripId: number; city: string; start_date: string; end_date:
 
 type DaySchedule = { day: TripDay; schedules: Schedule[] };
 
+// 지난 여행 보기 — 정보 구조(2026-12-03, docs/research/ia-audit.md 지난 여행 보기).
+// 예전: 자체 헤더에 ISO 날짜("2026-11-14 · 3박4일"), Day별 글자 목록뿐, 정렬이 서버 순서(메인 일정과 다를 수 있음).
+// 다녀온 여행에서 하고 싶은 건 ① 어디 갔었나 ② 내가 다녀온 곳 리뷰 → 요약 머리(기간·장소 수) + 장소마다 '리뷰 쓰기'.
+// 지도·"이 일정으로 새 여행"은 다음 단계(지도 부품 재사용·서버 API 필요).
 export default function PastTripScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { tripId, city, start_date, end_date } = useRoute<any>().params as RouteParams;
   const { accessToken } = useAuth();
@@ -43,7 +45,7 @@ export default function PastTripScreen() {
       setTrip(data.trip);
       const days: DaySchedule[] = (data.trip_days ?? []).map((day: TripDay) => ({
         day,
-        schedules: (data.schedules ?? []).filter((s: Schedule) => s.trip_day_id === day.id),
+        schedules: (data.schedules ?? []).filter((s: Schedule) => s.trip_day_id === day.id).sort(sortSchedules),
       }));
       setSchedulesByDay(days);
     } catch (e) {
@@ -67,14 +69,22 @@ export default function PastTripScreen() {
     } catch { return ""; }
   })();
 
+  const placeCount = schedulesByDay.reduce((n, d) => n + d.schedules.length, 0);
+  const writeReview = (s: Schedule) => {
+    const id = Number(s.place_id);
+    if (!s.place_id || !Number.isFinite(id)) return;
+    navigation.navigate("ReviewWrite", { placeId: id, placeName: s.place_name || s.activity });
+  };
+
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <BackButton />
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerCity}>{getCityLabel(city)}</Text>
-          <Text style={styles.headerDate}>{start_date} · {nights}</Text>
-        </View>
+    <View style={styles.container}>
+      <SubTop onBack={() => navigation.goBack()} background={colors.surface} />
+      <View style={styles.head}>
+        <Text style={type.t3}>{getCityLabel(city)} 여행</Text>
+        <Text style={[type.t6, { marginTop: 4 }]}>
+          {dotDate(start_date, true)} – {dotDate(end_date, false)} · {nights}
+          {!loading && !error ? ` · 장소 ${placeCount}곳` : ""}
+        </Text>
       </View>
 
       {loading ? (
@@ -94,10 +104,10 @@ export default function PastTripScreen() {
           {schedulesByDay.map((ds, idx) => (
             <View key={ds.day.id} style={styles.daySection}>
               <Text style={styles.dayTitle}>
-                Day {idx + 1} | {formatDate(ds.day.date)}
+                {idx + 1}일차 · {formatDate(ds.day.date)}
               </Text>
               {ds.schedules.length === 0 ? (
-                <Text style={styles.empty}>일정이 없습니다</Text>
+                <Text style={styles.empty}>이날은 일정이 없어요</Text>
               ) : (
                 ds.schedules.map((s, i) => (
                   <View key={s.id} style={styles.item}>
@@ -108,6 +118,11 @@ export default function PastTripScreen() {
                       <Text style={styles.activity}>{s.activity}</Text>
                       {getScheduleSubtitle(s) ? <Text style={styles.place}>{getScheduleSubtitle(s)}</Text> : null}
                     </View>
+                    {s.place_id && Number.isFinite(Number(s.place_id)) ? (
+                      <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
+                        <Text style={[type.t7, { color: kit.text1, fontWeight: "600" }]}>리뷰 쓰기</Text>
+                      </Press>
+                    ) : null}
                   </View>
                 ))
               )}
@@ -120,6 +135,13 @@ export default function PastTripScreen() {
   );
 }
 
+// "2026.11.14" / 끝 날짜는 "11.17"(같은 해면 연도 생략)
+function dotDate(v: string, withYear: boolean) {
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v;
+  return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
+}
+
 function formatDate(dateStr: string) {
   try {
     return new Date(dateStr).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
@@ -129,20 +151,8 @@ function formatDate(dateStr: string) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    gap: 12,
-  },
-  backBtn: { padding: 4 },
-  headerInfo: { flex: 1 },
-  headerCity: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-  headerDate: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
+  head: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 20, backgroundColor: colors.surface },
+  reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
 
   daySection: {
     backgroundColor: colors.surface,
