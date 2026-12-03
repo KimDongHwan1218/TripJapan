@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import Text from "@/components/ui/Text";
 import { Audio } from "expo-av";
@@ -43,6 +43,27 @@ export default function VoiceTranslationScreen() {
   const [recognizedText, setRecognizedText] = useState("");
   const [result, setResult] = useState("");
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  // 녹음 중에 뒤로 가면 녹음이 안 멈춰 마이크가 계속 켜져 있었고, 다시 들어오면 "한 번에 녹음 하나만" 오류로
+  // "녹음을 시작할 수 없어요"만 떴음(2026-12-02 코드 리뷰) → 화면을 떠날 때 정리
+  const recRef = useRef<Audio.Recording | null>(null);
+  useEffect(() => {
+    recRef.current = recording;
+  }, [recording]);
+  // 권한 창·녹음 준비를 기다리는 동안 마이크를 또 누르면 녹음이 두 개 시작돼 하나는 안 풀렸고, 준비 중에 화면을 떠나면
+  // 다 만들어진 녹음이 남았음(2026-12-03 오토파일럿) → 시작 중 표시 + 떠난 뒤 만들어진 녹음은 바로 정리
+  const startingRef = useRef(false);
+  const unmountedRef = useRef(false);
+  useEffect(
+    () => () => {
+      unmountedRef.current = true;
+      const rec = recRef.current;
+      if (rec) {
+        rec.stopAndUnloadAsync().catch(() => {});
+        Audio.setAudioModeAsync({ allowsRecordingIOS: false }).catch(() => {});
+      }
+    },
+    []
+  );
 
   const toggleLang = () => {
     setSourceLang((p) => (p === "ko" ? "ja" : "ko"));
@@ -51,6 +72,8 @@ export default function VoiceTranslationScreen() {
   };
 
   const startRecording = async () => {
+    if (startingRef.current || recRef.current) return;
+    startingRef.current = true;
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== "granted") {
@@ -64,17 +87,26 @@ export default function VoiceTranslationScreen() {
       });
 
       const { recording: rec } = await Audio.Recording.createAsync(STT_RECORDING_OPTIONS);
+      if (unmountedRef.current) {
+        rec.stopAndUnloadAsync().catch(() => {});
+        Audio.setAudioModeAsync({ allowsRecordingIOS: false }).catch(() => {});
+        return;
+      }
+      recRef.current = rec;
       setRecording(rec);
       setIsRecording(true);
       setRecognizedText("");
       setResult("");
     } catch {
       Alert.alert("오류", "녹음을 시작할 수 없어요.");
+    } finally {
+      startingRef.current = false;
     }
   };
 
   const stopAndProcess = async () => {
     if (!recording) return;
+    recRef.current = null;
     setIsRecording(false);
     setLoading(true);
 

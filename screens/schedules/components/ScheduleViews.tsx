@@ -139,6 +139,8 @@ export function EmptyTrip({
   recentlyEndedTrip,
   visitedPlaces,
   visitedPlacesLoading,
+  visitedPlacesError,
+  onRetryVisitedPlaces,
   onWriteVisitedReview,
   onPublishTripReview,
 }: {
@@ -149,6 +151,8 @@ export function EmptyTrip({
   recentlyEndedTrip: Trip | null;
   visitedPlaces: VisitedPlace[];
   visitedPlacesLoading: boolean;
+  visitedPlacesError: boolean;
+  onRetryVisitedPlaces: () => void;
   onWriteVisitedReview: (place: VisitedPlace) => void;
   onPublishTripReview: () => void;
 }) {
@@ -158,14 +162,17 @@ export function EmptyTrip({
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        {recentlyEndedTrip && (
+        {/* 다녀온 곳이 0곳이면 제목만 남지 않게 통째로 숨김. 돌아올 때마다 다시 받으므로 목록이 있으면 로딩 표시 없이 그대로 둠(#99) */}
+        {recentlyEndedTrip && (visitedPlaces.length > 0 || visitedPlacesLoading || visitedPlacesError) && (
           <FadeUp index={0} style={{ paddingBottom: 24 }}>
             <Text style={[type.t4, { paddingHorizontal: kit.gutter }]}>{getCityLabel(recentlyEndedTrip.city)} 여행은 어떠셨나요?</Text>
             {visitedPlaces.length > 0 && (
               <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: 4 }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
             )}
-            {visitedPlacesLoading ? (
+            {visitedPlacesLoading && visitedPlaces.length === 0 ? (
               <Spinner size="small" style={{ paddingVertical: 16 }} />
+            ) : visitedPlacesError ? (
+              <ListRow title="다녀온 곳을 불러오지 못했어요" right={<TextLink label="다시 시도" onPress={onRetryVisitedPlaces} />} />
             ) : (
               visitedPlaces.map((place) => (
                 <ListRow

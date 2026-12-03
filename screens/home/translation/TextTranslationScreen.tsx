@@ -29,7 +29,12 @@ export default function TextTranslationScreen() {
   const targetLang: Lang = sourceLang === "ja" ? "ko" : "ja";
   const titleLine1 = targetLang === "ja" ? "일본어로" : "한국어로";
 
+  // 요청 번호 — 번역 중(콜드스타트면 30~60초)에 언어를 바꾸거나 자주 쓰는 문장을 누르면 늦게 온 옛 응답이 결과를 덮었음(17회차) → 옛 응답은 버림
+  const seq = useRef(0);
+
   const toggleLang = () => {
+    seq.current++;
+    setLoading(false);
     setSourceLang((p) => (p === "ko" ? "ja" : "ko"));
     setInputText("");
     setResult("");
@@ -37,6 +42,7 @@ export default function TextTranslationScreen() {
 
   const translate = async () => {
     if (!inputText.trim()) return;
+    const my = ++seq.current;
     setLoading(true);
     setResult("");
     try {
@@ -47,16 +53,18 @@ export default function TextTranslationScreen() {
         body: JSON.stringify({ text: inputText, source: sourceLang, target: targetLang }),
       });
       const data = await res.json();
-      setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
+      if (my === seq.current) setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
-      setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
+      if (my === seq.current) setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
-      setLoading(false);
+      if (my === seq.current) setLoading(false);
     }
   };
 
   // 자주 쓰는 문장: 서버를 거치지 않고 바로 결과 칸에(한국어 → 일본어). 결과가 위에 있으니 맨 위로 올림
   const pickPhrase = (p: Phrase) => {
+    seq.current++;
+    setLoading(false);
     setSourceLang("ko");
     setInputText(p.ko);
     setResult(p.ja);
