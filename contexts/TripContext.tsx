@@ -215,23 +215,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       throw new Error("로그인이 필요해요.");
     }
 
-    const postTrip = (token: string) =>
-      axios.post(`${API_BASE}/trips`, payload, { headers: { Authorization: `Bearer ${token}` } });
-
-    let res;
-    try {
-      res = await postTrip(accessToken);
-    } catch (e: any) {
-      // accessToken이 만료됐을 수 있음(장시간 미사용 등) — 한 번 갱신해서 재시도.
-      // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
-      if (e?.response?.status === 401) {
-        const newToken = await refreshAccessToken();
-        if (!newToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
-        res = await postTrip(newToken);
-      } else {
-        throw e;
-      }
-    }
+    // 401이면 갱신해 한 번 더(withAuth — 시작 때 갱신과 겹쳐도 새 토큰으로). 갱신도 안 되면 명확한 메시지로 던짐
+    const res = await withAuth((h) => axios.post(`${API_BASE}/trips`, payload, { headers: h }));
 
     // 서버가 { trip, trip_days } 반환
     const newTrip: Trip = res.data.trip;
