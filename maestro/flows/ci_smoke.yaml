@@ -29,6 +29,23 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-settings"
 - takeScreenshot: ci_06_settings
+# 설정 하위 화면(옛 헤더 → SubTop 교체 확인, 2026-12-02 오토파일럿). 글자가 바뀌어도 앞 스크린샷은 살게 optional
+- tapOn:
+    text: "공지사항"
+    optional: true
+- takeScreenshot: ci_07_notice
+- back
+- tapOn:
+    text: "긴급 연락처"
+    optional: true
+- takeScreenshot: ci_08_emergency
+- back
+- scroll
+- tapOn:
+    text: "약관"
+    optional: true
+- takeScreenshot: ci_09_policy
+- back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
 - tapOn:
     id: "tab-search"

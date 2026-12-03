@@ -2,7 +2,7 @@ import React from "react";
 import { View, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, radius } from "@/styles";
 
 const CONTACTS = [
@@ -24,7 +24,7 @@ function openCall(number: string) {
 export default function EmergencyContactsScreen() {
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="긴급 연락처" />
+      <SubTop title="긴급 연락처" background={colors.background} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.desc}>
           일본 여행 중 긴급 상황이 발생하면 아래 번호로 연락하세요.
