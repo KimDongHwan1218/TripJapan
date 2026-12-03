@@ -17,6 +17,8 @@ export default function ProfileScreenContainer() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0); // 다시 시도
+  // 글 목록만 실패하면 사진 칸이 말없이 사라졌음(2026-12-03 오토파일럿) → 프로필은 보여 주고 사진 자리에 한 줄
+  const [photosFailed, setPhotosFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -27,11 +29,14 @@ export default function ProfileScreenContainer() {
         if (!r.ok) throw new Error(`profile ${r.status}`);
         return r.json();
       }),
-      fetch(`${ENV.API_BASE_URL}/community/posts?user_id=${userId}&limit=60&offset=0`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${ENV.API_BASE_URL}/community/posts?user_id=${userId}&limit=60&offset=0`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ])
       .then(([prof, posts]) => {
         if (!alive) return;
         setProfile(prof);
+        setPhotosFailed(posts == null);
         setPhotos(
           (Array.isArray(posts) ? posts : [])
             .filter((p: any) => p.image_urls?.length)
@@ -55,6 +60,7 @@ export default function ProfileScreenContainer() {
       failed={failed}
       onRetry={() => setAttempt((n) => n + 1)}
       photos={photos}
+      photosFailed={photosFailed}
       onBack={() => navigation.goBack()}
       onPressPhoto={(postId) => navigation.navigate("PostDetailScreen", { postId })}
     />

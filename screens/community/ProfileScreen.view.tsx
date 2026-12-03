@@ -24,6 +24,7 @@ type Props = {
   failed: boolean;
   onRetry: () => void;
   photos: { id: number; uri: string }[];
+  photosFailed?: boolean;
   onBack: () => void;
   onPressPhoto: (postId: number) => void;
 };
@@ -100,6 +101,13 @@ export default function ProfileView(p: Props) {
               ))}
             </View>
           </>
+        ) : p.photosFailed ? (
+          <>
+            <Text style={s.section}>사진</Text>
+            <Press onPress={p.onRetry} accessibilityLabel="사진 다시 불러오기">
+              <Text style={s.photosFailed}>사진을 불러오지 못했어요 · 다시 시도</Text>
+            </Press>
+          </>
         ) : null}
       </ScrollView>
     </View>
@@ -116,4 +124,5 @@ const s = StyleSheet.create({
   stamps: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: ui.gutter - 4, rowGap: spacing.lg },
   stampCell: { width: "25%", alignItems: "center" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 3, paddingHorizontal: ui.gutter },
+  photosFailed: { ...text.t6, color: ui.sub, paddingHorizontal: ui.gutter, paddingVertical: spacing.md },
 });
