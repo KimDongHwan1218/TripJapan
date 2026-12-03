@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Region } from "react-native-maps";
 import { ENV } from "@/config/env";
 import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/cities";
@@ -76,13 +76,20 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
   const [places, setPlaces] = useState<Place[]>(cached?.places ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  // 마지막으로 그린 종류·검색어 — 영역만 바뀌면(이 지역 다시 찾기) 받는 동안 이전 핀을 두지만,
+  // 종류·검색어가 바뀌면 지움. 안 지우면 '맛집'을 눌렀는데 관광 핀이 "맛집 30곳"으로 보였고,
+  // 실패하면 그대로 남았음(20회차 버그 찾기)
+  const shownWhat = useRef(`${category}|${query}`);
 
   useEffect(() => {
     if (!bounds) return;
     let alive = true;
     const hit = done.get(key);
     const fresh = hit && Date.now() - hit.at < TTL_MS;
+    const what = `${category}|${query}`;
     if (hit) setPlaces(hit.places);
+    else if (shownWhat.current !== what) setPlaces([]);
+    shownWhat.current = what;
     if (fresh) {
       setLoading(false);
       setError(false);
