@@ -189,14 +189,14 @@ export default function TaviTalkPostDetailView({
   };
 
   const confirmDelete = () => {
-    Alert.alert("게시글 삭제", "정말 삭제하시겠습니까?", [
+    Alert.alert("게시글 삭제", "정말 지울까요?", [
       { text: "취소", style: "cancel" },
       { text: "삭제", style: "destructive", onPress: onDelete },
     ]);
   };
 
   const confirmDeleteComment = (commentId: number) => {
-    Alert.alert("댓글 삭제", "정말 삭제하시겠습니까?", [
+    Alert.alert("댓글 삭제", "정말 지울까요?", [
       { text: "취소", style: "cancel" },
       { text: "삭제", style: "destructive", onPress: () => onDeleteComment(commentId) },
     ]);
