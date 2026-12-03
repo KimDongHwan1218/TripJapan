@@ -89,7 +89,9 @@ export default function MainTabs() {
     <>
       <StatusBar style="dark" />
 
+      {/* 안드로이드 뒤로 = 지나온 탭으로. 기본값(firstRoute)은 어느 탭에서든 홈으로 가서 '뒤로가 지나온 화면으로'가 안 됐음(21회차 점검표, 시안 D와 같은 값) */}
       <Tab.Navigator
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
           tabBarStyle,
