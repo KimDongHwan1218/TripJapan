@@ -33,41 +33,75 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-settings"
 - takeScreenshot: ci_06_settings
-# 설정 하위 화면(옛 헤더 → SubTop 교체 확인, 2026-12-02 오토파일럿). 글자가 바뀌어도 앞 스크린샷은 살게 optional
-- tapOn:
-    text: "공지사항"
-    optional: true
-- takeScreenshot: ci_07_notice
-- back
-- tapOn:
-    text: "긴급 연락처"
-    optional: true
-- takeScreenshot: ci_08_emergency
-- back
+# 보일 때만 열고 back — 못 찾았는데 back을 누르면 설정 탭 첫 화면에서 앱이 꺼지거나 이전 탭으로 가서
+# 다음 단계가 전부 실패했음(21회차: 정보 구조 시안 B 47123888773 — 설정 줄 이름이 달라 '긴급 연락처'·'약관' 못 찾음)
+- runFlow:
+    when:
+      visible: "공지사항"
+    commands:
+      - tapOn:
+          text: "공지사항"
+      - takeScreenshot: ci_07_notice
+      - back
+- runFlow:
+    when:
+      visible: "긴급 연락처"
+    commands:
+      - tapOn:
+          text: "긴급 연락처"
+      - takeScreenshot: ci_08_emergency
+      - back
 - scroll
-- tapOn:
-    text: "약관"
-    optional: true
-- takeScreenshot: ci_09_policy
-- back
+- runFlow:
+    when:
+      visible: "약관"
+    commands:
+      - tapOn:
+          text: "약관"
+      - takeScreenshot: ci_09_policy
+      - back
 # 프로필 편집, 홈 날씨 상세 — 옛 헤더 → SubTop 4묶음 확인(2026-12-02 오토파일럿).
-# 프로필 카드 글자는 테스트 계정 닉네임이라 정해져 있지 않음("테스트"로 찾다 실패) → 맨 위로 올린 뒤 첫 카드 자리를 누름
+# 시안(ia-*)은 '프로필 편집' 줄이 있고, master는 첫 카드가 테스트 계정 닉네임이라 글자로 못 찾음 → 맨 위로 올린 뒤 첫 카드 자리
 - swipe:
     direction: DOWN
     duration: 300
-- tapOn:
-    point: "50%,20%"
-    optional: true
-- takeScreenshot: ci_10_profile_edit
-- back
+- runFlow:
+    when:
+      visible: "프로필 편집"
+    commands:
+      - tapOn:
+          text: "프로필 편집"
+      - takeScreenshot: ci_10_profile_edit
+      - back
+- runFlow:
+    when:
+      notVisible: "프로필 편집"
+    commands:
+      - tapOn:
+          point: "50%,20%"
+      - takeScreenshot: ci_10_profile_edit
+      - back
 - tapOn:
     id: "tab-home"
-- tapOn:
-    text: "날씨"
+# 날씨 칸을 못 찾았을 때 back을 누르면 홈에서 앱이 꺼져 다음 tab-search가 실패했음
+# (20회차: font-scale-off 47131104465·post-search-app-2 47131220625) → 보일 때만 열고 back
+- extendedWaitUntil:
+    visible: "날씨"
+    timeout: 15000
     optional: true
-- takeScreenshot: ci_11_weather
-- back
+- runFlow:
+    when:
+      visible: "날씨"
+    commands:
+      - tapOn:
+          text: "날씨"
+      - takeScreenshot: ci_11_weather
+      - back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
+# 탭 두 번 = 검색 첫 화면. 위 ci_05b에서 연 카테고리 지도가 검색 탭 스택에 남아 있어 한 번만 누르면
+# 애니성지 칸을 못 찾고 카테고리 지도가 찍혔음(#23 × #41, 19회차)
+- tapOn:
+    id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
