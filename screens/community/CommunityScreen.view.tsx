@@ -30,7 +30,6 @@ type Props = {
   error: string | null;
   loadingMore: boolean;
   refreshing: boolean;
-  userAvatar: string | null;
   onRefresh: () => void;
   onLoadMore: () => void;
   onPressPost: (id: number) => void;
@@ -138,9 +137,8 @@ export default function CommunityScreenView(p: Props) {
         right={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <IconBtn icon="search" label="글 검색" onPress={p.onPressSearch} />
-            <Press onPress={p.onPressMe} scaleTo={0.9} style={s.me} accessibilityLabel="내 프로필">
-              <Avatar uri={p.userAvatar} size={32} />
-            </Press>
+            {/* 프로필 사진 대신 선 아이콘(2026-12-03 사용자 #82: 타비톡 화면에 프로필 이미지를 띄우지 않기) */}
+            <IconBtn icon="person-circle-outline" label="내 프로필" onPress={p.onPressMe} />
           </View>
         }
       />
@@ -166,7 +164,6 @@ export default function CommunityScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
-  me: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   tabs: { flexDirection: "row", paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: ui.line },
   tab: { height: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent" },
   tabOn: { borderBottomColor: ui.ink },

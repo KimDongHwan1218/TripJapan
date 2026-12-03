@@ -72,7 +72,6 @@ export default function CommunityScreenContainer() {
       error={getError(category)}
       loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
-      userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
       onPressPost={openPost}
