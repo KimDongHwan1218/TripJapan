@@ -8,6 +8,16 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 22회차 결재 대기 앱 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 23회차)
+
+OK: talk-saved(목록은 공개 글·인증 없이 받아 계정 섞임 없음), cached-query-seq, tripedit-region, press-native(네이티브는 scale만), sheet-resize, kit-color-tokens(값 같음).
+고침: ① pick-saved — 저장본을 보이는 동안 loading=false·hasMore=true라 잠든 서버 사이 끝까지 스크롤하면 loadMore가 첫 응답을 버려 옛 목록이 남음 → 저장본 표시 중 hasMore=false(52d5179).
+② talk-saved — 지운 글이 기기 저장본에 남아 다음 시작 때 잠깐 다시 보임 → removePost가 저장본에서도 뺌(1e30cd6).
+CI: 사진 올리기 단계가 curl 연결 오류(35) 한 번에 실행 전체를 실패로 만듦(talk-saved 47188350911) → autopilot/ci-upload-retry(#204).
+서버 결재 대기 4개(서브에이전트): kakao-token-appid(#203 — app_id 문자열 비교, KAKAO_APP_ID 없으면 404로 닫힘, 앱은 이 경로 안 씀)·error-400(#196)·remove-dead-upload(#197 — storages.js는 원래 등록 안 됨)·image-sources-fixes(#193) 모두 OK.
+사소: 카카오 장애도 401 'invalid token'(routes/auth.js:281), 등록 실패 뒤 출처 행 지우기 실패는 무시(imageSources.js:44) — 고칠 만큼 아님.
+ci-offline(#195) 실패는 #168 이전 흐름(홈 '날씨' 못 찾음 → back으로 앱 꺼짐) 탓 → #168을 합친 시험 브랜치 autopilot/ci-offline-test로 오프라인 사진만 따로 받음.
+
 ## 표시 없는 항목 master 대조(서브에이전트, 2026-12-03 오토파일럿 22회차)
 
 아래 절들의 ✅ 없는 항목을 origin/master(0ee2289)와 맞춰 봄. **이미 고쳐진 것(다시 보지 말 것)**:
