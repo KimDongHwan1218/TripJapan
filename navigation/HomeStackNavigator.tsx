@@ -15,7 +15,7 @@ export type HomeStackParamList = {
   Home: undefined;
   TravelInfo: undefined;
   TravelInfoDetail: { placeId: number };
-  ReviewWrite: { placeId: number; placeName: string };
+  ReviewWrite: { placeId: number; placeName: string; placeThumb?: string | null; placeCategory?: string | null };
   TextTranslation: undefined;
   ImageTranslation: undefined;
   VoiceTranslation: undefined;
