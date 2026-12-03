@@ -14,6 +14,7 @@ import { usePlaces } from "./hooks/usePlaces";
 import { hasJapanese } from "@/utils/korean";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { CATEGORY_TONE } from "@/styles/tones";
+import RecentPlaces from "./components/RecentPlaces";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
@@ -99,6 +100,8 @@ export default function SearchHubScreen() {
           </FadeUp>
         )}
         {/* 3순위: 종류로 좁히기 */}
+        {/* 최근 본 곳 — 본 적이 있을 때만. 사진으로 고른 뒤 다시 찾아가는 길이라 종류 타일보다 위 */}
+        <RecentPlaces onOpen={(p) => navigation.navigate("DetailScreen", { placeId: p.placeId, source: p.source })} />
         <FadeUp index={3} style={[s.tools, { marginTop: 16 }]}>
           {TILES.map((tile) => (
             <View key={tile.key} style={s.toolCell}>
