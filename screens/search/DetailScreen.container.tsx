@@ -14,6 +14,8 @@ import DetailView from "./DetailScreen.view";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import { distanceKm } from "@/domain/geo";
+import { useTrip } from "@/contexts/TripContext";
+import { getTripPhase } from "@/domain/tripPhase";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
 // 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
@@ -151,8 +153,35 @@ export default function DetailScreenContainer() {
     ]);
   };
 
+  // 일정에 담기(정보 구조 공통, 2026-12-03 사용자 #50·#51): 둘러보는 쪽 어디에도 "내 여행으로" 출구가 없었음.
+  // 다녀오기 전 여행(PRE·ONGOING)이 있고 좌표가 있는 장소면 주 버튼이 담기, 리뷰 쓰기는 리뷰 구역 글자 버튼으로
+  const { activeTrip, tripDays, schedules, addSchedule } = useTrip();
+  const canPlan = !!activeTrip && getTripPhase(activeTrip).status !== "POST" && !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
+  const placeName = place?.name_ko || place?.name || "";
+  const inDay = canPlan ? tripDays.findIndex((d) => schedules.some((x) => x.trip_day_id === d.id && ((typeof place?.id === "number" && x.place_id === (place.id as any)) || x.place_name === placeName))) : -1;
+  const addToDay = async (i: number) => {
+    const day = tripDays[i];
+    if (!day || !place) return;
+    try {
+      await addSchedule(day.id, {
+        activity: placeName,
+        notes: place.address || null,
+        place_name: placeName,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        place_id: typeof place.id === "number" ? place.id : null,
+      });
+      showToast(`${i + 1}일차에 담았어요`, "success");
+    } catch {
+      showToast("일정에 담지 못했어요. 다시 시도해 주세요.", "error");
+    }
+  };
+
   return (
     <DetailView
+      planDays={canPlan ? tripDays.map((d, i) => { const x = new Date(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
+      plannedDay={inDay}
+      onAddToDay={canPlan ? addToDay : undefined}
       walk={walk}
       me={km !== null && km <= 300 ? me : null}
       // 300km 넘으면(일본 밖, 여행 준비 중) 거리는 의미가 없어 숨김
