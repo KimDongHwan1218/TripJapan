@@ -14,6 +14,9 @@
 **고친 것**: '내가 쓴 글' 50개 잘림(my-posts-all #208), 조회수 안 올림(post-views #210), 안 쓰는 /flights·amadeus(remove-flights #207). 관리자 배너·광고 탭이 앱에 안 나옴 → 고르기 #206.
 **아무도 안 부르는 서버 경로(지울지 나중에)**: POST /auth/kakao/token·google/token(#203이 막음), GET /users/:id, PATCH /trips/:id(도시만), GET /schedules?trip_day_id=,
 /community posts/draft 3개·PATCH comments/:id·GET posts/hot(#172가 씀)·?q= 검색(#161이 씀), POST /translate/speech-to-text(앱은 /stt), DELETE /push/token(#170이 씀).
+**이번 회차 새 브랜치 2차 리뷰(서브에이전트 2개)**: trip-write-401 — 시작 때 백그라운드 갱신과 겹치면 refreshAccessToken이 null(옛 세션 응답 무시)이라 '만료'가 뜸 → 저장된 새 토큰으로 재시도, 여행 만들기도 withAuth로(9b46947·429a2da).
+my-posts-all 쪽 경계 중복 제거(b12e8ab), admin-upload-url 올린 사진 줄이기(8a894cf), error-400에 조회수 경로 400(8494aa2). 나머지 OK.
+남은 메모: POST /posts/:id/view는 로그인·속도 제한이 없어 조회수를 부풀릴 수 있음(전부터) — 인기글이 조회수를 쓰면 막을지 정하기. 토큰 갱신을 AuthContext에서 한 번만 돌게(진행 중 Promise 공유)는 bugfix-20(#174)과 같은 파일이라 그 뒤에.
 **알고 둔 것**: 리뷰 작성 토큰 없으면 본문 user_id를 믿음(places.js — 설치된 옛 앱 호환, 다음 빌드 뒤 막기).
 **제안(결재 전, 코드 안 바꿈) — 401 재시도를 한 곳에서**: 토큰 만료(401) 때 갱신 후 다시 보내는 곳은 TripContext뿐(여행 만들기 + #212 쓰기 5개).
 즐겨찾기·타비톡 글쓰기·댓글·좋아요·신고·리뷰·프로필 사진·번역(13파일)은 401이면 그냥 실패 → 며칠 안 켠 앱을 열자마자 쓰면 실패만.
