@@ -8,6 +8,27 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 표시 없는 항목 master 대조(서브에이전트, 2026-12-03 오토파일럿 22회차)
+
+아래 절들의 ✅ 없는 항목을 origin/master(0ee2289)와 맞춰 봄. **이미 고쳐진 것(다시 보지 말 것)**:
+홈 1·4 · 검색 1·2·4·6 · 도메인 1·2 · 일정·타비톡 1~6(3·5·6은 본문에 '남음'이지만 고쳐짐) · 공통 Context 2·4·5·6 · 공통 컴포넌트 2·3·5(navigationRef 파일 삭제) ·
+접근성 11·12 · 설정 3·4·5·7·8·9·10·11(화면 삭제) · 인증 1~5·8·9.
+**반쯤**: 홈 2(안 쓰는 import `MoreRow`·`PlaceAsset`·`CategoryBar` HomeScreen.view:5-6), 검색 3(ReviewCard·SearchHub·CategoryScreen 이름표 따로)·5(Facility 인라인 renderItem)·7(안 쓰는 스타일 3화면),
+일정·타비톡 7, 공통 Context 3(안 쓰는 transit 분기)·7(AuthContext value 메모 없음)·9(App.tsx 빈 `<>`), 공통 컴포넌트 10(남은 안 쓰는 부품 — #178), 접근성 10, 설정 1(`POST /profiles/upload-url` 인증 없음)·12, 인증 6·7.
+**남음**: 홈 3·5, 검색 8(#FFFFFF·rgba 3화면), 일정·타비톡 8, 공통 Context 1(탈퇴 — 서버 DELETE /users 없음)·8(useCachedQuery 요청 번호), 공통 컴포넌트 1·14·설정 6(푸시 옛 경로 → #170)·4·7·8·9(→ #191·#192·#194)·6, 접근성 9(폰트 6MB)·13(인기글 → #172), TripEdit 1·5·6·7.
+
+## 서버 이미지 출처·읽기 전용 라우트 + 공통 부품 (2026-12-03 오토파일럿 22회차)
+
+서브에이전트가 서버 imageSources·banners·slides·tips·storages·notices를 읽음. banners·slides·notices·tips는 문제 없음(읽기 전용, 필요한 칸만 내보냄, 잘못된 id 400).
+1. ✅(`autopilot/image-sources-fixes`, #193) **사진 내리기가 중간에 실패하면 다시 못 함** — 상태를 먼저 removed로 바꿔 재시도가 409. 버킷 삭제 `{error}` 무시. 등록 실패 때 출처 행만 남아 재등록 409. stored_path 무검사(아무 버킷 파일 삭제 가능).
+2. **입력 오류가 500으로 나감** — `middlewares/errorHandler.js:6`이 22P02만 400. 없는 FK(23503)·날짜 형식(22007)·숫자 범위(22003)·필수 칸(23502)도 400으로. 영향: 작다(관리자가 무엇이 틀렸는지 모름).
+3. **`routes/storages.js`는 연결 안 된 죽은 코드** — server.js에 없음. 누가 연결하면 인증 없음·크기 제한 없음·원래 파일 이름으로 저장(`../`)이 한꺼번에 열림. 제안: 파일 삭제. 영향: 지금은 없음.
+4. **`server.js:48` `/uploads` 정적 공개가 필요 없음** — 번역 임시 업로드(사용자 사진·음성)가 처리되는 동안 `/uploads/<hex>`로 열려 있음(이름이 무작위라 위험은 낮음). 쓰는 곳 없음 → 줄 삭제.
+5. **푸시 알림을 눌러도 아무 화면으로 안 감** — `App.tsx:39-40` 응답 리스너가 비어 있음("navigate … if needed"). 푸시 기능(#147)이 들어오면 알림 data의 화면 이름으로 이동해야 하는데, 지금 App.tsx의 지역 navigationRef로 `isReady()` 확인 후 이동하면 됨. 무엇을 보낼지(고르기 #185)가 정해진 뒤에.
+6. **오프라인 안내 없음** — NetInfo·expo-network 없음. 비행기 모드면 요청이 바로 실패해 화면마다 '불러오지 못했어요'가 따로 뜸. CI 오프라인 바퀴(#195) 사진을 보고, 위에 띠 하나("인터넷 연결이 없어요")를 둘지 정함(새 패키지라 빌드 필요 — 디자인·결재 항목).
+- 공통 컴포넌트 7번(누름 반응 JS) → `autopilot/press-native` #191, 8번(시트 높이) → `autopilot/sheet-resize` #192, 9번 중 흰색·그림자 → `autopilot/kit-color-tokens` #194(rgba 반투명 4곳은 다크 모드 시안 뒤).
+- 시안 A·B CI(ia-a 47123881839 재실행도 실패): 설정 줄 이름이 달라 back이 앱을 닫음 → CI 흐름 #168(ci-flow-fixes)이 합쳐져야 시안 A·B 사진이 끝까지 찍힘.
+
 ## 결재 대기 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 21회차)
 
 bugfix-20·trip-401-retry·map-cat-switch 문제 없음. 고친 것: favorites-load-race(받는 사이 또 누르면 영영 안 받던 '3초 뒤 한 번' → 누른 것을 받은 목록에 다시 적용, fd487e2),
