@@ -6,6 +6,7 @@ import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 import type { Post } from "@/contexts/CommunityContext";
 import { getCategoryLabel } from "./utils/postSelectors";
+import EmptyState from "@/components/ui/EmptyState";
 
 type Props = {
   posts: Post[];
@@ -48,10 +49,7 @@ export default function MyPostsView({
             <RefreshControl refreshing={loading} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="document-text-outline" size={48} color={colors.neutral300} />
-              <Text style={styles.emptyText}>아직 작성한 게시글이 없어요</Text>
-            </View>
+            <EmptyState icon="document-text-outline" title="아직 쓴 글이 없어요" description="타비톡에 여행 이야기를 남겨 보세요" />
           }
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.card} onPress={() => onPressPost(item.id)}>
@@ -96,8 +94,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   center: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.md },
 
-  empty: { alignItems: "center", marginTop: 80, gap: spacing.sm },
-  emptyText: { ...typography.body, color: colors.textTertiary },
 
   errorText: { ...typography.body, color: colors.danger },
   retryBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.sm },

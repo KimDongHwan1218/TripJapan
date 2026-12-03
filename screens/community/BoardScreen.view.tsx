@@ -52,7 +52,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
           ListHeaderComponent={board.notice ? <Text style={s.notice}>{board.notice}</Text> : null}
-          ListEmptyComponent={<Text style={s.empty}>아직 글이 없어요. 첫 글을 남겨보세요</Text>}
+          ListEmptyComponent={<EmptyState icon="chatbubbles-outline" title="아직 글이 없어요" description="첫 글을 남겨 보세요" actionLabel="글쓰기" onAction={onPressCreate} />}
         />
       )}
       <WriteButton onPress={onPressCreate} />
@@ -62,6 +62,5 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   notice: { ...t.body, color: ui.body, marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, overflow: "hidden" },
 });

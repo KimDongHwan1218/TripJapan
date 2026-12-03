@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { BackButton, Chip, PlaceAsset, Press } from "@/components/kit";
-import { mix, t } from "@/components/mix";
+import { mix } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { SearchField } from "@/components/mix/SearchField";
 import SaveButton from "@/components/SaveButton";
@@ -17,6 +17,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 import type { Place } from "./hooks/usePlaces";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import EmptyState from "@/components/ui/EmptyState";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
 // 시안: 아티팩트 3차 "검색 — 지도 + 사진 시트", "검색 — 핀 누름"
@@ -173,7 +174,7 @@ export default function CategoryScreenView(p: Props) {
               keyExtractor={key}
               renderItem={renderItem}
               contentContainerStyle={listPad}
-              ListEmptyComponent={<Text style={s.empty}>{p.error ? "불러오지 못했어요. 잠시 후 다시 찾아보세요" : "이 지역엔 찾는 곳이 없어요. 지도를 옮겨 보세요"}</Text>}
+              ListEmptyComponent={p.error ? <EmptyState compact title="불러오지 못했어요" description="잠시 후 다시 찾아보세요" /> : <EmptyState compact icon="map-outline" title="이 지역엔 찾는 곳이 없어요" description="지도를 옮겨 보세요" />}
               showsVerticalScrollIndicator={false}
               initialNumToRender={6}
             />
@@ -208,7 +209,6 @@ const s = StyleSheet.create({
   cardImg: { width: "100%", height: 168, borderRadius: corner.control, backgroundColor: ui.tint },
   cardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowItem: { flexDirection: "row", alignItems: "center", gap: 14 },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 32, color: ui.sub },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
   previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },

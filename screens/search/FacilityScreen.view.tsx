@@ -187,9 +187,9 @@ export default function FacilityScreenView({
             contentContainerStyle={{ paddingBottom: h * 0.4 + 24 }}
             ListEmptyComponent={
               error ? (
-                <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description="네트워크를 확인하고 다시 시도해주세요." actionLabel="다시 시도" onAction={onRetry} />
+                <EmptyState compact title="불러오지 못했어요" description="네트워크를 확인하고 다시 시도해 주세요" actionLabel="다시 시도" onAction={onRetry} />
               ) : loading ? null : (
-                <Text style={s.empty}>이 근처에는 없어요. 지도를 옮겨 보세요.</Text>
+                <EmptyState compact icon="map-outline" title="이 근처에는 없어요" description="지도를 옮겨 보세요" />
               )
             }
           />
@@ -209,5 +209,4 @@ const s = StyleSheet.create({
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
   cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 32, color: ui.sub },
 });

@@ -100,11 +100,7 @@ export default function NoticeScreen() {
           contentContainerStyle={notices.length === 0 ? styles.emptyContainer : undefined}
           ItemSeparatorComponent={() => <View style={styles.divider} />}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="megaphone-outline" size={48} color={colors.neutral300} />
-              <Text style={styles.emptyTitle}>등록된 공지사항이 없어요</Text>
-              <Text style={styles.emptyDesc}>새로운 소식이 생기면 알려드릴게요</Text>
-            </View>
+            <EmptyState icon="megaphone-outline" title="아직 공지가 없어요" description="새로운 소식이 생기면 알려드릴게요" />
           }
           renderItem={({ item }) => (
             <TouchableOpacity
@@ -163,7 +159,4 @@ const styles = StyleSheet.create({
 
   divider: { height: 1, backgroundColor: colors.borderSubtle },
 
-  empty: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.sm },
-  emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.textSecondary, marginTop: spacing.sm },
-  emptyDesc: { ...typography.caption, color: colors.textTertiary },
 });

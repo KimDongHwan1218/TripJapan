@@ -86,7 +86,7 @@ export default function TravelAlertDetailScreen() {
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
             <View style={styles.centerWrap}>
-              <Text style={styles.emptyText}>지금 내려진 일본 여행경보는 없어요.</Text>
+              <EmptyState icon="shield-checkmark-outline" title="지금 내려진 여행경보는 없어요" description="일본 전 지역이 평소처럼 여행할 수 있어요" />
             </View>
           }
         />
@@ -105,10 +105,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingTop: 80,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: colors.textTertiary,
   },
 
   // Figma: 게시판아이템 360×84
