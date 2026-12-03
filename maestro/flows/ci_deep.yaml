@@ -183,6 +183,19 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
+# 내 프로필(타비톡 위 아바타) — 프로필 실패 표시·사진 칸 결재(profile-error·profile-photos-error)용
+- tapOn:
+    id: "tab-talk"
+- tapOn:
+    text: "내 프로필"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "불러오는 중"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ci_d18_profile
+- tapOn:
+    id: "tab-talk"
 - tapOn:
     id: "tab-talk"
 - tapOn:
