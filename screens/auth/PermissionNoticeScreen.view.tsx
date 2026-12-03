@@ -23,7 +23,7 @@ export default function PermissionNoticeView({ items, onConfirm }: { items: Perm
         <View style={{ alignSelf: "flex-start" }}>
           <TabiLogo />
         </View>
-        <Text style={[text.t3, { marginTop: 16 }]}>{"여행을 편하게 준비하려면\n이 권한이 필요해요"}</Text>
+        <Text style={[text.t3, { marginTop: 16 }]}>{"여행을 편하게 준비하도록\n이런 권한을 쓸 수 있어요"}</Text>
         <View style={s.line} />
 
         <Text style={text.t5}>필수 접근 권한</Text>
