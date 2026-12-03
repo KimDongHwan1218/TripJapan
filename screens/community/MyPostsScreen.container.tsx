@@ -1,4 +1,5 @@
-import { useNavigation } from "@react-navigation/native";
+import { useCallback, useRef } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "@/contexts/AuthContext";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
@@ -11,6 +12,20 @@ export default function MyPostsScreenContainer() {
   const navigation = useNavigation<NavProp>();
   const { user } = useAuth();
   const { posts, loading, error, refresh } = useMyPosts(user?.id);
+
+  // 글 상세에서 지우거나 고치고 돌아와도 목록을 다시 안 받아서, 지운 글이 남고 누르면 오류가 떴음(2026-12-03 오토파일럿).
+  // 처음 들어올 때는 useMyPosts가 받으니 두 번째 포커스부터
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      refresh();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id])
+  );
 
   return (
     <MyPostsView
