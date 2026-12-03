@@ -11,10 +11,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
+import { getTripPhase } from "@/domain/tripPhase";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { RouteInfo } from "@/hooks/useRouteInfo";
 import { koreanOnly } from "@/utils/korean";
 import ScheduleMap from "./ScheduleMap";
+import { useTaviPick } from "@/screens/home/components/sections/shared";
+import { PhotoTile, PhotoTileRow } from "@/components/express";
+import { hasJapanese } from "@/utils/korean";
 
 // 일정 — 지도가 화면 전체, 일정은 끌어올리는 시트.
 // 시트는 두 단계(45% / 85%). 손잡이를 끌거나 눌러서 전환. 일정 번호 = 지도 핀 번호.
@@ -62,6 +66,15 @@ export function TripMap(p: TripMapProps) {
   // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus)
   const states = cur ? scheduleItemStates(cur.day.date, list) : [];
   const today = new Date().toDateString();
+  // 정보 구조 공통(2026-12-03 사용자 #50): 이 화면엔 어느 여행인지·며칠차인지가 어디에도 없었음 → 시트 맨 위 여행 머리줄
+  const phase = getTripPhase(p.activeTrip);
+  // B 발견 중심: 일정 아래에 그 도시에서 가볼 곳 사진 줄 — 둘러보다가 이 날에 담는 흐름(빈 날일수록 중요)
+  const { places, openPlace } = useTaviPick(p.activeTrip.city);
+  const ideas = places.filter((pl) => !hasJapanese(pl.name_ko || pl.name)).sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url)).slice(0, 8);
+  const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
+  const phaseLabel = phase.status === "PRE"
+    ? `D-${Math.max(1, Math.ceil((new Date(p.activeTrip.start_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000))}`
+    : phase.status === "ONGOING" ? `${phase.dayNumber}일차 / ${phase.totalDays}일` : "다녀온 여행";
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
@@ -76,14 +89,18 @@ export function TripMap(p: TripMapProps) {
 
       {h > 0 && (
         <SnapSheet h={h}>
+          <View style={s.head}>
+            <Text style={type.t4}>{getCityLabel(p.activeTrip.city)} 여행 · {phaseLabel}</Text>
+            <Text style={t.sub}>{md(p.activeTrip.start_date)} – {md(p.activeTrip.end_date)} · {phase.totalDays}일</Text>
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.days}>
             {p.schedulesByDay.map((ds, i) => {
               const d = new Date(ds.day.date);
               const on = i === p.currentDayIndex;
               return (
                 <Press key={ds.day.id} onPress={() => p.onSelectDay(i)} style={[s.day, on && s.dayOn]}>
-                  <Text style={[s.dayTop, on && s.dayTextOn]}>{d.toDateString() === today ? "오늘" : WEEK[d.getDay()]}</Text>
-                  <Text style={[s.dayNum, on && s.dayTextOn]}>{d.getDate()}</Text>
+                  <Text style={[s.dayTop, on && s.dayTextOn]}>{d.toDateString() === today ? "오늘" : `${i + 1}일차`}</Text>
+                  <Text style={[s.dayNum, on && s.dayTextOn]}>{d.getDate()}<Text style={[t.cap, on && s.dayTextOn]}>{WEEK[d.getDay()]}</Text></Text>
                 </Press>
               );
             })}
@@ -115,6 +132,16 @@ export function TripMap(p: TripMapProps) {
             {cur && (
               <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add} />
             )}
+            {ideas.length ? (
+              <View style={{ marginTop: 32, gap: 12 }}>
+                <Text style={[type.t5, { paddingHorizontal: mix.gutter, fontWeight: "700" }]}>{getCityLabel(p.activeTrip.city)}에서 가볼 곳</Text>
+                <PhotoTileRow>
+                  {ideas.map((pl) => (
+                    <PhotoTile key={pl.id} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} onPress={() => openPlace(pl)} />
+                  ))}
+                </PhotoTileRow>
+              </View>
+            ) : null}
           </ScrollView>
         </SnapSheet>
       )}
@@ -179,6 +206,7 @@ export function EmptyTrip({
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
   record: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: "rgba(255,255,255,0.85)", ...float },
+  head: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 2 },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
