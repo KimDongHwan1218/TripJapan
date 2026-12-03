@@ -71,6 +71,8 @@
    작업은 needs_approval=true, status=review로 두고, 승인(approval=approved)된 것만 다음 회차에 merge.
    **결재는 대시보드 작업·변경 로그 탭에서만**(2026-12-02 사용자 지시 #15): 대화 탭은 대화만 — 지시 듣고 질문에 답하고, "결재 n건 기다려요" 정도만 알림(options 선택지 안 씀).
    결재 카드는 쉬운 설명(`explain`: 무엇이 달라지나) + 전후 이미지(`images` 또는 에뮬레이터 실행 비교). 같은 주제는 `grp`(묶음 이름)·`grp_note`(묶음 설명 한 번)로 묶고 승인·반려는 작업마다.
+   **의견이 필요한 건 결재와 분리**(2026-12-03 사용자 #75·#79): 시안 고르기·의견은 `kind=user_choice`(detail JSON: question·options[key,label,desc,images,branch]·text·step, 단계는 같은 grp). 사용자가 '최종 선택'하면 메시지 "[최종 선택] …"로 옴. 대시보드 칸(서버 autopilot/user-choice)이 배포되기 전엔 user_todo에 "[고르기 — '#번호 선택: 가']" 형식으로. 결재 메시지에 '반려'와 '승인'이 섞이면 해석하지 말고 고르기로 다시 묻는다.
+   **SQL 할 일엔 SQL 전문을 explain에 그대로**(사용자 #73) — 파일 경로만 주지 않는다.
    사용자가 해야 할 일(SQL 실행·비밀값·실기기 확인)은 `kind=user_todo` 작업으로 — `explain`에 왜·어디서·어떻게·끝나면 무엇이 되는지. (칸은 서버 마이그레이션 20261202020000 이후)
    서버·대시보드처럼 에뮬레이터가 없는 변경은 Playwright로 그린 전후 그림을 `POST /autopilot/shots`(PNG)로 올리고 받은 경로를 `images`에.
    **지금 하는 일 한 줄**(사용자 #18): 일을 바꿀 때마다 `PUT /state {activity: "무엇을 하는 중", activity_at: 지금}` — 대시보드 위 '지금: …' 줄(10초마다 읽음). 칸은 SQL 실행 후에만 보낼 것(전엔 500).
