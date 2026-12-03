@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
+import { unregisterPushToken } from "@/services/notifications";
 
 
 
@@ -138,6 +139,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그아웃
   const logout = async () => {
+    // 로그아웃한 폰으로 알림이 계속 가지 않게 서버에서 이 폰 토큰을 먼저 지움(토큰이 있어야 지울 수 있음, #147)
+    // 기다리지 않음 — 잠든 서버(30~60초) 때문에 로그아웃이 늦어지면 안 됨
+    void unregisterPushToken(accessToken);
     setUser(null);
     setAccessToken(null);
 
