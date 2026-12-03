@@ -2,9 +2,9 @@ import { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius } from "@/styles";
+import { colors, radius } from "@/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackButton } from "@/components/kit";
+import { SubTop } from "@/components/kit";
 import { getCategoryLabel } from "./utils/postSelectors";
 
 const BOARDS = [
@@ -55,15 +55,11 @@ export default function PostCreateView({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <BackButton onPress={onCancel} />
-        <Text style={styles.headerTitle}>글쓰기</Text>
-        <View style={{ width: 32 }} />
-      </View>
+      {/* 옛 손 헤더 → 공통 SubTop(리듬 점검 옛 헤더, 2026-12-02 오토파일럿) — 뒤로는 그대로 onCancel(작성 중 확인) */}
+      <SubTop onBack={onCancel} title="글쓰기" background={colors.surface} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -198,23 +194,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backBtn: { padding: 4 },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.textPrimary,
   },
 
   // Figma: paddingHorizontal=20 (content area x=20), paddingTop=20
