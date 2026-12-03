@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, Linking } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView, SectionList, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import MapView, { Region } from "react-native-maps";
@@ -156,17 +156,18 @@ export default function AnimePilgrimageDetailScreen() {
               <Text style={styles.emptyDetailText}>성지 정보를 불러오는 중...</Text>
             </View>
           ) : (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-              <Text style={[kitType.t5, styles.listHead]}>{`성지 ${spots.length}곳${cityCount > 0 ? ` · ${cityCount}개 도시` : ""}`}</Text>
-              {groups.map(([city, list]) => (
-                <View key={city}>
-                  <Text style={[kitType.t7, styles.groupHead]}>{`${city} ${list.length}`}</Text>
-                  {list.map((sp) => (
-                    <ListRow key={sp.id} title={sp.name} sub={sp.scene_reference} arrow onPress={() => pickSpot(sp)} />
-                  ))}
-                </View>
-              ))}
-            </ScrollView>
+            // 성지가 많은 작품은 120곳 — ScrollView에 전부 그리면 열 때·'목록'으로 돌아올 때 버벅여서 SectionList(17회차)
+            <SectionList
+              sections={groups.map(([city, list]) => ({ key: city, title: `${city} ${list.length}`, data: list }))}
+              keyExtractor={(sp) => String(sp.id)}
+              stickySectionHeadersEnabled={false}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 24 }}
+              initialNumToRender={15}
+              ListHeaderComponent={<Text style={[kitType.t5, styles.listHead]}>{`성지 ${spots.length}곳${cityCount > 0 ? ` · ${cityCount}개 도시` : ""}`}</Text>}
+              renderSectionHeader={({ section }) => <Text style={[kitType.t7, styles.groupHead]}>{section.title}</Text>}
+              renderItem={({ item: sp }) => <ListRow title={sp.name} sub={sp.scene_reference} arrow onPress={() => pickSpot(sp)} />}
+            />
           )
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
