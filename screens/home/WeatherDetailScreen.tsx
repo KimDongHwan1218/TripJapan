@@ -3,8 +3,7 @@ import { View, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import Header from "@/components/Header/Header";
-import { Chip, kit, Section, type } from "@/components/kit";
+import { Chip, kit, Section, type, SubTop } from "@/components/kit";
 import { layout, colors } from "@/styles";
 import { CITY_META } from "@/constants/cities";
 import { fetchWeather } from "@/utils/weatherApi";
@@ -96,7 +95,7 @@ export default function WeatherDetailScreen({ route }: Props) {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="날씨" />
+      <SubTop title="날씨" background={colors.background} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={styles.center}>
