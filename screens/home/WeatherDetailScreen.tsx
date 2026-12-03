@@ -82,7 +82,8 @@ export default function WeatherDetailScreen({ route }: Props) {
 
   const headline = () => {
     if (sum && sum.inTrip.length > 0) {
-      const counted = sum.inTrip.length < sum.totalDays ? `예보가 나온 여행 ${sum.inTrip.length}일` : `여행 ${sum.totalDays}일`;
+      const left = trip && trip.start_date.slice(0, 10) < todayStr ? "남은 " : ""; // 여행 중이면 오늘부터
+      const counted = sum.inTrip.length < sum.totalDays ? `예보가 나온 ${left}여행 ${sum.inTrip.length}일` : `${left}여행 ${sum.totalDays}일`;
       return { title: sum.wetDays > 0 ? `${counted} 중 비 소식 ${sum.wetDays}일` : `${counted} 동안 비 소식 없어요`, sub: `${selectedCity} · ${sum.min}° ~ ${sum.max}°` };
     }
     const t = days[0];
