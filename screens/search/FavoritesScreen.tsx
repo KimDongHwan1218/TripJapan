@@ -65,7 +65,7 @@ export default function FavoritesScreen() {
             <Ionicons name="list" size={20} color={view === "list" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")}>
-            <Ionicons name="map" size={20} color={view === "map" ? colors.primary : colors.neutral500} />
+            <Ionicons name={view === "map" ? "map" : "map-outline"} size={20} color={view === "map" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
         </View>
       </View>

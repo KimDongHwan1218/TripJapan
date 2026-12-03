@@ -41,7 +41,7 @@ export function StatusCover() {
 export function SearchPill({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} accessibilityLabel={label} style={s.pill}>
-      <Ionicons name="search" size={iconSize.m} color={ui.sub} />
+      <Ionicons name="search-outline" size={iconSize.m} color={ui.sub} />
       <Text style={[text.t6, { flex: 1, color: ui.sub }]} numberOfLines={1}>{label}</Text>
     </Press>
   );

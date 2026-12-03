@@ -96,7 +96,7 @@ export default function TripEditScreenView({
         </View>
 
         <TouchableOpacity style={styles.searchIcon} onPress={onSearch} activeOpacity={0.7}>
-          <Ionicons name="search" size={20} color={colors.primary} />
+          <Ionicons name="search-outline" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
@@ -117,7 +117,7 @@ export default function TripEditScreenView({
                   <Image source={{ uri: item.thumbnail_url }} style={styles.resultThumb} />
                 ) : (
                   <View style={[styles.resultThumb, styles.resultThumbPlaceholder]}>
-                    <Ionicons name="location" size={20} color={colors.neutral300} />
+                    <Ionicons name="location-outline" size={20} color={colors.neutral300} />
                   </View>
                 )}
                 <View style={styles.resultInfo}>

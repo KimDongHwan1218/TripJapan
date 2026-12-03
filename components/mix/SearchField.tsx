@@ -21,7 +21,7 @@ export const SearchField = forwardRef<RNTextInput, Props>(function SearchField(p
   const [focused, setFocused] = useState(false);
   return (
     <View style={[s.box, focused && s.on, p.style]}>
-      <Ionicons name="search" size={iconSize.m} color={focused ? ui.ink : ui.sub} />
+      <Ionicons name="search-outline" size={iconSize.m} color={focused ? ui.ink : ui.sub} />
       <TextInput
         ref={ref}
         autoFocus={p.autoFocus}
