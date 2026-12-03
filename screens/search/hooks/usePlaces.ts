@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 import { supabase } from "@/utils/supabaseClient";
 import { mapYoutuberCategoryToAppCategory } from "../utils/mapYoutuberCategory";
@@ -103,6 +104,20 @@ const firstPage = new Map<string, { places: Place[]; apiCount: number; at: numbe
 const pending = new Map<string, Promise<void>>();
 const cacheKey = (category: string, query: string, region: string) => `${category}|${query}|${region}`;
 
+// 기기 저장본 — 앱을 새로 켜면 메모리 캐시가 비어 잠든 서버(30~60초) 동안 홈 타비PICK이 빈 줄이었음
+// (코드 리뷰 11회차 '앱 용량·시작 속도' 5번). 검색어 없는 첫 페이지만 저장하고, 읽은 값은 오래된 것으로 표시(at 0)해 바로 새로 받음.
+// 장소는 사용자 정보가 아니라 로그아웃 때 지울 필요 없음
+const SAVED_PREFIX = "@places_first_v1:";
+async function readSaved(key: string): Promise<{ places: Place[]; apiCount: number; at: number } | null> {
+  try {
+    const raw = await AsyncStorage.getItem(SAVED_PREFIX + key);
+    const v = raw ? JSON.parse(raw) : null;
+    return v && Array.isArray(v.places) && v.places.length ? { places: v.places, apiCount: Number(v.apiCount) || 0, at: 0 } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadFirstPage(category: string, query: string, region: string) {
   const key = cacheKey(category, query, region);
   const running = pending.get(key);
@@ -112,11 +127,12 @@ async function loadFirstPage(category: string, query: string, region: string) {
       fetchPlacesPage(category, query, 0, region),
       fetchYoutuberPlaces(category, query, region),
     ]);
-    // 서버가 깨어나는 중이라 빈 결과가 온 걸 캐시하면 1분간 빈 화면이 됨 — 결과가 있을 때만 저장
+    // 서버가 깨어나는 중이라 빈 결과가 온 걸 캐시하면 1분간 빈 화면이 됨 — 결과가 있을 때만 저장.
+    // 빈 결과(실패 포함)면 예전 값을 지우지 않고 둠 — 지우면 보이던 목록이 실패 한 번에 빈 화면이 됐음(22회차)
     if (apiPlaces.length || youtuberPlaces.length) {
-      firstPage.set(key, { places: [...apiPlaces, ...youtuberPlaces], apiCount: apiPlaces.length, at: Date.now() });
-    } else {
-      firstPage.delete(key);
+      const hit = { places: [...apiPlaces, ...youtuberPlaces], apiCount: apiPlaces.length, at: Date.now() };
+      firstPage.set(key, hit);
+      if (!query) AsyncStorage.setItem(SAVED_PREFIX + key, JSON.stringify(hit)).catch(() => {});
     }
   })().finally(() => pending.delete(key));
   pending.set(key, job);
@@ -148,7 +164,7 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
           setHasMore(hit.apiCount === PAGE_SIZE);
           setLoading(false);
         };
-        const cached = firstPage.get(key);
+        let cached = firstPage.get(key);
         if (cached) {
           show(cached);
           if (Date.now() - cached.at < FIRST_PAGE_TTL && !force) return;
@@ -156,12 +172,22 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
           setLoading(true);
           setPlaces([]); // 카테고리 화면은 빈 목록일 때 스켈레톤을 보여줌
           setHasMore(true);
+          if (!query) {
+            const saved = await readSaved(key);
+            if (requestId !== requestIdRef.current) return;
+            // 저장본을 읽는 사이 서버 응답이 먼저 왔으면 그걸 씀
+            if (saved && !firstPage.has(key)) {
+              firstPage.set(key, saved);
+              cached = saved;
+              show(saved);
+            }
+          }
         }
         await loadFirstPage(selectedCategory, query, region);
         if (requestId !== requestIdRef.current) return; // 그새 다른 요청으로 대체됨 — 무시
         const fresh = firstPage.get(key);
         if (fresh) {
-          show(fresh);
+          if (fresh !== cached) show(fresh);
         } else {
           setPlaces([]);
           setHasMore(false);
