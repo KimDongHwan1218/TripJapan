@@ -2,17 +2,17 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Asset, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
+import { Asset, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Section, Top, type } from "@/components/kit";
 import { CategoryBar, mix, PhotoCard, t } from "@/components/mix";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
-import { LinkTitle, PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
+import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
@@ -54,7 +54,7 @@ export default function HomeScreenView(p: HomeProps) {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
           <Text style={[type.t2, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
           {trip ? (
@@ -81,57 +81,63 @@ export default function HomeScreenView(p: HomeProps) {
           )}
         </FadeUp>
 
-        <FadeUp index={1} style={s.board}>
-          <View style={s.row}>
-            <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
-              <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
-                <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
-              </View>
-              <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
-              <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
-            </Press>
-            <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
-              <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>100엔</Text>
-                <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
-              </View>
-              <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
-              <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
-                {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : p.exchangeRate === null && p.exchangeRateFailed ? "불러오지 못했어요" : "오늘 환율"}
-              </Text>
-            </Press>
-          </View>
-          <View style={s.row}>
-            <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
-            <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
-            <SmallTool icon="chatbubbles" color={ui.body} label="타비톡" onPress={p.onPressTaviTalk} />
-          </View>
+        {/* 구역 간격은 리듬 토큰만(2026-12-02 오토파일럿): 정보 층 안은 block 32, 표현 층으로 넘어갈 때 chapter 56.
+            예전엔 28/36 손 숫자라 위젯과 사진 구역 사이가 애매하게 붙어 보였음 */}
+        <FadeUp index={1}>
+          <Section style={s.board}>
+            <View style={s.row}>
+              <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
+                <View style={s.halfHead}>
+                  <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
+                  <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
+                </View>
+                <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
+                <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
+              </Press>
+              <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
+                <View style={s.halfHead}>
+                  <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>100엔</Text>
+                  <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
+                </View>
+                <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
+                <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
+                  {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : p.exchangeRate === null && p.exchangeRateFailed ? "불러오지 못했어요" : "오늘 환율"}
+                </Text>
+              </Press>
+            </View>
+            <View style={s.row}>
+              <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
+              <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
+              <SmallTool icon="chatbubbles" color={ui.body} label="타비톡" onPress={p.onPressTaviTalk} />
+            </View>
+          </Section>
         </FadeUp>
 
         {/* 아래는 표현 층(components/express): 장소는 사진 가로 카드, 사람들이 올린 사진은 2열 표지.
             예전엔 장소 목록과 글 목록이 같은 줄 모양으로 이어져 "목록 두 개"처럼 보였음(2026-11-14 사용자) */}
-        <FadeUp index={2} style={{ marginTop: 36, gap: 12 }}>
-          <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "타비 PICK"} onPress={openMore} />
-          <PhotoTileRow>
-            {tiles.map((pl) => (
-              <PhotoTile
-                key={pl.id}
-                uri={pl.thumbnail_url}
-                category={pl.category}
-                title={pl.name_ko || pl.name}
-                sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
-                onPress={() => openPlace(pl)}
-              />
-            ))}
-          </PhotoTileRow>
+        <FadeUp index={2}>
+          <Section space="chapter" large title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "타비 PICK"} onPress={openMore}>
+            <PhotoTileRow>
+              {tiles.map((pl) => (
+                <PhotoTile
+                  key={pl.id}
+                  uri={pl.thumbnail_url}
+                  category={pl.category}
+                  title={pl.name_ko || pl.name}
+                  sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
+                  onPress={() => openPlace(pl)}
+                />
+              ))}
+            </PhotoTileRow>
+          </Section>
         </FadeUp>
 
         {/* 사람들의 사진은 피드가 아니라 맛보기 — 정사각 사진만 가로 한 줄, 제목을 누르면 타비톡(2026-11-16 사용자, 2차 시안) */}
         {photos.length ? (
-          <FadeUp index={3} style={{ marginTop: 36, gap: 12 }}>
-            <LinkTitle title="여행자들의 사진" onPress={p.onPressTaviTalk} />
-            <PhotoStrip items={photos.slice(0, 12).map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))} />
+          <FadeUp index={3}>
+            <Section large title="여행자들의 사진" onPress={p.onPressTaviTalk}>
+              <PhotoStrip items={photos.slice(0, 12).map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))} />
+            </Section>
           </FadeUp>
         ) : null}
       </ScrollView>
@@ -140,7 +146,7 @@ export default function HomeScreenView(p: HomeProps) {
 }
 
 const s = StyleSheet.create({
-  board: { paddingHorizontal: kit.gutter, paddingTop: 28, gap: 8 },
+  board: { paddingHorizontal: kit.gutter, gap: 8 },
   row: { flexDirection: "row", gap: 8 },
   half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
   halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
