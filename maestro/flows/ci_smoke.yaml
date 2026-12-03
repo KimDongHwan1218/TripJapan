@@ -51,12 +51,14 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_09_policy
 - back
 # 프로필 편집, 홈 날씨 상세 — 옛 헤더 → SubTop 4묶음 확인(2026-12-02 오토파일럿).
-# 프로필 카드 글자는 테스트 계정 닉네임이라 정해져 있지 않음("테스트"로 찾다 실패) → 맨 위로 올린 뒤 첫 카드 자리를 누름
+# 프로필 카드 글자는 테스트 계정 닉네임이라 정해져 있지 않음("테스트"로 찾다 실패) → 맨 위로 올린 뒤 "프로필 편집" 글자를 누름.
+# 예전엔 첫 카드 자리(50%,20%)를 눌렀는데, 정보 구조 시안에선 그 카드가 타비톡 탭 '내 프로필'로 넘어가
+# 뒤로 뒤 tab-home을 못 찾고 실패함(2026-12-03 ia-a·b·d CI). 글자는 master(카드 아래 줄)·시안(따로 한 줄) 둘 다 있음
 - swipe:
     direction: DOWN
     duration: 300
 - tapOn:
-    point: "50%,20%"
+    text: "프로필 편집"
     optional: true
 - takeScreenshot: ci_10_profile_edit
 - back
