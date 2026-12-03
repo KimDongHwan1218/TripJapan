@@ -1,11 +1,12 @@
 import React from "react";
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Press, SubTop } from "@/components/kit";
+import { Press, SubTop, Top } from "@/components/kit";
 import { Avatar, StampBadge } from "@/components/express";
 import { CITY_META, getCityLabel } from "@/constants/cities";
-import { express, text, ui } from "@/styles/foundation";
+import { express, iconSize, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
 // 프로필(표현 층) — 나와 남 공용. 다녀온 도시 + 도시 스탬프 모음(못 간 곳은 흑백) + 올린 사진.
@@ -22,6 +23,8 @@ type Props = {
   loading: boolean;
   photos: { id: number; uri: string }[];
   onBack: () => void;
+  // 내 정보 '프로필형'(정보 구조 B) 첫 화면일 때: 뒤로 대신 오른쪽 위 톱니(설정), 프로필 편집 줄
+  onSettings?: () => void;
   onPressPhoto: (postId: number) => void;
 };
 
@@ -42,7 +45,18 @@ export default function ProfileView(p: Props) {
 
   return (
     <View style={s.screen}>
-      <SubTop onBack={p.onBack} background={ui.page} />
+      {p.onSettings ? (
+        <Top
+          background={ui.page}
+          right={
+            <Pressable testID="open-settings" onPress={p.onSettings} accessibilityRole="button" accessibilityLabel="설정" hitSlop={8} style={({ pressed }) => [s.gear, pressed && { opacity: 0.6 }]}>
+              <Ionicons name="settings-outline" size={iconSize.l} color={ui.ink} />
+            </Pressable>
+          }
+        />
+      ) : (
+        <SubTop onBack={p.onBack} background={ui.page} />
+      )}
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
         <View style={s.head}>
           <Avatar uri={p.profile?.profile_image_url} size={express.avatar.l} />
@@ -95,6 +109,7 @@ export default function ProfileView(p: Props) {
 }
 
 const s = StyleSheet.create({
+  gear: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   screen: { flex: 1, backgroundColor: ui.page },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: ui.page },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: ui.gutter, paddingTop: spacing.sm },
