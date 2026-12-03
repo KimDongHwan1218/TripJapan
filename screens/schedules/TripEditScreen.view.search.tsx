@@ -30,6 +30,8 @@ const hhmm = (t?: string | null) => (t && !t.startsWith("00:00") ? t.slice(0, 5)
 type BaseProps = React.ComponentProps<typeof TripEditScreenView>;
 type Props = BaseProps & {
   cityKey: string;
+  /** 이 도시에서 저장한 곳(즐겨찾기) — 검색 빈 화면에서 바로 담기 */
+  saved?: Place[];
   searching: boolean;
   onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
   onQuickAdd: (place: Place) => Promise<void> | void;
@@ -193,6 +195,15 @@ export default function TripEditSearchView(p: Props) {
       {searchMode ? (
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
           {q.length < 2 ? (
+            <>
+            {p.saved?.length ? (
+              <View style={styles.section}>
+                <Text style={[styles.sectionLabel, styles.pad]}>저장한 곳 · {cityKo}</Text>
+                {p.saved.slice(0, 20).map((r) => (
+                  <Row key={`saved-${r.id}`} r={r} />
+                ))}
+              </View>
+            ) : null}
             <View style={styles.pad}>
               <Text style={styles.sectionLabel}>이런 걸 찾아보세요</Text>
               <View style={styles.chips}>
@@ -204,6 +215,7 @@ export default function TripEditSearchView(p: Props) {
               </View>
               <Text style={styles.tip}>찾는 곳이 없으면 지도에서 장소 아이콘을 누르거나 원하는 위치를 눌러 추가할 수 있어요.</Text>
             </View>
+            </>
           ) : p.searching && p.searchResults.length === 0 ? (
             <View style={styles.state}>
               <ActivityIndicator color={colors.neutral500} />
