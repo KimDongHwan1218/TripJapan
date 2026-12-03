@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import Header from "@/components/Header/Header";
@@ -11,6 +12,8 @@ import { useExchangeRate } from "./hooks/useExchangeRate";
 export default function ExchangeRateDetailScreen() {
   const { exchangeRate, exchangeRateDiff: diff, failed } = useExchangeRate(); // 100¥ 기준 원화
   const [yenInput, setYenInput] = useState("1");
+  // 계산 방향: 엔 → 원(가게 가격 볼 때) / 원 → 엔(예산 짤 때). 예전엔 엔 → 원만 있었음
+  const [toYen, setToYen] = useState(false);
 
   // 1¥당 원화: exchangeRate = 100¥ 기준
   const ratePerYen = exchangeRate !== null ? exchangeRate / 100 : null;
@@ -19,9 +22,14 @@ export default function ExchangeRateDetailScreen() {
   // 환율 계산: 입력한 엔 × ratePerYen
   // 예전엔 "93512.34"처럼 소수 둘째 자리·쉼표 없이 보여서 큰 금액이 읽기 어려웠음 → 원은 반올림해 쉼표(1엔 미만 금액만 소수)
   // 입력에 쉼표를 넣으면(1,000) parseFloat가 1로 읽던 것도 같이
-  const yenNum = parseFloat(yenInput.replace(/,/g, "")) || 0;
-  const krw = ratePerYen !== null ? yenNum * ratePerYen : null;
-  const krwResult = krw === null ? "—" : krw < 100 ? krw.toFixed(2) : Math.round(krw).toLocaleString("ko-KR");
+  const inputNum = parseFloat(yenInput.replace(/,/g, "")) || 0;
+  const out = ratePerYen === null ? null : toYen ? inputNum / ratePerYen : inputNum * ratePerYen;
+  const krwResult = out === null ? "—" : out < 100 ? out.toFixed(2) : Math.round(out).toLocaleString("ko-KR");
+  const swap = () => {
+    // 바꾼 뒤에도 같은 금액을 보도록 지금 결과를 입력으로 넘김(쉼표·소수 정리)
+    if (out !== null && inputNum > 0) setYenInput(String(out < 100 ? Number(out.toFixed(2)) : Math.round(out)));
+    setToYen((v) => !v);
+  };
 
   const rateStr = ratePerYen !== null
     ? ratePerYen.toFixed(2)
@@ -73,15 +81,26 @@ export default function ExchangeRateDetailScreen() {
             placeholder="1"
             placeholderTextColor={colors.neutral300}
           />
-          <Text style={styles.fieldUnit}>일본 엔</Text>
+          <Text style={styles.fieldUnit}>{toYen ? "원" : "일본 엔"}</Text>
         </View>
+
+        <TouchableOpacity
+          style={styles.swapBtn}
+          onPress={swap}
+          activeOpacity={0.7}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={toYen ? "엔을 원으로 계산하기" : "원을 엔으로 계산하기"}
+        >
+          <Ionicons name="swap-vertical" size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
 
         {/* Figma: 입력 필드 2 — x=20, y=306, 320×50 */}
         <View style={[styles.fieldWrap, styles.fieldWrapResult]}>
           <Text style={[styles.field, styles.fieldResult]}>
             {krwResult}
           </Text>
-          <Text style={styles.fieldUnit}>원</Text>
+          <Text style={styles.fieldUnit}>{toYen ? "일본 엔" : "원"}</Text>
         </View>
       </View>
     </View>
@@ -134,6 +153,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     marginBottom: 16, // Figma: y=306-y=241-50=15px gap
+  },
+  swapBtn: {
+    alignSelf: "center",
+    width: 32,
+    height: 32,
+    marginTop: -8,
+    marginBottom: 8,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.neutral100,
   },
   fieldWrapResult: {
     backgroundColor: colors.neutral100,
