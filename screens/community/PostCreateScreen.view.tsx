@@ -2,9 +2,9 @@ import { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius } from "@/styles";
+import { colors, radius } from "@/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackButton } from "@/components/kit";
+import { SubTop } from "@/components/kit";
 import { getCategoryLabel } from "./utils/postSelectors";
 
 const BOARDS = [
@@ -26,6 +26,7 @@ type Props = {
   onChangeTitle: (text: string) => void;
   onChangeBody: (text: string) => void;
   onPickImages: () => void;
+  onRemoveImage: (index: number) => void;
   onSubmit: () => void;
   onCancel: () => void;
 };
@@ -40,6 +41,7 @@ export default function PostCreateView({
   onChangeTitle,
   onChangeBody,
   onPickImages,
+  onRemoveImage,
   onSubmit,
   onCancel,
 }: Props) {
@@ -53,15 +55,11 @@ export default function PostCreateView({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <BackButton onPress={onCancel} />
-        <Text style={styles.headerTitle}>글쓰기</Text>
-        <View style={{ width: 32 }} />
-      </View>
+      {/* 옛 손 헤더 → 공통 SubTop(리듬 점검 옛 헤더, 2026-12-02 오토파일럿) — 뒤로는 그대로 onCancel(작성 중 확인) */}
+      <SubTop onBack={onCancel} title="글쓰기" background={colors.surface} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -150,8 +148,17 @@ export default function PostCreateView({
           </Text>
           <View style={styles.imageRow}>
             {images.map((img, i) => (
-              <View key={i} style={styles.imageThumb}>
+              <View key={`${i}-${img}`} style={styles.imageThumb}>
                 <Image source={{ uri: img }} style={styles.imageThumbImg} resizeMode="cover" />
+                {/* 한 장만 빼는 방법이 없어서 잘못 고른 사진을 빼려면 처음부터 다시 골라야 했음(2026-12-02 오토파일럿) */}
+                <TouchableOpacity
+                  style={styles.imageRemove}
+                  onPress={() => onRemoveImage(i)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityLabel={`사진 ${i + 1} 빼기`}
+                >
+                  <Ionicons name="close" size={12} color={colors.textWhite} />
+                </TouchableOpacity>
               </View>
             ))}
             {images.length < 10 && (
@@ -187,23 +194,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backBtn: { padding: 4 },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.textPrimary,
   },
 
   // Figma: paddingHorizontal=20 (content area x=20), paddingTop=20
@@ -299,6 +289,7 @@ const styles = StyleSheet.create({
   },
   imageRow: {
     flexDirection: "row",
+    flexWrap: "wrap", // 10장까지인데 한 줄이라 5장째부터 화면 밖으로 나갔음
     gap: 12,
   },
   // Figma: image slot 60×60
@@ -311,6 +302,18 @@ const styles = StyleSheet.create({
   imageThumbImg: {
     width: "100%",
     height: "100%",
+  },
+  imageRemove: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.neutral900,
+    opacity: 0.85,
+    alignItems: "center",
+    justifyContent: "center",
   },
   // Figma: add photo slot 60×60, camera icon 20×20
   imageAddBtn: {
