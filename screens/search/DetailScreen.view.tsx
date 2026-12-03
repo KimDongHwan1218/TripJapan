@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Linking, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import GoogleMapsIcon from "@/components/GoogleMapsIcon";
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Asset, BackButton, BottomCTA, Button, Press, SquareButton, Stars, type } from "@/components/kit";
+import { Asset, BackButton, BottomCTA, Button, ListRow, Press, SquareButton, Stars, TextLink, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
@@ -39,6 +39,10 @@ type DetailProps = {
   onDeleteReview: (id: number) => void;
   onReportReview: (id: number) => void;
   onEditReview: (review: Review) => void;
+  // 일정에 담기 — 다녀오기 전 여행이 있을 때만(null이면 예전처럼 리뷰 쓰기가 주 버튼)
+  planDays: string[] | null;
+  plannedDay: number; // 이미 담긴 날(없으면 -1)
+  onAddToDay?: (dayIndex: number) => void;
 };
 
 function Sec({ children }: { children: React.ReactNode }) {
@@ -55,6 +59,8 @@ function Sec({ children }: { children: React.ReactNode }) {
 // 사진은 시트 맨 위 가로 줄. 예전엔 사진이 있으면 사진이 지도 자리를 차지해 지도가 시트 속 작은 칸으로 밀렸음
 // (2026-11-14 사용자 "이미지가 지도 위를 덮더라"). 좌표가 없는 장소만 사진을 위에 깐다.
 export default function DetailView(p: DetailProps) {
+  const [picking, setPicking] = useState(false);
+  const insetsBottom = useSafeAreaInsets().bottom;
   const insets = useSafeAreaInsets();
   const { place } = p;
   const [broken, setBroken] = useState<Record<string, true>>({});
@@ -268,6 +274,7 @@ export default function DetailView(p: DetailProps) {
                 ) : (
                   <Text style={[t.section, { marginBottom: 12 }]}>리뷰</Text>
                 )}
+                {p.onAddToDay && !p.hasMyReview ? <View style={{ alignSelf: "flex-start", marginBottom: 8 }}><TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View> : null}
                 <View style={{ gap: 8 }}>
                   {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
                   {place.reviews.length === 0 ? <Text style={t.sub}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
@@ -288,13 +295,27 @@ export default function DetailView(p: DetailProps) {
             <SquareButton icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label={p.favorited ? "저장 취소" : "저장"} onPress={p.onToggleFavorite} />
           )}
           <SquareButton icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
-          {p.onPressWriteReview && !p.hasMyReview ? (
+          {p.onAddToDay ? (
+            <View style={{ flex: 1 }}>
+              <Button label={p.plannedDay >= 0 ? `${p.plannedDay + 1}일차에 담겨 있어요` : "일정에 담기"} variant={p.plannedDay >= 0 ? "weak" : "fill"} onPress={() => setPicking(true)} />
+            </View>
+          ) : p.onPressWriteReview && !p.hasMyReview ? (
             <View style={{ flex: 1 }}><Button label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View>
           ) : hasCoords(place) ? (
             <View style={{ flex: 1 }}><Button label="길찾기" onPress={() => openDirections(place)} /></View>
           ) : null}
         </BottomCTA>
       )}
+      {/* 며칠차에 담을지 — 아래에서 올라오는 목록 하나 */}
+      <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
+        <Pressable style={s.dim} onPress={() => setPicking(false)} accessibilityLabel="닫기" />
+        <View style={[s.pick, { paddingBottom: insetsBottom + 16 }]}>
+          <Text style={[type.t4, { paddingHorizontal: 20, paddingBottom: 8 }]}>며칠차에 담을까요?</Text>
+          {(p.planDays ?? []).map((label, i) => (
+            <ListRow key={label} title={label} right={i === p.plannedDay ? <Text style={t.sub}>담겨 있음</Text> : undefined} onPress={() => { setPicking(false); p.onAddToDay?.(i); }} />
+          ))}
+        </View>
+      </Modal>
 
     </View>
   );
@@ -305,6 +326,8 @@ export default function DetailView(p: DetailProps) {
 const BAR_H = 76;
 
 const s = StyleSheet.create({
+  dim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
+  pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 20 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   moreCover: { ...StyleSheet.absoluteFillObject, borderRadius: corner.control, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
