@@ -32,6 +32,9 @@ type FavoritesContextType = {
   // 애니 성지 작품 전체처럼 여러 곳을 한 번에. 하나씩 보내면 100곳에 100번 요청이 나감
   addFavorites: (places: FavoritePlace[]) => Promise<void>;
   removeFavorites: (placeIds: number[]) => Promise<void>;
+  /** 서버 목록 받기 상태 — 예전엔 없어서 받는 중·실패도 '즐겨찾기한 장소가 없어요'로 보였음(21회차 점검표) */
+  loadState: "idle" | "loading" | "error" | "done";
+  reload: () => void;
 };
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
@@ -46,6 +49,12 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const serverLoadedFor = useRef<string | number | null>(null);
   // 받는 동안 기기에서 누른 것(id → 넣은 장소 / null=뺌). 받는 중이 아니면 null
   const pendingOps = useRef<Map<number, FavoritePlace | null> | null>(null);
+  const [loadState, setLoadState] = useState<FavoritesContextType["loadState"]>("idle");
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => {
+    serverLoadedFor.current = null;
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     // 로그아웃하면 이전 사용자 즐겨찾기가 기기에 남아 그대로 보였음(2026-12-02 코드 리뷰) → 로그인했던 사용자가 나가면 비움
@@ -74,6 +83,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     const load = async () => {
       pendingOps.current = new Map();
       if (user && accessToken) {
+        setLoadState("loading");
         try {
           const res = await fetch(`${API_BASE}/favorites`, {
             headers: { Authorization: `Bearer ${accessToken}` },
@@ -84,11 +94,14 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
             serverLoadedFor.current = user.id;
             const merged = withPending(data);
             setFavorites(merged);
+            setLoadState("done");
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
             return;
           }
         } catch {}
-      }
+        // 못 받음 — 기기 사본은 아래에서 보여 주되, 화면이 '없어요' 대신 다시 시도를 띄울 수 있게
+        if (alive) setLoadState("error");
+      } else if (alive) setLoadState("idle");
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
       // 기기 사본은 누를 때마다 이미 저장돼 있으니, 받는 사이 눌렀으면 지금 목록이 더 새것 → 덮지 않음
       const ops = pendingOps.current;
@@ -104,7 +117,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, accessToken]);
+  }, [user?.id, accessToken, reloadKey]);
 
   // 바꾸기는 항상 '지금 목록' 기준(함수형). 예전엔 누를 때의 목록을 previous로 찍어 두고 실패하면 통째로 되돌려서,
   // A·B를 연달아 누르고 A만 실패하면 B까지 사라졌음(2026-12-02 코드 리뷰) → 실패하면 그 항목만 되돌림
@@ -211,8 +224,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites }),
-    [favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites]
+    () => ({ favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites, loadState, reload }),
+    [favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites, loadState, reload]
   );
 
   return (
