@@ -166,6 +166,13 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       for (const [c, s] of Object.entries(prev)) next[c] = { ...s, posts: s.posts.filter((p) => p.id !== postId) };
       return next;
     });
+    // 기기 저장본에서도 뺌 — 안 빼면 다음 앱 시작 때 서버가 잠든 동안 지운 글이 다시 보이고 누르면 오류(23회차 리뷰)
+    readSavedAll()
+      .then((saved) => {
+        const left = saved.filter((p) => p.id !== postId);
+        if (left.length !== saved.length) return AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(left));
+      })
+      .catch(() => {});
   }, []);
 
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
