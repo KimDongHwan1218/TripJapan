@@ -1,0 +1,194 @@
+# CI 세 번째 바퀴: 탭 첫 화면 말고 안쪽 화면들(2026-12-02 오토파일럿 7회차).
+# 결재 대기 작업 다수가 홈 도구(날씨·환율·여행 경보·번역)·검색 카테고리·장소 상세·애니성지·편의시설·즐겨찾기·글 상세를 고치는데
+# ci_smoke는 탭 첫 화면만 찍어서 전후 비교가 안 됐음 → 이 화면들을 한 장씩 찍는다.
+# 화면마다 실패해도 다음으로 넘어가게 tapOn은 optional, 목록 첫 항목은 글자가 매번 달라서 화면 비율 좌표로 누름.
+# ci_smoke·ci_trip 다음에 돌아서 로그인·권한 안내는 이미 끝남(clearState 안 함). 워크플로가 실패해도 무시하고 부름.
+appId: com.hwan1218.tripjapan
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 90000
+- tapOn:
+    id: "tab-home"
+# 홈 도구 4개
+- tapOn:
+    text: "날씨"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d01_weather
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    text: "환율"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d02_exchange
+- tapOn:
+    id: "tab-home"
+- scrollUntilVisible: # 홈에 여행 카드가 있으면 도구 둘째 줄이 화면 밖(8회차)
+    element:
+      text: "여행 경보"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "여행 경보"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d03_travel_alert
+- tapOn:
+    id: "tab-home"
+- scrollUntilVisible: # 홈에 여행 카드가 있으면 도구 둘째 줄이 화면 밖(8회차)
+    element:
+      text: "번역"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "번역"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d04_translation
+- tapOn:
+    id: "tab-home"
+# 검색: 카테고리 지도·시트 → 첫 장소 상세
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    text: "관광지"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "불러오는 중"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ci_d05_category
+- tapOn:
+    point: "50%,82%" # 아래 시트의 첫 장소 카드
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d06_detail
+# 뒤로(back)는 앞 단계가 안 열렸으면 탭 첫 화면에서 앱을 닫아 버림 → 지금 탭을 다시 눌러 첫 화면으로(React Navigation popToTop)
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    text: "애니성지"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d07_anime
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    text: "편의시설"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d08_facility
+- tapOn:
+    id: "tab-search"
+- runFlow:
+    when:
+      visible: "저장한 곳 더 보기" # 테스트 계정에 저장한 곳이 있을 때만
+    commands:
+      - tapOn: "저장한 곳 더 보기"
+      - takeScreenshot: ci_d09_favorites
+      - tapOn:
+          id: "tab-search"
+# 타비톡: 첫 글 상세
+- tapOn:
+    id: "tab-talk"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    point: "50%,45%" # 목록 위쪽 첫 글 근처
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d10_post_detail
+- tapOn:
+    id: "tab-talk"
+# 타비톡 글 검색(#85가 합쳐진 뒤부터 보임 — 없으면 건너뜀)
+- runFlow:
+    when:
+      visible: "글 검색"
+    commands:
+      - tapOn: "글 검색"
+      - inputText: "오사카"
+      - waitForAnimationToEnd:
+          timeout: 8000
+      - takeScreenshot: ci_d11_post_search
+      - hideKeyboard
+      - tapOn:
+          id: "tab-talk"
+# 설정 하위 화면·글쓰기(2026-12-03 오토파일럿 11회차) — 결재 대기 중 설정 고침·글쓰기 헤더(#98)는 CI가 안 지나가서 스크린샷이 없었음.
+# 각 화면은 찍고 설정 탭을 두 번 눌러 첫 화면으로(back 금지). 글쓰기는 아무것도 올리지 않고 탭으로 빠져나옴 — 마지막에 둬서 실패해도 앞 장들은 남음.
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "알림"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d12_notification_settings
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "공지사항"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "불러오는 중"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ci_d13_notice
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "긴급 연락처"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d14_emergency
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "고객센터"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d15_support
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "약관"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d16_policy
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-talk"
+- tapOn:
+    text: "글쓰기"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d17_post_create
+# 글쓰기는 탭 바를 숨겨서(MainTabNavigator HIDE_TABBAR) 빠져나갈 길이 back뿐 → 마지막 장이라 그대로 끝냄(올린 글 없음)
