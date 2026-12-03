@@ -3,6 +3,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useCommunity } from "@/contexts/CommunityContext";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { usePostCreate } from "./hooks/usePostCreate";
 import PostCreateView from "./PostCreateScreen.view";
@@ -23,6 +24,7 @@ export default function PostCreateScreenContainer() {
 
   const { loading, images, pickImages, removeImage, submitPost } = usePostCreate(editPost?.image_urls ?? []);
   const { showToast } = useToast();
+  const { markAllStale } = useCommunity();
 
   function handleSubmit() {
     submitPost({
@@ -32,6 +34,7 @@ export default function PostCreateScreenContainer() {
       body,
       editPostId: editPost?.id,
       onSuccess: (newPost) => {
+        markAllStale(); // 받아 둔 다른 게시판 목록도 다음에 열 때 새로(8회차)
         if (editPost) {
           showToast("게시글이 수정됐어요.", "success");
           navigation.goBack(); // 상세로 돌아가면 useFocusEffect 없이도 재진입 시 새로 불러옴
