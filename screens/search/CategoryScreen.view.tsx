@@ -44,7 +44,10 @@ function reach(me: { latitude: number; longitude: number } | null, p: Place) {
   return km <= 3 ? `도보 ${Math.max(1, Math.round((km / 4.8) * 60))}분` : formatKm(km);
 }
 function metaOf(p: Place, me: { latitude: number; longitude: number } | null) {
-  return [CAT_LABEL[p.category ?? ""], p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}` : null, reach(me, p)].filter(Boolean).join(" · ");
+  // 평판: 별점이 있으면 별점(리뷰 수), 없고 리뷰만 있으면 '리뷰 N' — 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음
+  const n = p.review_count ?? 0;
+  const rep = p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}${n ? ` (${n})` : ""}` : n > 0 ? `리뷰 ${n}` : null;
+  return [CAT_LABEL[p.category ?? ""], rep, reach(me, p)].filter(Boolean).join(" · ");
 }
 
 type Props = {
