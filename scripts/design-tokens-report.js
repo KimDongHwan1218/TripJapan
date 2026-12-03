@@ -3,6 +3,10 @@
 // 화면에 맞춰 가는 동안 "얼마나 남았나"를 숫자로 보려고(2026-12-03). 고치는 도구가 아니라 세는 도구.
 //   node scripts/design-tokens-report.js          → 항목별 합계 + 많이 쓴 파일 10개
 //   node scripts/design-tokens-report.js --json   → 기계가 읽을 결과
+//   node scripts/design-tokens-report.js --check  → 파일마다 기준(scripts/design-tokens-baseline.json)보다 늘었으면 실패(exit 1)
+//   node scripts/design-tokens-report.js --write-baseline → 지금 숫자를 기준으로 저장(줄였을 때 갱신)
+// --check는 "규칙을 lint처럼 지키게 하는 장치"(design-system-v2.md 2절 마지막 줄): 옛 화면을 한 번에 다 고칠 순 없으니
+// 지금보다 늘리지만 못하게 막고(래칫), 고칠 때마다 기준을 낮춘다(2026-12-03 오토파일럿 18회차)
 const fs = require("fs");
 const path = require("path");
 
@@ -45,7 +49,25 @@ for (const f of files) {
 }
 perFile.sort((a, b) => b.total - a.total);
 
-if (process.argv.includes("--json")) {
+const BASELINE = path.join(__dirname, "design-tokens-baseline.json");
+if (process.argv.includes("--write-baseline")) {
+  const base = Object.fromEntries(perFile.map((r) => [r.file, r.total]).sort(([a], [b]) => a.localeCompare(b)));
+  fs.writeFileSync(BASELINE, JSON.stringify(base, null, 2) + "\n");
+  console.log(`기준 저장: 파일 ${Object.keys(base).length}개, 합계 ${perFile.reduce((n, r) => n + r.total, 0)}`);
+} else if (process.argv.includes("--check")) {
+  const base = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : {};
+  const worse = perFile.filter((r) => r.total > (base[r.file] ?? 0));
+  if (worse.length) {
+    console.log("디자인 토큰 대신 숫자·색을 직접 쓴 곳이 늘었어요(styles 토큰·text.t1~t8·iconSize를 쓰세요):");
+    for (const r of worse) {
+      const kinds = ["fontSize", "fontWeight", "hexColor", "iconSizeLiteral"].filter((k) => r[k]).map((k) => `${k} ${r[k]}`).join(", ");
+      console.log(`  ${r.file}: ${base[r.file] ?? 0} → ${r.total} (${kinds})`);
+    }
+    process.exit(1);
+  }
+  const better = Object.entries(base).filter(([f, n]) => (perFile.find((r) => r.file === f)?.total ?? 0) < n).length;
+  console.log(`통과: 늘어난 파일 0개${better ? `, 줄어든 파일 ${better}개 — --write-baseline으로 기준을 낮춰 주세요` : ""}`);
+} else if (process.argv.includes("--json")) {
   console.log(JSON.stringify({ files: files.length, totals, top: perFile.slice(0, 20) }, null, 2));
 } else {
   console.log(`파일 ${files.length}개`);

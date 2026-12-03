@@ -35,7 +35,7 @@
 - [ ] 상태 화면: 빈 화면·로딩(스켈레톤 vs 점 세 개)·오류·오프라인을 한 부품으로
 - [ ] SNS 쪽: 프로필·글·댓글·좋아요의 밀도(인스타그램·스레드), 사진 탭
 - [ ] 움직임: 눌림·화면 전환·시트(지금 두 가지만) — 상용 앱 수준의 눌림 피드백
-- [ ] 바꾼 규칙을 lint처럼 지키게 하는 장치(숫자 fontSize·hex 금지 검사 스크립트)
+- [x] 바꾼 규칙을 lint처럼 지키게 하는 장치 — 18회차: `node scripts/design-tokens-report.js --check`(파일마다 기준 `scripts/design-tokens-baseline.json`보다 늘면 실패, 592곳에서 시작) + `.github/workflows/design-lint.yml`. 화면을 고치면 `--write-baseline`으로 기준을 낮춤
 
 ## 3. 진행 방식
 
