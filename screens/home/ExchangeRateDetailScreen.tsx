@@ -125,7 +125,8 @@ const styles = StyleSheet.create({
 
   // Figma: 입력 필드 320×50, 회색 배경
   fieldWrap: {
-    width: 320,
+    // 폭 고정(320) 대신 부모 여백 안에서 늘어남 — 넓은 폰에서 왼쪽으로 쏠리던 것
+    alignSelf: "stretch",
     height: 50,
     backgroundColor: colors.neutral100,
     borderRadius: radius.md,

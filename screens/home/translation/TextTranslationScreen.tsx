@@ -134,8 +134,8 @@ const styles = StyleSheet.create({
 
   // Figma: x=20, y=194, 320×164, padding(15,15)
   textareaWrap: {
+    // 폭은 화면에 맞춰 늘어남(예전 width 320 고정 → 360보다 넓은 폰에서 오른쪽이 비어 왼쪽으로 쏠림)
     marginHorizontal: 20,
-    width: 320,
     height: 164,
     borderWidth: 1,
     borderColor: colors.border,
@@ -146,9 +146,8 @@ const styles = StyleSheet.create({
 
   // Figma: x=26, y=378, 308×50 pill
   button: {
-    marginHorizontal: 28,
+    marginHorizontal: 26, // Figma x=26·308(360 화면) — 넓은 폰에선 같이 늘어남
     marginTop: 20,
-    width: 308,
     height: 50,
     backgroundColor: colors.primary,
     borderRadius: radius.pill,
