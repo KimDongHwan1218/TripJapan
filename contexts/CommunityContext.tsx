@@ -108,12 +108,19 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       commentsCount: p.comments_count ?? 0,
     }));
 
+  // 게시판별 요청 번호 — "더 보기" 도중 새로고침이 먼저 끝나면, 늦게 온 더 보기 응답이 옛 목록+2페이지로
+  // 새 목록을 덮었음(2026-12-02 코드 리뷰). 첫 페이지를 다시 받을 때마다 번호를 올리고, 번호가 바뀐 응답은 버림
+  const listSeq = useRef<Record<string, number>>({});
+
   // 첫 페이지 로드
   const fetchPosts = useCallback(async (category: string, seed?: Post[]) => {
-    patchState(category, { loading: true, error: null, ...(seed?.length ? { posts: seed } : null) });
+    const my = (listSeq.current[category] = (listSeq.current[category] ?? 0) + 1);
+    patchState(category, { loading: true, loadingMore: false, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
       const res = await fetch(buildUrl(category, 0));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
+      if (my !== listSeq.current[category]) return;
       const posts = mapPosts(data);
       patchState(category, {
         posts,
@@ -122,6 +129,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
         loading: false,
       });
     } catch {
+      if (my !== listSeq.current[category]) return;
       patchState(category, { loading: false, error: "게시글을 불러오지 못했어요." });
     }
   }, [patchState]);
@@ -144,19 +152,25 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     const s = stateByCategory[category] ?? DEFAULT_STATE;
     if (s.loadingMore || !s.hasMore || s.loading) return;
 
+    const my = listSeq.current[category] ?? 0;
     patchState(category, { loadingMore: true });
     try {
       const res = await fetch(buildUrl(category, s.offset));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
+      if (my !== (listSeq.current[category] ?? 0)) return; // 그 사이 새로고침됨 → 버림
       const newPosts = mapPosts(data);
-      patchState(category, {
-        posts: [...s.posts, ...newPosts],
-        offset: s.offset + newPosts.length,
-        hasMore: newPosts.length === PAGE_SIZE,
-        loadingMore: false,
+      // 합치기는 지금 목록 기준(만들 때의 s.posts가 아니라), 겹친 글은 한 번만
+      setStateByCategory((prev) => {
+        const cur = prev[category] ?? DEFAULT_STATE;
+        const seen = new Set(cur.posts.map((p) => p.id));
+        const merged = [...cur.posts, ...newPosts.filter((p) => !seen.has(p.id))];
+        return { ...prev, [category]: { ...cur, posts: merged, offset: cur.offset + newPosts.length, hasMore: newPosts.length === PAGE_SIZE, loadingMore: false } };
       });
     } catch {
-      patchState(category, { loadingMore: false });
+      if (my !== (listSeq.current[category] ?? 0)) return;
+      // 실패해도 hasMore가 그대로면 목록 끝에 닿을 때마다 계속 다시 요청했음 → 멈추고, 당겨서 새로고침하면 다시 열림
+      patchState(category, { loadingMore: false, hasMore: false });
     }
   }, [stateByCategory, patchState]);
 
