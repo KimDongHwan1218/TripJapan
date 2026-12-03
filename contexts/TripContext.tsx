@@ -117,12 +117,21 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 백그라운드 갱신으로 새 토큰이 와도 다시 안 불러서 다른 기기에서 바꾼 일정이 안 보였음(2026-12-03 훅 규칙 점검)
   // → 401이었다고 표시해 두고, 토큰이 바뀌면 한 번 다시 받음(아래 effect)
   const authFailed = useRef(false);
-  const markAuth = (e: any) => {
-    if (e?.response?.status === 401) authFailed.current = true;
+  // 401인데 그사이 토큰이 이미 바뀌었으면(갱신 응답이 401보다 먼저 옴) 아래 effect는 이미 지나가서 다시 안 받았음
+  // → 옛 일정이 남거나 '로딩 실패'가 안 풀림(20회차 버그 찾기). 그 경우엔 새 토큰으로 바로 다시 요청
+  const markAuth = (e: any, used: string | null, retry: () => void) => {
+    if (e?.response?.status !== 401) return false;
+    if (tokenRef.current && tokenRef.current !== used) {
+      retry();
+      return true;
+    }
+    authFailed.current = true;
+    return false;
   };
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
     const my = ++loadSeq.current;
     if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
+    const used = tokenRef.current;
     try {
       const res = await axios.get(`${API_BASE}/trips/${tripId}/full`, { headers: headers() });
       if (my !== loadSeq.current) return;
@@ -134,7 +143,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
       setActiveTripState({ status: "success", data: trip });
     } catch (e) {
-      markAuth(e);
+      if (my === loadSeq.current && markAuth(e, used, () => loadTripFull(tripId, opts))) return;
       if (opts?.silent || my !== loadSeq.current) return;
       setActiveTripState({
         status: "error",
@@ -155,6 +164,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (!opts?.silent) setTripsState({ status: "loading", data: null });
+      const used = tokenRef.current;
       try {
         const res = await axios.get(`${API_BASE}/trips`, { headers: headers() });
         const list: Trip[] = res.data;
@@ -175,7 +185,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (e) {
-        markAuth(e);
+        if (markAuth(e, used, () => loadTrips(opts))) return;
         if (opts?.silent) return;
         setTripsState({
           status: "error",
