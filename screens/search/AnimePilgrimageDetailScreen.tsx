@@ -15,25 +15,10 @@ import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { CITY_META, JAPAN_REGION, type TripCity } from "@/constants/cities";
-import { distanceKm } from "@/domain/geo";
+import { CITY_META, JAPAN_REGION, nearestCity } from "@/constants/cities";
 import { useTrip } from "@/contexts/TripContext";
 import { ListRow, kit, type as kitType } from "@/components/kit";
 
-// 성지 → 가장 가까운 여행 도시(CITY_META, 80km 안). 목록을 도시별로 묶는 데만 씀
-const NEAR_CITY_KM = 80;
-function nearestCity(lat: number, lng: number): TripCity | null {
-  let best: TripCity | null = null;
-  let bestKm = NEAR_CITY_KM;
-  (Object.keys(CITY_META) as TripCity[]).forEach((c) => {
-    const km = distanceKm({ latitude: lat, longitude: lng }, { latitude: CITY_META[c].center.lat, longitude: CITY_META[c].center.lng });
-    if (km < bestKm) {
-      bestKm = km;
-      best = c;
-    }
-  });
-  return best;
-}
 
 const API_BASE = ENV.API_BASE_URL;
 
