@@ -11,6 +11,7 @@ import { colors } from "@/styles";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
 import { BottomCTA, Button, BackButton } from "@/components/kit";
 import { CityStep, DateStep } from "./AddTripSteps";
+import { ymd } from "@/domain/scheduleStatus";
 
 export interface AddTripModalProps {
   visible: boolean;
@@ -24,8 +25,6 @@ function cityWithParticle(ko: string): string {
   const hasReceivingConsonant = (lastChar - 0xac00) % 28 !== 0;
   return ko + (hasReceivingConsonant ? "으로" : "로");
 }
-
-const TODAY = new Date().toISOString().split("T")[0];
 
 function buildPeriodMarks(start: string, end: string) {
   if (!start) return {};
@@ -139,7 +138,7 @@ export default function AddTripModal({ visible, onClose, initialCity }: AddTripM
           ) : (
             <>
               <View style={{ flex: 1 }}>
-                <DateStep title={title} marks={buildPeriodMarks(start, end)} minDate={TODAY} onDayPress={handleDayPress} />
+                <DateStep title={title} marks={buildPeriodMarks(start, end)} minDate={ymd(new Date())} onDayPress={handleDayPress} />
               </View>
               <BottomCTA safe background={colors.surface}>
                 <View style={{ flex: 1 }}>
