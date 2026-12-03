@@ -40,16 +40,24 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<FavoritePlace[]>([]);
   const { user, accessToken } = useAuth();
   const lastUserId = useRef<string | number | null>(null);
+  // 서버 목록을 받아 온 사용자 id. 앱 시작 때 저장된 토큰이 만료됐으면 첫 요청이 401 → 기기 사본만 보이고,
+  // 백그라운드 갱신으로 새 토큰이 와도 effect가 user.id에만 걸려 있어 다시 안 불렀음(2026-12-03 훅 규칙 점검)
+  // → 토큰이 바뀌면 다시 부르되, 이미 서버 목록을 받았으면 건너뜀(갱신마다 요청 두 번 안 하게)
+  const serverLoadedFor = useRef<string | number | null>(null);
 
   useEffect(() => {
     // 로그아웃하면 이전 사용자 즐겨찾기가 기기에 남아 그대로 보였음(2026-12-02 코드 리뷰) → 로그인했던 사용자가 나가면 비움
     if (!user && lastUserId.current != null) {
       lastUserId.current = null;
+      serverLoadedFor.current = null;
       setFavorites([]);
       AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
       return;
     }
     lastUserId.current = user?.id ?? null;
+    if (user && serverLoadedFor.current === user.id) return;
+    // 만료 토큰 요청이 늦게 돌아와 새 토큰으로 받은 서버 목록을 기기 사본으로 덮지 않게
+    let alive = true;
     const load = async () => {
       if (user && accessToken) {
         try {
@@ -58,6 +66,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
           });
           if (res.ok) {
             const data: FavoritePlace[] = await res.json();
+            if (!alive) return;
+            serverLoadedFor.current = user.id;
             setFavorites(data);
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             return;
@@ -65,15 +75,18 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         } catch {}
       }
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      if (raw) {
+      if (raw && alive) {
         try {
           setFavorites(JSON.parse(raw));
         } catch {}
       }
     };
     load();
+    return () => {
+      alive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, accessToken]);
 
   // 바꾸기는 항상 '지금 목록' 기준(함수형). 예전엔 누를 때의 목록을 previous로 찍어 두고 실패하면 통째로 되돌려서,
   // A·B를 연달아 누르고 A만 실패하면 B까지 사라졌음(2026-12-02 코드 리뷰) → 실패하면 그 항목만 되돌림
