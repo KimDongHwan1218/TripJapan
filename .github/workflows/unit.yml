@@ -8,6 +8,10 @@ on:
     branches: ["autopilot/**", "claude/**"]
     paths: ["domain/**", "utils/**", "constants/**", "__tests__/**", "package.json", "package-lock.json", ".github/workflows/unit.yml"]
 
+# 공개 저장소 — 이 워크플로는 코드를 읽기만 하므로 GITHUB_TOKEN 권한도 읽기만
+permissions:
+  contents: read
+
 concurrency:
   group: unit-${{ github.ref }}
   cancel-in-progress: true
