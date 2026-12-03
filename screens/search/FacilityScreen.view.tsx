@@ -76,13 +76,16 @@ export default function FacilityScreenView({
   const { isFavorite, toggleFavorite } = useFavorites();
   const clusters = useMemo(() => clusterPoints(items, region), [items, region]);
   // 내 위치가 있으면(일본 안) 거리를 내 위치 기준으로 다시 재고 가까운 순 — 서버 distance_m은 지도 가운데 기준
+  // 다른 도시 칩을 누르거나 멀리 끌어 간 지도면(가운데가 내 위치에서 5km 밖) 서버 거리(지도 가운데 기준) 그대로 —
+  // 예전엔 오사카에서 '도쿄'를 누르면 목록이 전부 '400km'로 보였음(17회차 버그 찾기)
+  const near = !!me && !!region && distanceKm(me, { latitude: region.latitude, longitude: region.longitude }) <= 5;
   const ranked = useMemo(() => {
-    if (!me) return items;
+    if (!me || !near) return items;
     return items
       .map((f) => ({ ...f, distance_m: Math.round(distanceKm(me, f) * 1000) }))
       .sort((a, b) => a.distance_m - b.distance_m);
-  }, [items, me]);
-  const nearest = me && !selected && ranked[0] && ranked[0].distance_m <= NEAREST_MAX_M ? ranked[0] : null;
+  }, [items, me, near]);
+  const nearest = me && near && !selected && ranked[0] && ranked[0].distance_m <= NEAREST_MAX_M ? ranked[0] : null;
   const list = selected ? ranked.filter((f) => selected.includes(f.id)) : nearest ? ranked.slice(1) : ranked;
   const handlePressCluster = (c: Cluster<Facility>) => {
     if (c.items.length === 1 || c.samePoint) return onSelectPin(c.items.map((f) => f.id));

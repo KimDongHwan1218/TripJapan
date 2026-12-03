@@ -38,6 +38,10 @@ export function isWetCode(code: number) {
 
 export type DayWeather = { date: string; maxTemp: number; minTemp: number; code: number; rainProb: number | null };
 
+// 비 확률이 이 값 이상이면 '비 소식' — 요약 집계와 날짜 줄 강조가 같은 기준(예전 60/50 두 벌, 17회차)
+export const WET_PROB = 60;
+export const isWetDay = (d: { code: number; rainProb?: number | null }) => isWetCode(d.code) || (d.rainProb ?? 0) >= WET_PROB;
+
 // 날씨 상세 1순위 "내 여행 기간 요약"(2026-12-03 정보 구조 ia-audit 날씨 상세).
 // 예보(최대 14일) 안에 들어온 여행 날만 센다. 여행 일부가 예보 밖이면 missing으로 알려 줌.
 // 여행 중이면 지난 날은 예보가 없으니 오늘(예보 첫날)부터 셈 — 안 그러면 지난 날을 "아직 예보가 없어요"로 셌음
@@ -51,7 +55,7 @@ export function summarizeTripWeather(days: DayWeather[], start: string, end: str
   return {
     inTrip,
     totalDays,
-    wetDays: inTrip.filter((d) => isWetCode(d.code) || (d.rainProb ?? 0) >= 60).length,
+    wetDays: inTrip.filter(isWetDay).length,
     min: Math.min(...inTrip.map((d) => d.minTemp)),
     max: Math.max(...inTrip.map((d) => d.maxTemp)),
     missing: totalDays - inTrip.length,
