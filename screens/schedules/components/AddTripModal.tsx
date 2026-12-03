@@ -47,6 +47,13 @@ function buildPeriodMarks(start: string, end: string) {
   return marks;
 }
 
+// "12월 5일(금)" — 'YYYY-MM-DD'를 그 날짜 그대로(시간대 영향 없이)
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+function shortDate(d: string) {
+  const [y, m, day] = d.split("-").map(Number);
+  return `${m}월 ${day}일(${WEEK[new Date(y, m - 1, day).getDay()]})`;
+}
+
 // 두 날짜 사이 박수/일수 계산
 function calcNights(start: string, end: string): string {
   const diff = Math.round((new Date(end).getTime() - new Date(start).getTime()) / (1000 * 60 * 60 * 24));
@@ -54,7 +61,7 @@ function calcNights(start: string, end: string): string {
 }
 
 export default function AddTripModal({ visible, onClose, initialCity }: AddTripModalProps) {
-  const { createTrip } = useTrip();
+  const { createTrip, trips } = useTrip();
   const { showToast } = useToast();
   const navigation = useNavigation<NativeStackNavigationProp<ScheduleStackParamList, "SchedulingScreen">>();
   const insets = useSafeAreaInsets();
@@ -121,7 +128,17 @@ export default function AddTripModal({ visible, onClose, initialCity }: AddTripM
   };
 
   const cityKo = selectedCity ? CITY_META[selectedCity].label.ko : "";
-  const title = !start ? `${cityWithParticle(cityKo)} 떠나볼까요?` : !end ? "언제 돌아오세요?" : `${cityKo} ${calcNights(start, end)}`;
+  // 정보 구조(ia-audit 여행 만들기, 2026-12-03 15회차): 첫 탭 전 제목이 '떠나볼까요?'라 '가는 날을 고르라'는 게 안 드러났음 →
+  // 제목이 지금 할 일(가는 날 → 오는 날 → 요약), 아래 한 줄이 고른 것. 같은 기간에 이미 여행이 있으면 그 줄이 알려 줌
+  const title = !start ? `${cityWithParticle(cityKo)} 가는 날을 골라 주세요` : !end ? "오는 날을 골라 주세요" : `${cityKo} ${calcNights(start, end)}`;
+  const overlap = start ? trips.find((t) => t.start_date <= (end || start) && t.end_date >= start) : undefined;
+  const sub = overlap
+    ? `이 기간에 이미 ${CITY_META[overlap.city]?.label.ko ?? ""} 여행(${shortDate(overlap.start_date)}~${shortDate(overlap.end_date)})이 있어요`
+    : !start
+      ? "오는 날까지 고르면 여행을 만들 수 있어요"
+      : !end
+        ? `가는 날 ${shortDate(start)} · 당일치기면 같은 날을 한 번 더`
+        : `${shortDate(start)} ~ ${shortDate(end)}`;
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={handleBack}>
@@ -138,7 +155,7 @@ export default function AddTripModal({ visible, onClose, initialCity }: AddTripM
           ) : (
             <>
               <View style={{ flex: 1 }}>
-                <DateStep title={title} marks={buildPeriodMarks(start, end)} minDate={ymd(new Date())} onDayPress={handleDayPress} />
+                <DateStep title={title} sub={sub} marks={buildPeriodMarks(start, end)} minDate={ymd(new Date())} onDayPress={handleDayPress} />
               </View>
               <BottomCTA safe background={colors.surface}>
                 <View style={{ flex: 1 }}>
