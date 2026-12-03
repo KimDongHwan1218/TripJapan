@@ -4,7 +4,7 @@ import { useRoute, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useReviewWrite } from "./hooks/useReviewWrite";
 import { koreanOnly } from "@/utils/korean";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 
 type ReviewWriteParams = {
@@ -34,7 +34,7 @@ export default function ReviewWriteScreen() {
 
   return (
     <View style={styles.container}>
-      <Header backwardButton="simple" title={isEditMode ? "리뷰 수정" : "리뷰 작성"} />
+      <SubTop title={isEditMode ? "리뷰 수정" : "리뷰 작성"} background={colors.background} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
