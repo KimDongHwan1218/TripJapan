@@ -55,6 +55,7 @@ export default function PostCreateScreenContainer() {
       body={body}
       images={images}
       loading={loading}
+      editing={!!editPost}
       onChangeBoardType={setBoardType}
       onChangeTitle={setTitle}
       onChangeBody={setBody}

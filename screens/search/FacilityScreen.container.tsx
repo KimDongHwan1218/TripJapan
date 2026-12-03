@@ -37,6 +37,8 @@ export default function FacilityScreenContainer() {
   const [center, setCenter] = useState<MapCenter>({ lat: initialRegion.latitude, lng: initialRegion.longitude, radius: radiusOf(initialRegion) });
   const [region, setRegion] = useState<Region>(initialRegion);
   const [selected, setSelected] = useState<number[] | null>(null); // 누른 핀의 시설들
+  // 일본 안에서 받은 내 위치 — 지도를 끌어도 거리·'가장 가까운 곳'은 내 위치 기준으로(예전엔 지도 가운데 기준이라 끌면 거리가 바뀜)
+  const [me, setMe] = useState<{ latitude: number; longitude: number } | null>(null);
 
   const { items, loading, error, retry } = useFacilities(kind?.key ?? null, center);
 
@@ -49,6 +51,7 @@ export default function FacilityScreenContainer() {
         const { latitude, longitude } = loc.coords;
         if (!inJapan(latitude, longitude)) return;
         setCity(null);
+        setMe({ latitude, longitude });
         mapRef.current?.animateToRegion(toRegion(latitude, longitude), 300);
       } catch {
         // 위치를 못 받으면 도시 중심 그대로
@@ -93,6 +96,7 @@ export default function FacilityScreenContainer() {
       loading={loading}
       error={error}
       selected={selected}
+      me={me}
       mapRef={mapRef}
       region={region}
       initialRegion={initialRegion}
