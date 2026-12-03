@@ -295,3 +295,5 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 4. **알림 설정이 아무 효과 없이 저장된 것처럼 보임** — 서버에 `/users/:id/push-token`이 없고(7회차 101행과 같은 원인) 종류 스위치는 기기에만 저장. 제안: 서버 경로가 생기기 전까진 화면에 "준비 중" 표시 — 기획 결정.
 5. 작은 것: 서버 `utils/badges.js` `today()`가 UTC라 KST 0~9시엔 오늘 시작한 여행이 뱃지에 하루 늦게, `ProfileScreen.container.tsx` 글 목록 실패를 `[]`로(사진 칸이 말없이 사라짐, profile-error도 그대로).
 - 문제 없음: 번역 선택(이동 화면 이름 모두 있음), 약관(정적), 편의점(준비 중 화면), 공지 상세(응답 형식·실패 문구), 날씨 API 시간대(Asia/Tokyo). 화면 글자에 일본어 새는 곳 없음(가나 검색, 주석 1곳만).
+- 문제 없음(서버 공용, 리뷰 문서에 이름 없던 것): `utils/translationCache.js`(메모리→표→구글, 관리자 수정값 안 덮음), `utils/eventBoards.js`(마감·사진 필수 판정), `utils/badgeCalculator.js`(장소 배지 계산 — 예약·현지 점수 칸은 데이터가 없어 사실상 근처·리뷰만 붙음). `utils/badges.js` 날짜는 ✅ `autopilot/badge-kst`(서버, #113).
+- 프로필 글 목록 실패 → ✅ `autopilot/profile-photos-error`(#114), 음성 번역 두 번 시작 → ✅ `autopilot/voice-double-start`(#115).
