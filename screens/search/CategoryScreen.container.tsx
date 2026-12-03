@@ -23,7 +23,14 @@ const toBounds = (r: Region): Bounds => ({
 
 export default function CategoryScreenContainer() {
   const navigation = useNavigation<Nav>();
-  const { categoryKey, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
+  // 선택지 3「지도가 루트」(정보 구조 C, docs/research/ia-pages.md 둘러보기 3): 둘러보기 탭 첫 화면(SearchHomeScreen)으로도 쓰임.
+  // 그때는 params가 허브용({ query })이라 기본값을 채움. 다른 탭에서 검색어를 들고 오면 query를 첫 검색어로.
+  const route = useRoute<RouteProps>();
+  const root = route.name === ("SearchHomeScreen" as any);
+  const raw = (route.params ?? {}) as Partial<SearchStackParamList["CategoryScreen"]> & { query?: string };
+  const categoryKey = raw.categoryKey ?? (raw.query ? "" : "attraction");
+  const initialQuery = raw.initialQuery ?? raw.query;
+  const { autoFocusSearch, region: regionParam } = raw;
   const { activeTrip } = useTrip();
   const me = useMyLocation();
   const city = (regionParam ?? activeTrip?.city ?? "Tokyo") as TripCity;
@@ -42,6 +49,13 @@ export default function CategoryScreenContainer() {
   const [bounds, setBounds] = useState<Bounds>(toBounds(initialRegion));
   const [searchedAt, setSearchedAt] = useState<Region>(initialRegion);
   const [selected, setSelected] = useState<string | null>(null);
+  // 루트로 쓰일 땐 화면이 계속 살아 있어서, 다른 탭이 새 검색어를 넘기면 여기서 받아야 함
+  useEffect(() => {
+    if (!root || !raw.query) return;
+    setCat("");
+    setInput(raw.query);
+    setQuery(raw.query);
+  }, [root, raw.query]);
 
   // 입력하는 대로(잠깐 멈추면) 찾기, 한 글자는 결과가 너무 많아 2글자부터
   useEffect(() => {
@@ -79,6 +93,8 @@ export default function CategoryScreenContainer() {
       showRedo={moved}
       selected={selected}
       onBack={() => navigation.goBack()}
+      root={root}
+      onShortcut={(k) => navigation.navigate(k === "anime" ? "AnimePilgrimageList" : k === "facility" ? "FacilityScreen" : "FavoritesScreen")}
       onChangeInput={setInput}
       onSubmit={() => setQuery(input.trim())}
       onSelectCat={(k) => {

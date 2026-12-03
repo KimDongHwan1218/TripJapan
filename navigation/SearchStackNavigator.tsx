@@ -1,7 +1,6 @@
 import React from "react";
 import type { TripCity } from "@/constants/cities";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import SearchHubScreen from "../screens/search/SearchHubScreen";
 import CategoryScreen from "../screens/search/CategoryScreen";
 import AnimePilgrimageListScreen from "../screens/search/AnimePilgrimageListScreen";
 import FavoritesScreen from "../screens/search/FavoritesScreen";
@@ -40,7 +39,8 @@ const Stack = createNativeStackNavigator<SearchStackParamList>();
 export default function SearchStackNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="SearchHomeScreen" component={SearchHubScreen} />
+      {/* 정보 구조 C(선택지 3 지도가 루트): 허브 단계 없이 첫 화면이 바로 지도 — 허브의 바로가기는 지도 위 칩으로 */}
+      <Stack.Screen name="SearchHomeScreen" component={CategoryScreen as any} />
       <Stack.Screen name="CategoryScreen" component={CategoryScreen} />
       <Stack.Screen name="AnimePilgrimageList" component={AnimePilgrimageListScreen} />
       <Stack.Screen name="FavoritesScreen" component={FavoritesScreen} />

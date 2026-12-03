@@ -25,6 +25,11 @@ export const CATS = [
   { key: "cafe", label: "카페" },
   { key: "shopping", label: "쇼핑" },
 ];
+const SHORTCUTS = [
+  { key: "favorites", label: "저장한 곳" },
+  { key: "anime", label: "애니성지" },
+  { key: "facility", label: "편의시설" },
+] as const;
 const CAT_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 const ANCHOR = { x: 0.5, y: 0.5 };
 type Pt = Place & { latitude: number; longitude: number };
@@ -55,6 +60,9 @@ type Props = {
   showRedo: boolean;
   selected: string | null;
   onBack: () => void;
+  // 선택지 3「지도가 루트」(정보 구조 C): 탭 첫 화면일 때 — 뒤로 버튼 대신 허브에 있던 바로가기(애니성지·편의시설·저장한 곳)를 칩으로
+  root?: boolean;
+  onShortcut?: (key: "anime" | "facility" | "favorites") => void;
   onChangeInput: (v: string) => void;
   onSubmit: () => void;
   onSelectCat: (key: string) => void;
@@ -138,7 +146,7 @@ export default function CategoryScreenView(p: Props) {
       {/* 위: 뒤로 + 검색, 카테고리 칩 */}
       <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <View style={s.searchRow}>
-          <BackButton floating onPress={p.onBack} />
+          {p.root ? null : <BackButton floating onPress={p.onBack} />}
           <SearchField style={s.search} autoFocus={p.autoFocus} placeholder="이 지역에서 찾기" value={p.input} onChangeText={p.onChangeInput} onSubmit={p.onSubmit} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
@@ -147,6 +155,13 @@ export default function CategoryScreenView(p: Props) {
               <Chip label={c.label} on={p.cat === c.key} onPress={() => p.onSelectCat(c.key)} />
             </View>
           ))}
+          {p.root && p.onShortcut
+            ? SHORTCUTS.map((c) => (
+                <View key={c.key} style={s.chipBg}>
+                  <Chip label={c.label} on={false} onPress={() => p.onShortcut!(c.key)} />
+                </View>
+              ))
+            : null}
         </ScrollView>
         {p.showRedo ? (
           <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} accessibilityLabel="이 지역 다시 찾기">
