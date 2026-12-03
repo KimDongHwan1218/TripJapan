@@ -23,6 +23,14 @@ AuthContext에 `authFetch(path, init)`(지금 토큰으로 보내고 401이면 r
 지우기는 정보 구조 시안을 고른 뒤 한 번에(ia-base가 같은 파일 다수를 고침) → 그다음 typecheck CI(#213)에 --noUnusedLocals를 켜서 다시 안 생기게. 영향: 작다.
 관리자 사이트 XSS 점검(23회차): 사용자 글·장소 이름·사진 주소를 innerHTML에 넣는 55곳 모두 escapeHtml — 문제 없음.
 
+## 결재 대기 브랜치 미리 합쳐 보기(2026-12-03 오토파일럿 23회차, 합치는 날 참고)
+
+**앱**(origin/master 3bb44a0 위에 차례로, ia-* 제외 35개): 30개 충돌 없음 — 합친 상태 tsc 0·jest 40 통과.
+충돌 5개(앞 브랜치와): ds-text-one(HotPostsScreen — hot-posts-api와), bugfix-20(AuthContext — push-token-app과, 21회차에 알던 것),
+icon-outline(TripEditScreen.view·FavoritesScreen), empty-state-one(usePlacesInBounds·design-tokens-baseline), press-native(kit/index — 앞의 a11y·토큰 계열과). 승인되는 순서대로 손으로 풀기.
+**서버**(origin/main c770067 위에 차례로 12개): 10개 충돌 없음 — 합친 상태 테스트 46개 통과.
+충돌: user-choice(routes/autopilot.js — dashboard-fixes-21과), translate-login(routes/translation.js — main과, #155 고르기와 같은 문제).
+
 ## 22회차 결재 대기 앱 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 23회차)
 
 OK: talk-saved(목록은 공개 글·인증 없이 받아 계정 섞임 없음), cached-query-seq, tripedit-region, press-native(네이티브는 scale만), sheet-resize, kit-color-tokens(값 같음).
