@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { Animated, PanResponder, StyleSheet, View } from "react-native";
 import { radius } from "@/styles/radius";
 import { corner, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 
 // 지도 위로 끌어올리는 시트(일정·장소 상세·편의시설 공용). 손잡이와 header를 끌거나 눌러서 세 단계 전환:
 // 올림(high) / 중간(low) / 내림(min, 손잡이·header만 보이고 지도가 거의 전체).
@@ -96,7 +97,7 @@ const s = StyleSheet.create({
     bottom: 0,
     borderTopLeftRadius: corner.sheet,
     borderTopRightRadius: corner.sheet,
-    shadowColor: "#000",
+    shadowColor: colors.shadow,
     shadowOpacity: 0.15,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: -2 },

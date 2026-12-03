@@ -5,6 +5,7 @@ import Text from "@/components/ui/Text";
 import { PlaceAsset, Press, Tip } from "@/components/kit";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { corner, express, iconSize, text, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 
 // 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
 // 사람·사진이 보이는 곳(홈 아래, 타비톡, 프로필)에만 쓴다. 정보 화면은 kit.
@@ -231,7 +232,7 @@ const s = StyleSheet.create({
   linkTitle: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start", paddingHorizontal: ui.gutter, paddingVertical: 4 },
   avatarEmpty: { backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
   stamp: { borderRadius: corner.full, borderColor: ui.page, overflow: "hidden", backgroundColor: ui.tint },
-  stampLift: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  stampLift: { shadowColor: colors.shadow, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   locked: { opacity: 0.45, filter: "grayscale(1)" },
   lockedVeil: { backgroundColor: "rgba(244,244,245,0.55)" },
   tipAt: { position: "absolute", zIndex: 2, alignItems: "center", width: 200 },
