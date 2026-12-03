@@ -195,6 +195,13 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d16_policy
+# 약관이 목록 → 문서 화면으로 나뉨(2026-12-03 15회차) — 이용약관 한 장 더
+- tapOn:
+    text: "이용약관"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d16b_policy_terms
 - tapOn:
     id: "tab-settings"
 - tapOn:
