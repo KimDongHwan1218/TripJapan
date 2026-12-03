@@ -81,12 +81,15 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 나머지는 그냥 실패해서, 며칠 안 켠 앱을 열자마자(백그라운드 갱신이 잠든 서버 때문에 늦을 때) 일정을 고치면
   // '실패'만 뜨고 다시 해도 같았음(코드 리뷰 일정·타비톡 8, 2026-12-03 오토파일럿 23회차)
   const withAuth = async <T,>(send: (h: { Authorization: string } | undefined) => Promise<T>): Promise<T> => {
+    const used = tokenRef.current;
     try {
       return await send(headers());
     } catch (e: any) {
       if (e?.response?.status !== 401) throw e;
-      const newToken = await refreshAccessToken();
-      if (!newToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
+      // 앱 시작 때 백그라운드 갱신이 먼저 끝나 refreshToken이 바뀌면 이 갱신은 null을 돌려줌(옛 세션 응답 무시 규칙) →
+      // 그땐 이미 저장된 새 accessToken으로 다시 보냄. 안 그러면 로그인이 멀쩡한데 '만료'가 떴음(23회차 리뷰)
+      const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
+      if (!newToken || newToken === used) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
       return send({ Authorization: `Bearer ${newToken}` });
     }
   };
