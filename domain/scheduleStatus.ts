@@ -25,7 +25,8 @@ export function getScheduleStatus(
 //   지나지 않은 첫 일정이 now(다음 갈 곳). 시간이 하나도 없으면 판단할 수 없어 강조하지 않음
 export type ItemState = "done" | "now" | "later";
 const hasTime = (s: Schedule) => !!s.time && !s.time.startsWith("00:00");
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// 기기 시간대 기준 YYYY-MM-DD — toISOString()은 UTC라 한국 0~9시엔 어제가 됨(여행 만들기 최소 날짜 버그, 2026-12-02)
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function scheduleItemStates(dayDate: string, items: Schedule[], now = new Date()): ItemState[] {
   const day = dayDate.slice(0, 10);

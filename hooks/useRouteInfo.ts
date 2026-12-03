@@ -72,6 +72,14 @@ export function useRouteInfo(
       return;
     }
 
+    // Day를 빨리 넘기면 늦게 온 이전 Day 경로가 지금 Day 화면을 덮었고, 새 응답 전까지 이전 구간 시간이 남아 있었음
+    // (2026-12-02 코드 리뷰) → 새 key면 먼저 비우고, effect가 바뀐 뒤 온 응답은 캐시에만 넣고 화면엔 반영 안 함
+    let alive = true;
+    setRouteInfo(null);
+    const show = (r: RouteInfo | null) => {
+      if (alive) setRouteInfo(r);
+    };
+
     const fetchSegment = async (
       from: { latitude: number; longitude: number },
       to: { latitude: number; longitude: number }
@@ -116,7 +124,7 @@ export function useRouteInfo(
           const data = await res.json();
 
           if (data.status !== "OK") {
-            setRouteInfo(null);
+            show(null);
             return;
           }
 
@@ -128,7 +136,7 @@ export function useRouteInfo(
           const polylinePoints = decodePolyline(route.overview_polyline.points);
           const result: RouteInfo = { segments, polylinePoints };
           cache.set(cacheKey, result);
-          setRouteInfo(result);
+          show(result);
         } else {
           // 대중교통: waypoints 미지원 → 구간별 개별 호출
           const pairs = coordinates.slice(0, -1).map((from, i) => ({
@@ -160,15 +168,18 @@ export function useRouteInfo(
 
           const result: RouteInfo = { segments, polylinePoints };
           cache.set(cacheKey, result);
-          setRouteInfo(result);
+          show(result);
         }
       } catch (err) {
         console.error("[useRouteInfo]", err);
-        setRouteInfo(null);
+        show(null);
       }
     };
 
     fetchRoute();
+    return () => {
+      alive = false;
+    };
   }, [cacheKey]);
 
   return routeInfo;
