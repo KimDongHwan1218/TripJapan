@@ -43,6 +43,7 @@ export function Press({
   scaleTo = 0.97,
   pressedBg,
   accessibilityLabel,
+  hitSlop,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -52,6 +53,8 @@ export function Press({
   scaleTo?: number;
   pressedBg?: string;
   accessibilityLabel?: string;
+  /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상) */
+  hitSlop?: number;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   const to = (toValue: number) =>
@@ -64,6 +67,7 @@ export function Press({
       onPressOut={() => to(0)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      hitSlop={hitSlop}
       style={outerStyle}
     >
       <Animated.View
@@ -300,7 +304,8 @@ export function Top({ right, background, suffix }: { right?: React.ReactNode; ba
 }
 
 // 하위 화면 상단 바
-export function SubTop({ onBack, title, right, background }: { onBack: () => void; title?: string; right?: React.ReactNode; background?: string }) {
+// onBack을 안 주면 이전 화면으로(BackButton 기본) — 옛 Header(backwardButton="simple")를 한 줄로 바꿀 수 있게
+export function SubTop({ onBack, title, right, background }: { onBack?: () => void; title?: string; right?: React.ReactNode; background?: string }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.sub, { paddingTop: insets.top, height: 56 + insets.top }, background ? { backgroundColor: background } : null]}>

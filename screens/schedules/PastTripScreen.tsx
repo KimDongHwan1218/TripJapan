@@ -79,6 +79,12 @@ export default function PastTripScreen() {
     () => (mapDay === null ? schedulesByDay.flatMap((d) => d.schedules) : schedulesByDay[mapDay]?.schedules ?? []),
     [schedulesByDay, mapDay]
   );
+  // 일차 지도의 핀 번호 = 그날 목록 번호(좌표 없는 일정도 세는 목록과 같게)
+  const dayNumber = useMemo(() => {
+    if (mapDay === null) return undefined;
+    const order = new Map((schedulesByDay[mapDay]?.schedules ?? []).map((x, i) => [x.id, i + 1]));
+    return (x: Schedule, idx: number) => order.get(x.id) ?? idx + 1;
+  }, [schedulesByDay, mapDay]);
   const hasCoords = schedulesByDay.some((d) => d.schedules.some((x) => x.latitude !== null && x.longitude !== null));
 
   const [copying, setCopying] = useState(false);
@@ -126,7 +132,7 @@ export default function PastTripScreen() {
                   );
                 })}
               </ScrollView>
-              <ScheduleMap schedules={mapSchedules} city={city} height={200} />
+              <ScheduleMap schedules={mapSchedules} city={city} height={200} numberOf={dayNumber} />
             </View>
           )}
           {schedulesByDay.map((ds, idx) => (

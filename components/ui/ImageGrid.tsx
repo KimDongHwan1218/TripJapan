@@ -27,7 +27,7 @@ export default function ImageGrid({ images }: Props) {
   return (
     <View onLayout={handleLayout}>
       {images.length === 1 && (
-        <TouchableOpacity activeOpacity={0.9} onPress={() => setLightboxIndex(0)}>
+        <TouchableOpacity activeOpacity={0.9} onPress={() => setLightboxIndex(0)} accessibilityRole="imagebutton" accessibilityLabel="사진 크게 보기">
           <Image source={{ uri: images[0] }} style={styles.single} resizeMode="cover" />
         </TouchableOpacity>
       )}
@@ -39,6 +39,8 @@ export default function ImageGrid({ images }: Props) {
               key={i}
               activeOpacity={0.9}
               onPress={() => setLightboxIndex(i)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={`사진 ${i + 1}장째 크게 보기`}
               style={{ width: (containerWidth - GAP) / 2, height: (containerWidth - GAP) / 2 }}
             >
               <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
@@ -52,6 +54,8 @@ export default function ImageGrid({ images }: Props) {
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={() => setLightboxIndex(0)}
+            accessibilityRole="imagebutton"
+            accessibilityLabel="사진 1장째 크게 보기"
             style={{ width: bigSize, height: bigSize, borderRadius: radius.md, overflow: "hidden" }}
           >
             <Image source={{ uri: images[0] }} style={styles.fill} resizeMode="cover" />

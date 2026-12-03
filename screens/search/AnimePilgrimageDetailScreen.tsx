@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, Linking } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View, TouchableOpacity, StyleSheet, ScrollView, SectionList, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import MapView, { Region } from "react-native-maps";
@@ -13,37 +13,15 @@ import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
-import { ENV } from "@/config/env";
+import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { CITY_META, JAPAN_REGION, nearestCity } from "@/constants/cities";
 import { useTrip } from "@/contexts/TripContext";
 import { ListRow, kit, type as kitType } from "@/components/kit";
 
 
-const API_BASE = ENV.API_BASE_URL;
-
-type Grade = "A" | "B" | "C" | "D";
-
 // 지도 준비 전/데이터 없음 상태의 fallback — 일본 전역이 보이는 정도(constants/cities)
 const JAPAN_FALLBACK_REGION = JAPAN_REGION;
-
-type Spot = {
-  id: number;
-  place_id: number | null; // 즐겨찾기용 places 행(서버 scripts/syncAnimePlaces.js)
-  spot_id: string | null;
-  name: string;
-  theme_tags: string | null;
-  detail_tags: string | null;
-  latitude: number;
-  longitude: number;
-  description: string | null;
-  scene_reference: string | null;
-  source_url: string | null;
-  cross_check_url: string | null;
-  verification_grade: Grade | null;
-  coordinate_status: string | null;
-  photo_rights_status: string | null;
-};
 
 type RouteProps = RouteProp<SearchStackParamList, "AnimePilgrimageDetail">;
 type NavProp = NativeStackNavigationProp<SearchStackParamList>;
@@ -54,30 +32,19 @@ export default function AnimePilgrimageDetailScreen() {
   const { titleId, titleName } = route.params;
 
   const mapRef = useRef<MapView>(null);
-  const [spots, setSpots] = useState<Spot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedSpot, setSelectedSpot] = useState<Spot | null>(null);
+  const { data, loading, error, refresh } = useAnimeSpots(titleId);
+  const spots = useMemo(() => data?.spots ?? [], [data]);
+  const cover = data?.cover ?? "";
+  const [selectedSpot, setSelectedSpot] = useState<AnimeSpot | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [region, setRegion] = useState<Region>(JAPAN_FALLBACK_REGION);
-  const [cover, setCover] = useState("");
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
 
-  const load = useCallback(() => {
-    setLoading(true);
-    fetch(`${API_BASE}/anime-pilgrimage/titles/${titleId}/spots`)
-      .then((res) => res.json())
-      .then((data) => {
-        setSpots(data.spots ?? []);
-        setCover(data.title?.cover_image_url ?? "");
-      })
-      .catch(() => setSpots([]))
-      .finally(() => setLoading(false));
-  }, [titleId]);
-
+  // 다시 시도하면 로딩 동안 지도가 내려갔다 새로 뜸 → 새 지도의 onMapReady를 다시 기다려야 카메라 맞춤이 먹힘
   useEffect(() => {
-    load();
-  }, [load]);
+    if (loading) setMapReady(false);
+  }, [loading]);
 
   const clusters = useMemo(() => clusterPoints(spots, region), [spots, region]);
 
@@ -85,7 +52,7 @@ export default function AnimePilgrimageDetailScreen() {
   // 1순위는 "어느 도시에 몇 곳" → 선택 전엔 도시별 목록(내 여행 도시 먼저, 그다음 많은 순)
   const { activeTrip } = useTrip();
   const groups = useMemo(() => {
-    const m = new Map<string, Spot[]>();
+    const m = new Map<string, AnimeSpot[]>();
     spots.forEach((sp) => {
       const c = nearestCity(sp.latitude, sp.longitude);
       const k = c ? CITY_META[c].label.ko : "그 밖의 지역";
@@ -95,11 +62,11 @@ export default function AnimePilgrimageDetailScreen() {
     return [...m.entries()].sort((a, b) => (a[0] === mine ? -1 : b[0] === mine ? 1 : a[0] === "그 밖의 지역" ? 1 : b[0] === "그 밖의 지역" ? -1 : b[1].length - a[1].length));
   }, [spots, activeTrip]);
   const cityCount = groups.filter(([k]) => k !== "그 밖의 지역").length;
-  const pickSpot = (sp: Spot) => {
+  const pickSpot = (sp: AnimeSpot) => {
     setSelectedSpot(sp);
     mapRef.current?.animateToRegion({ latitude: sp.latitude, longitude: sp.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 300);
   };
-  const toFavorite = (s: Spot): FavoritePlace => ({
+  const toFavorite = (s: AnimeSpot): FavoritePlace => ({
     id: s.place_id!,
     name: s.name,
     address: "",
@@ -109,7 +76,7 @@ export default function AnimePilgrimageDetailScreen() {
     category: "anime",
     title_id: String(titleId),
   });
-  const handleToggleSpot = async (s: Spot) => {
+  const handleToggleSpot = async (s: AnimeSpot) => {
     try {
       await toggleFavorite(toFavorite(s));
     } catch {
@@ -138,7 +105,7 @@ export default function AnimePilgrimageDetailScreen() {
       <View style={styles.mapArea}>
         {loading ? (
           <View style={styles.mapLoading}>
-            <Spinner onRetry={load} />
+            <Spinner onRetry={refresh} />
           </View>
         ) : (
           <MapView
@@ -175,23 +142,32 @@ export default function AnimePilgrimageDetailScreen() {
 
       {/* 하단: 설명 패널 */}
       <View style={styles.detailArea}>
-        {!selectedSpot ? (
+        {error && !loading ? (
+          <View style={styles.emptyDetail}>
+            <Ionicons name="cloud-offline-outline" size={32} color={colors.neutral300} />
+            <Text style={styles.emptyDetailText}>성지 정보를 불러오지 못했어요</Text>
+            <TouchableOpacity onPress={refresh} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.retryText}>다시 시도</Text>
+            </TouchableOpacity>
+          </View>
+        ) : !selectedSpot ? (
           loading ? (
             <View style={styles.emptyDetail}>
               <Text style={styles.emptyDetailText}>성지 정보를 불러오는 중...</Text>
             </View>
           ) : (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-              <Text style={[kitType.t5, styles.listHead]}>{`성지 ${spots.length}곳${cityCount > 0 ? ` · ${cityCount}개 도시` : ""}`}</Text>
-              {groups.map(([city, list]) => (
-                <View key={city}>
-                  <Text style={[kitType.t7, styles.groupHead]}>{`${city} ${list.length}`}</Text>
-                  {list.map((sp) => (
-                    <ListRow key={sp.id} title={sp.name} sub={sp.scene_reference} arrow onPress={() => pickSpot(sp)} />
-                  ))}
-                </View>
-              ))}
-            </ScrollView>
+            // 성지가 많은 작품은 120곳 — ScrollView에 전부 그리면 열 때·'목록'으로 돌아올 때 버벅여서 SectionList(17회차)
+            <SectionList
+              sections={groups.map(([city, list]) => ({ key: city, title: `${city} ${list.length}`, data: list }))}
+              keyExtractor={(sp) => String(sp.id)}
+              stickySectionHeadersEnabled={false}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 24 }}
+              initialNumToRender={15}
+              ListHeaderComponent={<Text style={[kitType.t5, styles.listHead]}>{`성지 ${spots.length}곳${cityCount > 0 ? ` · ${cityCount}개 도시` : ""}`}</Text>}
+              renderSectionHeader={({ section }) => <Text style={[kitType.t7, styles.groupHead]}>{section.title}</Text>}
+              renderItem={({ item: sp }) => <ListRow title={sp.name} sub={sp.scene_reference} arrow onPress={() => pickSpot(sp)} />}
+            />
           )
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
@@ -299,6 +275,7 @@ const styles = StyleSheet.create({
   backToList: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
   emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8, padding: spacing.lg },
   emptyDetailText: { fontSize: 12, color: colors.textTertiary, textAlign: "center" },
+  retryText: { fontSize: 13, fontWeight: "600", color: colors.primary },
 
   detailContent: { padding: spacing.lg, gap: 12 },
   detailName: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },

@@ -106,7 +106,7 @@ export default function ScheduleDetailModal() {
 
     Alert.alert(
       "일정 삭제",
-      "이 일정은 복구할 수 없습니다.\n정말 삭제할까요?",
+      "지운 일정은 되돌릴 수 없어요.\n정말 지울까요?",
       [
         { text: "취소", style: "cancel" },
         {
