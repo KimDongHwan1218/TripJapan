@@ -36,7 +36,12 @@ export default function TextTranslationScreen() {
         // 서버(/translate)는 req.body.text를 읽음 — 예전엔 q로 보내서 항상 "번역 결과가 없어요"였음
         body: JSON.stringify({ text: inputText, source: sourceLang, target: targetLang }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      // 서버 오류(요청 제한 429 등)도 "번역 결과가 없어요"로 보이던 것 — 다시 하라고 알려 줌
+      if (!res.ok) {
+        setResult(res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
+        return;
+      }
       setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
       setResult("⚠️ 번역 요청 중 오류가 생겼어요.");

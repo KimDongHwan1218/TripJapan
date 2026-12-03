@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollView } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollView, Alert, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,11 +23,19 @@ export default function ImageTranslationScreen() {
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") return;
+    // 예전엔 거부하면 아무 반응이 없어서 버튼이 고장 난 것처럼 보였음
+    if (status !== "granted") {
+      Alert.alert("사진 접근이 필요해요", "번역할 사진을 고르려면 설정에서 사진 접근을 허용해 주세요.", [
+        { text: "닫기", style: "cancel" },
+        { text: "설정 열기", onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
 
     const picked = await ImagePicker.launchImageLibraryAsync({
       allowsEditing: true,
-      quality: 1,
+      // 원본(quality 1)은 요즘 폰 사진이 5~15MB라 올리는 데 오래 걸리고 서버 크기 제한에 걸림. 글자 인식엔 0.7이면 충분
+      quality: 0.7,
     });
     if (picked.canceled) return;
 
@@ -57,7 +65,18 @@ export default function ImageTranslationScreen() {
         headers: { "Content-Type": "multipart/form-data" },
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      // 예전엔 서버 오류(글자 없음 400, 크기 초과 413, 500)도 전부 "번역 결과가 없어요"로 보여 원인을 몰랐음
+      if (!res.ok) {
+        setResult(
+          res.status === 400
+            ? "⚠️ 사진에서 글자를 찾지 못했어요. 글자가 크고 또렷하게 나온 사진으로 다시 해 보세요."
+            : res.status === 413
+              ? "⚠️ 사진이 너무 커요. 글자 부분만 잘라서 다시 해 보세요."
+              : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.",
+        );
+        return;
+      }
       setOriginalText(data.originalText ?? "");
       setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
@@ -74,7 +93,7 @@ export default function ImageTranslationScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* 홈_번역 스타일: 두줄 제목 */}
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        <LanguageBar source={sourceLang} onSwap={() => { setSourceLang((p) => p === "ko" ? "ja" : "ko"); setImageUri(null); setResult(""); }} />
+        <LanguageBar source={sourceLang} onSwap={() => { setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
 
         {/* 이미지 선택 영역 — 320×164 맞춤 */}
         <TouchableOpacity style={styles.imageArea} onPress={pickImage} activeOpacity={0.7}>
