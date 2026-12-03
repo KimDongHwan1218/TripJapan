@@ -50,12 +50,26 @@ export default function CategoryScreenContainer() {
   const [searchedAt, setSearchedAt] = useState<Region>(initialRegion);
   const [selected, setSelected] = useState<string | null>(null);
   // 루트로 쓰일 땐 화면이 계속 살아 있어서, 다른 탭이 새 검색어를 넘기면 여기서 받아야 함
+  // 받은 검색어는 비워 둠 — 같은 검색어를 다시 넘겨도 다시 받게(17회차 버그 찾기)
   useEffect(() => {
     if (!root || !raw.query) return;
     setCat("");
     setInput(raw.query);
     setQuery(raw.query);
-  }, [root, raw.query]);
+    navigation.setParams({ query: undefined } as any);
+  }, [root, raw.query, navigation]);
+  // 루트일 땐 화면이 앱 내내 살아 있어 첫 도시(여행이 없으면 도쿄)에 고정됐음 — 여행을 만들고 와도 지도·찾는 범위가 그대로(17회차)
+  // → 도시가 바뀌면 지도와 찾는 범위를 새 도시로
+  const firstCity = useRef(city);
+  useEffect(() => {
+    if (!root || firstCity.current === city) return;
+    firstCity.current = city;
+    setRegion(initialRegion);
+    setBounds(toBounds(initialRegion));
+    setSearchedAt(initialRegion);
+    setSelected(null);
+    mapRef.current?.animateToRegion(initialRegion, 300);
+  }, [root, city, initialRegion]);
 
   // 입력하는 대로(잠깐 멈추면) 찾기, 한 글자는 결과가 너무 많아 2글자부터
   useEffect(() => {
