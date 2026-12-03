@@ -9,6 +9,7 @@ import { mix, PhotoCard, SearchPill, ToolButton } from "@/components/mix";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
+import ExploreSwitch from "@/components/ExploreSwitch";
 import { CATEGORY_TONE } from "@/styles/tones";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
@@ -52,6 +53,8 @@ export default function SearchHubScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
+      {/* 시안 D: 타비톡은 탭이 아니라 둘러보기의 두 번째 칸 */}
+      <ExploreSwitch active="places" onChange={() => (navigation as any).navigate("타비톡", { screen: "CommunityScreen" })} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0} style={{ paddingHorizontal: kit.gutter, gap: 16 }}>
           <Text style={type.t2}>{"어떤 정보를\n찾아볼까요?"}</Text>

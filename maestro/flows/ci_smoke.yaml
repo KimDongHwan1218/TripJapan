@@ -21,7 +21,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-schedule"
 - takeScreenshot: ci_03_schedule
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 - takeScreenshot: ci_04_talk
 - tapOn:
     id: "tab-search"

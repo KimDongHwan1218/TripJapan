@@ -39,12 +39,14 @@ const TABS: TabConfig[] = [
   { name: "홈", label: "오늘", component: HomeStackNavigator, iconActive: "today", iconInactive: "today-outline" },
   { name: "일정", label: "일정", component: ScheduleStackNavigator, iconActive: "calendar", iconInactive: "calendar-outline" },
   { name: "검색", label: "둘러보기", component: SearchStackNavigator, iconActive: "compass", iconInactive: "compass-outline" },
+  // 시안 D(2026-12-03 사용자 #53~#55, docs/research/ia-pages.md): 4탭 — 타비톡은 둘러보기의 [여행자 이야기] 칸(ExploreSwitch).
+  // 라우트는 남겨 둔다(navigate("타비톡", …) 호출처가 많음). 버튼만 숨기고, 이 라우트에 있을 땐 둘러보기 탭을 켠다.
   { name: "타비톡", label: "타비톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
   { name: "설정", label: "내 정보", component: SettingsStackNavigator, iconActive: "person", iconInactive: "person-outline" },
 ];
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일정: "schedule", 타비톡: "talk", 검색: "search", 설정: "settings" };
+const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일정: "schedule", 타비톡: "talk-hidden", 검색: "search", 설정: "settings" };
 
 // 작성·편집 화면은 입력에 집중하도록 탭바를 숨김
 const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen"]);
@@ -85,7 +87,7 @@ export default function MainTabs() {
             key={name}
             name={name}
             component={component}
-            options={({ route }) => ({
+            options={({ route, navigation }) => ({
               // UI 자동화(Maestro)용 고유 ID — 글자 "홈"으로 찾으면 안드로이드 시스템 홈 버튼(접근성 이름 "홈")을 눌러버림
               tabBarAccessibilityLabel: label,
               tabBarButtonTestID: `tab-${TAB_TEST_ID[name]}`,
@@ -93,14 +95,22 @@ export default function MainTabs() {
                 HIDE_TABBAR.has(getFocusedRouteNameFromRoute(route) ?? "")
                   ? { display: "none" as const }
                   : tabBarStyle,
-              tabBarIcon: ({ focused, color }) => (
+              ...(name === "타비톡" ? { tabBarItemStyle: { display: "none" as const } } : null),
+              tabBarIcon: ({ focused: f, color: c }) => {
+                const focused = f || (name === "검색" && onTalk(navigation));
+                const color = focused ? colors.primary : c;
+                return (
                 <Ionicons
                   name={focused ? iconActive : iconInactive}
                   size={24}
                   color={color}
                 />
-              ),
-              tabBarLabel: ({ focused, color }) => (
+                );
+              },
+              tabBarLabel: ({ focused: f, color: c }) => {
+                const focused = f || (name === "검색" && onTalk(navigation));
+                const color = focused ? colors.primary : c;
+                return (
                 <Text
                   style={[
                     styles.label,
@@ -109,13 +119,20 @@ export default function MainTabs() {
                 >
                   {label}
                 </Text>
-              ),
+                );
+              },
             })}
           />
         ))}
       </Tab.Navigator>
     </>
   );
+}
+
+// 지금 탭 라우트가 타비톡인지 — 시안 D에서 타비톡은 둘러보기의 한 칸이라 탭 바는 둘러보기를 켠다
+function onTalk(navigation: any): boolean {
+  const st = navigation.getState?.();
+  return !!st && st.routes[st.index]?.name === "타비톡";
 }
 
 const styles = StyleSheet.create({

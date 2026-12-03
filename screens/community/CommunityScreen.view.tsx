@@ -6,6 +6,7 @@ import Spinner from "@/components/ui/Spinner";
 import { Asset, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreGrid, PostRow } from "@/components/express";
+import ExploreSwitch from "@/components/ExploreSwitch";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -23,6 +24,7 @@ export type TalkTab = "photo" | (typeof BOARDS)[number]["key"];
 type Props = {
   tab: TalkTab;
   onChangeTab: (tab: TalkTab) => void;
+  onPressPlaces: () => void; // 시안 D: 둘러보기 [장소] 칸으로
   posts: Post[];
   flatListRef: React.RefObject<FlatList<any> | null>;
   loading: boolean;
@@ -141,6 +143,7 @@ export default function CommunityScreenView(p: Props) {
           </Press>
         }
       />
+      <ExploreSwitch active="stories" onChange={p.onPressPlaces} />
       <Tabs tab={p.tab} onChange={p.onChangeTab} />
       <FlatList
         ref={p.flatListRef}

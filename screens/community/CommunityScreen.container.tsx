@@ -77,6 +77,7 @@ export default function CommunityScreenContainer() {
       userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
+      onPressPlaces={() => (navigation as any).navigate("검색", { screen: "SearchHomeScreen" })}
       onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
