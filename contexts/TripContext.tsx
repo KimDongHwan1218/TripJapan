@@ -113,6 +113,13 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 요청 번호: 앱 시작 때 저장된 여행 A(silent)와 새로 고른 여행 B를 동시에 받는데, 늦게 온 A가 B를 덮어
   // 끝난 여행이 다시 보이는 경주가 있었음(2026-12-02 코드 리뷰) → 마지막 요청의 응답만 반영
   const loadSeq = useRef(0);
+  // 앱 시작 때 저장된 토큰이 만료됐으면(7일) 첫 목록·상세 요청이 401 — silent라 저장본이 그대로 남고,
+  // 백그라운드 갱신으로 새 토큰이 와도 다시 안 불러서 다른 기기에서 바꾼 일정이 안 보였음(2026-12-03 훅 규칙 점검)
+  // → 401이었다고 표시해 두고, 토큰이 바뀌면 한 번 다시 받음(아래 effect)
+  const authFailed = useRef(false);
+  const markAuth = (e: any) => {
+    if (e?.response?.status === 401) authFailed.current = true;
+  };
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
     const my = ++loadSeq.current;
     if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
@@ -126,7 +133,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       setSchedules(schedules);
 
       setActiveTripState({ status: "success", data: trip });
-    } catch {
+    } catch (e) {
+      markAuth(e);
       if (opts?.silent || my !== loadSeq.current) return;
       setActiveTripState({
         status: "error",
@@ -166,7 +174,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
             setActiveTripState({ status: "idle", data: null });
           }
         }
-      } catch {
+      } catch (e) {
+        markAuth(e);
         if (opts?.silent) return;
         setTripsState({
           status: "error",
@@ -332,6 +341,16 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  // 위 authFailed 참고 — 만료 토큰으로 실패한 뒤 새 토큰이 오면 목록과 보고 있던 여행을 조용히 다시 받음
+  useEffect(() => {
+    if (!accessToken || !authFailed.current) return;
+    authFailed.current = false;
+    const activeId = activeTripRef.current?.id;
+    loadTrips({ silent: true });
+    if (activeId != null) loadTripFull(activeId, { silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accessToken]);
 
   // 바뀔 때마다 기기에 저장(짧게 모아서) — 다음 실행 때 바로 보여줄 데이터
   useEffect(() => {
