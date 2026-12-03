@@ -297,3 +297,5 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 - 문제 없음: 번역 선택(이동 화면 이름 모두 있음), 약관(정적), 편의점(준비 중 화면), 공지 상세(응답 형식·실패 문구), 날씨 API 시간대(Asia/Tokyo). 화면 글자에 일본어 새는 곳 없음(가나 검색, 주석 1곳만).
 - 문제 없음(서버 공용, 리뷰 문서에 이름 없던 것): `utils/translationCache.js`(메모리→표→구글, 관리자 수정값 안 덮음), `utils/eventBoards.js`(마감·사진 필수 판정), `utils/badgeCalculator.js`(장소 배지 계산 — 예약·현지 점수 칸은 데이터가 없어 사실상 근처·리뷰만 붙음). `utils/badges.js` 날짜는 ✅ `autopilot/badge-kst`(서버, #113).
 - 프로필 글 목록 실패 → ✅ `autopilot/profile-photos-error`(#114), 음성 번역 두 번 시작 → ✅ `autopilot/voice-double-start`(#115).
+- 통합 점검(11회차): 결재 대기 앱 브랜치 72개를 작업 번호 순으로 master에 합치면 56개 그대로, 합친 결과 tsc 오류 0·jest 45/45.
+  충돌 16개 = 문서 HISTORY 4(subtop-settings·batch2~4)·code-review.md 6(리뷰 브랜치는 앞 회차를 이어 쓴 것이라 **마지막 code-review-run11 하나만 합치면 됨**)·CI 설정 2(font-scale-cap·dark-mode-light, emulator.yml)·코드 3(remove-unused·remove-unused-2 × 홈 화면, category-rerender × 검색 카테고리 — 9회차와 같은 쌍).
