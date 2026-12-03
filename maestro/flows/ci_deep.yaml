@@ -163,6 +163,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      text: "고객센터"
+    timeout: 8000
+    optional: true
 - tapOn:
     text: "고객센터"
     optional: true
@@ -173,6 +178,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      text: "약관"
+    timeout: 8000
+    optional: true
 - tapOn:
     text: "약관"
     optional: true
