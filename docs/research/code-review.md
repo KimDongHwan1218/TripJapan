@@ -11,11 +11,12 @@
 ## 오늘 합친 코드(0e85ccb 이후) 버그 찾기 (2026-12-03 오토파일럿 20회차)
 
 서브에이전트 점검 8건. 고친 것: 토큰 갱신 겹침·사진 번역 늦은 응답·음성 정지 두 번·알림 설정 깨진 저장값(autopilot/bugfix-20),
-카테고리 지도 종류 바꿀 때 이전 핀(map-cat-switch), 인기글이 서버 순위 안 씀(hot-posts-api), 푸시 토큰 경로(push-token-app). 남은 제안:
-- [중간] `contexts/TripContext.tsx` 401 재조회: 갱신 응답이 /trips 401보다 먼저 오면 accessToken effect가 authFailed=false일 때 돌아 다시 안 받음 → 옛 일정 또는 "로딩 실패"가 남음. 요청에 쓴 토큰을 기억해 401인데 지금 토큰이 다르면 바로 다시 요청.
-- [중간~낮음] `contexts/FavoritesContext.tsx:70` 첫 받기 중 누른 하트가 늦게 온 GET 응답(setFavorites 통째)에 덮여 꺼짐 → 받기 시작 뒤 로컬 변경이 있었으면 덮지 말고 한 번 더 받기.
-- [낮음] 글 수정 뒤 보던 게시판·홈 미리보기에 옛 제목(markAllStale은 탭 바꿀 때만 처리) → CommunityScreen useFocusEffect에서 fetchPostsIfNeeded.
-- [낮음] `CommunityContext.removePost`가 offset을 안 줄여 다음 '더 보기'에서 경계 글 1개가 빠짐 → 지운 글이 목록에 있었으면 offset-1.
+카테고리 지도 종류 바꿀 때 이전 핀(map-cat-switch), 인기글이 서버 순위 안 씀(hot-posts-api), 푸시 토큰 경로(push-token-app),
+그리고 아래 4건도 같은 회차에 브랜치로(전부 결재 대기):
+- [중간] `contexts/TripContext.tsx` 401 재조회: 갱신 응답이 /trips 401보다 먼저 오면 다시 안 받음 → 옛 일정·"로딩 실패" 남음 → trip-401-retry(요청에 쓴 토큰과 지금 토큰이 다르면 바로 재요청).
+- [중간~낮음] `contexts/FavoritesContext.tsx` 첫 받기 중 누른 하트가 늦게 온 GET에 덮여 꺼짐 → favorites-load-race(받는 사이 바뀌었으면 덮지 않고 3초 뒤 다시).
+- [낮음] 글 수정 뒤 보던 게시판에 옛 제목, removePost가 offset 안 줄여 '더 보기'에서 글 1개 빠짐 → community-stale.
+- 홈 '타비톡 미리보기'는 마운트 때 한 번만 받아 수정 제목이 남는 건 그대로(시안 고르기 뒤 홈 구조가 바뀜).
 
 ## 홈 (2026-12-02)
 
