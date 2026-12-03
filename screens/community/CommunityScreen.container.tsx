@@ -7,6 +7,7 @@ import { useCommunity, type Post } from "@/contexts/CommunityContext";
 import { useAuth } from "@/contexts/AuthContext";
 import CommunityScreenView, { type TalkTab } from "./CommunityScreen.view";
 import { useEventBoards } from "./hooks/useEventBoards";
+import { selectHotPosts } from "./utils/postSelectors";
 
 type CommunityNav = NativeStackNavigationProp<CommunityStackParamList, "CommunityScreen">;
 
@@ -76,6 +77,7 @@ export default function CommunityScreenContainer() {
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
       onPressMe={() => myId != null && navigation.navigate("ProfileScreen", { userId: myId })}
+      hot={selectHotPosts(getPosts(ALL).filter((x) => x.image_urls?.length), 6)}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
     />
   );

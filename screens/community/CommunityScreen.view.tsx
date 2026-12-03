@@ -5,7 +5,7 @@ import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Asset, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
-import { Avatar, ExploreGrid, PostRow } from "@/components/express";
+import { Avatar, CoverGrid, ExploreGrid, PostRow } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -37,6 +37,7 @@ type Props = {
   events: EventBoard[];
   onPressMe: () => void;
   onPressWrite: () => void;
+  hot: Post[];
 };
 
 // 게시판 글 한 줄 — BoardScreen·내 글 등에서도 같이 씀
@@ -89,8 +90,26 @@ export default function CommunityScreenView(p: Props) {
   const photo = p.tab === "photo";
 
   // 사진 탭: 이벤트(열린 동안만) + 사진만 격자(인스타 탐색식, 아이디·제목·뱃지 없음 — 2026-11-15 사용자)
+  // B 발견 중심(2026-12-03 사용자 #50): 격자는 사진만이라 누가·무엇을 올렸는지 안 보였음 → 반응 많은 사진 글을 표지(제목·닉네임)로 먼저,
+  // 그 아래 전체 사진 격자. 이벤트는 격자 위 한 줄 그대로
   const photoHeader = (
-    <View style={{ paddingTop: p.events.length ? 12 : 0, gap: 12 }}>
+    <View style={{ paddingTop: 12, gap: 12 }}>
+      {p.hot.length >= 2 ? (
+        <View style={{ gap: 12, paddingBottom: 12 }}>
+          <Text style={[text.t5, { fontWeight: "700", paddingHorizontal: mix.gutter }]}>지금 많이 보는 이야기</Text>
+          <CoverGrid
+            items={p.hot.slice(0, p.hot.length >= 4 ? 4 : 2).map((post) => ({
+              key: `hot-${post.id}`,
+              uri: post.image_urls![0],
+              title: post.title,
+              nickname: post.nickname,
+              avatar: post.profile_image_url,
+              badge: post.author_badge ?? null,
+              onPress: () => p.onPressPost(post.id),
+            }))}
+          />
+        </View>
+      ) : null}
       {p.events.map((ev) => {
         const until = eventUntil(ev);
         return (
