@@ -95,7 +95,8 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
 
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message ?? `review ${isEditMode ? "edit" : "post"} failed: ${res.status}`);
+        // 서버 리뷰 라우트는 { error }로 줌 — message만 읽어서 이미 쓴 장소면 "review post failed: 409" 영어가 떴음(2026-12-03 오토파일럿)
+        throw new Error(body?.message ?? body?.error ?? `review ${isEditMode ? "edit" : "post"} failed: ${res.status}`);
       }
 
       onSuccess();
