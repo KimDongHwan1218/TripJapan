@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
-import { View, StyleSheet, Switch } from "react-native";
+import { useState, useEffect, useCallback } from "react";
+import { View, StyleSheet, Switch, AppState, Linking } from "react-native";
+import * as Notifications from "expo-notifications";
+import { Press, type as kitType } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Header from "@/components/Header/Header";
@@ -53,6 +55,19 @@ function NotifRow({
 export default function NotificationSettingsScreen() {
   const [settings, setSettings] = useState<NotifSettings>(DEFAULT);
   const { user, accessToken } = useAuth();
+  // 휴대폰(OS) 알림 권한 — 여기서 앱 스위치를 켜도 OS에서 꺼져 있으면 아무것도 안 옴(정보 구조 점검 2026-12-03 ia-audit 알림 설정).
+  // 설정 앱에 다녀오면 바로 다시 확인(AppState active)
+  const [osOff, setOsOff] = useState(false);
+  const checkOs = useCallback(() => {
+    Notifications.getPermissionsAsync()
+      .then((p) => setOsOff(!p.granted && !p.canAskAgain))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    checkOs();
+    const sub = AppState.addEventListener("change", (st) => st === "active" && checkOs());
+    return () => sub.remove();
+  }, [checkOs]);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
@@ -82,6 +97,15 @@ export default function NotificationSettingsScreen() {
       <Header backwardButton="simple" title="알림 설정" />
 
       <View style={styles.content}>
+        {osOff ? (
+          <Press onPress={() => Linking.openSettings().catch(() => {})} style={styles.osOff} scaleTo={0.98} accessibilityLabel="휴대폰 알림 설정 열기">
+            <View style={{ flex: 1 }}>
+              <Text style={[kitType.t5, { color: colors.textPrimary }]}>휴대폰 설정에서 알림이 꺼져 있어요</Text>
+              <Text style={kitType.t7}>여기 스위치를 켜도 알림이 오지 않아요. 눌러서 설정을 열어 주세요.</Text>
+            </View>
+            <Text style={[kitType.t6, { color: colors.primary, fontWeight: "700" }]}>설정 열기</Text>
+          </Press>
+        ) : null}
         <Text style={styles.sectionTitle}>전체 알림</Text>
         <View style={styles.panel}>
           <NotifRow
@@ -127,6 +151,7 @@ export default function NotificationSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  osOff: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.primarySoft, marginBottom: 8 },
   container: { ...layout.screen },
   content: { padding: spacing.lg, gap: spacing.xl },
 
