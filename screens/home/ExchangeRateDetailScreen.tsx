@@ -17,10 +17,11 @@ export default function ExchangeRateDetailScreen() {
   const isUp = diff !== null && diff > 0;
 
   // 환율 계산: 입력한 엔 × ratePerYen
-  const yenNum = parseFloat(yenInput) || 0;
-  const krwResult = ratePerYen !== null
-    ? (yenNum * ratePerYen).toFixed(2)
-    : "—";
+  // 예전엔 "93512.34"처럼 소수 둘째 자리·쉼표 없이 보여서 큰 금액이 읽기 어려웠음 → 원은 반올림해 쉼표(1엔 미만 금액만 소수)
+  // 입력에 쉼표를 넣으면(1,000) parseFloat가 1로 읽던 것도 같이
+  const yenNum = parseFloat(yenInput.replace(/,/g, "")) || 0;
+  const krw = ratePerYen !== null ? yenNum * ratePerYen : null;
+  const krwResult = krw === null ? "—" : krw < 100 ? krw.toFixed(2) : Math.round(krw).toLocaleString("ko-KR");
 
   const rateStr = ratePerYen !== null
     ? ratePerYen.toFixed(2)
@@ -41,25 +42,22 @@ export default function ExchangeRateDetailScreen() {
           <View style={styles.mainBlock}>
             <Text style={styles.mainText}>
               {"지금 환율은\n"}
-              <Text style={styles.mainTextBold}>
-                1일본 엔 당 {rateStr}원
-              </Text>
-              {" 입니다."}
+              <Text style={styles.mainTextBold}>1엔에 {rateStr}원</Text>
+              {"이에요"}
             </Text>
 
             {/* Figma: "전날 기준 30▲ 입니다." x=20, y=182 */}
             {/* diff는 100엔 기준(useExchangeRate) — 위 1엔 기준 숫자와 헷갈리지 않게 단위를 명시 */}
             {diff !== null && (
               <Text style={styles.subText}>
-                {"전날 대비 100엔당 "}
+                {"어제보다 100엔에 "}
                 {diff === 0 ? (
-                  "변동 없음"
+                  "그대로예요"
                 ) : (
                   <Text style={[styles.diffText, { color: isUp ? colors.danger : colors.fall }]}>
                     {Math.abs(diff)}원{isUp ? " ▲" : " ▼"}
                   </Text>
                 )}
-                {diff === 0 ? "" : " 입니다."}
               </Text>
             )}
           </View>
