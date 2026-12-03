@@ -16,10 +16,9 @@ const CONTACTS = [
 
 function openCall(number: string) {
   const url = `tel:${number.replace(/[^0-9+]/g, "")}`;
-  Linking.canOpenURL(url).then((can) => {
-    if (can) Linking.openURL(url);
-    else Alert.alert("전화 연결 불가", "이 기기에서는 전화를 지원하지 않아요.");
-  });
+  // canOpenURL은 안드로이드 11+에서 매니페스트 <queries>에 tel이 없으면 false라(Expo 기본은 https만) 전화가 되는 폰에서도
+  // "전화 연결 불가"만 뜰 수 있었음(2026-12-03 오토파일럿 버그 찾기) → 바로 열고 실패할 때만 안내
+  Linking.openURL(url).catch(() => Alert.alert("전화 연결 불가", "이 기기에서는 전화를 지원하지 않아요."));
 }
 
 export default function EmergencyContactsScreen() {
