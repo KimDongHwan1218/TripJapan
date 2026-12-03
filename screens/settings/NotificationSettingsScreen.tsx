@@ -30,11 +30,13 @@ function NotifRow({
   description,
   value,
   onValueChange,
+  disabled,
 }: {
   label: string;
   description?: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <View style={styles.row}>
@@ -45,6 +47,7 @@ function NotifRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
+        disabled={disabled}
         trackColor={{ false: colors.neutral200, true: colors.primarySoft }}
         thumbColor={value ? colors.primary : colors.neutral500}
       />
@@ -116,6 +119,7 @@ export default function NotificationSettingsScreen() {
           />
         </View>
 
+        {/* 앱 푸시가 꺼져 있으면 종류 스위치는 꺼진 채 보이는데 누르면 저장값만 뒤집혀 반응이 없었음(autopilot/emergency-call #112를 ia-base에 옮김) → 누르지 못하게 */}
         <Text style={styles.sectionTitle}>알림 종류</Text>
         <View style={styles.panel}>
           <NotifRow
@@ -123,6 +127,7 @@ export default function NotificationSettingsScreen() {
             description="새로운 여행지, 이벤트 소식"
             value={settings.push && settings.travel}
             onValueChange={(v) => update("travel", v)}
+            disabled={!settings.push}
           />
           <View style={styles.divider} />
           <NotifRow
@@ -130,6 +135,7 @@ export default function NotificationSettingsScreen() {
             description="할인, 프로모션 정보"
             value={settings.push && settings.event}
             onValueChange={(v) => update("event", v)}
+            disabled={!settings.push}
           />
           <View style={styles.divider} />
           <NotifRow
@@ -137,12 +143,13 @@ export default function NotificationSettingsScreen() {
             description="내 게시글 댓글, 좋아요"
             value={settings.push && settings.community}
             onValueChange={(v) => update("community", v)}
+            disabled={!settings.push}
           />
         </View>
 
         {!settings.push && (
           <Text style={styles.disabledNote}>
-            앱 푸시 알림이 꺼져 있어 모든 알림이 비활성화됩니다.
+            앱 푸시 알림이 꺼져 있어서 아무 알림도 오지 않아요.
           </Text>
         )}
       </View>
