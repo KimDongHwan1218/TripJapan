@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollVie
 import Text from "@/components/ui/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -69,7 +69,7 @@ export default function ImageTranslationScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="이미지 번역" />
+      <SubTop title="이미지 번역" background={colors.background} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* 홈_번역 스타일: 두줄 제목 */}
