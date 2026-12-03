@@ -4,7 +4,6 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import HomeScreenContainer from "../screens/home/HomeScreen.container";
 import TravelInfoScreen from "../screens/home/TravelInfoScreen";
 import ReviewWriteScreen from "../screens/home/ReviewWriteScreen";
-import TranslationSelectScreen from "../screens/home/translation/TranslationSelectScreen";
 import TextTranslationScreen from "../screens/home/translation/TextTranslationScreen";
 import ImageTranslationScreen from "../screens/home/translation/ImageTranslationScreen";
 import VoiceTranslationScreen from "../screens/home/translation/VoiceTranslationScreen";
@@ -18,7 +17,6 @@ export type HomeStackParamList = {
   TravelInfo: undefined;
   TravelInfoDetail: { placeId: number };
   ReviewWrite: { placeId: number; placeName: string };
-  TranslationSelect: undefined;
   TextTranslation: undefined;
   ImageTranslation: undefined;
   VoiceTranslation: undefined;
@@ -35,7 +33,6 @@ export default function HomeStackNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Home" component={HomeScreenContainer} />
-      <Stack.Screen name="TranslationSelect" component={TranslationSelectScreen} />
       <Stack.Screen name="TextTranslation" component={TextTranslationScreen} />
       <Stack.Screen name="ImageTranslation" component={ImageTranslationScreen} />
       <Stack.Screen name="VoiceTranslation" component={VoiceTranslationScreen} />
