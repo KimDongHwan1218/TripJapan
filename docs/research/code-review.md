@@ -19,6 +19,8 @@
 즐겨찾기·타비톡 글쓰기·댓글·좋아요·신고·리뷰·프로필 사진·번역(13파일)은 401이면 그냥 실패 → 며칠 안 켠 앱을 열자마자 쓰면 실패만.
 AuthContext에 `authFetch(path, init)`(지금 토큰으로 보내고 401이면 refreshAccessToken 후 한 번 더)를 두고 하나씩 옮기기(FN-092 공통 API 클라이언트의 첫 단계).
 정보 구조 시안(ia-base)이 같은 화면을 많이 고쳐서, 시안을 고른 뒤 하는 게 충돌이 적음. 영향: 중간.
+**안 쓰는 import·변수 31개(tsc --noUnusedLocals, master 18029d8)**: index.tsx(float) · CommunityContext.tsx(getState) · ToastContext.tsx(Platform, View) · CommunityScreen.view.tsx(getCategoryLabel) · HotPostsScreen.tsx(ActivityIndicator) · TripReviewComposeScreen.tsx(useEffect) · TaviTalkPostDetailContainer.tsx(Alert) · ExchangeRateDetailScreen.tsx(spacing) · HomeScreen.view.tsx(CategoryBar, MoreRow, PlaceAsset) · WeatherDetailScreen.tsx(spacing) · ImageTranslationScreen.tsx(spacing, titleLine1) · TextTranslationScreen.tsx(spacing, titleLine1) · VoiceTranslationScreen.tsx(spacing) · SchedulingScreen.container.tsx(user) · AddTripModal.tsx(Ionicons, TouchableOpacity) · ScheduleMap.tsx(Marker, PROVIDER_GOOGLE, Text, View, styles) · ScheduleViews.tsx(getScheduleSubtitle) · ConbiniScreen.tsx(TouchableOpacity) · DetailScreen.view.tsx(social) · PolicyScreen.tsx(radius, typography).
+지우기는 정보 구조 시안을 고른 뒤 한 번에(ia-base가 같은 파일 다수를 고침) → 그다음 typecheck CI(#213)에 --noUnusedLocals를 켜서 다시 안 생기게. 영향: 작다.
 관리자 사이트 XSS 점검(23회차): 사용자 글·장소 이름·사진 주소를 innerHTML에 넣는 55곳 모두 escapeHtml — 문제 없음.
 
 ## 22회차 결재 대기 앱 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 23회차)
