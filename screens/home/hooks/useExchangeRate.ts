@@ -10,7 +10,9 @@ import { useEffect, useState } from "react";
 // 변동폭 단위는 exchangeRate와 같은 100엔 기준(1엔 기준으로 반올림하면 작은 변동이 0으로 사라짐).
 // 실패해도 "—"와 "오늘 환율"만 보여서 고장인지 로딩인지 몰랐음(날씨는 failed가 있음), res.ok도 안 봤음.
 // 홈과 환율 상세가 같은 요청을 각각 했음 → 성공한 결과를 같은 날 동안 모듈에 한 칸 캐시(2026-12-02 코드 리뷰)
-type Rate = { rate: number; diff: number | null };
+// history: 최근 영업일 환율(100엔 기준, 오래된 순) — 환율 상세 7일 추이용. 예전엔 받아 놓고 버렸음(정보 구조 점검 2026-12-03)
+export type RatePoint = { date: string; rate: number };
+type Rate = { rate: number; diff: number | null; history: RatePoint[] };
 let cached: { day: string; value: Rate } | null = null;
 const today = () => new Date().toDateString();
 
@@ -26,7 +28,8 @@ async function loadRate(): Promise<Rate> {
   if (dates.length === 0) throw new Error("환율 없음");
   const latest = data.rates[dates[dates.length - 1]].KRW * 100;
   const prev = dates.length >= 2 ? data.rates[dates[dates.length - 2]].KRW * 100 : null;
-  const value = { rate: latest, diff: prev == null ? null : Math.round((latest - prev) * 100) / 100 };
+  const history = dates.map((d) => ({ date: d, rate: data.rates[d].KRW * 100 }));
+  const value = { rate: latest, diff: prev == null ? null : Math.round((latest - prev) * 100) / 100, history };
   cached = { day: today(), value };
   return value;
 }
@@ -35,6 +38,7 @@ export function useExchangeRate() {
   const hit = cached && cached.day === today() ? cached.value : null;
   const [exchangeRate, setExchangeRate] = useState<number | null>(hit?.rate ?? null);
   const [exchangeRateDiff, setExchangeRateDiff] = useState<number | null>(hit?.diff ?? null);
+  const [history, setHistory] = useState<RatePoint[]>(hit?.history ?? []);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -44,6 +48,7 @@ export function useExchangeRate() {
         if (!alive) return;
         setExchangeRate(v.rate);
         setExchangeRateDiff(v.diff);
+        setHistory(v.history);
       })
       .catch((err) => {
         console.error("Exchange rate fetch error:", err);
@@ -54,5 +59,5 @@ export function useExchangeRate() {
     };
   }, []);
 
-  return { exchangeRate, exchangeRateDiff, failed };
+  return { exchangeRate, exchangeRateDiff, history, failed };
 }
