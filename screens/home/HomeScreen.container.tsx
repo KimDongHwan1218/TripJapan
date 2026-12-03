@@ -56,6 +56,8 @@ export default function HomeScreenContainer() {
       onPressTranslation={() => stackNavigation.navigate("TranslationSelect")}
       onPressTravelAlert={() => stackNavigation.navigate("TravelAlertDetail")}
       onPressTaviTalk={() => tabNavigation.navigate("타비톡")}
+      onPressFacility={() => tabNavigation.navigate("검색", { screen: "FacilityScreen", initial: false } as any)}
+      onPressEmergency={() => tabNavigation.navigate("설정", { screen: "EmergencyContactsScreen", initial: false } as any)}
       onPressTaviTalkPost={(postId) =>
         tabNavigation.navigate("타비톡", { screen: "PostDetailScreen", params: { postId }, initial: false } as any)
       }

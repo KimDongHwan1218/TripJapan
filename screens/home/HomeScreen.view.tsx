@@ -2,148 +2,134 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Asset, FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
-import { CategoryBar, mix, PhotoCard, t } from "@/components/mix";
-import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
+import { FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/components/kit";
+import { mix, t } from "@/components/mix";
+import { getCityLabel } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
-import { seasonalCities } from "@/domain/seasonalCities";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
-import { HomeProps, daysUntil } from "./homeShared";
-import { useLatestTalk, useTaviPick } from "./components/sections/shared";
-import { LinkTitle, PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
+import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
+import { useTaviPick } from "./components/sections/shared";
 import { hasJapanese } from "@/utils/korean";
 
-// 홈 — 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 맨 위는 이맘때 가기 좋은 도시(누르면 그 도시로 여행 만들기),
-// 그 아래 대시보드 위젯은 테두리 없이 연한 면 + 큰 숫자(토스 방식). 테두리 칸은 AI 디자인처럼 보였음(2026-11-07 사용자).
+// 홈 — 정보 구조 C「도구 중심」(2026-12-03 사용자 #50).
+// 홈의 질문: "지금 필요한 걸 바로" → 위계 1. 여행 상태 한 줄 2. 값이 보이는 도구 6칸(날씨·환율은 숫자 그대로) 3. 오늘 일정 4. 가까운 후보 목록.
+// - 사진 카드·여행자 사진은 뺌(타비톡·검색 탭 몫). 장소는 사진 대신 줄 목록 — 한 화면에 더 많이, 빨리 훑게.
+// - 코인락커·충전, 긴급 연락처를 홈으로 올림: 여행 중에 급하게 찾는 것인데 지금은 검색·설정 탭 깊숙이 있음.
 const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
-function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
+function Tool({ icon, color, label, value, valueColor, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; value?: string; valueColor?: string; onPress: () => void }) {
   return (
-    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.small} scaleTo={0.96} accessibilityLabel={label}>
+    <Press onPress={onPress} outerStyle={{ width: "31.8%" }} style={s.tool} scaleTo={0.96} accessibilityLabel={label}>
       <Ionicons name={icon} size={iconSize.m} color={color} />
-      <Text style={s.smallLabel} numberOfLines={1}>{label}</Text>
+      <Text style={s.toolLabel} numberOfLines={1}>{label}</Text>
+      {value ? <Text style={[s.toolValue, valueColor ? { color: valueColor } : null]} numberOfLines={1}>{value}</Text> : null}
     </Press>
   );
 }
 
+function hhmm(time?: string | null) {
+  if (!time || time.startsWith("00:00")) return "";
+  return time.slice(0, 5);
+}
+
 export default function HomeScreenView(p: HomeProps) {
   const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
-  const { posts } = useLatestTalk(40);
-  const photos = posts.filter((x) => x.image_urls?.length);
-  // 사진 있는 곳 먼저, 이름에 일본어가 남은 곳은 뺌("ローソン"이 그대로 떴음 — 일본어 금지, DESIGN.md)
-  const tiles = places
-    .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
-    .sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url))
-    .slice(0, 8);
+  const rows = places.filter((pl) => !hasJapanese(pl.name_ko || pl.name)).slice(0, 5);
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
   const pre = p.tripPhase?.status === "PRE";
   const diff = p.exchangeRateDiff;
   const up = diff !== null && diff > 0;
-  const season = seasonalCities(new Date().getMonth() + 1);
-  const headline = trip
-    ? pre
-      ? `${getCityLabel(trip.city)} 여행까지\n${daysUntil(trip.start_date)}일 남았어요`
-      : `${getCityLabel(trip.city)} 여행\n${p.tripPhase?.dayNumber ?? 1}일차예요`
-    : p.tripLoading
-      ? `${p.nickname ? `${p.nickname}님, ` : ""}\n `
-      : `${p.nickname ? `${p.nickname}님, ` : ""}\n여행을 떠나볼까요?`;
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+        {/* 1순위: 여행 상태 한 줄 — 크게 말하지 않고 사실만 */}
         <FadeUp index={0}>
-          <Text style={[type.t2, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
-          {trip ? (
-            <View style={{ marginTop: 12 }}>
-              <ListRow
-                left={<Asset image={(CITY_META[trip.city as TripCity] ?? CITY_META.Tokyo).image} size={48} />}
-                title={p.todaySchedules[0]?.activity ?? "일정을 채워보세요"}
-                sub="내 여행 보기"
-                arrow
-                onPress={p.onPressMyTrip}
-              />
-            </View>
-          ) : p.tripLoading ? (
-            // 읽는 동안은 내 여행 줄 자리만 비워 둠(도시 카드를 그렸다 지우지 않게)
-            <View style={{ height: 76, marginTop: 12 }} />
-          ) : (
-            <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 16 }}>
-                {season.map(({ city, title }) => (
-                  <PhotoCard key={city} style={{ width: 200 }} ratio={4 / 5} image={CITY_META[city].image} title={title} onPress={() => p.onPressCity(city)} />
-                ))}
-              </ScrollView>
-            </>
-          )}
-        </FadeUp>
-
-        <FadeUp index={1} style={s.board}>
-          <View style={s.row}>
-            <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
-              <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
-                <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
-              </View>
-              <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
-              <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
-            </Press>
-            <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
-              <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>100엔</Text>
-                <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
-              </View>
-              <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
-              <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
-                {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : p.exchangeRate === null && p.exchangeRateFailed ? "불러오지 못했어요" : "오늘 환율"}
+          <Press onPress={p.onPressMyTrip} style={s.status} scaleTo={0.98} accessibilityLabel="내 여행 보기">
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.t4}>
+                {trip ? `${getCityLabel(trip.city)} 여행 ${pre ? `D-${daysUntil(trip.start_date)}` : `${p.tripPhase?.dayNumber ?? 1}일차`}` : p.tripLoading ? " " : "예정된 여행이 없어요"}
               </Text>
-            </Press>
-          </View>
-          <View style={s.row}>
-            <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
-            <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
-            <SmallTool icon="chatbubbles" color={ui.body} label="타비톡" onPress={p.onPressTaviTalk} />
-          </View>
+              <Text style={t.sub}>{trip ? fmtTripRange(trip) : p.tripLoading ? " " : "도시와 날짜만 고르면 시작돼요"}</Text>
+            </View>
+            <Text style={s.statusLink}>{trip ? "일정" : "여행 만들기"}</Text>
+            <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
+          </Press>
         </FadeUp>
 
-        {/* 아래는 표현 층(components/express): 장소는 사진 가로 카드, 사람들이 올린 사진은 2열 표지.
-            예전엔 장소 목록과 글 목록이 같은 줄 모양으로 이어져 "목록 두 개"처럼 보였음(2026-11-14 사용자) */}
-        <FadeUp index={2} style={{ marginTop: 36, gap: 12 }}>
-          <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "타비 PICK"} onPress={openMore} />
-          <PhotoTileRow>
-            {tiles.map((pl) => (
-              <PhotoTile
-                key={pl.id}
-                uri={pl.thumbnail_url}
-                category={pl.category}
-                title={pl.name_ko || pl.name}
-                sub={CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
-                onPress={() => openPlace(pl)}
-              />
-            ))}
-          </PhotoTileRow>
+        {/* 2순위: 값이 바로 보이는 도구 6칸 */}
+        <FadeUp index={1} style={s.grid}>
+          <Tool
+            icon={weather.icon}
+            color={weatherIconColor(weather.icon)}
+            label={`${getCityLabel(p.city)} 날씨`}
+            value={p.temperature !== null ? `${Math.round(p.temperature)}° ${weather.label}` : p.weatherFailed ? "불러오지 못했어요" : "—"}
+            onPress={p.onPressWeather}
+          />
+          <Tool
+            icon="cash"
+            color={tones.green.fg}
+            label="100엔"
+            value={p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원${diff ? ` ${up ? "▲" : "▼"}${Math.abs(diff)}` : ""}` : p.exchangeRateFailed ? "불러오지 못했어요" : "—"}
+            valueColor={diff ? (up ? colors.danger : colors.fall) : undefined}
+            onPress={p.onPressExchange}
+          />
+          <Tool icon="language" color={ui.body} label="번역" value="글자·사진·음성" onPress={p.onPressTranslation} />
+          <Tool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" value="외교부" onPress={p.onPressTravelAlert} />
+          <Tool icon="briefcase" color={ui.body} label="코인락커·충전" value="가까운 곳" onPress={p.onPressFacility} />
+          <Tool icon="call" color={colors.danger} label="긴급 연락처" value="대사관·병원" onPress={p.onPressEmergency} />
         </FadeUp>
 
-        {/* 사람들의 사진은 피드가 아니라 맛보기 — 정사각 사진만 가로 한 줄, 제목을 누르면 타비톡(2026-11-16 사용자, 2차 시안) */}
-        {photos.length ? (
-          <FadeUp index={3} style={{ marginTop: 36, gap: 12 }}>
-            <LinkTitle title="여행자들의 사진" onPress={p.onPressTaviTalk} />
-            <PhotoStrip items={photos.slice(0, 12).map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))} />
+        {/* 3순위: 오늘(떠나기 전엔 첫날) 일정 — 시간과 이름만 */}
+        {trip ? (
+          <FadeUp index={2} style={s.block}>
+            <Text style={s.blockTitle}>{pre ? "첫날 일정" : "오늘 일정"}</Text>
+            {p.todaySchedules.length ? (
+              p.todaySchedules.slice(0, 5).map((it, i) => (
+                <View key={it.id} style={s.plan}>
+                  <Text style={s.planTime}>{hhmm(it.time) || `${i + 1}`}</Text>
+                  <Text style={[type.t6, { flex: 1, color: ui.ink }]} numberOfLines={1}>{it.activity || it.place_name}</Text>
+                </View>
+              ))
+            ) : (
+              <Text style={t.sub}>아직 비어 있어요</Text>
+            )}
           </FadeUp>
         ) : null}
+
+        {/* 4순위: 가볼 곳 — 사진 대신 줄 목록 */}
+        <FadeUp index={3} style={{ marginTop: 32 }}>
+          <Text style={[s.blockTitle, { paddingHorizontal: kit.gutter, marginBottom: 4 }]}>{trip ? `${getCityLabel(trip.city)} 가볼 곳` : "많이 찾는 곳"}</Text>
+          {rows.map((pl) => (
+            <ListRow
+              key={pl.id}
+              left={<PlaceAsset uri={pl.thumbnail_url} category={pl.category} size={40} />}
+              title={pl.name_ko || pl.name}
+              sub={CATEGORY_LABEL[pl.category ?? ""] ?? null}
+              arrow
+              onPress={() => openPlace(pl)}
+            />
+          ))}
+          <MoreRow label="더 보기" onPress={openMore} />
+        </FadeUp>
       </ScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  board: { paddingHorizontal: kit.gutter, paddingTop: 28, gap: 8 },
-  row: { flexDirection: "row", gap: 8 },
-  half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
-  halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  small: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, borderRadius: corner.card, backgroundColor: ui.tint },
-  smallLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: kit.gutter, padding: 16, borderRadius: corner.card, backgroundColor: ui.tint },
+  statusLink: { ...t.sub, color: ui.ink, fontWeight: "600" },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, paddingHorizontal: kit.gutter, marginTop: 12 },
+  tool: { height: 96, padding: 12, gap: 4, borderRadius: corner.card, backgroundColor: ui.tint },
+  toolLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
+  toolValue: { ...type.t8, fontVariant: ["tabular-nums"] },
+  block: { paddingHorizontal: kit.gutter, marginTop: 32, gap: 8 },
+  blockTitle: { ...type.t5, fontWeight: "700" },
+  plan: { flexDirection: "row", alignItems: "center", gap: 12 },
+  planTime: { ...t.sub, width: 44, fontVariant: ["tabular-nums"] },
 });

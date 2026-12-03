@@ -24,6 +24,9 @@ export type HomeProps = {
   onPressTranslation: () => void;
   onPressTravelAlert: () => void;
   onPressTaviTalk: () => void;
+  // 정보 구조 C(도구 중심): 홈에서 바로 여는 여행 중 도구 둘
+  onPressFacility: () => void;
+  onPressEmergency: () => void;
   onPressTaviTalkPost: (postId: number) => void;
 };
 
