@@ -69,6 +69,7 @@
 3. 대기열에서 todo 하나 → doing. 브랜치 `autopilot/<작업>`에서 고치고 push → GitHub Actions 에뮬레이터 실행 → 스크린샷 확인.
 4. **코드 변경은 전부 사용자 결재 후**(2026-12-02 사용자 지시). 코드는 `autopilot/<작업>` 브랜치에 올리고 CI까지만 — master merge는 하지 않는다.
    작업은 needs_approval=true, status=review로 두고, 승인(approval=approved)된 것만 다음 회차에 merge.
+   서버 dashboard-fixes-21(#184) 배포 뒤엔 에이전트 키로 needs_approval=false를 보낼 수 없음(결재 칸에서 빼기 막기) — 끝난 작업은 status=done만.
    **결재는 대시보드 작업·변경 로그 탭에서만**(2026-12-02 사용자 지시 #15): 대화 탭은 대화만 — 지시 듣고 질문에 답하고, "결재 n건 기다려요" 정도만 알림(options 선택지 안 씀).
    결재 카드는 쉬운 설명(`explain`: 무엇이 달라지나) + 전후 이미지(`images` 또는 에뮬레이터 실행 비교). 같은 주제는 `grp`(묶음 이름)·`grp_note`(묶음 설명 한 번)로 묶고 승인·반려는 작업마다.
    **의견이 필요한 건 결재와 분리**(2026-12-03 사용자 #75·#79): 시안 고르기·의견은 `kind=user_choice`(detail JSON: question·options[key,label,desc,images,branch]·text·step, 단계는 같은 grp). 사용자가 '최종 선택'하면 메시지 "[최종 선택] …"로 옴. 대시보드 칸(서버 autopilot/user-choice)이 배포되기 전엔 user_todo에 "[고르기 — '#번호 선택: 가']" 형식으로. 결재 메시지에 '반려'와 '승인'이 섞이면 해석하지 말고 고르기로 다시 묻는다.

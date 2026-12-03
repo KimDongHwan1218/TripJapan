@@ -8,6 +8,12 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 결재 대기 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 21회차)
+
+bugfix-20·trip-401-retry·map-cat-switch 문제 없음. 고친 것: favorites-load-race(받는 사이 또 누르면 영영 안 받던 '3초 뒤 한 번' → 누른 것을 받은 목록에 다시 적용, fd487e2),
+push-token-app(기본값 켬인 사람 미등록·시작 때 로그아웃이 서버 토큰을 못 지움·기기 기록 먼저 삭제·끔→켬 경쟁 → 68c91d6), bugfix-20(로그아웃 뒤 옛 갱신 결과 공유 → 6cda2b2).
+주의: bugfix-20과 push-token-app이 둘 다 AuthContext.tsx 줄끝(CRLF→LF)을 바꿔 서로 충돌 — 하나 합친 뒤 다른 쪽을 맞춘다.
+
 ## 오토파일럿 대시보드(서버 autopilot.html·routes/autopilot.js) 버그 찾기 (2026-12-03 오토파일럿 21회차)
 
 서브에이전트 점검 8건 → 전부 서버 브랜치 autopilot/dashboard-fixes-21(#184, 결재 대기)로 고침: 메시지 오래된 200개만 내려줌, esc가 따옴표를 안 바꿔
