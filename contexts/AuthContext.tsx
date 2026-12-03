@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 
@@ -51,7 +51,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   
   // refreshToken으로 accessToken을 조용히 재발급 — 실패해도 기존 세션은 그대로 둠 (네트워크 오류 등과 구분 안 함)
-  const refreshAccessToken = async (): Promise<string | null> => {
+  // 갱신이 동시에 두 번 돌면(시작할 때 갱신 + 401 난 여행 만들기의 갱신) 먼저 끝난 쪽이 refreshToken을 바꿔
+  // 뒤의 것이 "옛 세션 응답"으로 버려져 null → 멀쩡한데 "로그인이 만료됐어요"가 떴음(20회차 버그 찾기).
+  // 진행 중인 갱신이 있으면 그 결과를 같이 씀
+  const refreshing = useRef<Promise<string | null> | null>(null);
+  const refreshAccessToken = (): Promise<string | null> => {
+    if (!refreshing.current) {
+      refreshing.current = refreshOnce().finally(() => {
+        refreshing.current = null;
+      });
+    }
+    return refreshing.current;
+  };
+  const refreshOnce = async (): Promise<string | null> => {
     try {
       const savedRefresh = await AsyncStorage.getItem("refreshToken");
       if (!savedRefresh) return null;
