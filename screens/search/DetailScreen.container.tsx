@@ -80,6 +80,8 @@ export default function DetailScreenContainer() {
     navigation.navigate("ReviewWrite", {
       placeId,
       placeName: place?.name_ko || place?.name || "",
+      placeThumb: place?.images?.[0] ?? place?.thumbnail_url ?? null,
+      placeCategory: place?.category ?? null,
       existingReview: {
         id: review.id,
         rating: review.rating,
@@ -182,7 +184,13 @@ export default function DetailScreenContainer() {
         isInfoPlace ? undefined :
         isYoutuberPlace || typeof placeId !== "number"
           ? undefined
-          : () => navigation.navigate("ReviewWrite", { placeId, placeName: place?.name_ko || place?.name || "" })
+          : () =>
+              navigation.navigate("ReviewWrite", {
+                placeId,
+                placeName: place?.name_ko || place?.name || "",
+                placeThumb: place?.images?.[0] ?? place?.thumbnail_url ?? null,
+                placeCategory: place?.category ?? null,
+              })
       }
       hasMyReview={!!myReview}
       currentUserId={user?.id}
