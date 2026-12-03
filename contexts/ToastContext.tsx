@@ -4,6 +4,7 @@ import React, {
   useRef,
   useState,
   useCallback,
+  useMemo,
 } from "react";
 import {
   Animated,
@@ -51,12 +52,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, [opacity, translateY]);
 
   const bgColor =
-    type === "success" ? "#2E7D32" :
+    type === "success" ? colors.successText :
     type === "error"   ? colors.danger :
                          colors.neutral800;
 
+  // value를 메모 — 예전엔 토스트를 띄울 때마다(메시지·종류 state) 새 객체라 useToast 쓰는 화면이 전부 다시 그려졌음(2026-12-02 코드 리뷰)
+  const value = useMemo(() => ({ showToast }), [showToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       <Animated.View
         style={[
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
   text: {
-    color: "#fff",
+    color: colors.textInverse,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "center",
