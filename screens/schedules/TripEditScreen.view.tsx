@@ -95,7 +95,7 @@ export default function TripEditScreenView({
           />
         </View>
 
-        <TouchableOpacity style={styles.searchIcon} onPress={onSearch} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.searchIcon} onPress={onSearch} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="장소 검색">
           <Ionicons name="search" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>

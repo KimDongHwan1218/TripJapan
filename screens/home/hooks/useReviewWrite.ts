@@ -102,7 +102,7 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
 
       onSuccess();
     } catch (err: any) {
-      Alert.alert("오류", err.message ?? `리뷰 ${isEditMode ? "수정" : "작성"}에 실패했습니다.`);
+      Alert.alert("오류", err.message ?? `리뷰를 ${isEditMode ? "고치지" : "올리지"} 못했어요.`);
     } finally {
       setLoading(false);
     }

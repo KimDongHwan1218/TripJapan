@@ -7,20 +7,20 @@ import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { kit, Press, SubTop, type } from "@/components/kit";
 import { mix, PhotoCard } from "@/components/mix";
-import { ENV } from "@/config/env";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import { useAnimeTitles } from "./hooks/useAnimeTitles";
 import { SearchField } from "@/components/mix/SearchField";
+import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
 
 // 애니성지 — 작품 표지 카드. 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
 export default function AnimePilgrimageListScreen() {
   const navigation = useNavigation<Nav>();
-  const { titles, loading } = useAnimeTitles(false);
+  const { titles, loading, error, refresh } = useAnimeTitles(false);
   const { favorites, addFavorites, removeFavorites } = useFavorites();
   const { showToast } = useToast();
   const [busy, setBusy] = useState<number | null>(null);
@@ -48,13 +48,11 @@ export default function AnimePilgrimageListScreen() {
         showToast(`${title} 성지를 뺐어요.`);
         return;
       }
-      const res = await fetch(`${ENV.API_BASE_URL}/anime-pilgrimage/titles/${id}/spots`);
-      if (!res.ok) throw new Error(`spots ${res.status}`);
-      const { spots } = await res.json();
+      const { spots } = await fetchAnimeSpots(id);
       const places: FavoritePlace[] = spots
-        .filter((x: any) => x.place_id)
-        .map((x: any) => ({
-          id: x.place_id,
+        .filter((x) => x.place_id)
+        .map((x) => ({
+          id: x.place_id!,
           name: x.name,
           address: "",
           thumbnail_url: cover ?? "",
@@ -89,7 +87,15 @@ export default function AnimePilgrimageListScreen() {
           columnWrapperStyle={s.gridRow}
           contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={<Text style={s.empty}>{q.trim() ? `'${q.trim()}' 작품이 없어요` : "등록된 애니 성지가 없어요"}</Text>}
+          ListEmptyComponent={
+            error ? (
+              <Text style={s.empty} onPress={refresh} accessibilityRole="button">
+                작품 목록을 불러오지 못했어요{"\n"}눌러서 다시 시도
+              </Text>
+            ) : (
+              <Text style={s.empty}>{q.trim() ? `'${q.trim()}' 작품이 없어요` : "등록된 애니 성지가 없어요"}</Text>
+            )
+          }
           renderItem={({ item }) => {
             const saved = (savedByTitle.get(String(item.id)) ?? []).length >= item.spot_count && item.spot_count > 0;
             return (

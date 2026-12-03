@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "re
 import Text from "@/components/ui/Text";
 import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -77,7 +77,7 @@ export default function VoiceTranslationScreen() {
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("권한 필요", "마이크 사용 권한이 필요합니다.");
+        Alert.alert("권한 필요", "마이크 권한이 필요해요. 설정에서 켜 주세요.");
         return;
       }
 
@@ -167,7 +167,7 @@ export default function VoiceTranslationScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="음성 번역" />
+      <SubTop title="음성 번역" background={colors.background} />
 
       <View style={styles.content}>
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
@@ -177,6 +177,8 @@ export default function VoiceTranslationScreen() {
           <TouchableOpacity
             style={[styles.micButton, isRecording && styles.micButtonRecording]}
             onPress={handleMicPress}
+            accessibilityRole="button"
+            accessibilityLabel={isRecording ? "녹음 멈추기" : "녹음 시작"}
             activeOpacity={0.7}
             disabled={loading}
           >

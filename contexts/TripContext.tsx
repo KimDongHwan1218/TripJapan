@@ -192,7 +192,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
   const postTripWithRefresh = async (path: string, payload: object) => {
     if (!accessToken) {
-      throw new Error("로그인이 필요합니다.");
+      throw new Error("로그인이 필요해요.");
     }
     const post = (token: string) => axios.post(`${API_BASE}${path}`, payload, { headers: { Authorization: `Bearer ${token}` } });
     try {
