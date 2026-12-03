@@ -105,7 +105,8 @@ jobs:
           # 출력 폴더에 저장 → --test-output-dir로 고정하고, 올릴 때도 저장소 전체에서 ci_*.png를 찾음
           # ci_trip이 멈추면 그 화면의 글자·id를 로그에 찍음(클라우드 관리자는 스크린샷을 못 봐서 원인 찾기용, 9회차)
           # 세 번째 바퀴(ci_deep: 홈 도구·검색 안쪽·글 상세)도 같음. 두 번째 바퀴(ci_trip: 여행 만들어 일정 화면 찍고 지움)는 실패해도 첫 바퀴 결과로 판정(2026-12-02 오토파일럿)
-          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml && (maestro test --test-output-dir=shots maestro/flows/ci_trip.yaml || (echo "ci_trip 실패(무시) — 멈춘 화면의 글자들:"; maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|resource-id)"[ :]+"[^"]+"' | sort -u | head -80)) && (maestro test --test-output-dir=shots maestro/flows/ci_deep.yaml || echo "ci_deep 실패(무시)")
+          # 네 번째 바퀴(ci_offline): 와이파이·데이터를 끄고 다시 켠 앱을 찍음 — 실패해도 무시, 끝나면 인터넷 다시 켬(22회차)
+          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml && (maestro test --test-output-dir=shots maestro/flows/ci_trip.yaml || (echo "ci_trip 실패(무시) — 멈춘 화면의 글자들:"; maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|resource-id)"[ :]+"[^"]+"' | sort -u | head -80)) && (maestro test --test-output-dir=shots maestro/flows/ci_deep.yaml || echo "ci_deep 실패(무시)") && (adb shell svc wifi disable; adb shell svc data disable; maestro test --test-output-dir=shots maestro/flows/ci_offline.yaml || echo "ci_offline 실패(무시)"; adb shell svc wifi enable; adb shell svc data enable)
 
       - name: 스크린샷을 비공개 Supabase로
         if: always() && github.ref != 'refs/heads/master'
