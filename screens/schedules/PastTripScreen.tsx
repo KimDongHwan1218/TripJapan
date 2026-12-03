@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { kit, Press, SubTop, type } from "@/components/kit";
+import { BottomCTA, Button, kit, Press, SubTop, type } from "@/components/kit";
 import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { useRoute, useNavigation } from "@react-navigation/native";
@@ -13,6 +13,8 @@ import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import ScheduleMap from "./components/ScheduleMap";
+import AddTripModal from "./components/AddTripModal";
+import type { TripCity } from "@/constants/cities";
 
 type RouteParams = { tripId: number; city: string; start_date: string; end_date: string };
 
@@ -22,7 +24,7 @@ type DaySchedule = { day: TripDay; schedules: Schedule[] };
 // 예전: 자체 헤더에 ISO 날짜("2026-11-14 · 3박4일"), Day별 글자 목록뿐, 정렬이 서버 순서(메인 일정과 다를 수 있음).
 // 다녀온 여행에서 하고 싶은 건 ① 어디 갔었나 ② 내가 다녀온 곳 리뷰 → 요약 머리(기간·장소 수) + 장소마다 '리뷰 쓰기'.
 // 16회차: 요약 머리 아래 지도(일정 메인과 같은 ScheduleMap) — '전체'는 모든 장소, 일차를 고르면 그날 순서 번호가 목록과 같음.
-// "이 일정으로 새 여행"은 서버 API가 필요해 다음 단계.
+// 맨 아래 고정 "이 일정으로 새 여행"(장소가 있을 때) — 같은 도시·일수로 가는 날만 고르면 일정이 그대로 복사됨(서버 /trips/:id/copy).
 export default function PastTripScreen() {
   const navigation = useNavigation<any>();
   const { tripId, city, start_date, end_date } = useRoute<any>().params as RouteParams;
@@ -79,6 +81,7 @@ export default function PastTripScreen() {
   );
   const hasCoords = schedulesByDay.some((d) => d.schedules.some((x) => x.latitude !== null && x.longitude !== null));
 
+  const [copying, setCopying] = useState(false);
   const placeCount = schedulesByDay.reduce((n, d) => n + d.schedules.length, 0);
   const writeReview = (s: Schedule) => {
     const id = Number(s.place_id);
@@ -156,6 +159,19 @@ export default function PastTripScreen() {
           <View style={{ height: 32 }} />
         </ScrollView>
       )}
+      {/* 이 화면은 탭바가 보여서 safe(아래 여백)를 안 씀 — 탭바 위에 바로 */}
+      {!loading && !error && placeCount > 0 && (
+        <BottomCTA background={colors.surface}>
+          <View style={{ flex: 1 }}>
+            <Button label="이 일정으로 새 여행" onPress={() => setCopying(true)} />
+          </View>
+        </BottomCTA>
+      )}
+      <AddTripModal
+        visible={copying}
+        onClose={() => setCopying(false)}
+        copyFrom={{ id: tripId, city: (trip?.city ?? city) as TripCity, start_date, end_date, placeCount }}
+      />
     </View>
   );
 }
