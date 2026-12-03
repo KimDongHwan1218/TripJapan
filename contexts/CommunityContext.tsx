@@ -148,7 +148,12 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const removePost = useCallback((postId: number) => {
     setStateByCategory((prev) => {
       const next: Record<string, CategoryState> = {};
-      for (const [c, s] of Object.entries(prev)) next[c] = { ...s, posts: s.posts.filter((p) => p.id !== postId) };
+      // 목록에 있던 글이면 offset도 하나 줄임 — 서버 목록이 한 칸 당겨져서 안 줄이면 다음 '더 보기'에서
+      // 경계에 있던 글 1개를 건너뛰었음(20회차 버그 찾기)
+      for (const [c, s] of Object.entries(prev)) {
+        const had = s.posts.some((p) => p.id === postId);
+        next[c] = had ? { ...s, posts: s.posts.filter((p) => p.id !== postId), offset: Math.max(0, s.offset - 1) } : s;
+      }
       return next;
     });
   }, []);
