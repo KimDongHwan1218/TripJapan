@@ -100,6 +100,8 @@ export default function DetailView(p: DetailProps) {
   const title = place.name_ko || place.name;
   const address = koreanOnly(place.address);
   const description = koreanOnly(place.description);
+  const ytNote = koreanOnly(p.youtuberMeta?.ratingNote); // 일본어 한줄평은 숨김(DESIGN.md 일본어 금지)
+  const videoUrl = p.youtuberMeta?.sourceVideoUrl && /^https?:\/\//.test(p.youtuberMeta.sourceVideoUrl) ? p.youtuberMeta.sourceVideoUrl : null;
   const meta = [avg !== null ? `${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : null, extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null), p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null]
     .filter(Boolean)
     .join(" · ");
@@ -215,10 +217,28 @@ export default function DetailView(p: DetailProps) {
                 }}
               />
             ) : null}
-            {description || p.youtuberMeta?.ratingNote ? (
+            {description ? (
               <Sec>
-                {description ? <Text style={t.body}>{description}</Text> : null}
-                {p.youtuberMeta?.ratingNote ? <Text style={[t.body, { marginTop: 8 }]}>{p.youtuberMeta.ratingNote}</Text> : null}
+                <Text style={t.body}>{description}</Text>
+              </Sec>
+            ) : null}
+
+            {/* 유튜버 추천 — 한줄평이 설명에 섞여 누구 말인지 안 보였고, 받아 둔 원본 영상 주소(sourceVideoUrl)는 화면에 없었음
+                (ia-audit 장소 상세 '더할 것', 2026-12-03 15회차). 영상은 유튜브 앱/브라우저로 열기 */}
+            {p.youtuberMeta && (ytNote || videoUrl) ? (
+              <Sec>
+                <View style={s.ytHead}>
+                  <Asset icon="logo-youtube" color={ui.red} />
+                  <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{p.youtuberMeta.youtuber} 추천</Text>
+                </View>
+                {ytNote ? <Text style={[t.body, { marginTop: 8 }]}>“{ytNote}”</Text> : null}
+                {videoUrl ? (
+                  <Press onPress={() => Linking.openURL(videoUrl).catch(() => {})} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
+                    <Ionicons name="play-circle" size={iconSize.m} color={mix.ink} />
+                    <Text style={[t.body, { flex: 1, color: mix.ink, fontWeight: "600" }]}>추천한 영상 보기</Text>
+                    <Ionicons name="open-outline" size={iconSize.s} color={mix.sub} />
+                  </Press>
+                ) : null}
               </Sec>
             ) : null}
 
@@ -328,6 +348,8 @@ const BAR_H = 76;
 const s = StyleSheet.create({
   dim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 20 },
+  ytHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  ytLink: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: corner.control, backgroundColor: ui.tint },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   moreCover: { ...StyleSheet.absoluteFillObject, borderRadius: corner.control, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
