@@ -24,6 +24,8 @@ const TILES: Tile[] = [
   { key: "shopping", label: "쇼핑", icon: "bag-handle", kind: "category" },
   { key: "anime", label: "애니성지", icon: "film", kind: "anime" },
   { key: "facility", label: "편의시설", icon: "briefcase", kind: "facility" },
+  // 편의점 칸은 뺌(18회차, ia-audit 3): 누르면 '준비 중' 스켈레톤뿐인 막다른 화면인데 1급 칸이라 다른 6칸과 같은 무게로 보였음.
+  // 상품 카탈로그 데이터(콜라보·기간한정, 사진 허락)가 생기면 다시 넣음 — 화면(ConbiniScreen)과 라우트는 남겨 둠
 ];
 const CITIES = Object.keys(CITY_META) as TripCity[];
 
@@ -132,7 +134,7 @@ export default function SearchHubScreen() {
 
 const s = StyleSheet.create({
   tools: { flexDirection: "row", flexWrap: "wrap", paddingTop: 24, paddingHorizontal: 12, rowGap: 20 },
-  toolCell: { width: "25%", flexDirection: "row" },
+  toolCell: { width: "33.333%", flexDirection: "row" }, // 6칸 → 3×2(4칸 줄이면 4+2로 비어 보임)
   title: { paddingHorizontal: mix.gutter, marginBottom: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
