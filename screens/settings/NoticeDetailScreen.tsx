@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import { SubTop } from "@/components/kit";
-import { layout, typography, spacing, colors } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, spacing, colors } from "@/styles";
 import { RouteProp, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   date: {
-    ...typography.caption,
+    ...type.t7,
     color: colors.textTertiary,
     marginTop: spacing.xs,
   },

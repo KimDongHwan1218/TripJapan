@@ -4,8 +4,8 @@ import { useRoute, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useReviewWrite } from "./hooks/useReviewWrite";
 import { koreanOnly } from "@/utils/korean";
-import { SubTop } from "@/components/kit";
-import { layout, colors, spacing, typography, radius } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, colors, spacing, radius } from "@/styles";
 
 type ReviewWriteParams = {
   placeId: number;
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   ratingSection: { gap: spacing.sm },
   stars: { flexDirection: "row", gap: spacing.sm },
 
-  label: { ...typography.emphasis, color: colors.textPrimary },
+  label: { ...type.t5, color: colors.textPrimary },
 
   input: {
     borderWidth: 1,
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
   },
   imagePlaceholder: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.xs },
-  imagePlaceholderText: { ...typography.caption, color: colors.textTertiary },
+  imagePlaceholderText: { ...type.t7, color: colors.textTertiary },
   imageThumbWrap: { width: 120, height: 120, borderRadius: radius.md, overflow: "hidden" },
   previewImage: { width: "100%", height: "100%" },
   removeImageBtn: {
@@ -165,5 +165,5 @@ const styles = StyleSheet.create({
     ...layout.strongbutton,
     marginTop: spacing.sm,
   },
-  submitText: { ...typography.strongbutton },
+  submitText: { ...type.t5, color: colors.textWhite },
 });

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
-import { layout, typography, spacing, colors, radius } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, spacing, colors, radius } from "@/styles";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
   },
   itemContent: { flex: 1, gap: 8 },
   itemTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  itemTitle: { ...typography.body, color: colors.textPrimary, flex: 1 },
-  itemDate: { ...typography.caption, color: colors.textTertiary },
+  itemTitle: { ...type.t6, color: colors.textPrimary, flex: 1 },
+  itemDate: { ...type.t7, color: colors.textTertiary },
 
   newBadge: {
     backgroundColor: colors.primary,
@@ -165,5 +165,5 @@ const styles = StyleSheet.create({
 
   empty: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.sm },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: colors.textSecondary, marginTop: spacing.sm },
-  emptyDesc: { ...typography.caption, color: colors.textTertiary },
+  emptyDesc: { ...type.t7, color: colors.textTertiary },
 });

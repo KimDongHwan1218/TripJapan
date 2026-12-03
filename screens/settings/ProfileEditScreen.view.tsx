@@ -2,8 +2,8 @@ import React from "react";
 import { View, TouchableOpacity, StyleSheet, Image, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
-import { layout, spacing, colors, radius, typography } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, spacing, colors, radius } from "@/styles";
 import profilePlaceholder from "@/assets/images/profile-placeholder.png";
 
 type Props = {
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   saveBtnText: {
-    ...typography.strongbutton,
+    ...type.t5,
     color: colors.textWhite,
   },
 });

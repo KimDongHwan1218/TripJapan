@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { View, StyleSheet, Switch } from "react-native";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SubTop } from "@/components/kit";
-import { layout, colors, spacing, typography, radius } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, colors, spacing, radius } from "@/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestNotificationPermission, registerPushToken } from "@/services/notifications";
 
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
 
   sectionTitle: {
-    ...typography.caption,
+    ...type.t8,
     color: colors.textTertiary,
     marginBottom: -spacing.md,
     marginLeft: spacing.xs,
@@ -157,13 +157,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   rowText: { flex: 1, gap: 2 },
-  rowLabel: { ...typography.emphasis, color: colors.textPrimary },
-  rowDesc: { ...typography.caption, color: colors.textTertiary },
+  rowLabel: { ...type.t5, color: colors.textPrimary },
+  rowDesc: { ...type.t7, color: colors.textTertiary },
 
   divider: { height: 1, backgroundColor: colors.divider, marginHorizontal: spacing.lg },
 
   disabledNote: {
-    ...typography.caption,
+    ...type.t7,
     color: colors.textTertiary,
     textAlign: "center",
     marginTop: -spacing.md,

@@ -2,8 +2,8 @@ import { View, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from "re
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
-import { layout, colors, spacing, typography, radius } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, colors, spacing, radius } from "@/styles";
 import type { Post } from "@/contexts/CommunityContext";
 import { getCategoryLabel } from "./utils/postSelectors";
 
@@ -97,9 +97,9 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.md },
 
   empty: { alignItems: "center", marginTop: 80, gap: spacing.sm },
-  emptyText: { ...typography.body, color: colors.textTertiary },
+  emptyText: { ...type.t6, color: colors.textTertiary },
 
-  errorText: { ...typography.body, color: colors.danger },
+  errorText: { ...type.t6, color: colors.danger },
   retryBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.sm },
   retryText: { color: colors.primaryHover, fontWeight: "600" },
 
@@ -119,12 +119,12 @@ const styles = StyleSheet.create({
   },
   categoryText: { fontSize: 12, fontWeight: "600", color: colors.primary },
 
-  date: { ...typography.caption, color: colors.textTertiary },
+  date: { ...type.t7, color: colors.textTertiary },
 
   title: { fontSize: 16, fontWeight: "700", color: colors.textPrimary, lineHeight: 24 },
-  preview: { ...typography.body, color: colors.textSecondary, lineHeight: 20 },
+  preview: { ...type.t6, color: colors.textSecondary, lineHeight: 20 },
 
   metaRow: { flexDirection: "row", gap: spacing.md, marginTop: spacing.xs },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaText: { ...typography.caption, color: colors.textTertiary },
+  metaText: { ...type.t7, color: colors.textTertiary },
 });

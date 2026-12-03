@@ -2,8 +2,8 @@ import React from "react";
 import { View, StyleSheet, TouchableOpacity, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
-import { layout, typography, spacing, colors, radius } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, spacing, colors, radius } from "@/styles";
 
 type ContactItem = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
 
   sectionLabel: {
-    ...typography.caption,
+    ...type.t8,
     color: colors.textTertiary,
     marginBottom: -spacing.md,
     marginLeft: spacing.xs,

@@ -59,6 +59,7 @@
 - `typography.ts`의 `typography.*`(caption·body·title …) — 13파일. 크기·행간이 t단계와 조금씩 다름(body 14/20 vs t6 14/21).
 - `typography.ts`의 `type`(display·number·title·section …)과 `textStyles`(Figma display/h1…, 쓰는 곳 0) — 옛 정의. → 18회차: `textStyles` 삭제(쓰는 곳 0).
 - 화면마다 만든 지역 스타일 `t.sub`(23곳)·`t.body`·`t.section`.
+- 20회차(autopilot/ds-text-one, 결재 대기): `typography.*` 9화면 → t단계(body→t6, 메타·날짜 caption→t7, 섹션 라벨 caption→t8, 항목 제목 emphasis·버튼 strongbutton→t5), `typography`·v1 `type` 정의 삭제 — `styles/typography.ts`엔 폰트 이름만. 남은 것: 지역 `t.sub` 등.
 - → v2 첫 일: 정본을 t1~t8 하나로 정하고(숫자 전용 `number` 하나만 예외), `typography.*`·지역 `t.*`를 t단계로 옮긴 뒤 옛 정의 삭제. 화면 모양이 거의 안 바뀌는 정리라 시안 없이 결재로.
 
 ## 6. 부품이 역할마다 여럿(2026-12-03)

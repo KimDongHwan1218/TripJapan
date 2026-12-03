@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { SubTop } from "@/components/kit";
-import { layout, spacing, colors, radius, typography } from "@/styles";
+import { layout, spacing, colors, radius } from "@/styles";
 
 const TABS = ["이용약관", "개인정보 처리방침"] as const;
 type Tab = typeof TABS[number];
