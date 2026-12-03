@@ -8,6 +8,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
+import EmptyState from "@/components/ui/EmptyState";
 
 type NavigationProp = NativeStackNavigationProp<SettingsStackParamList, "NoticeScreen">;
 
@@ -17,14 +18,6 @@ type Notice = {
   createdAt: string;
   isNew?: boolean;
 };
-
-const MOCK_NOTICES: Notice[] = [
-  { id: "1", title: "타비 서비스 이용약관 개정 안내", createdAt: "2026-04-01", isNew: true },
-  { id: "2", title: "개인정보 처리방침 변경 안내", createdAt: "2026-03-15" },
-  { id: "3", title: "타비 앱 v1.2 업데이트 안내", createdAt: "2026-03-01" },
-  { id: "4", title: "일본 여행 정보 서비스 오픈 안내", createdAt: "2026-02-10" },
-  { id: "5", title: "커뮤니티 이용 정책 안내", createdAt: "2026-01-20" },
-];
 
 function formatDate(dateStr: string) {
   try {
@@ -44,22 +37,28 @@ export default function NoticeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [error, setError] = useState(false);
+
+  // 예전엔 서버 실패·0건이면 가짜 공지(MOCK, "이용약관 개정 안내" NEW)를 보여 줬음 — 눌러도 상세를 못 불러옴(2026-12-02 코드 리뷰).
+  // 실패는 오류+다시 시도, 0건은 빈 상태로
   async function fetchNotices() {
     try {
       const res = await fetch(`${ENV.API_BASE_URL}/notices`);
-      if (res.ok) {
-        const data = await res.json();
-        setNotices(Array.isArray(data) && data.length > 0 ? data : MOCK_NOTICES);
-      } else {
-        setNotices(MOCK_NOTICES);
-      }
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setNotices(Array.isArray(data) ? data : []);
+      setError(false);
     } catch {
-      // 서버 공지 API 미구현 시 mock 데이터 사용
-      setNotices(MOCK_NOTICES);
+      setError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
+  }
+
+  function retry() {
+    setLoading(true);
+    fetchNotices();
   }
 
   useEffect(() => {
@@ -79,6 +78,14 @@ export default function NoticeScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} />
         </View>
+      ) : error && notices.length === 0 ? (
+        <EmptyState
+          icon="alert-circle-outline"
+          title="공지사항을 불러오지 못했어요"
+          description="네트워크 상태를 확인하고 다시 시도해주세요."
+          actionLabel="다시 시도"
+          onAction={retry}
+        />
       ) : (
         <FlatList
           data={notices}
@@ -95,7 +102,7 @@ export default function NoticeScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Ionicons name="megaphone-outline" size={48} color={colors.neutral300} />
-              <Text style={styles.emptyTitle}>등록된 공지사항이 없습니다</Text>
+              <Text style={styles.emptyTitle}>등록된 공지사항이 없어요</Text>
               <Text style={styles.emptyDesc}>새로운 소식이 생기면 알려드릴게요</Text>
             </View>
           }

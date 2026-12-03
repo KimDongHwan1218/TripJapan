@@ -9,14 +9,14 @@ import ProfileEditScreenView from "./ProfileEditScreen.view";
 export default function ProfileEditScreenContainer() {
   const navigation = useNavigation();
   const { user, updateProfile } = useAuth();
-  if (!user) return null;
-
-  const [nickname, setNickname] = useState(user.nickname ?? "");
-  const [phone, setPhone] = useState(user.phone ?? "");
-  const [email, setEmail] = useState(user.email ?? "");
-  const [bio, setBio] = useState(user.bio ?? "");
-  const [profileImage, setProfileImage] = useState(user.profile_image ?? "");
+  // 훅은 return 전에 전부(예전엔 user가 없으면 useState 전에 return null — Hooks 규칙 위반, 2026-12-02 코드 리뷰)
+  const [nickname, setNickname] = useState(user?.nickname ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [bio, setBio] = useState(user?.bio ?? "");
+  const [profileImage, setProfileImage] = useState(user?.profile_image ?? "");
   const [loading, setLoading] = useState(false);
+  if (!user) return null;
 
   const handlePickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -44,9 +44,18 @@ export default function ProfileEditScreenContainer() {
     }
   };
 
+  // 저장 실패가 처리되지 않아 버튼이 아무 반응 없었음 → 저장 중 표시·실패 알림, 겹쳐 누르기 막기
   const handleSave = async () => {
-    await updateProfile({ nickname, phone, email, bio, profile_image: profileImage });
-    navigation.goBack();
+    if (loading) return;
+    setLoading(true);
+    try {
+      await updateProfile({ nickname, phone, email, bio, profile_image: profileImage });
+      navigation.goBack();
+    } catch {
+      Alert.alert("저장하지 못했어요", "잠시 후 다시 시도해주세요.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
