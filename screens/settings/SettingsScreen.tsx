@@ -44,6 +44,7 @@ export default function SettingsToss() {
               <ListRow
                 left={<Asset image={user.profile_image ? { uri: user.profile_image } : profilePlaceholder} size={52} />}
                 title={user.nickname || user.name || ""}
+                sub="프로필 편집"
                 arrow
                 onPress={() => navigation.navigate("ProfileEditScreen")}
               />
