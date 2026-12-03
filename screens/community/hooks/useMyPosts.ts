@@ -18,9 +18,18 @@ export function useMyPosts(userId: string | undefined) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/community/posts?user_id=${userId}`);
-      if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
-      const data = await res.json();
+      // limit 없이 부르면 서버가 50개에서 끊어서(최대 100) 글이 50개 넘는 사람은 '내가 쓴 글'이 조용히 잘렸음(23회차 API 대조)
+      // → 100개씩 끝까지(안전하게 1,000개까지) 받음
+      const PAGE = 100;
+      const data: any[] = [];
+      for (let offset = 0; offset < 1000; offset += PAGE) {
+        const res = await fetch(`${API_BASE}/community/posts?user_id=${userId}&limit=${PAGE}&offset=${offset}`);
+        if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+        const page = await res.json();
+        if (!Array.isArray(page)) break;
+        data.push(...page);
+        if (page.length < PAGE) break;
+      }
       // 서버 GET /community/posts가 user_id 쿼리를 무시하고 전체 글을 돌려줘서 남의 글까지
       // "내가 쓴 글"에 뜨고 있었음 — 서버 필터가 고쳐져도 무해하도록 여기서도 한 번 거름.
       // 서버는 likes_count/comments_count로 주는데 화면은 likesCount를 읽어서 늘 0이던 것도 매핑
