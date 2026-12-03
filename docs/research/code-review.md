@@ -308,5 +308,7 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 3. 프로필 편집 `if (!user) return null`이 useState보다 앞(조건부 훅, 로그아웃 순간 크래시 가능) → settings-fixes가 이미 고침. 여행 정보·항공 화면 경고는 지울 화면(remove-unused).
 4. ✅(서버 `autopilot/shrink-uploaded-images`) **사진 원본 업로드**(CLAUDE.md 미해결) — 앱은 새 빌드가 필요해서 서버가 글·리뷰·프로필 저장 직후 같은 주소에 1600/512로 줄여 덮어씀(예시 3.4MB → 0.36MB). sharp 0.34 취약점 → 0.35.5, JPEG·PNG·WebP만 풂. 결재 대기 #102(sharp 빼기)와 겹침 — 둘 다 승인되면 sharp는 남김.
 5. ✅(서버 `autopilot/place-names-landmarks`) **한국어로 유명 관광지를 찾으면 0건** — 공개 `/places/search`로 139곳 확인: 정확히 같은 이름 행 38곳 중 25곳이 빈 이름(清水寺·伏見稲荷大社)·엉터리 번역(アメヤ横丁→숙박 플랜, 海遊館→바다 전망, 知恩院→이름 *) → 사전 추가. **101곳은 DB에 없음**(도쿄 타워·센소지·금각사·다자이후 텐만구·USJ) — OSM 일괄 임포트에서 빠짐, 사용자 질문.
+6. ✅(서버 `autopilot/search-spacing`, places-query-guard 위) **띄어쓰기만 달라도 0건** — "구로몬시장"·"나라공원"·"오타루운하"·"유니버설스튜디오"·"오사카 성" 모두 0건. 보통 검색이 0건일 때만 글자 사이 " *" 정규식(imatch)으로 한 번 더.
+7. ✅(서버 `autopilot/hide-garbage-names`, 질문 겸 결재) **한국어 이름 24%가 웹사이트 문구** — 무작위 4,000행: "이름 *" 9%·"숙박 플랜" 3%·사이트맵·뚱 베어·호텔 & 료칸·제품정보·채용정보…(서로 다른 이름 3개 이상이 같은 값이면 의심), 빈 값 11%. 문구 목록 `data/placeNameKoGarbage.json`(32개), 응답에서 null로 → 원래 이름이 보임(일본어 금지 규칙과 부딪혀 사용자 결정). "숙박 플랜" 중 2회 이상 나오는 가게 38개는 사전에 번역 추가(place-names-landmarks).
 - 문제 없음: eslint-disable로 막아 둔 18곳(타비톡 목록·지도 맞춤·검색 페이지·후기 작성 포커스 등)은 일부러 고른 의존성. 애니 작품 목록 실패 처리·여행 만들기 최소 날짜(UTC)는 anime-spots·route-date-fixes가 이미 고침. 타입 규칙 경고 0.
 - 통합 점검(12회차): 결재 대기 앱 브랜치 73개를 번호 순으로 합치면 58개 그대로, tsc 0. 충돌 15개는 11회차와 같은 종류(HISTORY·code-review.md·emulator.yml).
