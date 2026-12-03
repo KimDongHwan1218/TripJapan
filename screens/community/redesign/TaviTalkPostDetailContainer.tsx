@@ -96,7 +96,7 @@ export default function TaviTalkPostDetailContainer() {
 
   const handleReport = async (reason: string) => {
     if (!user?.id) {
-      showToast("로그인이 필요합니다.", "error");
+      showToast("로그인이 필요해요.", "error");
       return;
     }
     try {
@@ -107,7 +107,7 @@ export default function TaviTalkPostDetailContainer() {
         body: JSON.stringify({ reporter_id: Number(user.id), reason }),
       });
       if (res.status === 409) {
-        showToast("이미 신고한 게시글입니다.", "info");
+        showToast("이미 신고한 글이에요.", "info");
       } else if (!res.ok) {
         showToast("신고에 실패했어요.", "error");
       } else {

@@ -77,7 +77,7 @@ export default function VoiceTranslationScreen() {
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("권한 필요", "마이크 사용 권한이 필요합니다.");
+        Alert.alert("권한 필요", "마이크 권한이 필요해요. 설정에서 켜 주세요.");
         return;
       }
 
