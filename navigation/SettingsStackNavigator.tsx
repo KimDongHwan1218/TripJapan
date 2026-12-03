@@ -15,7 +15,7 @@ export type SettingsStackParamList = {
   NotificationSettingsScreen: undefined;
   NoticeScreen: undefined;
   SupportScreen: undefined;
-  PolicyScreen: undefined;
+  PolicyScreen: { doc?: "terms" | "privacy" } | undefined;
   NoticeDetailScreen: { notice: { id: string; title: string; createdAt: string; content?: string } };
   EmergencyContactsScreen: undefined;
 };
