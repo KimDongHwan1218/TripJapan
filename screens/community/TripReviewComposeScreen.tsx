@@ -15,6 +15,7 @@ import { CITY_META } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import Spinner from "@/components/ui/Spinner";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
+import { errorText } from "@/utils/korean";
 
 const API_BASE = ENV.API_BASE_URL;
 const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -117,7 +118,7 @@ export default function TripReviewComposeScreen() {
       showToast("여행후기가 등록됐어요.", "success");
       navigation.navigate("CommunityScreen", { fromCreate: true });
     } catch (err: any) {
-      showToast(err.message ?? "여행후기 게시에 실패했어요.", "error");
+      showToast(errorText(err, "여행후기 게시에 실패했어요."), "error");
     } finally {
       setSubmitting(false);
     }

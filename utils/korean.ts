@@ -6,3 +6,12 @@ export const hasJapanese = (text?: string | null) => !!text && JAPANESE.test(tex
 
 // 일본어가 있으면 null
 export const koreanOnly = (text?: string | null) => (text && !hasJapanese(text) ? text : null);
+
+// 오류 문구: 한글이 있는 메시지(서버가 준 안내 등)만 그대로 보여 주고, 아니면 fallback.
+// 인터넷이 끊기면 fetch가 'Network request failed', 잠든 서버의 HTML 응답은 'JSON Parse error …'(영어)를 던져서
+// 토스트·알림에 영어가 그대로 떴음(2026-12-03 오토파일럿 23회차)
+const HANGUL = /[가-힣]/;
+export const errorText = (err: unknown, fallback: string) => {
+  const msg = (err as { message?: unknown } | null)?.message;
+  return typeof msg === "string" && HANGUL.test(msg) ? msg : fallback;
+};
