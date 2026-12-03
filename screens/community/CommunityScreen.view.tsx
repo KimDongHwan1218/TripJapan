@@ -37,6 +37,9 @@ type Props = {
   events: EventBoard[];
   onPressMe: () => void;
   onPressWrite: () => void;
+  tripCity: string | null;
+  cityReviews: Post[];
+  onPressAsk: () => void;
 };
 
 // 게시판 글 한 줄 — BoardScreen·내 글 등에서도 같이 씀
@@ -89,8 +92,23 @@ export default function CommunityScreenView(p: Props) {
   const photo = p.tab === "photo";
 
   // 사진 탭: 이벤트(열린 동안만) + 사진만 격자(인스타 탐색식, 아이디·제목·뱃지 없음 — 2026-11-15 사용자)
+  // A 여행 중심(2026-12-03 사용자 #50): 들어온 사람의 1순위는 "내가 갈 도시의 생생한 정보", 2순위 "묻기" — 맥락 없는 사진 격자는 그 아래
   const photoHeader = (
-    <View style={{ paddingTop: p.events.length ? 12 : 0, gap: 12 }}>
+    <View style={{ paddingTop: 12, gap: 12 }}>
+      <Press onPress={p.onPressAsk} style={s.event} accessibilityLabel="질문하기">
+        <Asset icon="help-circle" color={tones.blue.fg} />
+        <View style={{ flex: 1 }}>
+          <Text style={t.name} numberOfLines={1}>{p.tripCity ? `${p.tripCity} 여행, 궁금한 게 있나요?` : "여행 준비, 궁금한 게 있나요?"}</Text>
+          <Text style={t.sub} numberOfLines={1}>다녀온 사람들이 답해 줘요</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={iconSize.s} color={ui.sub} />
+      </Press>
+      {p.cityReviews.length ? (
+        <View>
+          <Text style={[text.t5, { fontWeight: "700", paddingHorizontal: mix.gutter, paddingTop: 12 }]}>{p.tripCity} 다녀온 사람들</Text>
+          {p.cityReviews.map((post) => <FeedRow key={post.id} post={post} onPress={() => p.onPressPost(post.id)} />)}
+        </View>
+      ) : null}
       {p.events.map((ev) => {
         const until = eventUntil(ev);
         return (

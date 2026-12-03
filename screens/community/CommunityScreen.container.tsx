@@ -5,6 +5,8 @@ import { FlatList } from "react-native";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { useCommunity, type Post } from "@/contexts/CommunityContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTrip } from "@/contexts/TripContext";
+import { getCityLabel } from "@/constants/cities";
 import CommunityScreenView, { type TalkTab } from "./CommunityScreen.view";
 import { useEventBoards } from "./hooks/useEventBoards";
 
@@ -57,6 +59,10 @@ export default function CommunityScreenContainer() {
   };
 
   const events = useEventBoards();
+  // A 여행 중심: 내 여행 도시의 후기를 맨 위로 + 그 여행에 대해 묻기. 일반 글엔 도시 칸이 없어 후기(post.trip.city)만 고를 수 있음
+  const { activeTrip } = useTrip();
+  const tripCity = activeTrip ? getCityLabel(activeTrip.city) : null;
+  const cityReviews = activeTrip ? getPosts(ALL).filter((x) => x.trip?.city === activeTrip.city).slice(0, 3) : [];
   const myId = user?.id != null ? Number(user.id) : null;
 
   return (
@@ -76,6 +82,9 @@ export default function CommunityScreenContainer() {
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
       onPressMe={() => myId != null && navigation.navigate("ProfileScreen", { userId: myId })}
+      tripCity={tripCity}
+      cityReviews={cityReviews}
+      onPressAsk={() => navigation.navigate("PostCreateScreen", { boardType: "question" })}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
     />
   );
