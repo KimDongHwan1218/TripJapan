@@ -8,6 +8,14 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 서버·앱 API 대조(서브에이전트, 2026-12-03 오토파일럿 23회차)
+
+**404·실패**: 푸시 토큰 옛 경로(→ #170), 탈퇴 DELETE /users 없음(→ 고르기 #202), 관리자 장소 사진 업로드 401(→ 서버 admin-upload-url #209).
+**고친 것**: '내가 쓴 글' 50개 잘림(my-posts-all #208), 조회수 안 올림(post-views #210), 안 쓰는 /flights·amadeus(remove-flights #207). 관리자 배너·광고 탭이 앱에 안 나옴 → 고르기 #206.
+**아무도 안 부르는 서버 경로(지울지 나중에)**: POST /auth/kakao/token·google/token(#203이 막음), GET /users/:id, PATCH /trips/:id(도시만), GET /schedules?trip_day_id=,
+/community posts/draft 3개·PATCH comments/:id·GET posts/hot(#172가 씀)·?q= 검색(#161이 씀), POST /translate/speech-to-text(앱은 /stt), DELETE /push/token(#170이 씀).
+**알고 둔 것**: 리뷰 작성 토큰 없으면 본문 user_id를 믿음(places.js — 설치된 옛 앱 호환, 다음 빌드 뒤 막기).
+
 ## 22회차 결재 대기 앱 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 23회차)
 
 OK: talk-saved(목록은 공개 글·인증 없이 받아 계정 섞임 없음), cached-query-seq, tripedit-region, press-native(네이티브는 scale만), sheet-resize, kit-color-tokens(값 같음).
