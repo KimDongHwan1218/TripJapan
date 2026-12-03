@@ -35,6 +35,8 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
   const renderItem = useCallback(({ item }: { item: Post }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} />, [onPressPost]);
   const ev = board.event;
   const photoGrid = !!ev?.requireImage;
+  // 사진 격자는 사진 있는 글만 그림 → 개수도 같은 기준(전엔 전체 글 수라 '참가작 5개'인데 3장만 보이던 것, 17회차)
+  const entries = photoGrid ? posts.filter((post) => post.image_urls?.length) : posts;
   const dday = ev ? eventDday(ev.endsAt) : null;
   const until = ev ? eventUntil({ ends_at: ev.endsAt }) : null;
 
@@ -47,7 +49,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
         </View>
       ) : null}
       {ev.description ? <Text style={[t.body, { color: ui.body }]}>{ev.description}</Text> : null}
-      <Text style={[t.sub, { marginTop: 4 }]}>{posts.length ? `참가작 ${posts.length}${loadingMore ? "+" : ""}개` : "아직 참가작이 없어요. 첫 참가작이 되어 보세요"}</Text>
+      <Text style={[t.sub, { marginTop: 4 }]}>{entries.length ? `참가작 ${entries.length}${loadingMore ? "+" : ""}개` : "아직 참가작이 없어요. 첫 참가작이 되어 보세요"}</Text>
     </View>
   ) : board.notice ? (
     <Text style={s.notice}>{board.notice}</Text>
@@ -81,9 +83,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
               {header}
               {photoGrid ? (
                 <ExploreGrid
-                  items={posts
-                    .filter((post) => post.image_urls?.length)
-                    .map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => onPressPost(post.id) }))}
+                  items={entries.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => onPressPost(post.id) }))}
                 />
               ) : null}
             </>

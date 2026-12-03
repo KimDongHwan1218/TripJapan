@@ -97,7 +97,7 @@ export default function FavoritesScreen() {
         <View style={styles.empty}>
           <Ionicons name="heart-outline" size={48} color={colors.neutral300} />
           <Text style={styles.emptyText}>즐겨찾기한 장소가 없어요</Text>
-          <Text style={styles.emptySubText}>장소 상세에서 하트를 눌러 저장해 보세요</Text>
+          <Text style={styles.emptySubText}>장소 상세 아래 하트를 눌러 저장해 보세요</Text>
         </View>
       ) : view === "list" ? (
         <SectionList
