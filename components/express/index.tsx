@@ -128,10 +128,19 @@ export function CoverGrid({ items }: { items: CoverItem[] }) {
   );
 }
 
-// 사진만 격자(인스타 탐색식) — 아이디·제목·뱃지 없이 사진만. 구경하는 피드는 사진이 전부(docs/research/community-designs.md).
-// 6장씩 한 덩어리: 큰 칸(2×2) 하나 + 작은 칸 둘(옆에 세로로) + 아래 작은 칸 셋. 큰 칸은 덩어리마다 왼쪽·오른쪽 번갈아
 export type ExploreItem = { key: string; uri: string; onPress: () => void };
-export function ExploreGrid({ items }: { items: ExploreItem[] }) {
+
+// 6장씩 한 덩어리로 자름 — 타비톡 사진 탭은 이 덩어리를 FlatList 한 줄로 그려서 화면에 보이는 것만 그림.
+// 예전엔 격자 전체를 FlatList 머리(ListHeaderComponent)에 통째로 넣어 사진을 전부 한꺼번에 그리고,
+// "더 보기"마다 격자 전체를 다시 그렸음(2026-12-02 코드 리뷰)
+export function chunkExplore(items: ExploreItem[]): ExploreItem[][] {
+  const blocks: ExploreItem[][] = [];
+  for (let i = 0; i < items.length; i += 6) blocks.push(items.slice(i, i + 6));
+  return blocks;
+}
+
+// 덩어리 하나: 큰 칸(2×2) 하나 + 작은 칸 둘(옆에 세로로) + 아래 작은 칸 셋. 큰 칸은 덩어리마다 왼쪽·오른쪽 번갈아(index 짝홀)
+export const ExploreBlock = React.memo(function ExploreBlock({ items: b, index: bi }: { items: ExploreItem[]; index: number }) {
   const { width } = useWindowDimensions();
   const { cols, gap } = express.explore;
   const cell = (width - gap * (cols - 1)) / cols;
@@ -144,42 +153,47 @@ export function ExploreGrid({ items }: { items: ExploreItem[] }) {
     ) : (
       <View key={k} style={{ width: size, height: size }} />
     );
-  const blocks: ExploreItem[][] = [];
-  for (let i = 0; i < items.length; i += 6) blocks.push(items.slice(i, i + 6));
+  const pair = (
+    <View style={{ gap }}>
+      {tile(b[1], cell, `${bi}-1`)}
+      {tile(b[2], cell, `${bi}-2`)}
+    </View>
+  );
   return (
     <View style={{ gap }}>
-      {blocks.map((b, bi) => {
-        const pair = (
-          <View style={{ gap }}>
-            {tile(b[1], cell, `${bi}-1`)}
-            {tile(b[2], cell, `${bi}-2`)}
-          </View>
-        );
-        return (
-          <View key={b[0].key} style={{ gap }}>
-            <View style={{ flexDirection: "row", gap }}>
-              {bi % 2 === 0 ? (
-                <>
-                  {tile(b[0], big, `${bi}-0`)}
-                  {pair}
-                </>
-              ) : (
-                <>
-                  {pair}
-                  {tile(b[0], big, `${bi}-0`)}
-                </>
-              )}
-            </View>
-            {b.length > 3 ? (
-              <View style={{ flexDirection: "row", gap }}>
-                {tile(b[3], cell, `${bi}-3`)}
-                {tile(b[4], cell, `${bi}-4`)}
-                {tile(b[5], cell, `${bi}-5`)}
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
+      <View style={{ flexDirection: "row", gap }}>
+        {bi % 2 === 0 ? (
+          <>
+            {tile(b[0], big, `${bi}-0`)}
+            {pair}
+          </>
+        ) : (
+          <>
+            {pair}
+            {tile(b[0], big, `${bi}-0`)}
+          </>
+        )}
+      </View>
+      {b.length > 3 ? (
+        <View style={{ flexDirection: "row", gap }}>
+          {tile(b[3], cell, `${bi}-3`)}
+          {tile(b[4], cell, `${bi}-4`)}
+          {tile(b[5], cell, `${bi}-5`)}
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+// 사진만 격자(인스타 탐색식) — 아이디·제목·뱃지 없이 사진만. 구경하는 피드는 사진이 전부(docs/research/community-designs.md).
+// 긴 목록은 chunkExplore + ExploreBlock을 FlatList로(타비톡 사진 탭). 이건 짧은 곳에서 한 번에 그릴 때용
+export function ExploreGrid({ items }: { items: ExploreItem[] }) {
+  const { gap } = express.explore;
+  return (
+    <View style={{ gap }}>
+      {chunkExplore(items).map((b, bi) => (
+        <ExploreBlock key={b[0].key} items={b} index={bi} />
+      ))}
     </View>
   );
 }

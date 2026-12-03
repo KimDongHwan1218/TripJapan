@@ -59,6 +59,9 @@ export default function CommunityScreenContainer() {
   const events = useEventBoards();
   const myId = user?.id != null ? Number(user.id) : null;
 
+  // 사진 탭 덩어리(memo)가 다시 만들어지지 않게 같은 함수 유지
+  const openPost = useCallback((postId: number) => navigation.navigate("PostDetailScreen", { postId }), [navigation]);
+
   return (
     <CommunityScreenView
       tab={tab}
@@ -71,7 +74,7 @@ export default function CommunityScreenContainer() {
       userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
-      onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
+      onPressPost={openPost}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
