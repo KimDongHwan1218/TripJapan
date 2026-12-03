@@ -22,3 +22,28 @@ export function weatherIconColor(icon: WeatherInfo["icon"]) {
   if (icon === "rainy" || icon === "snow") return "#1A73E8";
   return "#6E7277";
 }
+
+// 이슬비(51)부터 비·눈·소나기·뇌우 — 우산이나 실내 일정이 필요한 날
+export function isWetCode(code: number) {
+  return code >= 51;
+}
+
+export type DayWeather = { date: string; maxTemp: number; minTemp: number; code: number; rainProb: number | null };
+
+// 날씨 상세 1순위 "내 여행 기간 요약"(2026-12-03 정보 구조 ia-audit 날씨 상세).
+// 예보(최대 14일) 안에 들어온 여행 날만 센다. 여행 일부가 예보 밖이면 missing으로 알려 줌.
+export function summarizeTripWeather(days: DayWeather[], start: string, end: string) {
+  const s = start.slice(0, 10);
+  const e = end.slice(0, 10);
+  const inTrip = days.filter((d) => d.date >= s && d.date <= e);
+  const totalDays = Math.round((Date.parse(e) - Date.parse(s)) / 86400000) + 1;
+  if (inTrip.length === 0) return { inTrip, totalDays, wetDays: 0, min: null as number | null, max: null as number | null, missing: totalDays };
+  return {
+    inTrip,
+    totalDays,
+    wetDays: inTrip.filter((d) => isWetCode(d.code) || (d.rainProb ?? 0) >= 60).length,
+    min: Math.min(...inTrip.map((d) => d.minTemp)),
+    max: Math.max(...inTrip.map((d) => d.maxTemp)),
+    missing: totalDays - inTrip.length,
+  };
+}
