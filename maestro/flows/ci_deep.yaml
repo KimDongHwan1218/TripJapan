@@ -97,6 +97,10 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_d07_anime
 - tapOn:
     id: "tab-search"
+# 편의시설 '내 위치에서 가장 가까운 곳' 카드는 일본 안에서만 뜸 — 에뮬레이터 위치를 도쿄역으로(2026-12-03 15회차)
+- setLocation:
+    latitude: 35.6812
+    longitude: 139.7671
 - tapOn:
     text: "편의시설"
     optional: true
@@ -173,6 +177,13 @@ appId: com.hwan1218.tripjapan
     timeout: 20000
     optional: true
 - takeScreenshot: ci_d13_notice
+# 공지 상세(2026-12-03 15회차 — 시안마다 모든 화면, 사용자 #50). 공지가 없으면 빈 곳을 누르고 같은 화면이 한 장 더 찍힘
+- tapOn:
+    point: "50%,22%"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d13b_notice_detail
 - tapOn:
     id: "tab-settings"
 - tapOn:
@@ -213,6 +224,41 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d16_policy
+# 약관이 목록 → 문서 화면으로 나뉨(2026-12-03 15회차) — 이용약관 한 장 더
+- tapOn:
+    text: "이용약관"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d16b_policy_terms
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+# 프로필 편집·내가 쓴 글(15회차). 시안마다 설정 첫 화면이 달라서 글자로 찾고, 없으면 지나감
+- tapOn:
+    text: "프로필 편집"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d19_profile_edit
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "내가 쓴 글"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "불러오는 중"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ci_d20_my_posts
+# 내가 쓴 글은 타비톡 스택 위에 열림 → 타비톡 탭을 두 번 눌러 맨 앞으로 돌려 둠(아래 '내 프로필' 찾기가 타비톡 첫 화면에서 시작하게)
+- tapOn:
+    id: "tab-talk"
+- tapOn:
+    id: "tab-talk"
 - tapOn:
     id: "tab-settings"
 - tapOn:

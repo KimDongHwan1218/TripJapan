@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius } from "@/styles";
+import { colors, radius } from "@/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackButton } from "@/components/kit";
+import { SubTop, Chip, kit, type } from "@/components/kit";
 import { getCategoryLabel } from "./utils/postSelectors";
 
 const BOARDS = [
@@ -16,152 +15,151 @@ const BOARDS = [
   { key: "shopping", label: "쇼핑 성지" },
 ];
 
+const MAX_IMAGES = 10;
+
 type Props = {
   boardType: string;
   title: string;
   body: string;
   images: string[];
   loading: boolean;
+  /** 고치는 중이면 게시판은 바꿀 수 없음(목록 위치가 바뀌어 다른 글처럼 보임) */
+  editing?: boolean;
   onChangeBoardType: (type: string) => void;
   onChangeTitle: (text: string) => void;
   onChangeBody: (text: string) => void;
   onPickImages: () => void;
+  onRemoveImage: (index: number) => void;
   onSubmit: () => void;
   onCancel: () => void;
 };
 
+// 정보 구조(ia-audit 글쓰기, 2026-12-03 오토파일럿 15회차):
+// 타비톡 첫 탭이 사진 피드인데 사진 칸이 맨 아래 60×60이었음 → 사진 줄을 맨 위·크게.
+// 게시판은 이미 들어온 탭에서 정해져 있어 맨 위 큰 드롭다운(1순위 자리)이 아니라 사진 아래 칩 한 줄로.
+// 제목·본문은 테두리 상자 대신 큰 글자 입력(쓰는 내용이 주인공).
 export default function PostCreateView({
   boardType,
   title,
   body,
   images,
   loading,
+  editing = false,
   onChangeBoardType,
   onChangeTitle,
   onChangeBody,
   onPickImages,
+  onRemoveImage,
   onSubmit,
   onCancel,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   // 이벤트 게시판에서 들어온 글은 게시판을 바꿀 수 없음(이벤트 참여 글)
   const isEvent = boardType.startsWith("event_");
+  const boardLocked = isEvent || editing;
   const selectedLabel = BOARDS.find((b) => b.key === boardType)?.label ?? getCategoryLabel(boardType);
   const canSubmit = title.trim().length > 0 && body.trim().length > 0 && !loading;
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <BackButton onPress={onCancel} />
-        <Text style={styles.headerTitle}>글쓰기</Text>
-        <View style={{ width: 32 }} />
-      </View>
+      {/* 뒤로는 그대로 onCancel(작성 중 확인) */}
+      <SubTop onBack={onCancel} title={editing ? "글 고치기" : "글쓰기"} background={colors.surface} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* 게시판 선택 드롭다운 */}
-        <View>
-          <TouchableOpacity
-            style={[styles.dropdown, dropdownOpen && styles.dropdownOpen]}
-            onPress={() => setDropdownOpen(!dropdownOpen)}
-            activeOpacity={0.7}
-            disabled={isEvent}
-          >
-            <Text style={styles.dropdownText}>{selectedLabel}</Text>
-            {!isEvent && <Ionicons
-              name={dropdownOpen ? "chevron-up" : "chevron-down"}
-              size={20}
-              color={colors.neutral500}
-            />}
-          </TouchableOpacity>
-
-          {dropdownOpen && (
-            <View style={styles.dropdownList}>
-              {BOARDS.map((board, idx) => (
-                <TouchableOpacity
-                  key={board.key}
-                  style={[
-                    styles.dropdownItem,
-                    boardType === board.key && styles.dropdownItemSelected,
-                    idx === BOARDS.length - 1 && { borderBottomWidth: 0 },
-                  ]}
-                  onPress={() => {
-                    onChangeBoardType(board.key);
-                    setDropdownOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.dropdownItemText,
-                      boardType === board.key && styles.dropdownItemTextSelected,
-                    ]}
-                  >
-                    {board.label}
-                  </Text>
-                  {boardType === board.key && (
-                    <Ionicons name="checkmark" size={16} color={colors.primary} />
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
+        {/* ① 사진 — 맨 위, 가로 줄. 첫 칸이 추가 버튼(몇 장 남았는지) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.photoRow}
+          keyboardShouldPersistTaps="handled"
+        >
+          {images.length < MAX_IMAGES && (
+            <TouchableOpacity
+              style={styles.photoAdd}
+              onPress={onPickImages}
+              activeOpacity={0.7}
+              accessibilityLabel="사진 추가"
+            >
+              <Ionicons name="camera-outline" size={26} color={kit.text2} />
+              <Text style={[type.t8, styles.photoCount]}>
+                {images.length}/{MAX_IMAGES}
+              </Text>
+            </TouchableOpacity>
           )}
-        </View>
-
-        {/* 제목 입력 — Figma엔 없어서 한때 빠졌는데, 등록 로직(usePostCreate)과 목록/상세 화면이
-            전부 제목을 쓰고 있어서 제목칸이 없으면 "제목과 내용을 모두 입력해주세요"로 등록 자체가 막혔음 */}
-        <View style={styles.inputField}>
-          <TextInput
-            style={styles.titleInput}
-            placeholder="제목을 입력해주세요."
-            placeholderTextColor={colors.neutral500}
-            value={title}
-            onChangeText={onChangeTitle}
-            maxLength={60}
-            returnKeyType="next"
-          />
-        </View>
-
-        {/* 내용 입력 */}
-        <View style={styles.inputField}>
-          <TextInput
-            style={styles.contentInput}
-            placeholder="내용을 입력해주세요."
-            placeholderTextColor={colors.neutral500}
-            value={body}
-            onChangeText={onChangeBody}
-            multiline
-            textAlignVertical="top"
-          />
-        </View>
-
-        {/* 이미지 첨부 */}
-        <View style={styles.imageSection}>
-          <Text style={styles.imageGuide}>
-            {"• 10MB 이하 이미지 파일 (JPG, PNG, GIF) 10개까지 첨부 가능"}
-          </Text>
-          <View style={styles.imageRow}>
-            {images.map((img, i) => (
-              <View key={i} style={styles.imageThumb}>
-                <Image source={{ uri: img }} style={styles.imageThumbImg} resizeMode="cover" />
-              </View>
-            ))}
-            {images.length < 10 && (
-              <TouchableOpacity style={styles.imageAddBtn} onPress={onPickImages} activeOpacity={0.7}>
-                {/* Figma: camera icon 20×20 */}
-                <Ionicons name="camera-outline" size={20} color={colors.neutral300} />
+          {images.map((img, i) => (
+            <View key={`${i}-${img}`} style={styles.photo}>
+              <Image source={{ uri: img }} style={styles.photoImg} resizeMode="cover" />
+              {i === 0 && (
+                <View style={styles.coverBadge} pointerEvents="none">
+                  <Text style={[type.t8, { color: "#FFFFFF" }]}>대표</Text>
+                </View>
+              )}
+              {/* 한 장만 빼는 방법이 없어서 잘못 고른 사진을 빼려면 처음부터 다시 골라야 했음(2026-12-02 오토파일럿) */}
+              <TouchableOpacity
+                style={styles.photoRemove}
+                onPress={() => onRemoveImage(i)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel={`사진 ${i + 1} 빼기`}
+              >
+                <Ionicons name="close" size={14} color={colors.textWhite} />
               </TouchableOpacity>
-            )}
+            </View>
+          ))}
+        </ScrollView>
+        {images.length === 0 && (
+          <Text style={[type.t7, styles.photoHint]}>사진이 있는 글이 타비톡 첫 화면 사진 탭에 올라가요</Text>
+        )}
+
+        {/* ② 게시판 — 칩 한 줄. 이벤트 참여 글·고치는 중이면 고정 표시만 */}
+        {boardLocked ? (
+          <View style={styles.boardFixed}>
+            <Text style={[type.t7, { color: kit.text3 }]}>게시판</Text>
+            <Text style={[type.t6, { color: kit.text1, fontWeight: "600" }]}>{selectedLabel}</Text>
           </View>
-        </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.boardRow}
+            keyboardShouldPersistTaps="handled"
+          >
+            {BOARDS.map((b) => (
+              <Chip key={b.key} label={b.label} on={boardType === b.key} onPress={() => onChangeBoardType(b.key)} />
+            ))}
+          </ScrollView>
+        )}
+
+        <View style={styles.divider} />
+
+        {/* ③ 제목 — 제목칸이 없으면 등록이 막혀서(usePostCreate가 제목 필수) 남김 */}
+        <TextInput
+          style={[type.t4, styles.titleInput]}
+          placeholder="제목"
+          placeholderTextColor={kit.text3}
+          value={title}
+          onChangeText={onChangeTitle}
+          maxLength={60}
+          returnKeyType="next"
+        />
+
+        {/* ④ 본문 */}
+        <TextInput
+          style={[type.t6, styles.bodyInput]}
+          placeholder={"여행에서 있었던 일, 궁금한 것, 추천하고 싶은 곳을 적어 주세요"}
+          placeholderTextColor={kit.text3}
+          value={body}
+          onChangeText={onChangeBody}
+          multiline
+          textAlignVertical="top"
+        />
       </ScrollView>
 
       {/* 등록하기 버튼 */}
@@ -175,7 +173,7 @@ export default function PostCreateView({
           {loading ? (
             <ActivityIndicator color={colors.textWhite} />
           ) : (
-            <Text style={styles.submitBtnText}>등록하기</Text>
+            <Text style={styles.submitBtnText}>{editing ? "고친 내용 저장" : "등록하기"}</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -183,158 +181,108 @@ export default function PostCreateView({
   );
 }
 
+const PHOTO = 104;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.surface,
   },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backBtn: { padding: 4 },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-
-  // Figma: paddingHorizontal=20 (content area x=20), paddingTop=20
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 16,
     paddingBottom: 24,
-    gap: 16,  // Figma: 16px gap between elements
   },
 
-  // Figma: dropdown bg=white, border 1px #ECECEC (backgroundBase), padding=15, radius=12
-  dropdown: {
-    flexDirection: "row",
+  // 사진 줄 — 좌우 여백은 안쪽 내용과 맞춤(kit.gutter)
+  photoRow: {
+    paddingHorizontal: kit.gutter,
+    gap: 8,
+  },
+  photoAdd: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: kit.iconBg,
     alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md, borderCurve: "continuous",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    height: 50,
-    backgroundColor: colors.surface,
-  },
-  dropdownOpen: {
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    borderBottomColor: "transparent",
-  },
-  // Figma: placeholder Medium 14px #8E9196
-  dropdownText: {
-    fontSize: 14,
-    color: colors.neutral500,
-    fontWeight: "500",
-  },
-  dropdownList: {
-    borderWidth: 1,
-    borderTopWidth: 0,
-    borderColor: colors.border,
-    borderBottomLeftRadius: radius.md,
-    borderBottomRightRadius: radius.md,
-    overflow: "hidden",
-    backgroundColor: colors.surface,
-  },
-  dropdownItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  dropdownItemSelected: {
-    backgroundColor: colors.primarySoft,
-  },
-  dropdownItemText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-  },
-  dropdownItemTextSelected: {
-    color: colors.primary,
-    fontWeight: "700",
-  },
-
-  // Figma: content textarea — border 1px #ECECEC, padding 15, radius 12, height 160
-  inputField: {
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md, borderCurve: "continuous",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: colors.surface,
-  },
-  titleInput: {
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  // Figma: content textarea 320×160, Medium 14px #8E9196 placeholder
-  contentInput: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.textPrimary,
-    lineHeight: 20,
-    height: 160,
-  },
-
-  // Figma: image section — guide text + 60×60 slots
-  imageSection: { gap: 12 },
-  imageGuide: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    lineHeight: 16,
-  },
-  imageRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  // Figma: image slot 60×60
-  imageThumb: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.sm,
-    overflow: "hidden",
-  },
-  imageThumbImg: {
-    width: "100%",
-    height: "100%",
-  },
-  // Figma: add photo slot 60×60, camera icon 20×20
-  imageAddBtn: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderStyle: "dashed",
     justifyContent: "center",
+    gap: 4,
+  },
+  photoCount: { color: kit.text3 },
+  photo: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  photoImg: { width: "100%", height: "100%" },
+  coverBadge: {
+    position: "absolute",
+    left: 6,
+    bottom: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  photoRemove: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
-    backgroundColor: colors.neutral100,
+    justifyContent: "center",
+  },
+  photoHint: {
+    paddingHorizontal: kit.gutter,
+    marginTop: 8,
+    color: kit.text3,
   },
 
-  // Figma: footer — button container 308×70 (20px top space + 50px pill inside)
-  footer: {
-    paddingHorizontal: 28,  // Figma: button x=26
+  boardRow: {
+    paddingHorizontal: kit.gutter,
     paddingTop: 20,
-    paddingBottom: 16,
+    gap: 8,
+  },
+  boardFixed: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: kit.gutter,
+    paddingTop: 20,
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: kit.line,
+    marginHorizontal: kit.gutter,
+    marginTop: 20,
+  },
+
+  titleInput: {
+    paddingHorizontal: kit.gutter,
+    paddingTop: 20,
+    paddingBottom: 8,
+    color: kit.text1,
+  },
+  bodyInput: {
+    paddingHorizontal: kit.gutter,
+    paddingTop: 8,
+    minHeight: 200,
+    color: kit.text1,
+  },
+
+  footer: {
+    paddingHorizontal: kit.gutter,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.borderSubtle,
     backgroundColor: colors.surface,
   },
-  // Figma: button 308×50 pill
   submitBtn: {
     backgroundColor: colors.primary,
     borderRadius: radius.pill,
