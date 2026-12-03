@@ -15,7 +15,25 @@ import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { JAPAN_REGION } from "@/constants/cities";
+import { CITY_META, JAPAN_REGION, type TripCity } from "@/constants/cities";
+import { distanceKm } from "@/domain/geo";
+import { useTrip } from "@/contexts/TripContext";
+import { ListRow, kit, type as kitType } from "@/components/kit";
+
+// 성지 → 가장 가까운 여행 도시(CITY_META, 80km 안). 목록을 도시별로 묶는 데만 씀
+const NEAR_CITY_KM = 80;
+function nearestCity(lat: number, lng: number): TripCity | null {
+  let best: TripCity | null = null;
+  let bestKm = NEAR_CITY_KM;
+  (Object.keys(CITY_META) as TripCity[]).forEach((c) => {
+    const km = distanceKm({ latitude: lat, longitude: lng }, { latitude: CITY_META[c].center.lat, longitude: CITY_META[c].center.lng });
+    if (km < bestKm) {
+      bestKm = km;
+      best = c;
+    }
+  });
+  return best;
+}
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -77,6 +95,25 @@ export default function AnimePilgrimageDetailScreen() {
   }, [load]);
 
   const clusters = useMemo(() => clusterPoints(spots, region), [spots, region]);
+
+  // 정보 구조(2026-12-03 ia-audit 애니성지 작품 상세): 예전엔 핀을 하나씩 눌러야만 정보가 보였고 아래 패널은 빈 안내.
+  // 1순위는 "어느 도시에 몇 곳" → 선택 전엔 도시별 목록(내 여행 도시 먼저, 그다음 많은 순)
+  const { activeTrip } = useTrip();
+  const groups = useMemo(() => {
+    const m = new Map<string, Spot[]>();
+    spots.forEach((sp) => {
+      const c = nearestCity(sp.latitude, sp.longitude);
+      const k = c ? CITY_META[c].label.ko : "그 밖의 지역";
+      m.set(k, [...(m.get(k) ?? []), sp]);
+    });
+    const mine = activeTrip ? CITY_META[activeTrip.city]?.label.ko : undefined;
+    return [...m.entries()].sort((a, b) => (a[0] === mine ? -1 : b[0] === mine ? 1 : a[0] === "그 밖의 지역" ? 1 : b[0] === "그 밖의 지역" ? -1 : b[1].length - a[1].length));
+  }, [spots, activeTrip]);
+  const cityCount = groups.filter(([k]) => k !== "그 밖의 지역").length;
+  const pickSpot = (sp: Spot) => {
+    setSelectedSpot(sp);
+    mapRef.current?.animateToRegion({ latitude: sp.latitude, longitude: sp.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 300);
+  };
   const toFavorite = (s: Spot): FavoritePlace => ({
     id: s.place_id!,
     name: s.name,
@@ -154,14 +191,29 @@ export default function AnimePilgrimageDetailScreen() {
       {/* 하단: 설명 패널 */}
       <View style={styles.detailArea}>
         {!selectedSpot ? (
-          <View style={styles.emptyDetail}>
-            <Ionicons name="location-outline" size={32} color={colors.neutral300} />
-            <Text style={styles.emptyDetailText}>
-              {loading ? "성지 정보를 불러오는 중..." : `핀을 눌러 성지 정보를 확인하세요 (${spots.length}곳)`}
-            </Text>
-          </View>
+          loading ? (
+            <View style={styles.emptyDetail}>
+              <Text style={styles.emptyDetailText}>성지 정보를 불러오는 중...</Text>
+            </View>
+          ) : (
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+              <Text style={[kitType.t5, styles.listHead]}>{`성지 ${spots.length}곳${cityCount > 0 ? ` · ${cityCount}개 도시` : ""}`}</Text>
+              {groups.map(([city, list]) => (
+                <View key={city}>
+                  <Text style={[kitType.t7, styles.groupHead]}>{`${city} ${list.length}`}</Text>
+                  {list.map((sp) => (
+                    <ListRow key={sp.id} title={sp.name} sub={sp.scene_reference} arrow onPress={() => pickSpot(sp)} />
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
+          )
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
+            <TouchableOpacity onPress={() => setSelectedSpot(null)} hitSlop={8} style={styles.backToList} accessibilityLabel="성지 목록으로">
+              <Ionicons name="chevron-back" size={16} color={kit.text2} />
+              <Text style={[kitType.t7, { color: kit.text2, fontWeight: "600" }]}>목록</Text>
+            </TouchableOpacity>
             <View style={styles.nameRow}>
               <Text style={[styles.detailName, { flex: 1 }]} numberOfLines={2}>{selectedSpot.name}</Text>
               {selectedSpot.place_id !== null ? (
@@ -257,6 +309,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.borderSubtle,
     backgroundColor: colors.surface,
   },
+  listHead: { paddingHorizontal: kit.gutter, paddingTop: 16, paddingBottom: 4 },
+  groupHead: { paddingHorizontal: kit.gutter, paddingTop: 16, paddingBottom: 4, fontWeight: "600" },
+  backToList: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
   emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8, padding: spacing.lg },
   emptyDetailText: { fontSize: 12, color: colors.textTertiary, textAlign: "center" },
 
