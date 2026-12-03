@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, ScrollView, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, radius } from "@/styles";
 import { CITY_META } from "@/constants/cities";
 import { fetchWeather } from "@/utils/weatherApi";
@@ -87,7 +87,7 @@ export default function WeatherDetailScreen({ route }: Props) {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="날씨" />
+      <SubTop title="날씨" background={colors.background} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Figma: 메인 텍스트 x=20 y=122(화면기준), 두줄 */}

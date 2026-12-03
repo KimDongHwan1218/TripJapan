@@ -2,7 +2,7 @@ import React from "react";
 import { View, TouchableOpacity, StyleSheet, Image, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, spacing, colors, radius, typography } from "@/styles";
 import profilePlaceholder from "@/assets/images/profile-placeholder.png";
 
@@ -64,7 +64,7 @@ export default function ProfileEditScreenView({
       style={layout.screen}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <Header backwardButton="simple" title="프로필 편집" />
+      <SubTop title="프로필 편집" background={colors.background} />
 
       <ScrollView
         contentContainerStyle={styles.content}

@@ -50,6 +50,23 @@ appId: com.hwan1218.tripjapan
     optional: true
 - takeScreenshot: ci_09_policy
 - back
+# 프로필 편집, 홈 날씨 상세 — 옛 헤더 → SubTop 4묶음 확인(2026-12-02 오토파일럿).
+# 프로필 카드 글자는 테스트 계정 닉네임이라 정해져 있지 않음("테스트"로 찾다 실패) → 맨 위로 올린 뒤 첫 카드 자리를 누름
+- swipe:
+    direction: DOWN
+    duration: 300
+- tapOn:
+    point: "50%,20%"
+    optional: true
+- takeScreenshot: ci_10_profile_edit
+- back
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    text: "날씨"
+    optional: true
+- takeScreenshot: ci_11_weather
+- back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
 - tapOn:
     id: "tab-search"
