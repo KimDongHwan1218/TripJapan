@@ -127,3 +127,81 @@ appId: com.hwan1218.tripjapan
       - hideKeyboard
       - tapOn:
           id: "tab-talk"
+# 설정 하위 화면·글쓰기(2026-12-03 오토파일럿 11회차) — 결재 대기 중 설정 고침·글쓰기 헤더(#98)는 CI가 안 지나가서 스크린샷이 없었음.
+# 각 화면은 찍고 설정 탭을 두 번 눌러 첫 화면으로(back 금지). 글쓰기는 아무것도 올리지 않고 탭으로 빠져나옴 — 마지막에 둬서 실패해도 앞 장들은 남음.
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "알림"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d12_notification_settings
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "공지사항"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "불러오는 중"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ci_d13_notice
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "긴급 연락처"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d14_emergency
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "고객센터"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d15_support
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    text: "약관"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d16_policy
+- tapOn:
+    id: "tab-settings"
+- tapOn:
+    id: "tab-settings"
+# 내 프로필(타비톡 위 아바타) — 프로필 실패 표시·사진 칸 결재(profile-error·profile-photos-error)용
+- tapOn:
+    id: "tab-talk"
+- tapOn:
+    text: "내 프로필"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "불러오는 중"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ci_d18_profile
+- tapOn:
+    id: "tab-talk"
+- tapOn:
+    id: "tab-talk"
+- tapOn:
+    text: "글쓰기"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d17_post_create
+# 글쓰기는 탭 바를 숨겨서(MainTabNavigator HIDE_TABBAR) 빠져나갈 길이 back뿐 → 마지막 장이라 그대로 끝냄(올린 글 없음)
