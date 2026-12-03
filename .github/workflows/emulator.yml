@@ -123,11 +123,13 @@ jobs:
           fail=0
           for f in $files; do
             name=$(basename "$f")
-            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            # 연결 오류(curl 35 등)는 bash -e라 그 자리에서 단계가 끝났음(2026-12-03 talk-saved 실행) → 재시도 + 실패해도 다음 파일로
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -m 60 \
+              --retry 3 --retry-all-errors --retry-delay 3 \
               "$SUPA_URL/storage/v1/object/autopilot/runs/$RUN/$name" \
               -H "Authorization: Bearer $SERVICE_KEY" \
               -H "Content-Type: image/png" -H "x-upsert: true" \
-              --data-binary "@$f")
+              --data-binary "@$f") || code="curl$?"
             echo "$name $code"
             case "$code" in 2*) ;; *) fail=1 ;; esac
           done
