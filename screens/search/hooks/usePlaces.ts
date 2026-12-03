@@ -180,6 +180,9 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
               firstPage.set(key, saved);
               cached = saved;
               show(saved);
+              // 저장본을 보이는 동안엔 더 받기를 막음 — 잠든 서버 동안 끝까지 스크롤하면 loadMore가 requestId를 올려
+              // 기다리던 첫 페이지 응답이 버려지고 옛 저장본이 남았음(23회차 리뷰). 새 응답이 오면 show(fresh)가 다시 계산
+              setHasMore(false);
             }
           }
         }
