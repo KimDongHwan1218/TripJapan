@@ -18,8 +18,8 @@
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
 | 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
 | 코드 리뷰·최적화 제안(결재 대기 목록) | [docs/research/code-review.md](docs/research/code-review.md) | 오토파일럿이 화면별로 적음 |
-| 왜 이렇게 됐는지 찾기 | [docs/HISTORY.md](docs/HISTORY.md) | 필요할 때만 |
-| 이 문제 전에 있었나·고쳤나(버그·수정 대장) | [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 자동 생성(scripts/bugs-ledger.js), 비공개 저장소 |
+| 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
+| 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 
 읽지 않아도 되는 문서: `README.md`(포트폴리오 소개), `ONBOARDING.md`(오래됨, 사람용 인수인계), `docs/SCREENSHOTS.md`(스크린샷 목록).
