@@ -25,10 +25,12 @@ export default function TimeWheelPicker({ value, onChange }: Props) {
     []
   );
 
-  const minutes = useMemo(
-    () => ["00", "10", "20", "30", "40", "50"],
-    []
-  );
+  // 10분 단위 휠인데 저장된 시간이 09:15처럼 사이 값이면 indexOf가 -1 → 휠은 00에 있고 값은 15라 화면과 값이 달랐음
+  // (2026-12-03 오토파일럿) → 그 값을 목록에 끼워 넣어 보이게 함. 휠을 돌리면 다시 10분 단위로 돌아감
+  const minutes = useMemo(() => {
+    const base = ["00", "10", "20", "30", "40", "50"];
+    return /^\d{2}$/.test(minute) && !base.includes(minute) ? [...base, minute].sort() : base;
+  }, [minute]);
 
   useEffect(() => {
     const hIndex = hours.indexOf(hour);

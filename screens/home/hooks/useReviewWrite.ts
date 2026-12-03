@@ -47,10 +47,13 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ filename }),
     });
-    const { url, path } = await presigned.json();
+    // 업로드 주소·올리기 결과를 확인 안 해서, 실패해도 없는 파일 주소로 리뷰가 저장돼 깨진 사진이 남았음(2026-12-02 오토파일럿)
+    const { url, path } = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string });
+    if (!url) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
     const file = await fetch(uri);
     const blob = await file.blob();
-    await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+    const put = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+    if (!put.ok) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
     return `https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/post-images/${path}`;
   }
 
@@ -79,7 +82,8 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
         method: isEditMode ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(isEditMode && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          // 작성도 토큰으로(서버가 작성자를 토큰에서 정함 — 본문 user_id는 예전 서버 호환용, 2026-12-02 보안 리뷰)
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         body: JSON.stringify({
           user_id: user?.id ?? null,
@@ -92,7 +96,8 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
 
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message ?? `review ${isEditMode ? "edit" : "post"} failed: ${res.status}`);
+        // 서버 리뷰 라우트는 { error }로 줌 — message만 읽어서 이미 쓴 장소면 "review post failed: 409" 영어가 떴음(2026-12-03 오토파일럿)
+        throw new Error(body?.message ?? body?.error ?? `review ${isEditMode ? "edit" : "post"} failed: ${res.status}`);
       }
 
       onSuccess();
