@@ -19,7 +19,8 @@ export default function CommunityScreenContainer() {
   const route = useRoute();
   const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore } = useCommunity();
   const { user } = useAuth();
-  const [tab, setTab] = useState<TalkTab>("photo");
+  // C 도구 중심(2026-12-03 사용자 #50): 실용 질문이 먼저 — 첫 탭은 질문 Q&A 목록, 사진 격자는 맨 끝 탭으로
+  const [tab, setTab] = useState<TalkTab>("question");
   const [refreshing, setRefreshing] = useState(false);
   const category = tab === "photo" ? ALL : tab;
 

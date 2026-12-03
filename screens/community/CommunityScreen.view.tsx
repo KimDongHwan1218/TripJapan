@@ -67,13 +67,13 @@ export function WriteButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+// C: 질문 → 후기 → 맛집 → 쇼핑 → 애니 → 자유 → 사진(아이콘) 순. 쓸모 있는 답이 있는 곳부터
+const ORDER_C = ["question", "review", "food", "shopping", "info", "free"] as const;
 function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void }) {
+  const boards = ORDER_C.map((k) => BOARDS.find((b) => b.key === k)!).filter(Boolean);
   return (
     <View style={s.tabs}>
-      <Press onPress={() => onChange("photo")} outerStyle={{ flex: 1 }} style={[s.tab, tab === "photo" && s.tabOn]} accessibilityLabel="사진">
-        <Ionicons name={tab === "photo" ? "image" : "image-outline"} size={iconSize.l} color={tab === "photo" ? ui.ink : ui.sub} />
-      </Press>
-      {BOARDS.map((b) => {
+      {boards.map((b) => {
         const on = tab === b.key;
         return (
           <Press key={b.key} onPress={() => onChange(b.key)} outerStyle={{ flex: 1 }} style={[s.tab, on && s.tabOn]} accessibilityLabel={b.label}>
@@ -81,6 +81,9 @@ function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void 
           </Press>
         );
       })}
+      <Press onPress={() => onChange("photo")} outerStyle={{ flex: 1 }} style={[s.tab, tab === "photo" && s.tabOn]} accessibilityLabel="사진">
+        <Ionicons name={tab === "photo" ? "image" : "image-outline"} size={iconSize.l} color={tab === "photo" ? ui.ink : ui.sub} />
+      </Press>
     </View>
   );
 }
