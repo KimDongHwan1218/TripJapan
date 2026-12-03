@@ -16,56 +16,8 @@ export const FONT_FAMILY = {
   bold: "Pretendard-Bold",
 } as const;
 
-// ── Figma 스케일 (Display / H1-H6 / Label) ──────────────────
-export const textStyles: Record<string, TextStyle> = {
-  // Display — 32px
-  "display/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 32, lineHeight: 40 },
-  "display/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 32, lineHeight: 40 },
-  "display/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 32, lineHeight: 40 },
-  "display/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 32, lineHeight: 40 },
-
-  // H1 — 24px
-  "h1/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 24, lineHeight: 32 },
-  "h1/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 24, lineHeight: 32 },
-  "h1/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 24, lineHeight: 34 },
-  "h1/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 24, lineHeight: 32 },
-
-  // H2 — 22px
-  "h2/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 22, lineHeight: 30 },
-  "h2/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 22, lineHeight: 30 },
-  "h2/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 22, lineHeight: 30 },
-  "h2/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 22, lineHeight: 30 },
-
-  // H3 — 20px
-  "h3/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 20, lineHeight: 28 },
-  "h3/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 20, lineHeight: 28 },
-  "h3/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 20, lineHeight: 28 },
-  "h3/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 20, lineHeight: 28 },
-
-  // H4 — 18px
-  "h4/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 18, lineHeight: 26 },
-  "h4/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 18, lineHeight: 26 },
-  "h4/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 18, lineHeight: 26 },
-  "h4/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 18, lineHeight: 26 },
-
-  // H5 — 16px
-  "h5/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 16, lineHeight: 22 },
-  "h5/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 16, lineHeight: 22 },
-  "h5/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 16, lineHeight: 22 },
-  "h5/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 16, lineHeight: 22 },
-
-  // H6 — 14px
-  "h6/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 14, lineHeight: 20 },
-  "h6/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 14, lineHeight: 20 },
-  "h6/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 14, lineHeight: 18 },
-  "h6/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 14, lineHeight: 18 },
-
-  // Label — 12px
-  "label/regular":  { fontFamily: FONT_FAMILY.regular,  fontSize: 12, lineHeight: 12 },
-  "label/medium":   { fontFamily: FONT_FAMILY.medium,   fontSize: 12, lineHeight: 16 },
-  "label/semibold": { fontFamily: FONT_FAMILY.semibold, fontSize: 12, lineHeight: 14 },
-  "label/bold":     { fontFamily: FONT_FAMILY.bold,     fontSize: 12, lineHeight: 14 },
-};
+// Figma 스케일 textStyles(display·h1~h6·label 52개)는 쓰는 곳이 0이라 지움 — 글자 정의가 셋이던 것 정리 첫걸음
+// (docs/research/design-system-v2.md 5절, 2026-12-03 오토파일럿 18회차). 정본은 styles/foundation.ts text.t1~t8
 
 // ── 시맨틱 alias (기존 코드 호환 + 의미 기반 사용) ───────────
 export const typography: {
