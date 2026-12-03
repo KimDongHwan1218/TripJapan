@@ -37,3 +37,13 @@
 1. 위 목록마다 참고 앱 2~3개에서 근거를 모은다(무엇을·왜).
 2. 방향이 걸린 것만 캔버스 시안 2~3개 → 사용자 선택. 나머지는 규칙으로 바로.
 3. 고른 것을 토큰·kit에 넣고(결재) → 화면을 글자 많은 파일부터 하나씩 맞춘다(각각 결재·CI 스크린샷).
+
+## 4. 아이콘 점검(2026-12-03, 글자로 박힌 이름만 — 변수로 넘기는 곳은 빠짐)
+
+- 같은 뜻이 선·채움 둘 다 쓰임: camera / camera-outline, location / location-outline, pencil / pencil-outline, search / search-outline,
+  alert-circle / -outline, megaphone, map, chatbubble, call, airplane, flame, document-text. 상태(저장됨·좋아요)를 뜻하는 star·heart만 정당한 쌍.
+- 많이 쓰는 것: chevron-forward 11(목록 ›), alert-circle-outline 5(오류), close·checkmark 4.
+- 규칙 후보(선택지 2개만):
+  - **A. 선이 기본, 켜진 상태만 채움** — 탭 바 선택 탭·저장됨·좋아요·선택된 칩. 인스타그램·토스·애플 기본 앱 방식. 화면이 가볍고 "켜짐"이 바로 읽힘.
+  - **B. 회색 칸(kit Asset) 안은 채움, 맨 바탕 위는 선** — 지금 DESIGN.md의 "회색 칸 + 글리프"를 살림. 홈 도구·카테고리 칸이 또렷하지만 규칙이 둘.
+  - 추천은 A(규칙 하나, SNS 쪽 상용 앱과 같은 문법). 크기는 16(줄 안)·20(목록)·24(버튼·탭)·28(빈 화면) 네 단계로 묶을 예정.
