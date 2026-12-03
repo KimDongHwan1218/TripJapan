@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { kit, Press, SubTop, type } from "@/components/kit";
 import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
@@ -12,6 +12,7 @@ import { getScheduleSubtitle, sortSchedules } from "@/domain/schedule";
 import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
+import ScheduleMap from "./components/ScheduleMap";
 
 type RouteParams = { tripId: number; city: string; start_date: string; end_date: string };
 
@@ -20,7 +21,8 @@ type DaySchedule = { day: TripDay; schedules: Schedule[] };
 // 지난 여행 보기 — 정보 구조(2026-12-03, docs/research/ia-audit.md 지난 여행 보기).
 // 예전: 자체 헤더에 ISO 날짜("2026-11-14 · 3박4일"), Day별 글자 목록뿐, 정렬이 서버 순서(메인 일정과 다를 수 있음).
 // 다녀온 여행에서 하고 싶은 건 ① 어디 갔었나 ② 내가 다녀온 곳 리뷰 → 요약 머리(기간·장소 수) + 장소마다 '리뷰 쓰기'.
-// 지도·"이 일정으로 새 여행"은 다음 단계(지도 부품 재사용·서버 API 필요).
+// 16회차: 요약 머리 아래 지도(일정 메인과 같은 ScheduleMap) — '전체'는 모든 장소, 일차를 고르면 그날 순서 번호가 목록과 같음.
+// "이 일정으로 새 여행"은 서버 API가 필요해 다음 단계.
 export default function PastTripScreen() {
   const navigation = useNavigation<any>();
   const { tripId, city, start_date, end_date } = useRoute<any>().params as RouteParams;
@@ -69,6 +71,14 @@ export default function PastTripScreen() {
     } catch { return ""; }
   })();
 
+  // 지도: null = 여행 전체, 숫자 = 그 일차(목록 번호와 같은 순서)
+  const [mapDay, setMapDay] = useState<number | null>(null);
+  const mapSchedules = useMemo(
+    () => (mapDay === null ? schedulesByDay.flatMap((d) => d.schedules) : schedulesByDay[mapDay]?.schedules ?? []),
+    [schedulesByDay, mapDay]
+  );
+  const hasCoords = schedulesByDay.some((d) => d.schedules.some((x) => x.latitude !== null && x.longitude !== null));
+
   const placeCount = schedulesByDay.reduce((n, d) => n + d.schedules.length, 0);
   const writeReview = (s: Schedule) => {
     const id = Number(s.place_id);
@@ -101,6 +111,21 @@ export default function PastTripScreen() {
         />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false}>
+          {hasCoords && (
+            <View style={styles.mapWrap}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+                {[null, ...schedulesByDay.map((_, i) => i)].map((d) => {
+                  const on = mapDay === d;
+                  return (
+                    <Press key={String(d)} onPress={() => setMapDay(d)} style={[styles.pill, on && styles.pillOn]} scaleTo={0.95}>
+                      <Text style={[type.t7, { fontWeight: "600", color: on ? colors.textWhite : kit.text1 }]}>{d === null ? "전체" : `${d + 1}일차`}</Text>
+                    </Press>
+                  );
+                })}
+              </ScrollView>
+              <ScheduleMap schedules={mapSchedules} city={city} height={200} />
+            </View>
+          )}
           {schedulesByDay.map((ds, idx) => (
             <View key={ds.day.id} style={styles.daySection}>
               <Text style={styles.dayTitle}>
@@ -152,6 +177,10 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   head: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 20, backgroundColor: colors.surface },
+  mapWrap: { backgroundColor: colors.surface, paddingBottom: spacing.md },
+  pills: { gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12 },
+  pill: { height: 32, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: kit.weak, justifyContent: "center" },
+  pillOn: { backgroundColor: colors.textPrimary },
   reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
 
   daySection: {
