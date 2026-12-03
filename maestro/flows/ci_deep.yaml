@@ -262,6 +262,14 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d17_post_create
+# 여행후기 작성(18회차 — 시안마다 모든 화면, ia-audit 8). 글쓰기에서 '여행후기' 칩을 누르면 같은 자리가 리뷰 모으기 화면으로 바뀜.
+# 아무것도 안 썼으니 확인창 없음. 칩 글자가 없으면 지나감 → 아래 back은 그대로 글쓰기를 닫음
+- tapOn:
+    text: "여행후기"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d17b_trip_review_compose
 # 글쓰기는 탭 바를 숨겨서(MainTabNavigator HIDE_TABBAR) 빠져나갈 길이 back뿐(올린 글 없음)
 # 리뷰 쓰기(2026-12-03 15회차 — 시안마다 모든 화면). 글쓰기와 같이 탭 바가 숨는 화면이라 맨 끝.
 # 글쓰기에서 back(아무것도 안 썼으면 바로 닫힘) → 검색 → 관광지 → 첫 장소 → '리뷰 쓰기'(시안마다 자리가 달라 글자로, 없으면 지나감)
@@ -295,3 +303,26 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d21_review_write
+# 로그인 화면(18회차 — ia-audit 8, 아직 한 번도 안 찍힘). 로그아웃하면 뒤 화면을 못 찍으니 맨 마지막.
+# CI 테스트 로그인은 앱 시작 때만 하므로 로그아웃하면 로그인 화면에 머묾. 확인창 버튼은 글자가 줄 이름과 같아서 안드로이드 버튼 id로
+- back
+- tapOn:
+    id: "tab-settings"
+    optional: true
+- tapOn:
+    id: "tab-settings"
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "로그아웃"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "로그아웃"
+    optional: true
+- tapOn:
+    id: "android:id/button1"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d22_login
