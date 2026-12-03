@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { Image, ImageSourcePropType, StyleSheet, View, ViewStyle, StyleProp } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { Asset, Press } from "@/components/kit";
-import { corner, float, iconSize, text, ui } from "@/styles/foundation";
+import { corner, iconSize, text, ui } from "@/styles/foundation";
 import { tones, CATEGORY_TONE, type ToneKey } from "@/styles/tones";
 
 // "믹스형" 구경하기 화면 부품(에어비앤비 참고) — docs/reference-apps-analysis.md.
@@ -30,11 +29,6 @@ export const t = {
   cap: text.t8,
 } as const;
 
-// 상단 바 없이 내용이 끝까지 스크롤되는 화면용 — 내용이 시계·배터리 글자와 겹치지 않게 가림
-export function StatusCover() {
-  const insets = useSafeAreaInsets();
-  return <View pointerEvents="none" style={[s.cover, { height: insets.top }]} />;
-}
 
 // 누르면 검색 화면으로 가는 검색바(여기서 입력하지 않음). 연한 회색 면 + 낮은 높이 — 흰 알약에 그림자까지 주면
 // 화면에서 가장 무거워 보였음(2026-11-26 마디아 컨펌 영상 "모바일 검색창은 눌러서 넘어가는 자리라 40 정도, 과하지 않게")
@@ -154,28 +148,8 @@ export function ToolButton({
   );
 }
 
-// 섹션 오른쪽 "전체 보기"
-export function MoreLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Press onPress={onPress} style={s.more} accessibilityLabel={label}>
-      <Text style={[t.sub, { color: mix.ink }]}>{label}</Text>
-      <Ionicons name="chevron-forward" size={iconSize.s} color={mix.ink} />
-    </Press>
-  );
-}
 
-export function Hairline({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <View style={[s.hair, style]} />;
-}
 
-export function SectionTitle({ title, right }: { title: string; right?: React.ReactNode }) {
-  return (
-    <View style={s.section}>
-      <Text style={t.section}>{title}</Text>
-      {right}
-    </View>
-  );
-}
 
 const s = StyleSheet.create({
   pill: {
@@ -193,12 +167,8 @@ const s = StyleSheet.create({
   photo: { width: "100%", borderRadius: mix.radius, borderCurve: "continuous", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   overlay: { position: "absolute", top: 4, right: 4 },
-  cover: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: mix.bg },
   skel: { height: 12, borderRadius: corner.small, backgroundColor: ui.line },
   tool: { alignItems: "center", gap: 8, paddingVertical: 4 },
   photoEmpty: { borderWidth: 1, borderColor: ui.line },
   toolLabel: { color: ui.ink, fontWeight: "600" },
-  more: { flexDirection: "row", alignItems: "center", gap: 2, height: 44 },
-  hair: { height: 1, backgroundColor: mix.line },
-  section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, marginBottom: 12 },
 });
