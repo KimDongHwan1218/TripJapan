@@ -1,6 +1,6 @@
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Alert } from "react-native";
 import { RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -16,6 +16,7 @@ import { useRouteInfo } from "@/hooks/useRouteInfo";
 import { distanceKm } from "@/domain/geo";
 import { useTrip } from "@/contexts/TripContext";
 import { getTripPhase } from "@/domain/tripPhase";
+import { addRecentPlace } from "@/hooks/useRecentPlaces";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
 // 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
@@ -47,6 +48,18 @@ export default function DetailScreenContainer() {
       refetch();
     }, [refetch])
   );
+  // 최근 본 곳(둘러보기 첫 화면) — 장소를 다 받은 뒤 한 번 기록
+  useEffect(() => {
+    if (!place) return;
+    addRecentPlace({
+      placeId,
+      source,
+      name: place.name_ko || place.name,
+      category: place.category,
+      thumbnail_url: place.thumbnail_url,
+    });
+  }, [place?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
   const { user, accessToken } = useAuth();

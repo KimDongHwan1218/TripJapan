@@ -56,7 +56,7 @@ export default function HomeScreenContainer() {
       }
       onPressWeather={() => stackNavigation.navigate("WeatherDetail", { city: CITY_META[city]?.label.ko ?? "도쿄" })}
       onPressExchange={() => stackNavigation.navigate("ExchangeRateDetail")}
-      onPressTranslation={() => stackNavigation.navigate("TranslationSelect")}
+      onPressTranslation={() => stackNavigation.navigate("TextTranslation")}
       onPressTravelAlert={() => stackNavigation.navigate("TravelAlertDetail")}
       onPressTaviTalk={() => tabNavigation.navigate("타비톡")}
       onPressTaviTalkPost={(postId) =>

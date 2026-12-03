@@ -11,6 +11,7 @@ import { useFavorites } from "@/contexts/FavoritesContext";
 import { useTrip } from "@/contexts/TripContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { CATEGORY_TONE } from "@/styles/tones";
+import RecentPlaces from "./components/RecentPlaces";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
@@ -91,6 +92,8 @@ export default function SearchHubScreen() {
             />
           ) : null}
         </FadeUp>
+        {/* 최근 본 곳 — 본 적이 있을 때만(첫 사용자에겐 없음). 내 도시 사진 바로 아래: 다시 찾기가 새로 찾기보다 짧게 */}
+        <RecentPlaces onOpen={(p) => navigation.navigate("DetailScreen", { placeId: p.placeId, source: p.source })} />
         <FadeUp index={1} style={s.tools}>
           {TILES.map((tile) => (
             <View key={tile.key} style={s.toolCell}>
