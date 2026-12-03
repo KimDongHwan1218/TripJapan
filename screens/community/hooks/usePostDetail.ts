@@ -34,7 +34,7 @@ type CommentType = {
 
 export function usePostDetail(postId: number, onInvalidId: () => void, userId?: number) {
   // 쓰기 API(댓글/좋아요)는 서버가 토큰으로 작성자를 판단함
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
   const { findPost } = useCommunity();
   const seed = useRef(findPost(postId)).current;
@@ -87,7 +87,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);
         if (typeof lJson.liked === "boolean") setLiked(lJson.liked);
       } else {
-        setLikesCount(pJson.likes ?? 0);
+        // 서버 상세는 likes_count로 줌(likes는 비움) — likes를 읽어 늘 0으로 덮었음(2026-12-02 8회차)
+        setLikesCount((pJson as any).likes_count ?? 0);
       }
     } catch (err: any) {
       console.error("loadAll error", err);
@@ -108,7 +109,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       });
       if (!res.ok) throw new Error(`comment post failed ${res.status}`);
       const newComment = await res.json();
-      setComments((prev) => [...prev, newComment]);
+      // 서버는 comments 행만 돌려줘서(닉네임·사진 없음) 방금 쓴 댓글이 다시 들어올 때까지 '익명'으로 보였음 → 내 정보로 채움
+      setComments((prev) => [...prev, { nickname: user?.nickname ?? null, profile_image: user?.profile_image ?? null, ...newComment }]);
       onSuccess();
     } catch (err) {
       Alert.alert("오류", "댓글 작성에 실패했어요.");
