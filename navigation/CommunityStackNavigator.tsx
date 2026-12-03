@@ -26,6 +26,8 @@ export type CommunityStackParamList = {
       label: string;
       // 이벤트 게시판이면 게시판 위 안내(설명·마감)
       notice?: string;
+      // 이벤트 게시판 정보(마감 D-day·사진 필수면 격자) — 정보 구조 15회차
+      event?: { description: string | null; endsAt: string | null; requireImage: boolean };
     };
   };
 
