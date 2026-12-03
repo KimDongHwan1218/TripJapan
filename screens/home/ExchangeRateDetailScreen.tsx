@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import Header from "@/components/Header/Header";
-import { Chip, kit, Section, Segment, type } from "@/components/kit";
+import { Chip, kit, Section, Segment, type, SubTop } from "@/components/kit";
 import { layout, colors, radius } from "@/styles";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 
@@ -37,7 +36,7 @@ export default function ExchangeRateDetailScreen() {
   if (exchangeRate === null) {
     return (
       <View style={layout.screen}>
-        <Header backwardButton="simple" title="환율" />
+        <SubTop title="환율" background={colors.background} />
         <View style={styles.center}>
           {failed ? <Text style={type.t6}>환율을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</Text> : <Spinner size="small" />}
         </View>
@@ -51,7 +50,7 @@ export default function ExchangeRateDetailScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="환율" />
+      <SubTop title="환율" background={colors.background} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* ① 계산기 */}
         <View style={styles.calc}>
