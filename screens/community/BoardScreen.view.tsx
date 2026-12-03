@@ -3,15 +3,20 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { SubTop } from "@/components/kit";
+import { BottomCTA, Button, SubTop } from "@/components/kit";
+import { ExploreGrid } from "@/components/express";
 import { mix, t } from "@/components/mix";
 import type { Post } from "@/contexts/CommunityContext";
 import { ui } from "@/styles/foundation";
 import { FeedRow, WriteButton } from "./CommunityScreen.view";
+import { eventDday, eventUntil } from "./hooks/useEventBoards";
 
 // 게시판 한 곳의 글 목록 — 타비톡 메인과 같은 피드, 같은 글쓰기 버튼
+// 정보 구조(ia-audit 게시판, 2026-12-03 오토파일럿 15회차): 진입점이 이제 이벤트 행뿐이라 사실상 '이벤트 화면'.
+// 이벤트면 1순위가 참여 방법·마감·다른 참가작 → 위에 안내 + 마감 D-day, 아래 고정 [참여하기](떠 있는 연필 대신),
+// 사진 필수 이벤트는 참가작을 글 줄이 아니라 사진 격자로(사진 이벤트가 글 목록으로 보였음).
 type Props = {
-  board: { key: string; label: string; notice?: string };
+  board: { key: string; label: string; notice?: string; event?: { description: string | null; endsAt: string | null; requireImage: boolean } };
   posts: Post[];
   loading: boolean;
   loadingMore: boolean;
@@ -28,6 +33,25 @@ const keyExtractor = (item: Post) => item.id.toString();
 
 export default function BoardScreenView({ board, posts, loading, loadingMore, error, refreshing, onRefresh, onLoadMore, onPressPost, onPressCreate, onGoBack }: Props) {
   const renderItem = useCallback(({ item }: { item: Post }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} />, [onPressPost]);
+  const ev = board.event;
+  const photoGrid = !!ev?.requireImage;
+  const dday = ev ? eventDday(ev.endsAt) : null;
+  const until = ev ? eventUntil({ ends_at: ev.endsAt }) : null;
+
+  const header = ev ? (
+    <View style={s.eventHead}>
+      {dday ? (
+        <View style={s.ddayRow}>
+          <Text style={[t.name, { color: ui.red }]}>{dday}</Text>
+          {until ? <Text style={t.sub}>{until} 참여할 수 있어요</Text> : null}
+        </View>
+      ) : null}
+      {ev.description ? <Text style={[t.body, { color: ui.body }]}>{ev.description}</Text> : null}
+      <Text style={[t.sub, { marginTop: 4 }]}>{posts.length ? `참가작 ${posts.length}${loadingMore ? "+" : ""}개` : "아직 참가작이 없어요. 첫 참가작이 되어 보세요"}</Text>
+    </View>
+  ) : board.notice ? (
+    <Text style={s.notice}>{board.notice}</Text>
+  ) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -42,20 +66,40 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
         </View>
       ) : (
         <FlatList
-          data={posts}
+          // 사진 이벤트는 격자 하나를 머리에 그리고 줄은 비움(격자가 사진을 한꺼번에 배치)
+          data={photoGrid ? [] : posts}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 96 }}
+          contentContainerStyle={{ paddingBottom: 120 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[ui.red]} />}
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
-          ListHeaderComponent={board.notice ? <Text style={s.notice}>{board.notice}</Text> : null}
-          ListEmptyComponent={<Text style={s.empty}>아직 글이 없어요. 첫 글을 남겨보세요</Text>}
+          ListHeaderComponent={
+            <>
+              {header}
+              {photoGrid ? (
+                <ExploreGrid
+                  items={posts
+                    .filter((post) => post.image_urls?.length)
+                    .map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => onPressPost(post.id) }))}
+                />
+              ) : null}
+            </>
+          }
+          ListEmptyComponent={photoGrid || ev ? null : <Text style={s.empty}>아직 글이 없어요. 첫 글을 남겨 보세요</Text>}
         />
       )}
-      <WriteButton onPress={onPressCreate} />
+      {ev ? (
+        <BottomCTA background={mix.bg}>
+          <View style={{ flex: 1 }}>
+            <Button label={photoGrid ? "사진 올리고 참여하기" : "참여하기"} onPress={onPressCreate} />
+          </View>
+        </BottomCTA>
+      ) : (
+        <WriteButton onPress={onPressCreate} />
+      )}
     </View>
   );
 }
@@ -64,4 +108,6 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   notice: { ...t.body, color: ui.body, marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, overflow: "hidden" },
+  eventHead: { marginHorizontal: mix.gutter, marginBottom: 12, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, gap: 6 },
+  ddayRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
 });
