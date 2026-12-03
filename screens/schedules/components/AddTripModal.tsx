@@ -125,7 +125,7 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
       });
     } catch (e: any) {
       console.error("여행 생성 오류:", e);
-      const message = e?.message || e?.response?.data?.message || "여행 생성에 실패했어요. 잠시 후 다시 시도해주세요.";
+      const message = e?.response?.data?.message || e?.message || "여행 생성에 실패했어요. 잠시 후 다시 시도해주세요.";
       showToast(message, "error");
     } finally {
       setLoading(false);

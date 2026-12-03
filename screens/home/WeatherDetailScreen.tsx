@@ -9,7 +9,7 @@ import { layout, colors } from "@/styles";
 import { CITY_META } from "@/constants/cities";
 import { fetchWeather } from "@/utils/weatherApi";
 import { useTrip } from "@/contexts/TripContext";
-import { DayWeather, getWeatherInfo, summarizeTripWeather, weatherIconColor } from "@/domain/weather";
+import { DayWeather, getWeatherInfo, summarizeTripWeather, weatherIconColor, WET_PROB } from "@/domain/weather";
 
 // 날씨 상세 — 정보 구조(2026-12-03, docs/research/ia-audit.md 날씨 상세).
 // 예전 위계: "지금 도시 날씨는 최저/최고"(오늘 하루) → 7일 이모지 줄 → 도시 칩 15개가 화면 절반. 내 여행 날짜와 연결이 없었음.
@@ -148,7 +148,7 @@ export default function WeatherDetailScreen({ route }: Props) {
 
 function DayRow({ d, label }: { d: DayWeather; label: string }) {
   const info = getWeatherInfo(d.code);
-  const wet = d.rainProb !== null && d.rainProb >= 50;
+  const wet = d.rainProb !== null && d.rainProb >= WET_PROB;
   return (
     <View style={styles.row}>
       <Text style={[type.t6, styles.rowDate]}>{label}</Text>

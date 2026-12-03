@@ -28,6 +28,8 @@ type Props = {
   recentlyEndedTrip: Trip | null;
   visitedPlaces: VisitedPlace[];
   visitedPlacesLoading: boolean;
+  visitedPlacesError: boolean;
+  onRetryVisitedPlaces: () => void;
   onWriteVisitedReview: (place: VisitedPlace) => void;
 };
 
@@ -45,6 +47,8 @@ export default function SchedulingScreenView(p: Props) {
         recentlyEndedTrip={p.recentlyEndedTrip}
         visitedPlaces={p.visitedPlaces}
         visitedPlacesLoading={p.visitedPlacesLoading}
+        visitedPlacesError={p.visitedPlacesError}
+        onRetryVisitedPlaces={p.onRetryVisitedPlaces}
         onWriteVisitedReview={p.onWriteVisitedReview}
       />
     );

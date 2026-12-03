@@ -33,6 +33,13 @@ export function useFacilityKinds() {
 
 const DEBOUNCE_MS = 300; // 지도를 움직이는 동안 요청이 쏟아지지 않게
 const cache = new Map<string, Facility[]>();
+// 지도를 움직일 때마다 새 key가 생겨 상한 없이 쌓였음 — 오래된 것부터 버림(2026-12-02 오토파일럿)
+const CACHE_MAX = 60;
+function remember(key: string, rows: Facility[]) {
+  cache.delete(key);
+  cache.set(key, rows);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
+}
 
 export function useFacilities(kind: string | null, center: MapCenter | null) {
   const [items, setItems] = useState<Facility[]>([]);
@@ -48,6 +55,7 @@ export function useFacilities(kind: string | null, center: MapCenter | null) {
     const hit = cache.get(key);
     if (hit) {
       setItems(hit);
+      setError(false); // 실패 뒤 캐시된 곳으로 옮기면 '불러오지 못했어요'가 목록 위에 계속 남았음
       setLoading(false);
       return;
     }
@@ -58,7 +66,7 @@ export function useFacilities(kind: string | null, center: MapCenter | null) {
         const res = await fetch(`${API_BASE}/places/facilities?kind=${kind}&lat=${center.lat}&lng=${center.lng}&radius=${center.radius}`);
         if (!res.ok) throw new Error(`facilities ${res.status}`);
         const rows: Facility[] = await res.json();
-        cache.set(key, rows);
+        remember(key, rows);
         if (alive) {
           setItems(rows);
           setError(false);

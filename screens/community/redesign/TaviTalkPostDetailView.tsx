@@ -102,7 +102,8 @@ function TripReviewBody({ post }: { post: PostType }) {
         <Text style={styles.tripTitle}>{getCityLabel(trip.city)} 여행 후기</Text>
       </View>
       <Text style={styles.tripDateRange}>
-        {trip.start_date.slice(0, 10).replace(/-/g, ".")} ~ {trip.end_date.slice(5, 10).replace(/-/g, ".")}
+        {trip.start_date.slice(0, 10).replace(/-/g, ".")} ~ {/* 해를 넘기는 여행(12/30~1/2)은 끝 날짜에도 연도 */}
+        {trip.end_date.slice(trip.end_date.slice(0, 4) === trip.start_date.slice(0, 4) ? 5 : 0, 10).replace(/-/g, ".")}
       </Text>
 
       {reviews.map((r) => (
