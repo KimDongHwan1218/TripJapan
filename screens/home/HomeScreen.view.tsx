@@ -148,6 +148,8 @@ export default function HomeScreenView(p: HomeProps) {
                 <Text style={s.smallLabel} numberOfLines={1}>100엔 {p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
               </Press>
               <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
+              {/* 여행 경보 입구는 홈뿐 — 여행 전·여행 없음에도 있어야 함(정작 확인할 때, 17회차 버그 찾기) */}
+              <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
             </View>
           </FadeUp>
         ) : (

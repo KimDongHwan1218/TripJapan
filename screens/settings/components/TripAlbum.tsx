@@ -7,6 +7,7 @@ import { PhotoCard } from "@/components/mix";
 import { CITY_META, getCityLabel } from "@/constants/cities";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { getTripPhase } from "@/domain/tripPhase";
+import { daysUntil } from "@/screens/home/homeShared";
 import { text, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 
@@ -19,7 +20,8 @@ function stateLabel(trip: Trip): string {
   const p = getTripPhase(trip);
   if (p.status === "ONGOING") return `여행 중 · ${p.dayNumber}일차`;
   if (p.status === "PRE") {
-    const days = Math.ceil((new Date(trip.start_date).getTime() - Date.now()) / 86400000);
+    // 홈 D-day와 같은 계산(예전 식은 한국 아침 9시 전엔 하루 많게 — 17회차)
+    const days = daysUntil(trip.start_date);
     return days > 0 ? `D-${days}` : "곧 출발";
   }
   return `${p.totalDays}일 다녀옴`;
@@ -27,7 +29,20 @@ function stateLabel(trip: Trip): string {
 
 export default function TripAlbum() {
   const navigation = useNavigation<any>();
-  const { trips } = useTrip();
+  const { trips, setActiveTripById } = useTrip();
+  // 지난 여행만 '지난 여행 보기'(리뷰 쓰기·새 여행으로 복사) — 갈 여행·여행 중은 그 여행 일정으로(예전엔 D-7 여행에도 리뷰 쓰기가 떴음, 17회차)
+  const open = (trip: Trip) => {
+    if (getTripPhase(trip).status !== "POST") {
+      setActiveTripById(trip.id).catch(() => {});
+      navigation.navigate("일정", { screen: "SchedulingScreen" });
+      return;
+    }
+    navigation.navigate("일정", {
+      screen: "PastTripScreen",
+      params: { tripId: trip.id, city: trip.city, start_date: trip.start_date, end_date: trip.end_date },
+      initial: false,
+    });
+  };
   // 최근 것 먼저 — 갈 여행·지난 여행 구분 없이 날짜 순(앨범처럼)
   const list = [...trips].sort((a, b) => b.start_date.localeCompare(a.start_date));
 
@@ -55,13 +70,7 @@ export default function TripAlbum() {
             sub={`${dot(trip.start_date)} · ${stateLabel(trip)}`}
             ratio={3 / 4}
             style={s.card}
-            onPress={() =>
-              navigation.navigate("일정", {
-                screen: "PastTripScreen",
-                params: { tripId: trip.id, city: trip.city, start_date: trip.start_date, end_date: trip.end_date },
-                initial: false,
-              })
-            }
+            onPress={() => open(trip)}
           />
         ))}
       </ScrollView>

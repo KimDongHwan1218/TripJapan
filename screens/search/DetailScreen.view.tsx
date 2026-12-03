@@ -332,7 +332,7 @@ export default function DetailView(p: DetailProps) {
         <View style={[s.pick, { paddingBottom: insetsBottom + 16 }]}>
           <Text style={[type.t4, { paddingHorizontal: 20, paddingBottom: 8 }]}>며칠차에 담을까요?</Text>
           {(p.planDays ?? []).map((label, i) => (
-            <ListRow key={label} title={label} right={i === p.plannedDay ? <Text style={t.sub}>담겨 있음</Text> : undefined} onPress={() => { setPicking(false); p.onAddToDay?.(i); }} />
+            <ListRow key={label} title={label} right={i === p.plannedDay ? <Text style={t.sub}>담겨 있음</Text> : undefined} onPress={i === p.plannedDay ? undefined : () => { setPicking(false); p.onAddToDay?.(i); }} />
           ))}
         </View>
       </Modal>
