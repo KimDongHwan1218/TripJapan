@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view";
 import { useTrip } from "@/contexts/TripContext";
@@ -57,21 +57,42 @@ export default function SchedulingScreenContainer() {
 
   const [visitedPlaces, setVisitedPlaces] = useState<VisitedPlace[]>([]);
   const [visitedPlacesLoading, setVisitedPlacesLoading] = useState(false);
+  const [visitedPlacesError, setVisitedPlacesError] = useState(false);
 
-  useEffect(() => {
-    if (!recentlyEndedTrip || !accessToken) {
+  // 예전엔 trip·토큰이 바뀔 때만 받아서 리뷰를 쓰고 돌아와도 '리뷰 쓰기'가 그대로였고, 실패도 []로 바꿔
+  // "○○ 여행은 어떠셨나요?" 제목만 덩그러니 남았음(2026-12-03 오토파일럿) → 화면에 돌아올 때마다 다시 받고 실패는 실패로.
+  // 요청 번호: 포커스가 빨리 바뀌면 늦게 온 옛 응답이 덮지 않게
+  const visitedSeq = useRef(0);
+  const recentId = recentlyEndedTrip?.id ?? null;
+  const loadVisitedPlaces = useCallback(() => {
+    const my = ++visitedSeq.current;
+    if (recentId == null || !accessToken) {
       setVisitedPlaces([]);
+      setVisitedPlacesError(false);
       return;
     }
     setVisitedPlacesLoading(true);
-    fetch(`${ENV.API_BASE_URL}/trips/${recentlyEndedTrip.id}/visited-places`, {
+    setVisitedPlacesError(false);
+    fetch(`${ENV.API_BASE_URL}/trips/${recentId}/visited-places`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setVisitedPlaces(Array.isArray(data) ? data : []))
-      .catch(() => setVisitedPlaces([]))
-      .finally(() => setVisitedPlacesLoading(false));
-  }, [recentlyEndedTrip, accessToken]);
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (my === visitedSeq.current) setVisitedPlaces(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (my !== visitedSeq.current) return;
+        setVisitedPlaces([]);
+        setVisitedPlacesError(true);
+      })
+      .finally(() => {
+        if (my === visitedSeq.current) setVisitedPlacesLoading(false);
+      });
+  }, [recentId, accessToken]);
+  useFocusEffect(loadVisitedPlaces);
 
   const handleWriteVisitedReview = (place: VisitedPlace) => {
     navigation.navigate("ReviewWrite", { placeId: place.id, placeName: place.name });
@@ -149,6 +170,8 @@ export default function SchedulingScreenContainer() {
         recentlyEndedTrip={recentlyEndedTrip}
         visitedPlaces={visitedPlaces}
         visitedPlacesLoading={visitedPlacesLoading}
+        visitedPlacesError={visitedPlacesError}
+        onRetryVisitedPlaces={loadVisitedPlaces}
         onWriteVisitedReview={handleWriteVisitedReview}
       />
       <AddTripModal
