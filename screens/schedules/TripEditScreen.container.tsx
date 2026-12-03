@@ -8,7 +8,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { CITY_META } from "@/constants/cities";
 import { usePlaceSearch, poiDetails, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
 import { koreanOnly } from "@/utils/korean";
-import { useRouteInfo } from "@/hooks/useRouteInfo";
+import { useRouteInfo, type RouteSegment } from "@/hooks/useRouteInfo";
 import TripEditSearchView from "./TripEditScreen.view.search";
 import { useToast } from "@/contexts/ToastContext";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
@@ -92,6 +92,19 @@ export default function TripEditScreenContainer() {
     [mapSchedules]
   );
   const routeInfo = useRouteInfo(routeCoordinates, "walking");
+  // 경로 구간은 좌표 있는 일정끼리만 계산되는데 목록은 전체 일정의 index로 구간을 붙임 → 좌표 없는 일정이 하나라도
+  // 끼면 그 뒤 구간 글자가 전부 한 칸씩 밀렸음. 목록 index i(i → i+1)에 맞춰 다시 줄 세움(둘 다 좌표 있을 때만)
+  const listSegments = useMemo(() => {
+    const segs = routeInfo?.segments;
+    if (!segs || !currentDay) return undefined;
+    const list = currentDay.schedules;
+    return list.map((s, i) => {
+      const next = list[i + 1];
+      if (!next) return undefined;
+      const k = mapSchedules.indexOf(s);
+      return k >= 0 && mapSchedules[k + 1] === next ? segs[k] : undefined;
+    }) as (RouteSegment | undefined)[];
+  }, [routeInfo, currentDay, mapSchedules]);
 
   // 지도 기본 region (도시 기준)
   const mapRegion = useMemo(() => {
@@ -282,7 +295,7 @@ export default function TripEditScreenContainer() {
       updateSchedule(id, { activity: name, place_name: name }).catch(() => showToast("이름을 바꾸지 못했어요", "error")),
     onReorder: handleReorder,
     onDelete: handleDelete,
-    segments: routeInfo?.segments,
+    segments: listSegments,
     onDone: () => navigation.goBack(),
   };
   return (
