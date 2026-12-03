@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -25,6 +25,19 @@ type DaySchedule = {
 
 type QuickPlace = { id: number | string; name: string; address: string; latitude: number | null; longitude: number | null };
 
+// 목록 API가 좌표를 주게 됐지만(서버 4518c74) 혹시 비어 있으면 상세에서 보충 — 바로 추가·미리 보기 둘 다 씀
+async function fillCoords<T extends Place | QuickPlace>(p: T): Promise<T> {
+  if (p.latitude != null || typeof p.id !== "number") return p;
+  try {
+    const res = await fetch(`${ENV.API_BASE_URL}/places/${p.id}`);
+    if (!res.ok) return p;
+    const d = await res.json();
+    return { ...p, latitude: d?.latitude ?? null, longitude: d?.longitude ?? null };
+  } catch {
+    return p;
+  }
+}
+
 export default function TripEditScreenContainer() {
   // 디자인 시안: B = 탭바 숨김(진단 G6). 실제 숨김은 MainTabNavigator의 TABBAR_HIDE_VARIANT가 처리
   // C·D는 화면 구조 시안(둘 다 탭바도 숨김)
@@ -35,10 +48,11 @@ export default function TripEditScreenContainer() {
   const { activeTrip, tripDays, schedules, addSchedule, updateSchedule, deleteSchedule, reorderSchedules } = useTrip();
 
   // 이 화면은 메인 화면에서 넘겨받은 하루(tripDayId)만 편집한다
-  const currentDayIndex = useMemo(() => {
-    const idx = tripDays.findIndex((d) => d.id === tripDayId);
-    return idx >= 0 ? idx : 0;
-  }, [tripDays, tripDayId]);
+  const foundIndex = useMemo(() => tripDays.findIndex((d) => d.id === tripDayId), [tripDays, tripDayId]);
+  const currentDayIndex = foundIndex >= 0 ? foundIndex : 0;
+  // 보던 여행이 바뀌어(앱 시작 직후 캐시 여행 → 실제 여행 교체 등) 이 날이 없으면, 예전엔 0번으로 넘어가
+  // 다른 여행의 Day 1에 저장됐음(2026-12-02 코드 리뷰) → 추가를 막고 일정 화면으로 돌아감
+  const dayMissing = tripDays.length > 0 && foundIndex < 0;
 
   const mapRef = useRef<MapView>(null);
 
@@ -119,8 +133,11 @@ export default function TripEditScreenContainer() {
   // 검색어·결과는 그대로 둠 — 예전엔 결과를 지우고 검색어를 장소 이름으로 바꿨는데 검색 화면이 그대로라
   // "'장소명' 결과가 없어요"가 떴음(2026-11-14 사용자). 검색창을 다시 누르면 같은 결과로 돌아감
   const handleSelectPlace = async (picked: Place) => {
-    const place = await resolvePlace(picked);
-    if (!place) {
+    // DB 장소인데 좌표가 비어 있으면 상세에서 채움 — 예전엔 미리 보기 길만 보충이 없어서
+    // animateToRegion에 null이 들어갔음(2026-12-02 코드 리뷰). 못 채우면 선택 안 함
+    const resolved = await resolvePlace(picked);
+    const place = resolved ? ((await fillCoords(resolved)) as Place) : null;
+    if (!place || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
       Alert.alert("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
       return;
     }
@@ -141,10 +158,17 @@ export default function TripEditScreenContainer() {
 
   const { showToast } = useToast();
 
+  useEffect(() => {
+    if (!dayMissing) return;
+    showToast("여행이 바뀌어서 일정 화면으로 돌아갔어요", "error");
+    navigation.goBack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayMissing]);
+
   // 성공 여부를 돌려줌 — 시안 E가 성공한 줄에만 "추가됨"을 표시
   const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace, time: string | null = null): Promise<boolean> => {
     const place = target; // 기본은 선택된 장소, 시안 D·E는 목록에서 바로 넘김
-    if (!place || !currentDay) return false;
+    if (!place || !currentDay || dayMissing) return false;
     setAddingPlace(true);
     try {
       await addSchedule(currentDay.day.id, {
@@ -241,15 +265,7 @@ export default function TripEditScreenContainer() {
       }
       p = resolved;
     }
-    // 목록 API가 좌표를 주게 됐지만(서버 4518c74) 혹시 비어 있으면 상세에서 보충
-    if (p.latitude == null && typeof p.id === "number") {
-      try {
-        const res = await fetch(`${ENV.API_BASE_URL}/places/${p.id}`);
-        const d = await res.json();
-        p = { ...p, latitude: d?.latitude ?? null, longitude: d?.longitude ?? null };
-      } catch {}
-    }
-    return handleAddPlace(p);
+    return handleAddPlace(await fillCoords(p));
   };
 
   const viewProps = {
