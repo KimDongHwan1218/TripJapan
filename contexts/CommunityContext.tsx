@@ -76,6 +76,8 @@ type CommunityContextType = {
   isLoadingMore: (category: string) => boolean;
   hasMore: (category: string) => boolean;
   getError: (category: string) => string | null;
+  removePost: (postId: number) => void;
+  markAllStale: () => void;
 };
 
 const CommunityContext = createContext<CommunityContextType | null>(null);
@@ -135,7 +137,24 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   }, [patchState]);
 
   // 캐시 있으면 skip
+  // 글을 쓰거나 고친 뒤엔 이미 받아 둔 게시판도 옛것 — 예전엔 '전체'만 새로 받아서 다른 게시판 탭에
+  // 새 글·고친 제목이 안 보였음(2026-12-02 8회차). 다음에 그 게시판을 열 때 새로 받음(받는 동안은 지금 목록을 보여 줌)
+  const stale = useRef(new Set<string>());
+  const markAllStale = useCallback(() => {
+    Object.keys(stateByCategory).forEach((c) => stale.current.add(c));
+  }, [stateByCategory]);
+
+  // 지운 글은 모든 게시판 목록에서 바로 뺌 — 예전엔 상세에서 지우고 돌아오면 목록에 남아 있고 누르면 오류
+  const removePost = useCallback((postId: number) => {
+    setStateByCategory((prev) => {
+      const next: Record<string, CategoryState> = {};
+      for (const [c, s] of Object.entries(prev)) next[c] = { ...s, posts: s.posts.filter((p) => p.id !== postId) };
+      return next;
+    });
+  }, []);
+
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
+    if (stale.current.delete(category)) return fetchPosts(category);
     if (stateByCategory[category]?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
     const seed = (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
@@ -208,7 +227,9 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     isLoadingMore,
     hasMore,
     getError,
-  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError]);
+    removePost,
+    markAllStale,
+  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError, removePost, markAllStale]);
 
   return (
     <CommunityContext.Provider value={value}>
