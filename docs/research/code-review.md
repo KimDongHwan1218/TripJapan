@@ -273,3 +273,15 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
    타비PICK(`usePlaces` 메모리 캐시)·타비톡(`CommunityContext`)은 앱을 새로 켜면 처음부터 서버를 기다림.
    제안: 두 목록의 첫 페이지를 AsyncStorage에 마지막 값으로 두고 먼저 보여준 뒤 새 값으로 바꾸기(여행 캐시와 같은 방식, 로그아웃 때 타비톡 것도 지움).
    영향: 같은 파일을 고친 결재 대기 브랜치가 많아서(category-prefetch·home-prefetch·community-error·community-list-race·community-stale) **그것들이 정해진 뒤** 작업. #75(서버 깨워 두기)가 되면 필요성이 줄어듦.
+
+## 리뷰 문서에 이름이 없던 13파일(서브에이전트 버그 찾기) (2026-12-03 오토파일럿 11회차)
+
+대상: 글 상세 View·usePostDetail·usePostCreate·내가 쓴 글, 음성·사진·글자 번역, 프로필 편집, 고객센터, 지난 여행, 리뷰 작성, 시간 휠, FavoritesContext.
+이미 결재 대기 브랜치가 고친 것: 음성 번역 화면 떠날 때 녹음 정리(settings-fixes), 프로필 저장 실패 알림·Hooks 순서(settings-fixes),
+리뷰 사진 업로드 실패 확인(review-upload-check), 댓글·좋아요 연타(post-detail-guards), 새 댓글 '익명'(post-detail-small), 로그아웃 뒤 즐겨찾기 남음(favorites-fixes),
+사진 번역 서버 오류(image-translate-errors), 서버 프로필·회원 정보 무인증(users-auth)·리뷰 user_id 위조(auth-hardening).
+1. ✅(`autopilot/small-fixes-run11`) **이미 리뷰한 장소면 "review post failed: 409"** — 서버는 `{ error }`, 앱은 `message`만 읽음.
+2. ✅(같은 브랜치) **내가 쓴 글에서 글을 지우고 돌아와도 남음** — 포커스 때 다시 받지 않음.
+3. ✅(같은 브랜치) **시간 휠이 09:15 같은 값이면 00에 머묾** — 10분 단위 목록에 없는 값.
+4. 남은 작은 것: 음성 번역 마이크를 권한 창·준비 중에 두 번 누르면 녹음 두 개(settings-fixes가 합쳐진 뒤 `startingRef`로), 글 상세 좋아요 수 대체값이 `likes`(서버는 `likes_count`).
+- 문제 없음: usePostCreate(업로드 실패 확인 있음), 글 상세 삭제·신고·댓글 삭제 Bearer, 글자 번역, 고객센터, 지난 여행(토큰·다시 시도 있음).
