@@ -33,7 +33,9 @@ export function useMyPosts(userId: string | undefined) {
       // 서버 GET /community/posts가 user_id 쿼리를 무시하고 전체 글을 돌려줘서 남의 글까지
       // "내가 쓴 글"에 뜨고 있었음 — 서버 필터가 고쳐져도 무해하도록 여기서도 한 번 거름.
       // 서버는 likes_count/comments_count로 주는데 화면은 likesCount를 읽어서 늘 0이던 것도 매핑
-      const mine = (Array.isArray(data) ? data : [])
+      // 받는 사이 새 글을 쓰면 쪽 경계에서 같은 글이 두 번 올 수 있어 id로 한 번만(23회차 리뷰)
+      const unique = [...new Map(data.map((p: any) => [p.id, p])).values()];
+      const mine = unique
         .filter((p: any) => String(p.user_id) === String(userId))
         .map((p: any) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));
       setPosts(mine);
