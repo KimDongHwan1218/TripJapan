@@ -1,7 +1,7 @@
 import React from "react";
 import { Alert, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Asset, Card, FadeUp, kit, ListRow, Page, Top } from "@/components/kit";
+import { Asset, Card, FadeUp, kit, ListRow, Page, SubTop } from "@/components/kit";
 import { tones } from "@/styles/tones";
 import { colors } from "@/styles/colors";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,7 +40,8 @@ export default function SettingsToss() {
 
   return (
     <View style={{ flex: 1, backgroundColor: kit.bg }}>
-      <Top />
+      {/* 내 정보(프로필형)의 톱니로 들어오는 두 번째 화면 — 루트용 Top이라 뒤로 버튼이 없었음(17회차) */}
+      <SubTop onBack={() => navigation.goBack()} title="설정" background={kit.bg} />
       <Page>
         {user && (
           <FadeUp index={0}>

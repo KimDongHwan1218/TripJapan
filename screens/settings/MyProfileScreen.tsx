@@ -1,5 +1,5 @@
-import React from "react";
-import { useNavigation } from "@react-navigation/native";
+import React, { useCallback, useRef } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useAuth } from "@/contexts/AuthContext";
 import ProfileView from "@/screens/community/ProfileScreen.view";
 import { useProfile } from "@/screens/community/hooks/useProfile";
@@ -10,7 +10,18 @@ import { useProfile } from "@/screens/community/hooks/useProfile";
 export default function MyProfileScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const { profile, photos, loading } = useProfile(user?.id);
+  const { profile, photos, loading, reload } = useProfile(user?.id);
+  // 탭 루트라 안 내려감 → 프로필 편집·글쓰기에서 돌아오면 다시 받기(처음 포커스는 훅이 이미 받으니 건너뜀)
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload])
+  );
 
   return (
     <ProfileView

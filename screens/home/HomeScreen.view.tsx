@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native"
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { FadeUp, kit, Press, Top, type } from "@/components/kit";
-import { mix, PhotoCard, t } from "@/components/mix";
+import { mix, PhotoCard, t, PhotoCardSkeleton } from "@/components/mix";
 import { CITY_META, getCityLabel } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
@@ -63,7 +63,10 @@ export default function HomeScreenView(p: HomeProps) {
 
           {/* 1순위: 큰 사진 — 여행이 있으면 그 도시에서 가볼 곳, 없으면 이맘때 도시(누르면 그 도시로 여행 만들기) */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={heroW + 12} decelerationRate="fast" contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 16 }}>
-            {trip
+            {/* 저장된 여행을 읽는 동안엔 같은 크기 빈 자리 — 이맘때 도시 카드가 떴다가 여행 장소로 바뀌던 것(2026-11-26에 고친 것, 17회차에 다시 막음) */}
+            {!trip && p.tripLoading
+              ? [0, 1].map((i) => <PhotoCardSkeleton key={i} style={{ width: heroW }} ratio={4 / 5} />)
+              : trip
               ? tiles.slice(0, 5).map((pl) => (
                   <PhotoCard key={pl.id} style={{ width: heroW }} ratio={4 / 5} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} sub={CATEGORY_LABEL[pl.category ?? ""]} onPress={() => openPlace(pl)} />
                 ))

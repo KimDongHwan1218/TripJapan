@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ENV } from "@/config/env";
 import type { ProfileData } from "../ProfileScreen.view";
 
@@ -8,6 +8,9 @@ export function useProfile(userId: number | string | null | undefined) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [photos, setPhotos] = useState<{ id: number; uri: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  // 다시 받기 — 내 정보(탭 루트, 안 내려감)에서 프로필을 고치고 돌아올 때(17회차 버그 찾기: 닉네임·사진이 옛 값 그대로)
+  const [nonce, setNonce] = useState(0);
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
     if (userId == null) {
@@ -15,7 +18,7 @@ export function useProfile(userId: number | string | null | undefined) {
       return;
     }
     let alive = true;
-    setLoading(true);
+    if (nonce === 0) setLoading(true); // 다시 받을 땐 화면을 그대로 두고 조용히
     Promise.all([
       fetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`).then((r) => (r.ok ? r.json() : null)),
       fetch(`${ENV.API_BASE_URL}/community/posts?user_id=${userId}&limit=60&offset=0`).then((r) => (r.ok ? r.json() : [])),
@@ -34,7 +37,7 @@ export function useProfile(userId: number | string | null | undefined) {
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [userId, nonce]);
 
-  return { profile, photos, loading };
+  return { profile, photos, loading, reload };
 }
