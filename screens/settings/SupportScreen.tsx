@@ -2,7 +2,7 @@ import React from "react";
 import { View, StyleSheet, TouchableOpacity, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, typography, spacing, colors, radius } from "@/styles";
 
 type ContactItem = {
@@ -50,7 +50,7 @@ const FAQ_ITEMS = [
 export default function SupportScreen() {
   return (
     <View style={styles.container}>
-      <Header title="고객센터" backwardButton="simple" />
+      <SubTop title="고객센터" background={colors.background} />
 
       <View style={styles.content}>
         {/* 문의하기 */}

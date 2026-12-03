@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, radius } from "@/styles";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 
@@ -37,7 +37,7 @@ export default function ExchangeRateDetailScreen() {
 
   return (
     <View style={layout.screen}>
-      <Header backwardButton="simple" title="환율" />
+      <SubTop title="환율" background={colors.background} />
 
       <View style={styles.content}>
         {/* Figma: 메인 텍스트 x=20, y=122, 두줄 */}
