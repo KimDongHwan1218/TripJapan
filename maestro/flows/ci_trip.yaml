@@ -60,6 +60,12 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_t4_trip_edit
+# 일정 편집 화면은 탭 바를 숨김(MainTabNavigator HIDE_TABBAR) → '완료'로 먼저 나옴(9회차 실행 46999801799에서 여기서 멈춤)
+- tapOn:
+    text: "완료"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
 # back 대신 탭을 다시 눌러 첫 화면으로(React Navigation popToTop) — 편집 화면이 안 열렸어도 안전
 - tapOn:
     id: "tab-schedule"
