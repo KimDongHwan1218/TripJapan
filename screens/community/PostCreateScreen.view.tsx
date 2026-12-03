@@ -26,6 +26,7 @@ type Props = {
   onChangeTitle: (text: string) => void;
   onChangeBody: (text: string) => void;
   onPickImages: () => void;
+  onRemoveImage: (index: number) => void;
   onSubmit: () => void;
   onCancel: () => void;
 };
@@ -40,6 +41,7 @@ export default function PostCreateView({
   onChangeTitle,
   onChangeBody,
   onPickImages,
+  onRemoveImage,
   onSubmit,
   onCancel,
 }: Props) {
@@ -150,8 +152,17 @@ export default function PostCreateView({
           </Text>
           <View style={styles.imageRow}>
             {images.map((img, i) => (
-              <View key={i} style={styles.imageThumb}>
+              <View key={`${i}-${img}`} style={styles.imageThumb}>
                 <Image source={{ uri: img }} style={styles.imageThumbImg} resizeMode="cover" />
+                {/* 한 장만 빼는 방법이 없어서 잘못 고른 사진을 빼려면 처음부터 다시 골라야 했음(2026-12-02 오토파일럿) */}
+                <TouchableOpacity
+                  style={styles.imageRemove}
+                  onPress={() => onRemoveImage(i)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityLabel={`사진 ${i + 1} 빼기`}
+                >
+                  <Ionicons name="close" size={12} color={colors.textWhite} />
+                </TouchableOpacity>
               </View>
             ))}
             {images.length < 10 && (
@@ -299,6 +310,7 @@ const styles = StyleSheet.create({
   },
   imageRow: {
     flexDirection: "row",
+    flexWrap: "wrap", // 10장까지인데 한 줄이라 5장째부터 화면 밖으로 나갔음
     gap: 12,
   },
   // Figma: image slot 60×60
@@ -311,6 +323,18 @@ const styles = StyleSheet.create({
   imageThumbImg: {
     width: "100%",
     height: "100%",
+  },
+  imageRemove: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.neutral900,
+    opacity: 0.85,
+    alignItems: "center",
+    justifyContent: "center",
   },
   // Figma: add photo slot 60×60, camera icon 20×20
   imageAddBtn: {

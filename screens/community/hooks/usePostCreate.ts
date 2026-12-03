@@ -5,6 +5,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 
 const API_BASE = ENV.API_BASE_URL;
+const MAX_IMAGES = 10;
 
 // initialImages: 수정 모드에서 기존 글의 이미지 URL(이미 업로드된 것) — 새로 고르지 않으면 그대로 유지
 export function usePostCreate(initialImages: string[] = []) {
@@ -12,16 +13,25 @@ export function usePostCreate(initialImages: string[] = []) {
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<string[]>(initialImages);
 
+  // 고른 사진은 뒤에 붙임(10장까지). 예전엔 통째로 바꿔서 다시 고르면 앞서 고른 사진이, 수정 모드에선 원래 글 사진까지
+  // 사라졌음(2026-12-02 오토파일럿)
   async function pickImages() {
+    const room = MAX_IMAGES - images.length;
+    if (room <= 0) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
-      selectionLimit: 10,
+      selectionLimit: room,
       quality: 0.8,
     });
     if (!result.canceled) {
-      setImages(result.assets.map((a) => a.uri));
+      const picked = result.assets.map((a) => a.uri);
+      setImages((prev) => [...prev, ...picked.filter((u) => !prev.includes(u))].slice(0, MAX_IMAGES));
     }
+  }
+
+  function removeImage(index: number) {
+    setImages((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function uploadSingleImage(uri: string): Promise<string> {
@@ -33,8 +43,9 @@ export function usePostCreate(initialImages: string[] = []) {
       body: JSON.stringify({ filename }),
     });
 
-    const { url, path } = await presigned.json();
-    if (!url) throw new Error("Presigned URL 에러");
+    // 실패(로그인 만료 등)면 "Presigned URL 에러" 같은 개발용 문구가 그대로 보였음
+    const { url, path } = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string });
+    if (!url) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
 
     const file = await fetch(uri);
     const blob = await file.blob();
@@ -68,11 +79,8 @@ export function usePostCreate(initialImages: string[] = []) {
     try {
       setLoading(true);
 
-      const uploadedUrls: string[] = [];
-      for (const uri of images) {
-        // 이미 업로드된 이미지(수정 모드의 기존 URL)는 다시 올리지 않음
-        uploadedUrls.push(uri.startsWith("http") ? uri : await uploadSingleImage(uri));
-      }
+      // 이미 업로드된 이미지(수정 모드의 기존 URL)는 다시 올리지 않음. 한 장씩 차례로 올리던 것을 동시에(순서는 유지)
+      const uploadedUrls = await Promise.all(images.map((uri) => (uri.startsWith("http") ? uri : uploadSingleImage(uri))));
 
       const payload = { category: boardType, title: title.trim(), content: body.trim(), image_urls: uploadedUrls };
       // 수정이면 PATCH — 예전엔 글 상세의 "수정"이 빈 작성 화면을 열어서 저장하면 새 글이 하나 더 생겼음
@@ -98,5 +106,5 @@ export function usePostCreate(initialImages: string[] = []) {
     }
   }
 
-  return { loading, images, pickImages, submitPost };
+  return { loading, images, pickImages, removeImage, submitPost };
 }
