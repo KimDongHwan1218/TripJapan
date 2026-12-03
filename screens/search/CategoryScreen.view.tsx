@@ -1,4 +1,4 @@
-import React, { RefObject, useMemo, useState } from "react";
+import React, { RefObject, memo, useCallback, useMemo, useState } from "react";
 import { FlatList, Image, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
@@ -65,8 +65,12 @@ type Props = {
 };
 
 // 시트 목록 한 칸 — 사진이 있으면 사진이 주인공, 없으면 작은 줄. 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
-function PlaceCard({ p, meta, onPress }: { p: Place; meta: string; onPress: () => void }) {
+// memo: 지도를 끌 때마다(onRegionChangeComplete → region state) 화면이 다시 그려지는데, 예전엔 시트 카드 전부가
+// 같이 다시 그려져 저사양 폰에서 지도 끌기가 버벅였음(2026-12-02 코드 리뷰 검색 5번) → 장소·내 위치·onOpen이 같으면 건너뜀
+const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: { latitude: number; longitude: number } | null; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
+  const meta = metaOf(p, me);
+  const onPress = () => onOpen(p);
   if (p.thumbnail_url) {
     return (
       <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name}>
@@ -90,12 +94,15 @@ function PlaceCard({ p, meta, onPress }: { p: Place; meta: string; onPress: () =
       </View>
     </Press>
   );
-}
+});
 
 export default function CategoryScreenView(p: Props) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
-  const key = (x: Place) => String(x.id);
+  const key = useCallback((x: Place) => String(x.id), []);
+  const { me, onOpen } = p;
+  const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);
+  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: 20 }), [h]);
   const pts = useMemo(() => p.places.filter((x): x is Pt => x.latitude != null && x.longitude != null), [p.places]);
   const clusters = useMemo(() => clusterPoints(pts, p.region), [pts, p.region]);
   const sel = p.selected ? p.places.find((x) => key(x) === p.selected) ?? null : null;
@@ -164,8 +171,8 @@ export default function CategoryScreenView(p: Props) {
             <FlatList
               data={p.places}
               keyExtractor={key}
-              renderItem={({ item }) => <PlaceCard p={item} meta={metaOf(item, p.me)} onPress={() => p.onOpen(item)} />}
-              contentContainerStyle={{ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: 20 }}
+              renderItem={renderItem}
+              contentContainerStyle={listPad}
               ListEmptyComponent={<Text style={s.empty}>{p.error ? "불러오지 못했어요. 잠시 후 다시 찾아보세요" : "이 지역엔 찾는 곳이 없어요. 지도를 옮겨 보세요"}</Text>}
               showsVerticalScrollIndicator={false}
               initialNumToRender={6}
