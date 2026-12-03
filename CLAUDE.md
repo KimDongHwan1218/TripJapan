@@ -17,6 +17,7 @@
 | 이끌림·커뮤니티 방향(MZ, 유사 SNS) | [docs/research/attraction.md](docs/research/attraction.md) | 두 겹 시스템 적용(DESIGN.md) |
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
 | 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
+| 핵심 작업: 상용 앱 수준 디자인 시스템 v2(점검·선택지) | [docs/research/design-system-v2.md](docs/research/design-system-v2.md) | 2026-12-03 사용자 지시, 작업 중 |
 | 코드 리뷰·최적화 제안(결재 대기 목록) | [docs/research/code-review.md](docs/research/code-review.md) | 오토파일럿이 화면별로 적음 |
 | 왜 이렇게 됐는지 찾기 | [docs/HISTORY.md](docs/HISTORY.md) | 필요할 때만 |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
