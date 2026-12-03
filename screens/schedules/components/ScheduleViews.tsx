@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
+import { getTripPhase } from "@/domain/tripPhase";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { RouteInfo } from "@/hooks/useRouteInfo";
 import { koreanOnly } from "@/utils/korean";
@@ -62,6 +63,12 @@ export function TripMap(p: TripMapProps) {
   // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus)
   const states = cur ? scheduleItemStates(cur.day.date, list) : [];
   const today = new Date().toDateString();
+  // 정보 구조 공통(2026-12-03 사용자 #50): 이 화면엔 어느 여행인지·며칠차인지가 어디에도 없었음 → 시트 맨 위 여행 머리줄
+  const phase = getTripPhase(p.activeTrip);
+  const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
+  const phaseLabel = phase.status === "PRE"
+    ? `D-${Math.max(1, Math.ceil((new Date(p.activeTrip.start_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000))}`
+    : phase.status === "ONGOING" ? `${phase.dayNumber}일차 / ${phase.totalDays}일` : "다녀온 여행";
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
@@ -76,44 +83,41 @@ export function TripMap(p: TripMapProps) {
 
       {h > 0 && (
         <SnapSheet h={h}>
+          <View style={s.head}>
+            <Text style={type.t4}>{getCityLabel(p.activeTrip.city)} 여행 · {phaseLabel}</Text>
+            <Text style={t.sub}>{md(p.activeTrip.start_date)} – {md(p.activeTrip.end_date)} · {phase.totalDays}일</Text>
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.days}>
             {p.schedulesByDay.map((ds, i) => {
               const d = new Date(ds.day.date);
               const on = i === p.currentDayIndex;
               return (
                 <Press key={ds.day.id} onPress={() => p.onSelectDay(i)} style={[s.day, on && s.dayOn]}>
-                  <Text style={[s.dayTop, on && s.dayTextOn]}>{d.toDateString() === today ? "오늘" : WEEK[d.getDay()]}</Text>
-                  <Text style={[s.dayNum, on && s.dayTextOn]}>{d.getDate()}</Text>
+                  <Text style={[s.dayTop, on && s.dayTextOn]}>{d.toDateString() === today ? "오늘" : `${i + 1}일차`}</Text>
+                  <Text style={[s.dayNum, on && s.dayTextOn]}>{d.getDate()}<Text style={[t.cap, on && s.dayTextOn]}>{WEEK[d.getDay()]}</Text></Text>
                 </Press>
               );
             })}
           </ScrollView>
           <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+            {/* C 도구 중심: 표처럼 촘촘하게 — 왼쪽 시간 열, 이름 한 줄, 다음 장소까지 도보 시간은 오른쪽. 핀 번호는 지도와 같음 */}
             {list.map((item, i) => {
               const st = states[i];
+              const m = p.mapSchedules.findIndex((x) => x.id === item.id);
+              const sg = m >= 0 && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? p.routeInfo?.segments?.[m] : undefined;
               return (
-                <View key={item.id} style={s.item}>
-                  <View style={s.rail}>
-                    <View style={[s.pin, st === "now" ? s.pinNow : st === "done" ? s.pinDone : null]}>
-                      <Text style={s.pinText}>{i + 1}</Text>
-                    </View>
-                    {i < list.length - 1 && <View style={s.line} />}
+                <View key={item.id} style={s.rowC}>
+                  <Text style={[s.timeC, st === "now" && { color: mix.red, fontWeight: "700" }]}>{time(item) ?? "—"}</Text>
+                  <View style={[s.dotC, st === "now" ? s.pinNow : st === "done" ? s.pinDone : null]}>
+                    <Text style={[t.cap, { color: "#FFFFFF", fontWeight: "700" }]}>{i + 1}</Text>
                   </View>
-                  <View style={s.itemBody}>
-                    <Text style={[t.name, st === "done" && { color: ui.sub }]} numberOfLines={2}>{item.activity}</Text>
-                    {/* 이름 아래엔 시간만 — 오른쪽 끝 시간은 어색했고, 주소는 필요 없다(2026-11-14 사용자) */}
-                    {time(item) || st === "now" ? (
-                      <Text style={t.sub}>
-                        {st === "now" ? <Text style={[t.sub, { color: mix.red, fontWeight: "700" }]}>{time(item) ? "다음 " : "다음"}</Text> : null}
-                        {time(item)}
-                      </Text>
-                    ) : null}
-                  </View>
+                  <Text style={[t.name, { flex: 1 }, st === "done" && { color: ui.sub }]} numberOfLines={1}>{item.activity}</Text>
+                  {sg ? <Text style={t.cap}>→ {sg.duration}</Text> : null}
                 </View>
               );
             })}
             {cur && (
-              <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add} />
+              <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={[s.add, { marginTop: 16 }]} />
             )}
           </ScrollView>
         </SnapSheet>
@@ -179,6 +183,10 @@ export function EmptyTrip({
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
   record: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: "rgba(255,255,255,0.85)", ...float },
+  rowC: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: mix.gutter, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: mix.line },
+  timeC: { ...t.sub, width: 42, fontVariant: ["tabular-nums"] },
+  dotC: { width: 20, height: 20, borderRadius: corner.full, backgroundColor: mix.ink, alignItems: "center", justifyContent: "center" },
+  head: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 2 },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
