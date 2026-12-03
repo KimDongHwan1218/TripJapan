@@ -174,9 +174,12 @@ export default function DetailScreenContainer() {
   const canPlan = !!activeTrip && getTripPhase(activeTrip).status !== "POST" && !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
   const placeName = place?.name_ko || place?.name || "";
   const inDay = canPlan ? tripDays.findIndex((d) => schedules.some((x) => x.trip_day_id === d.id && ((typeof place?.id === "number" && x.place_id === (place.id as any)) || x.place_name === placeName))) : -1;
+  // 이미 담긴 날을 다시 누르거나 요청 중 연타하면 같은 일정이 두 번 들어갔음(17회차 버그 찾기) → 담긴 날·요청 중엔 무시
+  const adding = useRef(false);
   const addToDay = async (i: number) => {
     const day = tripDays[i];
-    if (!day || !place) return;
+    if (!day || !place || i === inDay || adding.current) return;
+    adding.current = true;
     try {
       await addSchedule(day.id, {
         activity: placeName,
@@ -189,6 +192,8 @@ export default function DetailScreenContainer() {
       showToast(`${i + 1}일차에 담았어요`, "success");
     } catch {
       showToast("일정에 담지 못했어요. 다시 시도해 주세요.", "error");
+    } finally {
+      adding.current = false;
     }
   };
 
