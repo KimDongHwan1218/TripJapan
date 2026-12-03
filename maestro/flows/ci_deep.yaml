@@ -97,6 +97,10 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_d07_anime
 - tapOn:
     id: "tab-search"
+# 편의시설 '내 위치에서 가장 가까운 곳' 카드는 일본 안에서만 뜸 — 에뮬레이터 위치를 도쿄역으로(2026-12-03 15회차)
+- setLocation:
+    latitude: 35.6812
+    longitude: 139.7671
 - tapOn:
     text: "편의시설"
     optional: true
