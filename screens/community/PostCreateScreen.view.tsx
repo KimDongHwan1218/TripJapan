@@ -4,7 +4,7 @@ import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackButton } from "@/components/kit";
+import { BackButton, type } from "@/components/kit";
 import { getCategoryLabel } from "./utils/postSelectors";
 
 const BOARDS = [
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   },
   backBtn: { padding: 4 },
   headerTitle: {
-    fontSize: 16,
+    ...type.t5,
     fontWeight: "700",
     color: colors.textPrimary,
   },
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   // Figma: placeholder Medium 14px #8E9196
   dropdownText: {
-    fontSize: 14,
+    ...type.t6,
     color: colors.neutral500,
     fontWeight: "500",
   },
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   dropdownItemText: {
-    fontSize: 14,
+    ...type.t6,
     color: colors.textSecondary,
   },
   dropdownItemTextSelected: {
@@ -289,12 +289,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   titleInput: {
-    fontSize: 14,
+    ...type.t6,
     color: colors.textPrimary,
   },
   // Figma: content textarea 320×160, Medium 14px #8E9196 placeholder
   contentInput: {
-    fontSize: 14,
+    ...type.t6,
     fontWeight: "500",
     color: colors.textPrimary,
     lineHeight: 20,
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   // Figma: image section — guide text + 60×60 slots
   imageSection: { gap: 12 },
   imageGuide: {
-    fontSize: 12,
+    ...type.t8,
     color: colors.textSecondary,
     lineHeight: 16,
   },
@@ -370,8 +370,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral300,
   },
   submitBtnText: {
+    ...type.t5,
     color: colors.textWhite,
-    fontSize: 16,
     fontWeight: "700",
   },
 });

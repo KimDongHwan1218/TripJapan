@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollVie
 import Text from "@/components/ui/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
+import { SubTop, type } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -178,8 +178,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "space-between",
   },
-  titleLine1: { fontSize: 18, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  titleLine2: { fontSize: 18, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
+  titleLine1: { ...type.t4, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
+  titleLine2: { ...type.t4, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
   toggleBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.primary,
   },
-  toggleText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+  toggleText: { ...type.t8, fontWeight: "600", color: colors.primary },
 
   // 이미지 영역: 홈_번역 textarea와 같은 위치/크기
   imageArea: {
@@ -210,8 +210,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  imagePlaceholderText: { fontSize: 14, fontWeight: "600", color: colors.textTertiary },
-  imagePlaceholderSub: { fontSize: 12, color: colors.neutral300 },
+  imagePlaceholderText: { ...type.t6, fontWeight: "600", color: colors.textTertiary },
+  imagePlaceholderSub: { ...type.t8, color: colors.neutral300 },
 
   sourceRow: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12 },
   sourceBtn: {
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.neutral100,
   },
-  sourceText: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
+  sourceText: { ...type.t6, fontWeight: "600", color: colors.textPrimary },
 
   button: {
     marginHorizontal: 26, // Figma x=26·308(360 화면) — 넓은 폰에선 같이 늘어남
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonDisabled: { backgroundColor: colors.neutral300 },
-  buttonText: { fontSize: 16, fontWeight: "700", color: colors.textWhite },
+  buttonText: { ...type.t5, fontWeight: "700", color: colors.textWhite },
 
   resultWrap: {
     marginHorizontal: 20,
@@ -246,6 +246,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     gap: 8,
   },
-  resultLabel: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
-  resultText: { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
+  resultLabel: { ...type.t8, fontWeight: "600", color: colors.textTertiary },
+  resultText: { ...type.t6, color: colors.textPrimary, lineHeight: 20 },
 });

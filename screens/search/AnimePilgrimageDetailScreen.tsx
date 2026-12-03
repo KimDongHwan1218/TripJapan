@@ -11,7 +11,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { SubTop } from "@/components/kit";
+import { SubTop, type } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
 import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   backBtn: { padding: 4 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700", color: colors.textPrimary },
+  headerTitle: { ...type.t5, flex: 1, textAlign: "center", fontWeight: "700", color: colors.textPrimary },
 
   mapArea: { flex: 1, position: "relative" },
   mapLoading: { flex: 1, justifyContent: "center", alignItems: "center" },
@@ -233,16 +233,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8, padding: spacing.lg },
-  emptyDetailText: { fontSize: 12, color: colors.textTertiary, textAlign: "center" },
-  retryText: { fontSize: 13, fontWeight: "600", color: colors.primary },
+  emptyDetailText: { ...type.t8, color: colors.textTertiary, textAlign: "center" },
+  retryText: { ...type.t7, fontWeight: "600", color: colors.primary },
 
   detailContent: { padding: spacing.lg, gap: 12 },
-  detailName: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
+  detailName: { ...type.t5, fontWeight: "700", color: colors.textPrimary },
 
   sceneBadge: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
-  sceneBadgeText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+  sceneBadgeText: { ...type.t8, fontWeight: "600", color: colors.primary },
 
-  detailDesc: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  detailDesc: { ...type.t6, lineHeight: 20, color: colors.textSecondary },
 
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tagChip: {
@@ -251,8 +251,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  tagChipText: { fontSize: 12, color: colors.textTertiary },
+  tagChipText: { ...type.t8, color: colors.textTertiary },
 
   sourceRow: { flexDirection: "row", gap: 16, marginTop: 4 },
-  sourceLink: { fontSize: 12, fontWeight: "600", color: colors.primary },
+  sourceLink: { ...type.t8, fontWeight: "600", color: colors.primary },
 });

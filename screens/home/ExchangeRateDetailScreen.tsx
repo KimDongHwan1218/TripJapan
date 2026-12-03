@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { SubTop } from "@/components/kit";
+import { SubTop, type } from "@/components/kit";
 import { layout, colors, spacing, radius } from "@/styles";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 
@@ -120,21 +120,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   mainText: {
-    fontSize: 18,
+    ...type.t4,
     fontWeight: "700",
     color: colors.textPrimary,
     lineHeight: 25,
     letterSpacing: -0.5,
   },
   mainTextBold: {
-    fontSize: 18,
+    ...type.t4,
     fontWeight: "700",
     color: colors.textPrimary,
   },
 
   // Figma: "전날 기준 30▲ 입니다." y=182
   subText: {
-    fontSize: 14,
+    ...type.t6,
     color: colors.textSecondary,
     fontWeight: "400",
   },
@@ -169,8 +169,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral100,
   },
   field: {
+    ...type.t4,
     flex: 1,
-    fontSize: 18,
     fontWeight: "600",
     color: colors.textPrimary,
     textAlign: "center",
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   fieldUnit: {
-    fontSize: 14,
+    ...type.t6,
     fontWeight: "500",
     color: colors.textTertiary,
     minWidth: 40,
