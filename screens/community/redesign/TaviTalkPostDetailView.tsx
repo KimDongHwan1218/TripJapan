@@ -339,6 +339,9 @@ export default function TaviTalkPostDetailView({
             style={[styles.sendBtn, (!input.trim() || submittingComment) && styles.sendBtnDisabled]}
             onPress={onSubmitComment}
             disabled={!input.trim() || submittingComment}
+            accessibilityRole="button"
+            accessibilityLabel="댓글 등록"
+            hitSlop={10}
           >
             {submittingComment ? (
               <ActivityIndicator size="small" color={colors.textWhite} />

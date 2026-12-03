@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,6 +44,19 @@ export default function PostCreateScreenContainer() {
     });
   }
 
+  // '여행후기' 칩은 화면을 여행후기 전용 흐름으로 통째로 바꿔서, 쓰던 제목·본문·사진이 그 화면엔 안 쓰임 —
+  // 드롭다운이 칩이 되며 잘못 누르기 쉬워짐(17회차 버그 찾기) → 쓴 게 있으면 한 번 묻기
+  const changeBoardType = (next: typeof boardType) => {
+    if (next === "review" && (title.trim() || body.trim() || images.length)) {
+      Alert.alert("여행후기로 바꿀까요?", "여행후기는 다녀온 여행의 리뷰를 모아 올려요. 지금 쓴 글은 쓰이지 않아요.", [
+        { text: "그대로 쓰기", style: "cancel" },
+        { text: "여행후기로", onPress: () => setBoardType(next) },
+      ]);
+      return;
+    }
+    setBoardType(next);
+  };
+
   // "여행후기"는 프리폼 글쓰기 대신 여행 선택 -> 방문 장소 리뷰 모아 게시하는 전용 플로우 사용
   if (boardType === "review") {
     return <TripReviewComposeScreen />;
@@ -56,7 +70,7 @@ export default function PostCreateScreenContainer() {
       images={images}
       loading={loading}
       editing={!!editPost}
-      onChangeBoardType={setBoardType}
+      onChangeBoardType={changeBoardType}
       onChangeTitle={setTitle}
       onChangeBody={setBody}
       onPickImages={pickImages}

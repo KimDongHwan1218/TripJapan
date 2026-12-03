@@ -15,10 +15,12 @@ type Props = {
   city?: string; // 여행 도시(TripCity) — 그날 일정이 없을 때 지도 중심
   height?: number; // 기본 220(A). 일정 화면 시안에서 키우거나 줄임
   fitPadding?: { top: number; right: number; bottom: number; left: number }; // 지도 위에 시트가 덮일 때 핀이 가리지 않게
+  // 핀 번호를 목록 번호와 맞출 때(좌표 없는 메모 일정이 섞이면 걸러 낸 뒤 순번이 목록과 달라짐 — 17회차). 없으면 좌표 있는 것만 1부터
+  numberOf?: (s: Schedule, idx: number) => number;
 };
 
 
-const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, height = 220, fitPadding }, ref) => {
+const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, height = 220, fitPadding, numberOf }, ref) => {
   const mapRef = useRef<MapView>(null);
   useImperativeHandle(ref, () => mapRef.current as MapView);
   const [mapReady, setMapReady] = useState(false);
@@ -94,7 +96,7 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
       )}
 
       {valid.map((s, idx) => (
-        <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={idx + 1} title={s.activity} />
+        <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={numberOf ? numberOf(s, idx) : idx + 1} title={s.activity} />
       ))}
     </MapView>
   );

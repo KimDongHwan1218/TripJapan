@@ -180,7 +180,7 @@ export default function DetailView(p: DetailProps) {
                   ) : p.distanceKm !== null ? (
                     <Text style={t.sub}>{formatKm(p.distanceKm)}</Text>
                   ) : null}
-                  <Press onPress={() => openDirections(place)} style={s.gmaps} scaleTo={0.9} accessibilityLabel="구글 지도로 길찾기">
+                  <Press onPress={() => openDirections(place)} style={s.gmaps} scaleTo={0.9} hitSlop={8} accessibilityLabel="구글 지도로 길찾기">
                     <GoogleMapsIcon size={iconSize.m} />
                   </Press>
                 </View>

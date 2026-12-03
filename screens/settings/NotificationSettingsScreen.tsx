@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import { Press, type as kitType } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestNotificationPermission, registerPushToken } from "@/services/notifications";
@@ -103,7 +103,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <View style={styles.container}>
-      <Header backwardButton="simple" title="알림 설정" />
+      <SubTop title="알림 설정" background={colors.background} />
 
       <View style={styles.content}>
         {osOff ? (

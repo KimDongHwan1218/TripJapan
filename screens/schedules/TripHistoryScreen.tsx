@@ -102,6 +102,17 @@ export default function TripHistoryScreen() {
         <View style={s.center}>
           <Spinner onRetry={loadTrips} />
         </View>
+      ) : tripsState.status === "error" && trips.length === 0 ? (
+        // 목록을 못 받았을 때도 "아직 여행이 없어요"가 떠서 여행이 지워진 줄 알게 했음(2026-12-02 오토파일럿 리뷰) → 실패와 0건을 나눔
+        <View style={s.center}>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="여행을 불러오지 못했어요"
+            description="잠시 후 다시 해주세요"
+            actionLabel="다시 시도"
+            onAction={() => loadTrips()}
+          />
+        </View>
       ) : trips.length === 0 ? (
         <View style={s.center}>
           <EmptyState icon="airplane-outline" title="아직 여행이 없어요" description="첫 여행을 만들어보세요" />

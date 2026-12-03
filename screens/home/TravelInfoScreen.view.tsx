@@ -1,7 +1,7 @@
 import { View, FlatList, TouchableOpacity, Image, StyleSheet, ScrollView, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import Header from "@/components/Header/Header";
+import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 import type { TravelInfoItem, TravelCategory } from "./hooks/useTravelInfo";
 
@@ -38,7 +38,7 @@ export default function TravelInfoView({
 }: Props) {
   return (
     <View style={styles.container}>
-      <Header backwardButton="simple" title="여행 정보" />
+      <SubTop title="여행 정보" background={colors.background} />
 
       {/* 카테고리 탭 */}
       <ScrollView
