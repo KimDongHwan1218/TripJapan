@@ -323,3 +323,32 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 - 시안 A·B·D CI 실패(2차 47112278624 등): CI 흐름이 설정 첫 카드 자리를 눌렀는데 시안에선 그 카드가 타비톡 '내 프로필'로 넘어감 → "프로필 편집" 글자로(ia-base 4ef1c23). 시안 D 뒤로 동작은 `backBehavior="history"`(ia-d 0aa02b4).
 - 승인 묶음 의미 충돌 점검(서브에이전트, autopilot/merge-approved 27개): 두 번 이상 고친 파일 13개(즐겨찾기·타비톡 Context, 로그인 2, 리뷰 쓰기, 글 상세, 글쓰기, 일정 편집, 날씨, 환율·번역) — 합쳐서 틀어지는 곳 없음. fetchTimeout 이중 시간 초과 없음.
   곁가지 발견(합침과 무관, 작음): community-stale(#93) `removePost`가 그 게시판 offset을 안 줄여서, 글을 지운 뒤 '더 보기'가 한 칸 건너뛰어 글 하나를 놓침 → 합친 뒤 고칠 후보.
+## 설정·번역·홈 상세 화면 (2026-12-02, 오토파일럿 4회차)
+
+코드 경로를 따라가 확인(실기기 재현은 안 함). 1번은 서버 브랜치 `autopilot/users-auth`로 고쳐 결재 대기.
+1. **[보안] 회원 정보 API에 본인 확인 없음** — 서버 `routes/users.js` GET·PATCH `/:userId`, `routes/profiles.js` PATCH `/:userId`. 토큰 검사가 없고 users.id가 순번이라 누구나 전 회원 이메일·전화번호 조회·변경 가능. → 고침(requireAuth + 본인만). 남은 것: `POST /profiles/upload-url`(앱 `useProfileUpload`가 토큰을 안 보냄 → 앱 다음 빌드 때 같이), `POST /users/images`(인증 없음, 앱에서 쓰는지 확인 필요).
+2. **회원 탈퇴가 실제로는 아무것도 안 지움** — 앱 `AuthContext.deleteAccount`가 `DELETE /users/:id`를 부르는데 서버에 그 경로가 없음(404를 삼키고 로그아웃만). 스토어 정책상 삭제 필요 → 무엇을 지울지 사용자 결정 대기.
+3. **음성 번역: 녹음 중 뒤로 가면 마이크가 계속 켜짐** — `screens/home/translation/VoiceTranslationScreen.tsx:39-74` 정리 effect 없음 → 다시 들어오면 "녹음을 시작할 수 없어요". 제안: ref + 언마운트 때 stopAndUnloadAsync.
+4. **날씨 상세: 실패하면 스피너가 끝없이, 칩을 빨리 바꾸면 이전 도시 날씨가 뜸** — `WeatherDetailScreen.tsx:74-110`. 제안: 오류 상태 + 다시 시도, alive 플래그.
+5. **환율 상세: 실패하면 스피너가 끝없이** — `ExchangeRateDetailScreen.tsx:35`, `hooks/useExchangeRate.ts:31`(res.ok 안 봄). 홈 쪽은 #19 브랜치에서 고침, 상세는 남음.
+6. **알림 설정이 실제로 아무것도 안 바꿈** — `services/notifications.ts:41`의 `POST /users/:id/push-token`이 서버에 없음(404 삼킴), 토글은 기기 저장소에만. 제안: 서버 경로 추가 전까진 "준비 중" 표시.
+7. **공지사항: 서버 실패·0건이면 가짜 공지("이용약관 개정 안내")가 보임** — `screens/settings/NoticeScreen.tsx:52-54` MOCK_NOTICES. 눌러도 "내용을 불러올 수 없어요". 제안: 가짜 공지 삭제, 오류·빈 상태.
+8. **프로필 저장 실패 시 반응 없음, Hooks 규칙 위반** — `ProfileEditScreen.container.tsx:12`(useState 전에 return null), `:47-50`(try/catch·저장 중 표시 없음).
+9. **번역 결과에 `&#39;`·`&quot;`가 섞임** — 서버 `routes/translation.js` Google 번역 기본 format이 html. 제안: `format: "text"`(서버).
+10. **이미지 번역: 언어 바꾸면 이전 원문이 남음, 원본 크기 그대로 업로드** — `ImageTranslationScreen.tsx:30,77`. 제안: 원문도 지우기, quality 0.7.
+11. **갈 수 없는 화면** — `TravelInfoScreen.*`(어디서도 이동 안 함, Detail 라우트가 자기 자신), 지울지 결정 필요.
+12. **작은 것** — 하드코딩 색(EmergencyContacts·TranslationSelect·domain/weather), 날씨 코드표가 `domain/weather.ts`와 상세 화면에 따로(80~82를 한쪽은 '뇌우' 한쪽은 '소나기'), 번역 화면 안 쓰는 스타일, `TextTranslationScreen` 폭 320/308 고정, RN `Clipboard`(deprecated → expo-clipboard).
+
+## 인증·즐겨찾기 (2026-12-02, 오토파일럿 4회차)
+
+코드로 확인. 1~5는 서버 `autopilot/auth-hardening` + 앱 `autopilot/auth-client`로 고쳐 결재 대기.
+1. **[보안] 로그인 토큰 가로채기** — 서버 `routes/auth.js` `/session/init`이 아무 redirectUri나 받고, `/session/consume/:id`는 id만 알면 결과를 가져감 → 허용 목록·10분 만료·secret(지금은 보낼 때만 검사, **새 앱 빌드가 퍼지면 필수로 바꿀 것**).
+2. **[보안] refresh 토큰을 API에 씀, 관리자 토큰이 requireAuth를 userId 없이 통과, /auth/refresh가 access·관리자 토큰으로 재발급** → typ(access/refresh), userId 필수.
+3. **[보안] 리뷰 작성자 위조** — `POST /places/:id/reviews`가 본문 user_id를 믿음 → 토큰 우선(토큰 없는 요청은 **새 앱 빌드 뒤 거절로 바꿀 것**).
+4. **[보안] /bookings 전체 무인증**(앱 안 씀) → 연결 해제.
+5. **[보안] 미인증 이메일로 계정 합침** → 카카오 is_email_verified·구글 email_verified일 때만.
+6. **[보안] 남은 것** — `/auth/kakao/token`이 토큰의 app_id를 확인 안 함(다른 카카오 앱 토큰으로 로그인), `POST /users/images` 무인증, `/translate/*` 무인증(번역 비용 남용 가능), 로그아웃해도 서버에서 토큰 무효화 없음, 토큰이 AsyncStorage 평문(SecureStore 권장).
+7. **토큰 재발급 경쟁** — `AuthContext.tsx:54-82` 시작 때 백그라운드 refresh가 늦게 오면 그사이 다른 계정으로 로그인한 세션을 덮음, 진행 중 refresh 공유 없음, 401 재시도는 여행 생성 한 곳뿐. 제안: 공통 fetch 래퍼(401 → refresh 하나 공유 → 재시도).
+8. **즐겨찾기** — 실패 시 요청 전 목록으로 통째 되돌려 연달아 누른 다른 변경까지 사라짐(`FavoritesContext.tsx:75,100,120`), 로그아웃 뒤 이전 사용자 즐겨찾기가 기기에 남아 보임(`:57`).
+9. **로그인 버튼 다시 누르면 폴링 두 개** — `KakaoLogin.tsx:29-48` 이전 타이머를 안 지우고 cancelledRef를 되돌림.
+- 문제 없음: test-login은 비밀값 없으면 404·timingSafeEqual, favorites·trips·schedules·community 쓰기는 requireAuth + 토큰 userId.
