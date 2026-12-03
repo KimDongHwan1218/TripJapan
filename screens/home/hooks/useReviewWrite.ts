@@ -47,10 +47,13 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ filename }),
     });
-    const { url, path } = await presigned.json();
+    // 업로드 주소·올리기 결과를 확인 안 해서, 실패해도 없는 파일 주소로 리뷰가 저장돼 깨진 사진이 남았음(2026-12-02 오토파일럿)
+    const { url, path } = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string });
+    if (!url) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
     const file = await fetch(uri);
     const blob = await file.blob();
-    await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+    const put = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+    if (!put.ok) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
     return `https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/post-images/${path}`;
   }
 
