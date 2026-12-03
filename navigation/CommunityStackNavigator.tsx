@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import CommunityScreen from "../screens/community/CommunityScreen";
 import PostCreateScreen from "../screens/community/PostCreateScreen";
+import PostSearchScreen from "../screens/community/PostSearchScreen";
 import PostDetailScreen from "../screens/community/redesign/TaviTalkPostDetailContainer";
 import BoardScreen from "../screens/community/BoardScreen";
 import HotPostsScreen from "../screens/community/HotPostsScreen";
@@ -30,6 +31,7 @@ export type CommunityStackParamList = {
   };
 
   HotPostsScreen: undefined;
+  PostSearchScreen: undefined;
   // 프로필(나·남 공용) — userId = users.id(posts.user_id)
   ProfileScreen: { userId: number };
   MyPostsScreen: undefined;
@@ -60,6 +62,7 @@ export default function CommunityStackNavigator() {
       <Stack.Screen name="CommunityScreen" component={CommunityScreen} />
       <Stack.Screen name="BoardScreen" component={BoardScreen} />
       <Stack.Screen name="HotPostsScreen" component={HotPostsScreen} />
+      <Stack.Screen name="PostSearchScreen" component={PostSearchScreen} />
       <Stack.Screen name="MyPostsScreen" component={MyPostsScreen} />
       <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
       <Stack.Screen name="PostCreateScreen" component={PostCreateScreen} />
