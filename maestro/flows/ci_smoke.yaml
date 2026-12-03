@@ -68,6 +68,10 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_11_weather
 - back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
+# 탭 두 번 = 검색 첫 화면. 위 ci_05b에서 연 카테고리 지도가 검색 탭 스택에 남아 있어 한 번만 누르면
+# 애니성지 칸을 못 찾고 카테고리 지도가 찍혔음(#23 × #41, 19회차)
+- tapOn:
+    id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
