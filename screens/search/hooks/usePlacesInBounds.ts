@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Region } from "react-native-maps";
 import { ENV } from "@/config/env";
 import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/cities";
@@ -76,6 +76,9 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
   const [places, setPlaces] = useState<Place[]>(cached?.places ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  // 실패한 뒤 다시 받기 — 예전엔 지도를 움직여야만('이 지역 다시 찾기') 다시 받을 수 있었음(21회차 점검표)
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     if (!bounds) return;
@@ -98,7 +101,7 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, attempt]);
 
-  return { places, loading, error };
+  return { places, loading, error, retry };
 }

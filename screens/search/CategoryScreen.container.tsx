@@ -42,7 +42,7 @@ export default function CategoryScreenContainer() {
     return () => clearTimeout(timer);
   }, [input]);
 
-  const { places, loading, error } = usePlacesInBounds(bounds, cat, query);
+  const { places, loading, error, retry } = usePlacesInBounds(bounds, cat, query);
 
   // 찾은 곳에서 화면 너비의 30% 넘게 움직였거나 많이 확대·축소하면 "이 지역 다시 찾기"
   const moved =
@@ -65,6 +65,7 @@ export default function CategoryScreenContainer() {
       places={places}
       loading={loading}
       error={error}
+      onRetry={retry}
       me={me}
       cat={cat}
       input={input}
