@@ -94,6 +94,7 @@ export default function CategoryScreenContainer() {
       selected={selected}
       onBack={() => navigation.goBack()}
       root={root}
+      onOpenRecent={(r) => navigation.navigate("DetailScreen", { placeId: r.placeId, source: r.source })}
       onShortcut={(k) => navigation.navigate(k === "anime" ? "AnimePilgrimageList" : k === "facility" ? "FacilityScreen" : "FavoritesScreen")}
       onChangeInput={setInput}
       onSubmit={() => setQuery(input.trim())}

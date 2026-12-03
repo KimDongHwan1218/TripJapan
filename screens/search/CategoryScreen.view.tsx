@@ -16,6 +16,8 @@ import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
 import type { Place } from "./hooks/usePlaces";
+import RecentPlaces from "./components/RecentPlaces";
+import type { RecentPlace } from "@/hooks/useRecentPlaces";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
 // 시안: 아티팩트 3차 "검색 — 지도 + 사진 시트", "검색 — 핀 누름"
@@ -63,6 +65,8 @@ type Props = {
   // 선택지 3「지도가 루트」(정보 구조 C): 탭 첫 화면일 때 — 뒤로 버튼 대신 허브에 있던 바로가기(애니성지·편의시설·저장한 곳)를 칩으로
   root?: boolean;
   onShortcut?: (key: "anime" | "facility" | "favorites") => void;
+  // 루트일 때 시트 맨 위 '최근 본 곳'(허브가 없는 C에서 놓을 자리 — 2026-12-03)
+  onOpenRecent?: (p: RecentPlace) => void;
   onChangeInput: (v: string) => void;
   onSubmit: () => void;
   onSelectCat: (key: string) => void;
@@ -180,6 +184,7 @@ export default function CategoryScreenView(p: Props) {
               data={p.places}
               keyExtractor={key}
               renderItem={({ item }) => <PlaceCard p={item} meta={metaOf(item, p.me)} onPress={() => p.onOpen(item)} />}
+              ListHeaderComponent={p.root && p.onOpenRecent ? <View style={{ marginHorizontal: -ui.gutter, marginBottom: 8 }}><RecentPlaces space="none" onOpen={p.onOpenRecent} /></View> : null}
               contentContainerStyle={{ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: 20 }}
               ListEmptyComponent={<Text style={s.empty}>{p.error ? "불러오지 못했어요. 잠시 후 다시 찾아보세요" : "이 지역엔 찾는 곳이 없어요. 지도를 옮겨 보세요"}</Text>}
               showsVerticalScrollIndicator={false}
