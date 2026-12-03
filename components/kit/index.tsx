@@ -43,6 +43,7 @@ export function Press({
   scaleTo = 0.97,
   pressedBg,
   accessibilityLabel,
+  hitSlop,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -52,6 +53,8 @@ export function Press({
   scaleTo?: number;
   pressedBg?: string;
   accessibilityLabel?: string;
+  /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상) */
+  hitSlop?: number;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   const to = (toValue: number) =>
@@ -64,6 +67,7 @@ export function Press({
       onPressOut={() => to(0)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      hitSlop={hitSlop}
       style={outerStyle}
     >
       <Animated.View

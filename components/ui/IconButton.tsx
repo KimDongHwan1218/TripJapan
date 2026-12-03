@@ -9,6 +9,8 @@ type Props = {
   color?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** 화면 읽기 프로그램이 읽을 이름 — 아이콘만 있어서 없으면 "버튼"으로만 읽힘 */
+  label?: string;
 };
 
 const DEFAULT_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -21,12 +23,16 @@ export default function IconButton({
   color = colors.textPrimary,
   disabled = false,
   style,
+  label,
 }: Props) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       hitSlop={DEFAULT_HIT_SLOP}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
       android_ripple={{ color: colors.neutral200, radius: size }}
       style={({ pressed }) => [
         styles.base,
