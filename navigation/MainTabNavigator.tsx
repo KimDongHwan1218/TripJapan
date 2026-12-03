@@ -27,42 +27,20 @@ export type MainTabParamList = {
 
 type TabConfig = {
   name: keyof MainTabParamList;
+  label: string;
   component: React.ComponentType<any>;
   iconActive: keyof typeof Ionicons.glyphMap;
   iconInactive: keyof typeof Ionicons.glyphMap;
 };
 
+// 탭 — 정보 구조 A 여행 중심: 여행 단계 순서(오늘 → 일정 → 둘러보며 담기 → 나누기 → 나)(2026-12-03 사용자 #50).
+// 라우트 이름(홈·검색·설정…)은 navigate 호출이 많아 그대로 두고 보이는 이름만 label로. 공통: 설정 → 내 정보, 검색 → 동작이 아니라 내용 이름
 const TABS: TabConfig[] = [
-  {
-    name: "홈",
-    component: HomeStackNavigator,
-    iconActive: "home",
-    iconInactive: "home-outline",
-  },
-  {
-    name: "일정",
-    component: ScheduleStackNavigator,
-    iconActive: "calendar",
-    iconInactive: "calendar-outline",
-  },
-  {
-    name: "타비톡",
-    component: CommunityStackNavigator,
-    iconActive: "chatbubbles",
-    iconInactive: "chatbubbles-outline",
-  },
-  {
-    name: "검색",
-    component: SearchStackNavigator,
-    iconActive: "search",
-    iconInactive: "search-outline",
-  },
-  {
-    name: "설정",
-    component: SettingsStackNavigator,
-    iconActive: "settings",
-    iconInactive: "settings-outline",
-  },
+  { name: "홈", label: "오늘", component: HomeStackNavigator, iconActive: "today", iconInactive: "today-outline" },
+  { name: "일정", label: "일정", component: ScheduleStackNavigator, iconActive: "calendar", iconInactive: "calendar-outline" },
+  { name: "검색", label: "둘러보기", component: SearchStackNavigator, iconActive: "compass", iconInactive: "compass-outline" },
+  { name: "타비톡", label: "타비톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
+  { name: "설정", label: "내 정보", component: SettingsStackNavigator, iconActive: "person", iconInactive: "person-outline" },
 ];
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -102,13 +80,14 @@ export default function MainTabs() {
           },
         }}
       >
-        {TABS.map(({ name, component, iconActive, iconInactive }) => (
+        {TABS.map(({ name, label, component, iconActive, iconInactive }) => (
           <Tab.Screen
             key={name}
             name={name}
             component={component}
             options={({ route }) => ({
               // UI 자동화(Maestro)용 고유 ID — 글자 "홈"으로 찾으면 안드로이드 시스템 홈 버튼(접근성 이름 "홈")을 눌러버림
+              tabBarAccessibilityLabel: label,
               tabBarButtonTestID: `tab-${TAB_TEST_ID[name]}`,
               tabBarStyle:
                 HIDE_TABBAR.has(getFocusedRouteNameFromRoute(route) ?? "")
@@ -128,7 +107,7 @@ export default function MainTabs() {
                     { color, fontWeight: focused ? "700" : "600" },
                   ]}
                 >
-                  {name}
+                  {label}
                 </Text>
               ),
             })}
