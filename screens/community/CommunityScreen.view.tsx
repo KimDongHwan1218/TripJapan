@@ -33,7 +33,7 @@ type Props = {
   onLoadMore: () => void;
   onPressPost: (id: number) => void;
   onPressAuthor: (userId: number) => void;
-  onPressBoard: (board: { key: string; label: string; notice?: string }) => void;
+  onPressBoard: (board: { key: string; label: string; notice?: string; event?: { description: string | null; endsAt: string | null; requireImage: boolean } }) => void;
   events: EventBoard[];
   onPressMe: () => void;
   onPressWrite: () => void;
@@ -99,7 +99,14 @@ export default function CommunityScreenView(p: Props) {
         return (
           <Press
             key={ev.key}
-            onPress={() => p.onPressBoard({ key: ev.key, label: ev.title, notice: [ev.description, until ? `${until} 참여할 수 있어요.` : null].filter(Boolean).join("\n\n") || undefined })}
+            onPress={() =>
+              p.onPressBoard({
+                key: ev.key,
+                label: ev.title,
+                notice: [ev.description, until ? `${until} 참여할 수 있어요.` : null].filter(Boolean).join("\n\n") || undefined,
+                event: { description: ev.description, endsAt: ev.ends_at, requireImage: ev.require_image },
+              })
+            }
             style={s.event}
             accessibilityLabel={`${ev.title} 참여하기`}
           >
