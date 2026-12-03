@@ -7,11 +7,15 @@ import Header from "@/components/Header/Header";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Lang = "ko" | "ja";
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
 
 export default function ImageTranslationScreen() {
+  // 번역 서버는 로그인한 사람 단위로 요청을 셈(사용자 #62, 서버 autopilot/translate-login) — 옛 앱처럼 토큰 없이 보내면 나중엔 막힘
+  const { accessToken } = useAuth();
+  const authHeader: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [originalText, setOriginalText] = useState("");
@@ -69,14 +73,16 @@ export default function ImageTranslationScreen() {
       // 서버 라우트는 /translate/image — 예전 주소(/image-translate)는 404였음
       const res = await fetch(`${SERVER_URL}/translate/image`, {
         method: "POST",
-        headers: { "Content-Type": "multipart/form-data" },
+        headers: { "Content-Type": "multipart/form-data", ...authHeader },
         body: formData,
       });
       const data = await res.json().catch(() => ({}));
       // 예전엔 서버 오류(글자 없음 400, 크기 초과 413, 500)도 전부 "번역 결과가 없어요"로 보여 원인을 몰랐음
       if (!res.ok) {
         setResult(
-          res.status === 400
+          res.status === 401
+            ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요."
+            : res.status === 400
             ? "⚠️ 사진에서 글자를 찾지 못했어요. 글자가 크고 또렷하게 나온 사진으로 다시 해 보세요."
             : res.status === 413
               ? "⚠️ 사진이 너무 커요. 글자 부분만 잘라서 다시 해 보세요."

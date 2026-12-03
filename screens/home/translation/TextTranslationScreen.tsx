@@ -6,11 +6,15 @@ import Header from "@/components/Header/Header";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Lang = "ko" | "ja";
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
 
 export default function TextTranslationScreen() {
+  // 번역 서버는 로그인한 사람 단위로 요청을 셈(사용자 #62, 서버 autopilot/translate-login) — 옛 앱처럼 토큰 없이 보내면 나중엔 막힘
+  const { accessToken } = useAuth();
+  const authHeader: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [inputText, setInputText] = useState("");
   const [result, setResult] = useState("");
@@ -32,14 +36,14 @@ export default function TextTranslationScreen() {
     try {
       const res = await fetch(`${SERVER_URL}/translate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeader },
         // 서버(/translate)는 req.body.text를 읽음 — 예전엔 q로 보내서 항상 "번역 결과가 없어요"였음
         body: JSON.stringify({ text: inputText, source: sourceLang, target: targetLang }),
       });
       const data = await res.json().catch(() => ({}));
       // 서버 오류(요청 제한 429 등)도 "번역 결과가 없어요"로 보이던 것 — 다시 하라고 알려 줌
       if (!res.ok) {
-        setResult(res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
+        setResult(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
         return;
       }
       setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
