@@ -16,14 +16,13 @@ type TabNav = BottomTabNavigationProp<MainTabParamList>;
 
 export const PICK_CATEGORIES = [
   { key: "all", label: "전체", apiKey: "", screenLabel: "" },
-  { key: "attraction", label: "관광", apiKey: "attraction", screenLabel: "관광지" },
+  { key: "attraction", label: "관광", apiKey: "attraction", screenLabel: "관광" },
   { key: "restaurant", label: "맛집", apiKey: "restaurant", screenLabel: "맛집" },
   { key: "cafe", label: "카페", apiKey: "cafe", screenLabel: "카페" },
   { key: "shopping", label: "쇼핑", apiKey: "shopping", screenLabel: "쇼핑" },
 ] as const;
 export type PickCategory = (typeof PICK_CATEGORIES)[number];
 
-export const PLACE_CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 export const PLACE_CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   attraction: "location",
   restaurant: "restaurant",

@@ -14,10 +14,10 @@ import { HomeProps, daysUntil } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
 import { LinkTitle, PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 홈 — 흰 바탕에 큰 제목, 구역은 여백으로 나눔. 맨 위는 이맘때 가기 좋은 도시(누르면 그 도시로 여행 만들기),
 // 그 아래 대시보드 위젯은 테두리 없이 연한 면 + 큰 숫자(토스 방식). 테두리 칸은 AI 디자인처럼 보였음(2026-11-07 사용자).
-const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
   return (
@@ -120,7 +120,7 @@ export default function HomeScreenView(p: HomeProps) {
                 uri={pl.thumbnail_url}
                 category={pl.category}
                 title={pl.name_ko || pl.name}
-                sub={CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
+                sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
                 onPress={() => openPlace(pl)}
               />
             ))}
