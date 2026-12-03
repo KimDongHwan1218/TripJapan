@@ -6,6 +6,7 @@ import Header from "@/components/Header/Header";
 import { layout, colors, spacing, radius } from "@/styles";
 import { CITY_META } from "@/constants/cities";
 import { fetchWeather } from "@/utils/weatherApi";
+import { getWeatherInfo } from "@/domain/weather";
 
 // ── 도시 설정 ─────────────────────────────────────────────────
 
@@ -22,26 +23,6 @@ const CITY_COORDS: Record<string, { lat: number; lon: number; ko: string }> = Ob
 const CHIP_CITIES = Object.values(CITY_META).map((c) => c.label.ko);
 
 // ── 날씨 유틸 ─────────────────────────────────────────────────
-
-function getWeatherEmoji(code: number): string {
-  if (code === 0) return "☀️";
-  if (code <= 3) return "⛅";
-  if (code <= 48) return "🌫️";
-  if (code <= 67) return "🌧️";
-  if (code <= 77) return "❄️";
-  if (code <= 82) return "🌦️";
-  return "⛈️";
-}
-
-function getWeatherDesc(code: number): string {
-  if (code === 0) return "맑아요!";
-  if (code <= 3) return "대체로 화창해요!";
-  if (code <= 48) return "안개가 꼈어요.";
-  if (code <= 67) return "비가 오고 있어요.";
-  if (code <= 77) return "눈이 내리고 있어요.";
-  if (code <= 82) return "소나기가 내려요.";
-  return "천둥번개가 치고 있어요.";
-}
 
 function formatMonthDay(dateStr: string): string {
   const d = new Date(dateStr);
@@ -123,7 +104,7 @@ export default function WeatherDetailScreen({ route }: Props) {
               <Text style={styles.mainTextBold}>
                 {today.minTemp}°C/{today.maxTemp}°C{" "}
               </Text>
-              {getWeatherDesc(today.code)}
+              {getWeatherInfo(today.code).sentence}
             </Text>
           )}
         </View>
@@ -139,7 +120,7 @@ export default function WeatherDetailScreen({ route }: Props) {
             renderItem={({ item }) => (
               <View style={styles.forecastCard}>
                 <Text style={styles.forecastDate}>{formatMonthDay(item.date)}</Text>
-                <Text style={styles.forecastEmoji}>{getWeatherEmoji(item.code)}</Text>
+                <Text style={styles.forecastEmoji}>{getWeatherInfo(item.code).emoji}</Text>
                 <Text style={styles.forecastTemp}>
                   {item.minTemp}°C {item.maxTemp}°C
                 </Text>
