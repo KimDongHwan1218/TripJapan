@@ -6,6 +6,7 @@ import { layout, typography, spacing, colors } from "@/styles";
 import { RouteProp, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
+import EmptyState from "@/components/ui/EmptyState";
 
 type RouteProps = RouteProp<SettingsStackParamList, "NoticeDetailScreen">;
 
@@ -15,25 +16,33 @@ export default function NoticeDetailScreen() {
 
   const [content, setContent] = useState(notice.content ?? "");
   const [loading, setLoading] = useState(!notice.content);
+  // 실패를 본문 글자('내용을 불러올 수 없어요.')로 넣어 다시 시도할 길이 없었음(21회차 점검표) → 오류 상태 + 다시 시도
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (notice.content) return;
+    let alive = true;
+    setLoading(true);
+    setFailed(false);
     (async () => {
       try {
         const res = await fetch(`${ENV.API_BASE_URL}/notices/${notice.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setContent(data.content ?? "내용을 불러올 수 없어요.");
-        } else {
-          setContent("내용을 불러올 수 없어요.");
-        }
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        if (!alive) return;
+        if (data.content) setContent(data.content);
+        else setFailed(true);
       } catch {
-        setContent("내용을 불러올 수 없어요.");
+        if (alive) setFailed(true);
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     })();
-  }, [notice.id, notice.content]);
+    return () => {
+      alive = false;
+    };
+  }, [notice.id, notice.content, attempt]);
 
   return (
     <View style={layout.screen}>
@@ -53,6 +62,8 @@ export default function NoticeDetailScreen() {
         <View style={styles.divider} />
         {loading ? (
           <ActivityIndicator color={colors.primary} />
+        ) : failed ? (
+          <EmptyState title="내용을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={() => setAttempt((n) => n + 1)} />
         ) : (
           <Text style={styles.body}>{content}</Text>
         )}
