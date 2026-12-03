@@ -32,11 +32,13 @@ export type DayWeather = { date: string; maxTemp: number; minTemp: number; code:
 
 // 날씨 상세 1순위 "내 여행 기간 요약"(2026-12-03 정보 구조 ia-audit 날씨 상세).
 // 예보(최대 14일) 안에 들어온 여행 날만 센다. 여행 일부가 예보 밖이면 missing으로 알려 줌.
+// 여행 중이면 지난 날은 예보가 없으니 오늘(예보 첫날)부터 셈 — 안 그러면 지난 날을 "아직 예보가 없어요"로 셌음
 export function summarizeTripWeather(days: DayWeather[], start: string, end: string) {
-  const s = start.slice(0, 10);
+  const first = days[0]?.date ?? "";
+  const s = start.slice(0, 10) > first ? start.slice(0, 10) : first;
   const e = end.slice(0, 10);
   const inTrip = days.filter((d) => d.date >= s && d.date <= e);
-  const totalDays = Math.round((Date.parse(e) - Date.parse(s)) / 86400000) + 1;
+  const totalDays = Math.max(0, Math.round((Date.parse(e) - Date.parse(s)) / 86400000) + 1);
   if (inTrip.length === 0) return { inTrip, totalDays, wetDays: 0, min: null as number | null, max: null as number | null, missing: totalDays };
   return {
     inTrip,
