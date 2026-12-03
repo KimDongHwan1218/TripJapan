@@ -12,14 +12,16 @@ import { corner, iconSize, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
-import { useTaviPick } from "./components/sections/shared";
-import { LinkTitle, PhotoTile, PhotoTileRow } from "@/components/express";
+import { useLatestTalk, useTaviPick } from "./components/sections/shared";
+import { LinkTitle, PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
 
 // 홈 — 정보 구조 A「여행 중심」(2026-12-03 사용자 #50: 화면마다 무엇을 먼저 보여야 하나부터).
 // 홈의 질문은 하나: "내 여행, 지금 뭘 하면 되지?" → 위계 1. 내 여행(언제·어디·얼마나 준비됐나) 2. 오늘(첫날) 일정 3. 그 도시의 날씨·환율.
 // - 여행이 없으면 1순위는 "여행 만들기" 하나 — 도시 사진은 만들기의 첫 단계(누르면 그 도시로 만들기)로만.
-// - 뺀 것: 여행자들의 사진(타비톡 탭이 따로 있음), 타비톡 바로가기 칸(탭 바와 중복).
+// - 뺀 것: 타비톡 바로가기 칸(탭 바와 중복).
+// 시안 D·홈 선택지 4(2026-12-03 사용자 #53~#55, docs/research/ia-pages.md): 타비톡이 탭에서 빠지므로 앱을 켤 때 '새로운 것'이 보일 자리가 홈뿐
+// → 여행자 사진 한 줄을 내 여행 바로 아래(2순위)로. 날씨·환율 보드는 여행 중에만 크게, 그 밖엔 한 줄(여행 전 30일 동안 매일 볼 숫자가 아님).
 const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
@@ -38,6 +40,8 @@ function hhmm(time?: string | null) {
 
 export default function HomeScreenView(p: HomeProps) {
   const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
+  const { posts } = useLatestTalk(40);
+  const photos = posts.filter((x) => x.image_urls?.length).slice(0, 12);
   const tiles = places
     .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
     .sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url))
@@ -45,6 +49,7 @@ export default function HomeScreenView(p: HomeProps) {
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
   const pre = p.tripPhase?.status === "PRE";
+  const ongoing = p.tripPhase?.status === "ONGOING";
   const diff = p.exchangeRateDiff;
   const up = diff !== null && diff > 0;
   const season = seasonalCities(new Date().getMonth() + 1);
@@ -122,8 +127,31 @@ export default function HomeScreenView(p: HomeProps) {
           )}
         </FadeUp>
 
-        {/* 3순위: 그 도시의 날씨·환율(여행 도시 기준). 도구는 여행 준비에 쓰는 둘만 */}
-        <FadeUp index={1} style={s.board}>
+        {/* 2순위(선택지 4): 다른 여행자의 사진 — 타비톡 탭이 없는 시안 D에서 커뮤니티가 보이는 첫 자리 */}
+        {photos.length > 0 && (
+          <FadeUp index={1} style={{ marginTop: 36, gap: 12 }}>
+            <LinkTitle title="여행자들의 사진" onPress={p.onPressTaviTalk} />
+            <PhotoStrip items={photos.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))} />
+          </FadeUp>
+        )}
+
+        {/* 3순위: 그 도시의 날씨·환율. 여행 중에만 크게 — 여행 전·여행 없음은 한 줄 */}
+        {!ongoing ? (
+          <FadeUp index={2} style={s.board}>
+            <View style={s.row}>
+              <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.line} scaleTo={0.97} accessibilityLabel="날씨">
+                <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
+                <Text style={s.smallLabel} numberOfLines={1}>{getCityLabel(p.city)} {p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
+              </Press>
+              <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.line} scaleTo={0.97} accessibilityLabel="환율">
+                <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
+                <Text style={s.smallLabel} numberOfLines={1}>100엔 {p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
+              </Press>
+              <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
+            </View>
+          </FadeUp>
+        ) : (
+        <FadeUp index={2} style={s.board}>
           <Text style={s.blockTitle}>{trip ? `${getCityLabel(p.city)} 여행 준비` : "떠나기 전에"}</Text>
           <View style={s.row}>
             <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
@@ -150,9 +178,10 @@ export default function HomeScreenView(p: HomeProps) {
             <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
           </View>
         </FadeUp>
+        )}
 
         {/* 4순위: 일정에 담을 후보 — 여행 도시가 있으면 그 도시 */}
-        <FadeUp index={2} style={{ marginTop: 36, gap: 12 }}>
+        <FadeUp index={3} style={{ marginTop: 36, gap: 12 }}>
           <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "요즘 많이 찾는 곳"} onPress={openMore} />
           <PhotoTileRow>
             {tiles.map((pl) => (
@@ -183,5 +212,6 @@ const s = StyleSheet.create({
   half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
   halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   small: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, borderRadius: corner.card, backgroundColor: ui.tint },
+  line: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, paddingHorizontal: 8, borderRadius: corner.card, backgroundColor: ui.tint },
   smallLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
 });
