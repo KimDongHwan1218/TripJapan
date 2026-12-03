@@ -4,7 +4,7 @@ import type { Schedule } from "@/contexts/TripContext";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import MapView, { Marker } from "react-native-maps";
+import MapView from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, radius, spacing } from "@/styles";
 import { tones, type ToneKey } from "@/styles/tones";
@@ -16,6 +16,7 @@ import TimeSheet from "./components/TimeSheet";
 import { SearchField } from "@/components/mix/SearchField";
 import { BackButton } from "@/components/kit";
 import NumberMarker from "@/components/NumberMarker";
+import SelectedPin from "@/components/SelectedPin";
 
 // 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
 // A의 문제: 회색 작은 검색창, 결과가 검색창을 덮음, 고르기 → 지도 이동 → "일정 추가" 3단계,
@@ -254,7 +255,7 @@ export default function TripEditSearchView(p: Props) {
                   <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={i + 1} />
                 ))}
               {p.selectedPlace && Number.isFinite(p.selectedPlace.latitude) && (
-                <Marker coordinate={{ latitude: p.selectedPlace.latitude, longitude: p.selectedPlace.longitude }} pinColor={colors.primary} />
+                <SelectedPin latitude={p.selectedPlace.latitude} longitude={p.selectedPlace.longitude} name={p.selectedPlace.name} />
               )}
             </MapView>
             {p.selectedPlace && (
