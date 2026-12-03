@@ -13,6 +13,7 @@ import { corner, express, float, iconSize, text, ui } from "@/styles/foundation"
 import { tones } from "@/styles/tones";
 import { BOARDS, getCategoryLabel } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
+import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
 
 export { Avatar };
 
@@ -26,6 +27,7 @@ type Props = {
   posts: Post[];
   flatListRef: React.RefObject<FlatList<any> | null>;
   loading: boolean;
+  error: string | null;
   loadingMore: boolean;
   refreshing: boolean;
   userAvatar: string | null;
@@ -116,7 +118,16 @@ export default function CommunityScreenView(p: Props) {
   );
   const renderBlock = useCallback(({ item, index }: { item: ExploreItem[]; index: number }) => <ExploreBlock items={item} index={index} />, []);
 
-  const empty = <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>;
+  // 서버 실패(잠든 서버·5xx)도 예전엔 "첫 글을 남겨보세요"로 보였음(2026-12-02 8회차) → 실패 문구 + 다시 시도
+  const empty =
+    p.error && !p.loading ? (
+      <View style={{ alignItems: "center" }}>
+        <Text style={s.empty}>글을 불러오지 못했어요</Text>
+        <Button variant="line" label="다시 시도" onPress={p.onRefresh} />
+      </View>
+    ) : (
+      <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>
+    );
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
