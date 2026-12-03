@@ -82,7 +82,8 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
         method: isEditMode ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(isEditMode && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          // 작성도 토큰으로(서버가 작성자를 토큰에서 정함 — 본문 user_id는 예전 서버 호환용, 2026-12-02 보안 리뷰)
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         body: JSON.stringify({
           user_id: user?.id ?? null,
