@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { BackButton } from "@/components/kit";
+import { SubTop } from "@/components/kit";
 import { View, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
-import { layout, colors, spacing, radius } from "@/styles";
+import { layout, colors } from "@/styles";
 import { ENV } from "@/config/env";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -23,7 +22,6 @@ export type AlertItem = {
 
 export default function TravelAlertDetailScreen() {
   const navigation = useNavigation<Nav>();
-  const insets = useSafeAreaInsets();
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,13 +47,9 @@ export default function TravelAlertDetailScreen() {
   }, [load]);
 
   return (
-    <View style={[layout.screen, { paddingTop: insets.top }]}>
-      {/* Figma: "여행 경보" 가운데 타이틀 + back */}
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.headerTitle}>여행 경보</Text>
-        <View style={{ width: 38 }} />
-      </View>
+    <View style={layout.screen}>
+      {/* 옛 손 헤더(52 높이·가운데 제목) → 공통 SubTop(리듬 점검 옛 헤더 16개 중 하나, 2026-12-02 오토파일럿) */}
+      <SubTop onBack={() => navigation.goBack()} title="여행 경보" background={colors.background} />
 
       {error ? (
         <View style={styles.centerWrap}>
@@ -102,25 +96,6 @@ export default function TravelAlertDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  // Figma: 헤더 - back + 가운데 타이틀
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 52,
-    paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  backBtn: { width: 38, alignItems: "flex-start" },
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-
   listContent: {
     paddingTop: 20, // Figma: 첫 아이템 y=20
   },
