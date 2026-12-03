@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
@@ -8,6 +8,7 @@ import { FadeUp, kit, ListRow, MoreRow, PlaceAsset, Top, type } from "@/componen
 import { mix, PhotoCard, SearchPill, ToolButton } from "@/components/mix";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { useFavorites } from "@/contexts/FavoritesContext";
+import { useTrip } from "@/contexts/TripContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import ExploreSwitch from "@/components/ExploreSwitch";
 import { CATEGORY_TONE } from "@/styles/tones";
@@ -22,17 +23,38 @@ const TILES: Tile[] = [
   { key: "cafe", label: "카페", icon: "cafe", kind: "category" },
   { key: "shopping", label: "쇼핑", icon: "bag-handle", kind: "category" },
   { key: "anime", label: "애니성지", icon: "film", kind: "anime" },
-  { key: "conbini", label: "편의점", icon: "storefront", kind: "conbini" },
   { key: "facility", label: "편의시설", icon: "briefcase", kind: "facility" },
 ];
 const CITIES = Object.keys(CITY_META) as TripCity[];
 
-// 검색 탭 첫 화면 — 큰 제목, 찾을 종류, 저장한 곳, 도시
+// 둘러보기 첫 화면 — 선택지 1「허브 정리」(정보 구조 A, 2026-12-03 사용자 #50·#54, docs/research/ia-pages.md 둘러보기 1)
+// 위계: 1 내 여행 도시에서 찾기 2 종류 3 저장한 곳(내 도시 것 먼저) 4 다른 도시(접힘).
+// 뺀 것: 큰 질문형 제목(검색창이 그 말), 편의점 타일(누르면 준비 중 빈 화면 — 데이터 생길 때까지), 도시 15개를 같은 무게로 펼친 격자.
+const NEAR_KM = 40; // 저장한 곳이 내 여행 도시 것인지 — 도시 중심에서 이 거리 안(간사이처럼 도시가 붙어 있어도 대체로 갈림)
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const dx = (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180);
+  const dy = (a.lat - b.lat) * 111;
+  return Math.sqrt(dx * dx + dy * dy);
+}
 export default function SearchHubScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProps>();
   const forwardedQuery = useRef(false);
   const { favorites } = useFavorites();
+  const { activeTrip } = useTrip();
+  const myCity = activeTrip?.city as TripCity | undefined;
+  const myMeta = myCity ? CITY_META[myCity] : undefined;
+  const [allCities, setAllCities] = useState(false);
+  // 저장한 곳: 내 도시 것 먼저(좌표 없는 것은 뒤)
+  const favs = myMeta
+    ? [...favorites].sort((a, b) => {
+        const d = (f: typeof a) => (f.latitude != null && f.longitude != null ? km({ lat: f.latitude, lng: f.longitude }, myMeta.center) : 1e9);
+        return d(a) - d(b);
+      })
+    : favorites;
+  const inMyCity = myMeta ? favs.filter((f) => f.latitude != null && f.longitude != null && km({ lat: f.latitude, lng: f.longitude }, myMeta.center) < NEAR_KM).length : 0;
+  const others = CITIES.filter((c) => c !== myCity);
+  const shownCities = allCities ? others : others.slice(0, 4);
 
   // 다른 탭에서 검색어를 들고 들어오면 허브를 거치지 않고 바로 검색 결과로
   useEffect(() => {
@@ -56,12 +78,21 @@ export default function SearchHubScreen() {
       {/* 시안 D: 타비톡은 탭이 아니라 둘러보기의 두 번째 칸 */}
       <ExploreSwitch active="places" onChange={() => (navigation as any).navigate("타비톡", { screen: "CommunityScreen" })} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        <FadeUp index={0} style={{ paddingHorizontal: kit.gutter, gap: 16 }}>
-          <Text style={type.t2}>{"어떤 정보를\n찾아볼까요?"}</Text>
+        <FadeUp index={0} style={{ paddingHorizontal: kit.gutter, gap: 16, paddingTop: 8 }}>
           <SearchPill
-            label="장소 이름으로 찾기"
+            label={myMeta ? `${myMeta.label.ko}에서 장소 찾기` : "장소 이름으로 찾기"}
             onPress={() => navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true })}
           />
+          {/* 1순위: 내 여행 도시 — 큰 사진 한 장 */}
+          {myCity && myMeta ? (
+            <PhotoCard
+              image={myMeta.image}
+              ratio={16 / 9}
+              title={`${myMeta.label.ko} 둘러보기`}
+              sub={inMyCity ? `내 여행 도시 · 저장한 곳 ${inMyCity}` : "내 여행 도시"}
+              onPress={() => navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: myMeta.label.ko, region: myCity })}
+            />
+          ) : null}
         </FadeUp>
         <FadeUp index={1} style={s.tools}>
           {TILES.map((tile) => (
@@ -70,19 +101,19 @@ export default function SearchHubScreen() {
             </View>
           ))}
         </FadeUp>
-        {favorites.length > 0 && (
+        {favs.length > 0 && (
           <FadeUp index={2} style={{ marginTop: 28 }}>
             <Text style={[type.t3, s.title]}>저장한 곳</Text>
-            {favorites.slice(0, 3).map((f) => (
+            {favs.slice(0, 3).map((f) => (
               <ListRow key={f.id} left={<PlaceAsset uri={f.thumbnail_url} category={f.category} size={48} />} title={f.name} onPress={() => navigation.navigate("DetailScreen", { placeId: f.id })} />
             ))}
             <MoreRow label="저장한 곳 더 보기" onPress={() => navigation.navigate("FavoritesScreen")} />
           </FadeUp>
         )}
         <FadeUp index={3} style={{ marginTop: 28 }}>
-          <Text style={[type.t3, s.title]}>도시로 둘러보기</Text>
+          <Text style={[type.t3, s.title]}>{myCity ? "다른 도시" : "도시로 둘러보기"}</Text>
           <View style={s.grid}>
-            {CITIES.map((c) => (
+            {(myCity ? shownCities : CITIES).map((c) => (
               <PhotoCard
                 key={c}
                 style={s.gridItem}
@@ -92,6 +123,7 @@ export default function SearchHubScreen() {
               />
             ))}
           </View>
+          {myCity && !allCities ? <MoreRow label={`다른 도시 ${others.length - 4}곳 더 보기`} onPress={() => setAllCities(true)} /> : null}
         </FadeUp>
       </ScrollView>
     </View>
