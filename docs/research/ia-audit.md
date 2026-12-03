@@ -54,7 +54,7 @@
 
 1. **"일정에 담기"가 탐색 쪽 어디에도 없음.** Home PICK → DetailScreen → CategoryScreen 지도 → Favorites → AnimeDetail 어디서도 `useTrip().addSchedule`을 부르지 않음(호출처는 일정 탭의 `ScheduleDetailModal`, `TripEditScreen`뿐). 검색 탭은 "발견"만 하고 "내 여행"으로 이어지는 출구가 없음. DetailScreen 하단 큰 버튼이 **리뷰 쓰기**(다녀온 뒤 행동)라서, 여행 전 사용자에게 가장 필요한 행동(담기)과 어긋남.
 2. **활성 여행(TripContext)을 쓰는 화면이 적음.** 쓰는 곳: Home(도시·D-day·오늘 일정 1줄), CategoryScreen·FacilityScreen(처음 지도 위치만). 안 쓰는 곳: WeatherDetail(여행 날짜 예보 없음), ExchangeRateDetail, SearchHub(도시 15개를 같은 무게로 나열, 내 도시 우선 없음), Favorites(여행 도시별로 안 묶음), AnimeList(내 도시에 성지가 있는 작품 우선 없음), Detail(이 장소가 내 일정 Day 몇에 있는지 모름), ReviewWrite(방문 날짜·여행 연결 없음).
-3. **고아·미완 화면.** `TravelInfoScreen`은 어디서도 navigate하지 않고(죽은 화면), 항목을 누르면 `TravelInfoDetail` → 같은 목록 화면이 다시 뜸. `ConbiniScreen`은 스켈레톤만(데이터 없음)인데 SearchHub 1급 타일. `TravelAlertDetail`은 일본에 경보가 없으면 빈 목록 화면 하나 — 홈 1급 버튼으로는 과함.
+3. **고아·미완 화면.** `TravelInfoScreen`은 어디서도 navigate하지 않고(죽은 화면), 항목을 누르면 `TravelInfoDetail` → 같은 목록 화면이 다시 뜸. `ConbiniScreen`은 스켈레톤만(데이터 없음)인데 SearchHub 1급 타일. → 18회차: 허브 칸에서 뺌(화면·라우트는 남김, 상품 데이터 생기면 다시). `TravelAlertDetail`은 일본에 경보가 없으면 빈 목록 화면 하나 — 홈 1급 버튼으로는 과함.
 4. **결과(답)가 화면 맨 아래에 있음.** Text/Image/Voice 번역 모두 [언어바 → 입력 → 번역하기 버튼 → 결과] 순서라 결과가 가장 작고 가장 아래. 번역의 목적(일본인에게 보여주기/읽기)과 반대. 이미지 번역은 카메라 아이콘인데 실제로는 **갤러리만** 열림(`launchImageLibraryAsync`, 카메라 촬영 없음).
 5. **이미 받아 놓고 안 보여주는 데이터.** 서버 `/places` 목록은 `review_count`, `trending_score`, `local_pick_score`를 주는데 앱 `Place` 타입·카드가 안 씀(카드의 `avg_rating`은 목록 응답에 없음 → ★가 거의 안 뜸). 유튜버 장소 `youtuberMeta.sourceVideoUrl`(원본 영상) 미표시. 환율 훅은 7일 환율을 받고 마지막 2개만 씀(추이 버림). 여행경보 서버는 `alarm_lvl` 숫자·`region_ty`를 제목 문자열에 녹여 버림. 편의시설 `extra.info`(크기·요금 등)는 목록 행에 안 나오고 상세에서만.
 
