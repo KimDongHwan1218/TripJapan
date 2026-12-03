@@ -20,6 +20,8 @@
 | 자간 | `components/ui/Text`가 -2.5% 자동 | 괜찮음(큰 제목은 더 좁혀도 됨 — 확인) |
 | 글자 많은 파일 | TripEditScreen.view.search 22, TaviTalkPostDetailView 18, TripEditScreen.view 10 | 먼저 맞출 후보 |
 
+숫자는 `node scripts/design-tokens-report.js`로 다시 셀 수 있다(항공·호텔·투어 제외: fontSize 247·fontWeight 204·hex 65·아이콘 크기 숫자 76, 2026-12-03). 화면을 맞출 때마다 줄어드는지 본다.
+
 ## 2. 빈 곳 점검 목록(다음 회차부터 하나씩 채움)
 
 - [ ] 아이콘: 선/채움 규칙(기본 선, 켜진 상태만 채움 — 인스타그램·토스 방식), 굵기, 크기 4단계(16·20·24·28)와 터치 범위 44
