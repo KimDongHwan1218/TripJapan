@@ -125,7 +125,7 @@ export default function NotificationSettingsScreen() {
 
         {!settings.push && (
           <Text style={styles.disabledNote}>
-            앱 푸시 알림이 꺼져 있어 모든 알림이 비활성화됩니다.
+            앱 푸시 알림이 꺼져 있어서 모든 알림이 오지 않아요.
           </Text>
         )}
       </View>

@@ -21,7 +21,7 @@ export default function ProfileEditScreenContainer() {
   const handlePickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("권한 필요", "사진 접근 권한이 필요합니다.");
+      Alert.alert("권한 필요", "사진 권한이 필요해요. 설정에서 켜 주세요.");
       return;
     }
 
@@ -38,7 +38,7 @@ export default function ProfileEditScreenContainer() {
       const uploadedUrl = await uploadProfileImage(Number(user.id), result.assets[0].uri);
       setProfileImage(uploadedUrl);
     } catch {
-      Alert.alert("업로드 실패", "이미지를 업로드하지 못했습니다. 다시 시도해주세요.");
+      Alert.alert("업로드 실패", "사진을 올리지 못했어요. 다시 해 주세요.");
     } finally {
       setLoading(false);
     }
