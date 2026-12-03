@@ -8,6 +8,14 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 타비톡 master 2차 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
+
+1·2·5·6·8 ✅(`autopilot/talk-bugs-24`, #217): 좋아요 상태 받기 전 하트(usePostDetail) · 더 보기 두 번에 20개 건너뜀(CommunityContext.loadMorePosts) · 지운 글 뒤 offset · 등록 연타(usePostCreate) · 사진 일부 실패 시 성공분 버림.
+남은 제안(화면 흐름이 걸려 결재 전 코드 안 바꿈):
+3. **수정하고 돌아온 목록이 옛 제목** — `markAllStale` 표시는 `fetchPostsIfNeeded`에서만 지워지는데 category가 바뀔 때만 불림(CommunityScreen.container:26, BoardScreen.container:24). 여행후기 작성(TripReviewComposeScreen:118)은 markAllStale도 안 부름. 제안: 두 컨테이너에 useFocusEffect로 `fetchPostsIfNeeded(category)`, 후기 성공 때 markAllStale. 영향: 중간. 정보 구조 시안(ia-base)이 같은 파일을 고쳐서 시안 고른 뒤.
+4. **여행후기 글의 '수정'이 새 후기 작성 화면** — TaviTalkPostDetailContainer:63-69가 review면 TripReviewCompose로 보내는데 editPost를 무시 → 여행 다시 고르고 게시하면 409. 제안: 후기 글은 수정 숨기기, 수정 모드 드롭다운에서 review 빼기. 영향: 중간(기획 — 후기 수정을 허용할지).
+7. **좋아요·댓글 수가 목록에 반영 안 됨** — 제안: Context `patchPost(id, {likesCount, commentsCount})`. 영향: 작다.
+
 ## 서버 오늘 합친 6브랜치 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
 
 push-tokens·post-search·admin-queries·anime-titles-cache·badge-kst·weather-rain-prob. 인증 누락·필터 주입 없음, post-search·weather-rain-prob 문제 없음.
