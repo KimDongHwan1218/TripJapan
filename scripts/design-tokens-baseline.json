@@ -15,7 +15,7 @@
   "screens/auth/PermissionNoticeScreen.view.tsx": 1,
   "screens/community/HotPostsScreen.tsx": 21,
   "screens/community/MyPostsScreen.view.tsx": 9,
-  "screens/community/PostCreateScreen.view.tsx": 9,
+  "screens/community/PostCreateScreen.view.tsx": 8,
   "screens/community/ProfileScreen.view.tsx": 1,
   "screens/community/redesign/TaviTalkPostDetailView.tsx": 44,
   "screens/community/TripReviewComposeScreen.tsx": 19,

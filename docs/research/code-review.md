@@ -313,6 +313,14 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 - 문제 없음: eslint-disable로 막아 둔 18곳(타비톡 목록·지도 맞춤·검색 페이지·후기 작성 포커스 등)은 일부러 고른 의존성. 애니 작품 목록 실패 처리·여행 만들기 최소 날짜(UTC)는 anime-spots·route-date-fixes가 이미 고침. 타입 규칙 경고 0.
 - 통합 점검(12회차): 결재 대기 앱 브랜치 73개를 번호 순으로 합치면 58개 그대로, tsc 0. 충돌 15개는 11회차와 같은 종류(HISTORY·code-review.md·emulator.yml).
 
+## 승인 61건 합친 뒤 의미 충돌 (2026-12-03 오토파일럿 19회차)
+
+범위 908e97b..7c5738f(앱 master), 2개 이상 브랜치가 고친 파일 위주. **앱 코드 의미 충돌은 없음** — Favorites(#36×#116)·Community(#15×#93)·Auth refresh × 전역 fetch 시간 제한(#72)·로그인 폴링(#35×#49)·번역 3화면(#144·#77·#78·#80)·지운 패키지 22개(#74, 남은 import 없음, lock 일치)·지운 UIContext·navigate 경로 이름 모두 맞음.
+
+1. **[CI] ci_deep '관광지'** — #24가 타일을 '관광'으로 바꿔 못 찾음(optional) → ci_d05·ci_d06이 허브·엉뚱한 칸. → autopilot/ci-flow-fixes(#168)
+2. **[CI] ci_smoke 애니성지 사진에 카테고리 지도** — #23이 ci_05b에서 카테고리 지도를 연 채 탭 이동, #41은 검색 탭 한 번만 누름(탭 스택 유지) → 같은 브랜치에서 두 번 누르기.
+3. (합친 탓 아님, 낮음) 오늘 날짜 'YYYY-MM-DD' 만드는 코드가 `domain/scheduleStatus.ts` `ymd`(export) 말고도 `HomeScreen.container.tsx:29`·`SchedulingScreen.container.tsx:122`에 따로 — `ymd`로 모으기. `AddTripModal.tsx:38`·`useExchangeRate.ts:21`의 `toISOString().split("T")[0]`는 한국 시간대에선 결과가 맞아(UTC 자정으로 읽고 UTC로 다시 씀 / 7일 범위) 버그는 아님 — 정리할 때 같이.
+
 ## 배포된 사진 줄이기·쌓인 브랜치 (2026-12-03 오토파일럿 18회차)
 
 1. **남의 사진도 줄이게 할 수 있음**(서버 `utils/shrinkImages.js`, 낮음) — 글 쓰기·고치기·리뷰의 `image_urls`를 그대로 `shrinkUrlsLater`에 넘겨서, 다른 사람이 올린 post-images·profile-images 주소를 넣고 글을 저장하면 그 사진이 1600/512·JPEG 80으로 덮어써짐.
