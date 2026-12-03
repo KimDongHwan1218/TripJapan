@@ -246,6 +246,23 @@ export const DEFAULT_CITY: TripCity = "Tokyo";
 // 일본 전체가 보이는 정도(데이터 없음·지도 준비 전)
 export const JAPAN_REGION = { latitude: 36.5, longitude: 138.0, latitudeDelta: 12, longitudeDelta: 12 };
 
+// 좌표 → 가장 가까운 여행 도시(중심에서 maxKm 안, 없으면 null). 목록을 도시별로 묶을 때(즐겨찾기·애니성지 상세, 2026-12-03)
+export function nearestCity(lat: number, lng: number, maxKm = 80): TripCity | null {
+  let best: TripCity | null = null;
+  let bestKm = maxKm;
+  for (const c of Object.keys(CITY_META) as TripCity[]) {
+    const m = CITY_META[c].center;
+    const dx = (lng - m.lng) * 111 * Math.cos((lat * Math.PI) / 180);
+    const dy = (lat - m.lat) * 111;
+    const km = Math.sqrt(dx * dx + dy * dy);
+    if (km < bestKm) {
+      bestKm = km;
+      best = c;
+    }
+  }
+  return best;
+}
+
 export function getCityLabel(city?: string | null): string {
   if (!city) return "";
   return CITY_META[city as TripCity]?.label.ko ?? city;
