@@ -1,33 +1,30 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { BackButton } from "@/components/kit";
-import { View, TouchableOpacity, StyleSheet, FlatList } from "react-native";
-import Text from "@/components/ui/Text";
+import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
-import { layout, colors, spacing, radius } from "@/styles";
-import { ENV } from "@/config/env";
+import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
+import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
+import { colors } from "@/styles";
+import { ENV } from "@/config/env";
 
-type Nav = NativeStackNavigationProp<HomeStackParamList>;
+// 여행 경보 — 정보 구조(2026-12-03, docs/research/ia-audit.md 여행 경보 목록·상세).
+// 예전: 목록(제목에 단계·지역이 묻힌 문자열) → 눌러서 상세(본문) 2단. 항목은 보통 0~1개라 한 번 더 누르는 게 낭비였고,
+// 비어 있으면 "발령 중인 일본 여행경보가 없습니다." 한 줄뿐 — 정작 알고 싶은 "가도 되나"에 답하지 않았음.
+// 지금: ① 상태 한 줄(가장 큼) ② 경보마다 본문을 같은 화면에서 펼침 ③ 위급할 때 영사콜센터 전화.
+// TravelAlertItem 화면(본문만 따로 보던 상세)은 이 화면에 흡수해 삭제.
 
-export type AlertItem = {
-  id: string;
-  title: string;
-  date: string;
-  content: string;
-};
+export type AlertItem = { id: string; title: string; date: string; content: string };
+
+const CONSULAR = { label: "외교부 영사콜센터", number: "+82-2-3210-0404" }; // EmergencyContactsScreen과 같은 번호
 
 export default function TravelAlertDetailScreen() {
-  const navigation = useNavigation<Nav>();
-  const insets = useSafeAreaInsets();
-
+  const navigation = useNavigation();
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,7 +32,9 @@ export default function TravelAlertDetailScreen() {
     try {
       const res = await fetch(`${ENV.API_BASE_URL}/travel-alerts/japan`);
       if (!res.ok) throw new Error(`여행경보 조회 실패: ${res.status}`);
-      setAlerts(await res.json());
+      const data: AlertItem[] = await res.json();
+      setAlerts(data);
+      if (data.length === 1) setOpen(data[0].id); // 하나뿐이면 바로 펼침
     } catch (err) {
       console.error("[TravelAlertDetailScreen] 여행경보 조회 실패", err);
       setError(true);
@@ -48,120 +47,69 @@ export default function TravelAlertDetailScreen() {
     load();
   }, [load]);
 
-  return (
-    <View style={[layout.screen, { paddingTop: insets.top }]}>
-      {/* Figma: "여행 경보" 가운데 타이틀 + back */}
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.headerTitle}>여행 경보</Text>
-        <View style={{ width: 38 }} />
-      </View>
+  const call = () => Linking.openURL(`tel:${CONSULAR.number}`).catch(() => {});
 
+  return (
+    <View style={styles.screen}>
+      <SubTop onBack={() => navigation.goBack()} title="여행 경보" background={colors.surface} />
       {error ? (
-        <View style={styles.centerWrap}>
-          <EmptyState
-            icon="alert-circle-outline"
-            title="여행경보 정보를 불러오지 못했어요"
-            description="네트워크 상태를 확인하고 다시 시도해주세요."
-            actionLabel="다시 시도"
-            onAction={load}
-          />
+        <View style={styles.center}>
+          <EmptyState icon="alert-circle-outline" title="여행 경보를 불러오지 못했어요" description="네트워크 상태를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" onAction={load} />
         </View>
       ) : loading ? (
-        <View style={styles.centerWrap}>
+        <View style={styles.center}>
           <Spinner onRetry={load} />
         </View>
       ) : (
-        <FlatList
-          data={alerts}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.item}
-              onPress={() => navigation.navigate("TravelAlertItem", { alert: item })}
-              activeOpacity={0.7}
-            >
-              <View style={styles.itemContent}>
-                <Text style={styles.itemTitle}>{item.title}</Text>
-                {item.date ? <Text style={styles.itemDate}>{item.date}</Text> : null}
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.neutral300} />
-            </TouchableOpacity>
-          )}
-          ItemSeparatorComponent={() => <View style={styles.divider} />}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <View style={styles.centerWrap}>
-              <Text style={styles.emptyText}>현재 발령 중인 일본 여행경보가 없습니다.</Text>
+        <ScrollView contentContainerStyle={styles.content}>
+          {/* ① 상태 한 줄 */}
+          <View style={styles.head}>
+            <View style={[styles.badge, { backgroundColor: alerts.length ? kit.redWeak : colors.neutral100 }]}>
+              <Ionicons name={alerts.length ? "warning" : "shield-checkmark"} size={24} color={alerts.length ? kit.red : kit.text2} />
             </View>
-          }
-        />
+            <Text style={[type.t3, { marginTop: 16 }]}>{alerts.length ? `일본에 여행 경보 ${alerts.length}건이 있어요` : "지금 일본엔 여행 경보가 없어요"}</Text>
+            <Text style={[type.t6, { marginTop: 4 }]}>
+              {alerts.length ? "대개 일부 지역만이에요. 내 여행 도시가 들어 있는지 아래에서 확인해 주세요." : "외교부 해외안전여행 기준이에요. 경보가 생기면 여기에 바로 보여요."}
+            </Text>
+          </View>
+
+          {/* ② 경보 — 같은 화면에서 펼쳐 읽기 */}
+          {alerts.length ? (
+            <Section title="발령 중인 경보" space="block">
+              {alerts.map((a) => {
+                const on = open === a.id;
+                return (
+                  <View key={a.id}>
+                    <Press onPress={() => setOpen(on ? null : a.id)} scaleTo={0.985} pressedBg={kit.press} style={styles.alertRow} accessibilityLabel={`${a.title} ${on ? "접기" : "펼치기"}`}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={type.t5}>{a.title}</Text>
+                        {a.date ? <Text style={type.t7}>{a.date}</Text> : null}
+                      </View>
+                      <Ionicons name={on ? "chevron-up" : "chevron-down"} size={18} color={kit.text3} />
+                    </Press>
+                    {on ? <Text style={[type.t6, styles.body]}>{a.content}</Text> : null}
+                  </View>
+                );
+              })}
+            </Section>
+          ) : null}
+
+          {/* ③ 위급할 때 */}
+          <Section title="위급할 때" space="chapter">
+            <ListRow title={CONSULAR.label} sub={`${CONSULAR.number} · 24시간`} right={<Ionicons name="call" size={20} color={kit.text1} />} onPress={call} />
+          </Section>
+        </ScrollView>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Figma: 헤더 - back + 가운데 타이틀
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 52,
-    paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  backBtn: { width: 38, alignItems: "flex-start" },
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-
-  listContent: {
-    paddingTop: 20, // Figma: 첫 아이템 y=20
-  },
-
-  centerWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 80,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: colors.textTertiary,
-  },
-
-  // Figma: 게시판아이템 360×84
-  item: {
-    height: 84,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    backgroundColor: colors.surface,
-  },
-  itemContent: {
-    flex: 1,
-    gap: 8,
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.textPrimary,
-    lineHeight: 24,
-  },
-  itemDate: {
-    fontSize: 12,
-    color: colors.textTertiary,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: colors.borderSubtle,
-    marginHorizontal: 20,
-  },
+  screen: { flex: 1, backgroundColor: colors.surface },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: kit.gutter },
+  content: { paddingBottom: 48 },
+  head: { paddingHorizontal: kit.gutter, paddingTop: 24 },
+  badge: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  alertRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
+  body: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
 });
