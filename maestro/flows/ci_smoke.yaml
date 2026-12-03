@@ -26,6 +26,10 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - takeScreenshot: ci_05_search
+# 홈에서 미리 받은 카테고리 지도가 바로 뜨는지(누르자마자 찍음 — 로딩 점이면 미리 받기가 안 된 것)
+- tapOn:
+    text: "관광.*"
+- takeScreenshot: ci_05b_category
 - tapOn:
     id: "tab-settings"
 - takeScreenshot: ci_06_settings
