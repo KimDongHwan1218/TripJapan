@@ -3,7 +3,7 @@ import { clusterPoints } from "@/domain/mapCluster";
 import { getScheduleSubtitle, groupSchedulesByDay, sortSchedules } from "@/domain/schedule";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { getWeatherInfo } from "@/domain/weather";
-import { hasJapanese, koreanOnly } from "@/utils/korean";
+import { errorText, hasJapanese, koreanOnly } from "@/utils/korean";
 import { CITY_META } from "@/constants/cities";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
 
@@ -110,5 +110,12 @@ describe("korean", () => {
     expect(koreanOnly("도쿄역 丸の内")).toBeNull();
     expect(koreanOnly("도쿄역")).toBe("도쿄역");
     expect(koreanOnly("")).toBeNull();
+  });
+  it("errorText는 한글 메시지만 보여 주고 영어·빈 값은 기본 문구", () => {
+    expect(errorText(new Error("이미 리뷰를 쓴 장소예요."), "실패")).toBe("이미 리뷰를 쓴 장소예요.");
+    expect(errorText(new TypeError("Network request failed"), "실패")).toBe("실패");
+    expect(errorText(new SyntaxError("JSON Parse error: Unexpected character: <"), "실패")).toBe("실패");
+    expect(errorText(null, "실패")).toBe("실패");
+    expect(errorText({ message: 42 }, "실패")).toBe("실패");
   });
 });
