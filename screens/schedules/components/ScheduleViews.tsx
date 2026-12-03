@@ -151,33 +151,42 @@ export function TripMap(p: TripMapProps) {
 
 const CITIES: TripCity[] = ["Tokyo", "Osaka", "Kyoto", "Fukuoka", "Sapporo", "Okinawa"];
 
-// 여행이 없을 때 — 큰 제목과 도시 사진. 여행이 끝난 지 7일 안이면 다녀온 곳 리뷰를 먼저 권함
+// 여행이 없을 때 — 다녀온 여행 정리(끝난 지 7일 안) → 큰 제목과 도시 사진 → 다른 도시 → 여행기록(여행이 있을 때만).
+// 정보 구조(ia-audit 일정 탭): 여행기록이 제목 바로 밑이라 처음 쓰는 사람에겐 빈 화면으로 가는 링크가 1순위 자리였고,
+// 사진 6개 밖의 9개 도시는 여행기록 → 새 여행으로 돌아가야만 고를 수 있었음. 리뷰를 써도 여행후기 글로 가는 길이 없었음
 export function EmptyTrip({
   onPressCity,
+  onPressOtherCity,
   onPressViewHistory,
+  hasTrips,
   recentlyEndedTrip,
   visitedPlaces,
   visitedPlacesLoading,
   onWriteVisitedReview,
+  onPublishTripReview,
 }: {
   onPressCity: (c: TripCity) => void;
+  onPressOtherCity: () => void;
   onPressViewHistory: () => void;
+  hasTrips: boolean;
   recentlyEndedTrip: Trip | null;
   visitedPlaces: VisitedPlace[];
   visitedPlacesLoading: boolean;
   onWriteVisitedReview: (place: VisitedPlace) => void;
+  onPublishTripReview: () => void;
 }) {
+  const reviewed = visitedPlaces.filter((v) => v.reviewed).length;
+  const others = Object.keys(CITY_META).length - CITIES.length;
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        <FadeUp index={0}>
-          <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 8 }]}>{"어디로\n떠날까요?"}</Text>
-          <ListRow title="여행기록" arrow onPress={onPressViewHistory} />
-        </FadeUp>
         {recentlyEndedTrip && (
-          <FadeUp index={1} style={{ paddingTop: 12 }}>
+          <FadeUp index={0} style={{ paddingBottom: 24 }}>
             <Text style={[type.t4, { paddingHorizontal: kit.gutter }]}>{getCityLabel(recentlyEndedTrip.city)} 여행은 어떠셨나요?</Text>
+            {visitedPlaces.length > 0 && (
+              <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: 4 }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
+            )}
             {visitedPlacesLoading ? (
               <Spinner size="small" style={{ paddingVertical: 16 }} />
             ) : (
@@ -191,12 +200,21 @@ export function EmptyTrip({
                 />
               ))
             )}
+            {/* 리뷰가 하나라도 있으면 다음 단계 — 모아서 타비톡 여행후기로 */}
+            {reviewed > 0 && <Button variant="line" label="리뷰 모아 여행후기로 올리기" onPress={onPublishTripReview} style={s.add} />}
           </FadeUp>
         )}
-        <FadeUp index={2} style={[s.grid, { paddingTop: 16 }]}>
+        <FadeUp index={1}>
+          <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 16 }]}>{recentlyEndedTrip ? "다음엔 어디로\n떠날까요?" : "어디로\n떠날까요?"}</Text>
+        </FadeUp>
+        <FadeUp index={2} style={s.grid}>
           {CITIES.map((c) => (
             <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity(c)} />
           ))}
+        </FadeUp>
+        <FadeUp index={3} style={{ paddingTop: 8 }}>
+          <ListRow title="다른 도시" sub={`나고야·나라·요코하마 등 ${others}곳`} arrow onPress={onPressOtherCity} />
+          {hasTrips && <ListRow title="여행기록" arrow onPress={onPressViewHistory} />}
         </FadeUp>
       </ScrollView>
     </View>
