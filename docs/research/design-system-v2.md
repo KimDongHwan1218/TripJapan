@@ -57,3 +57,14 @@
 - `typography.ts`의 `type`(display·number·title·section …)과 `textStyles`(Figma display/h1…, 쓰는 곳 0) — 옛 정의.
 - 화면마다 만든 지역 스타일 `t.sub`(23곳)·`t.body`·`t.section`.
 - → v2 첫 일: 정본을 t1~t8 하나로 정하고(숫자 전용 `number` 하나만 예외), `typography.*`·지역 `t.*`를 t단계로 옮긴 뒤 옛 정의 삭제. 화면 모양이 거의 안 바뀌는 정리라 시안 없이 결재로.
+
+## 6. 부품이 역할마다 여럿(2026-12-03)
+
+화면에서 실제로 쓰는 수(master, `<부품` 개수): Spinner 20 · BackButton 14 · Button 11 · EmptyState 6 · Skeleton 3 · Title 2 · LinkTitle 2 · Chip 2 · SquareButton 2 · TextLink 1 · MoreRow 1.
+- 버튼: kit `Button`(7파일)과 `components/ui/Button`(1파일), 아이콘 버튼은 `ui/IconButton`(4파일)·kit `IconBtn`(0)·`FloatButton`·`SquareButton`이 따로.
+- 섹션 제목: kit `Title`·`ListHeader`·`Section`, mix `SectionTitle`, express `LinkTitle` — 다섯 개가 같은 일. 대부분 화면은 아직 부품 없이 `Text` + 숫자 여백.
+- 빈 화면: `ui/EmptyState` 6곳, 나머지 11파일은 `ListEmptyComponent`에 글자 직접 — 문구·그림·다시 시도 버튼이 화면마다 다름.
+- 로딩: Spinner(점 세 개) 20곳 vs Skeleton 3곳. 상용 앱은 목록·카드는 스켈레톤, 버튼·짧은 대기만 스피너가 보통 → 정할 것.
+- 쓰는 곳 0인 부품(kit `IconBtn`·`Hairline`·`StatusCover`, mix `SectionTitle`·`MoreLink` 등)은 v2 정리 때 지우거나 하나로 합침.
+- → v2 방향: **역할마다 부품 하나**(버튼 1·아이콘 버튼 1(바탕 위/사진·지도 위 두 모양)·섹션 제목 1·빈 화면 1·로딩 2(스켈레톤/스피너 쓰임 구분)). 모양이 걸린 건 로딩(스켈레톤 범위) 하나뿐이라 시안은 그것만.
+
