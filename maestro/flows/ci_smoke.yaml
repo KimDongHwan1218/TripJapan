@@ -53,11 +53,17 @@ appId: com.hwan1218.tripjapan
 - swipe:
     direction: DOWN
     duration: 300
+# 시안 A·B·D는 '프로필 편집' 줄이 아래 카드라 화면 밖 → 찾을 때까지 내림. 못 찾았을 때 back을 누르면 탭 첫 화면에서
+# 앱 밖/다른 탭으로 나가 tab-home을 못 찾았음(18회차 CI 47119918408) → back 대신 탭 바로 바로 이동(프로필 편집은 탭 바가 보임)
+- scrollUntilVisible:
+    element:
+      text: "프로필 편집"
+    timeout: 6000
+    optional: true
 - tapOn:
     text: "프로필 편집"
     optional: true
 - takeScreenshot: ci_10_profile_edit
-- back
 - tapOn:
     id: "tab-home"
 - tapOn:
