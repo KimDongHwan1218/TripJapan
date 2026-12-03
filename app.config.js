@@ -66,6 +66,14 @@ export default {
           sounds: [],
         },
       ],
+      // 사진 번역 '사진 찍기'(2026-12-02 오토파일럿) — 안드로이드 카메라 권한은 라이브러리에 이미 있음, iOS 안내 문구만
+      [
+        "expo-image-picker",
+        {
+          photosPermission: "번역할 사진과 글·리뷰에 올릴 사진을 고르려고 사진 보관함에 접근해요.",
+          cameraPermission: "메뉴판·간판을 찍어 번역하려고 카메라를 써요.",
+        },
+      ],
       // // 카카오 네이티브 SDK (EAS 빌드에서만 활성화)
       // [
       //   "@react-native-kakao/core",
