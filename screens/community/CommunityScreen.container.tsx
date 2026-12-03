@@ -17,7 +17,7 @@ const ALL = "전체";
 export default function CommunityScreenContainer() {
   const navigation = useNavigation<CommunityNav>();
   const route = useRoute();
-  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore } = useCommunity();
+  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError } = useCommunity();
   const { user } = useAuth();
   const [tab, setTab] = useState<TalkTab>("photo");
   const [refreshing, setRefreshing] = useState(false);
@@ -66,6 +66,7 @@ export default function CommunityScreenContainer() {
       posts={posts}
       flatListRef={flatListRef}
       loading={isLoading(category)}
+      error={getError(category)}
       loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
       userAvatar={user?.profile_image ?? null}
