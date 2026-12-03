@@ -49,8 +49,13 @@ export default function VoiceTranslationScreen() {
   useEffect(() => {
     recRef.current = recording;
   }, [recording]);
+  // 권한 창·녹음 준비를 기다리는 동안 마이크를 또 누르면 녹음이 두 개 시작돼 하나는 안 풀렸고, 준비 중에 화면을 떠나면
+  // 다 만들어진 녹음이 남았음(2026-12-03 오토파일럿) → 시작 중 표시 + 떠난 뒤 만들어진 녹음은 바로 정리
+  const startingRef = useRef(false);
+  const unmountedRef = useRef(false);
   useEffect(
     () => () => {
+      unmountedRef.current = true;
       const rec = recRef.current;
       if (rec) {
         rec.stopAndUnloadAsync().catch(() => {});
@@ -67,6 +72,8 @@ export default function VoiceTranslationScreen() {
   };
 
   const startRecording = async () => {
+    if (startingRef.current || recRef.current) return;
+    startingRef.current = true;
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== "granted") {
@@ -80,12 +87,20 @@ export default function VoiceTranslationScreen() {
       });
 
       const { recording: rec } = await Audio.Recording.createAsync(STT_RECORDING_OPTIONS);
+      if (unmountedRef.current) {
+        rec.stopAndUnloadAsync().catch(() => {});
+        Audio.setAudioModeAsync({ allowsRecordingIOS: false }).catch(() => {});
+        return;
+      }
+      recRef.current = rec;
       setRecording(rec);
       setIsRecording(true);
       setRecognizedText("");
       setResult("");
     } catch {
       Alert.alert("오류", "녹음을 시작할 수 없어요.");
+    } finally {
+      startingRef.current = false;
     }
   };
 
