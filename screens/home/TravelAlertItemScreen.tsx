@@ -1,12 +1,10 @@
 import React from "react";
-import { BackButton } from "@/components/kit";
-import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
+import { SubTop } from "@/components/kit";
+import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
-import { layout, colors, spacing } from "@/styles";
+import { layout, colors } from "@/styles";
 
 type RouteProps = RouteProp<HomeStackParamList, "TravelAlertItem">;
 
@@ -14,16 +12,10 @@ export default function TravelAlertItemScreen() {
   const navigation = useNavigation();
   const { params } = useRoute<RouteProps>();
   const alert = params.alert;
-  const insets = useSafeAreaInsets();
 
   return (
-    <View style={[layout.screen, { paddingTop: insets.top }]}>
-      {/* Figma: "여행 경보" 가운데 타이틀 + back */}
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.headerTitle}>여행 경보</Text>
-        <View style={{ width: 38 }} />
-      </View>
+    <View style={layout.screen}>
+      <SubTop onBack={() => navigation.goBack()} title="여행 경보" background={colors.background} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Figma: 제목 + 날짜 상단 */}
@@ -38,24 +30,6 @@ export default function TravelAlertItemScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 52,
-    paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  backBtn: { width: 38, alignItems: "flex-start" },
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-
   content: {
     padding: 20,
     paddingBottom: 48,
