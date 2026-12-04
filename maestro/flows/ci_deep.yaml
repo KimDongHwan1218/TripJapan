@@ -254,11 +254,13 @@ appId: com.hwan1218.tripjapan
     timeout: 20000
     optional: true
 - takeScreenshot: ci_d20_my_posts
-# 내가 쓴 글은 타비톡 스택 위에 열림 → 타비톡 탭을 두 번 눌러 맨 앞으로 돌려 둠(아래 '내 프로필' 찾기가 타비톡 첫 화면에서 시작하게)
+# 내가 쓴 글은 타비톡 스택 위에 열림 → 그 탭을 두 번 눌러 맨 앞으로 돌려 둠.
+# 시안 D(master)에선 타비톡이 둘러보기(tab-search) 안이고 tab-talk은 둘러보기 첫 화면의 칸이라 여기선 없음 → 흐름이 멈춰
+# 뒤쪽 사진(프로필·글쓰기·후기)이 빠졌음(30회차) → tab-search 두 번
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
 - tapOn:
     id: "tab-settings"
 - tapOn:
