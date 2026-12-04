@@ -116,7 +116,7 @@ export default function HomeScreenView(p: HomeProps) {
         {/* 아래는 표현 층(components/express): 장소는 사진 가로 카드, 사람들이 올린 사진은 2열 표지.
             예전엔 장소 목록과 글 목록이 같은 줄 모양으로 이어져 "목록 두 개"처럼 보였음(2026-11-14 사용자) */}
         <FadeUp index={2}>
-          <Section space="chapter" large title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "타비 PICK"} onPress={openMore}>
+          <Section space="chapter" large title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "niru PICK"} onPress={openMore}>
             <PhotoTileRow>
               {tiles.map((pl) => (
                 <PhotoTile

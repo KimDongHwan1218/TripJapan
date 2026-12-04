@@ -225,7 +225,7 @@ export default function TripEditSearchView(p: Props) {
               )}
               {tabi.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionLabel, styles.pad]}>타비에 있는 장소</Text>
+                  <Text style={[styles.sectionLabel, styles.pad]}>niru에 있는 장소</Text>
                   {tabi.map(renderRow)}
                 </View>
               )}
