@@ -18,7 +18,7 @@ const SUPPORT_EMAIL = "support@tavi.app";
 const FAQ = [
   { q: "앱을 처음 켤 때 오래 걸려요.", a: "서버가 한동안 쉬고 있으면 깨어나는 데 30초~1분쯤 걸려요. 한 번 깨어나면 그다음부터는 빨라져요." },
   { q: "리뷰를 고치거나 지울 수 있나요?", a: "리뷰는 장소마다 한 사람에 하나예요. 쓴 날부터 7일 안에 장소 상세에서 고치거나 지울 수 있어요." },
-  { q: "사진 번역·사진 올리기가 안 돼요.", a: "휴대폰 설정 > 애플리케이션 > 타비 > 권한에서 사진·카메라를 허용해 주세요." },
+  { q: "사진 번역·사진 올리기가 안 돼요.", a: "휴대폰 설정 > 애플리케이션 > niru > 권한에서 사진·카메라를 허용해 주세요." },
   { q: "장소 이름이 이상하게 나와요.", a: "장소 한국어 이름을 차례로 고치고 있어요. 이상한 이름을 아래 이메일로 알려 주시면 먼저 고칠게요." },
   { q: "타비톡에 쓴 글을 고칠 수 있나요?", a: "내가 쓴 글 상세 화면 오른쪽 위 '수정'·'삭제'로 할 수 있어요." },
   { q: "회원 탈퇴는 어떻게 하나요?", a: "설정 화면 맨 아래 '회원 탈퇴'에서 할 수 있어요. 탈퇴하면 여행과 일정을 다시 볼 수 없어요." },
@@ -39,7 +39,7 @@ export default function SupportScreen() {
       `기기: ${Platform.OS} ${String(Platform.Version)}`,
       user?.id ? `회원 번호: ${user.id}` : "로그인 안 함",
     ].join("\n");
-    const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("[타비 문의] ")}&body=${encodeURIComponent(info)}`;
+    const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("[niru 문의] ")}&body=${encodeURIComponent(info)}`;
     Linking.openURL(url).catch(() => {});
   };
 
