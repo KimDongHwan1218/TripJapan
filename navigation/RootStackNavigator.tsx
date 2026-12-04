@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import IntroScreen from "../screens/auth/IntroScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import PermissionNoticeScreen from "../screens/auth/PermissionNoticeScreen";
+import PolicyScreen from "../screens/settings/PolicyScreen";
 import MainTabs from "./MainTabNavigator";
 
 export type RootStackParamList = {
@@ -13,6 +14,7 @@ export type RootStackParamList = {
   Login: undefined;
   PermissionNotice: undefined;
   MainTabs: undefined;
+  Policy: undefined;
   // Signup은 소셜 로그인 전환으로 제거됨
 };
 
@@ -52,6 +54,9 @@ export default function RootStackNavigator() {
         <>
           <Stack.Screen name="Intro" component={IntroScreen} />
           <Stack.Screen name="Login" component={LoginScreen} />
+          {/* 로그인 화면의 "이용약관과 개인정보처리방침에 동의" 글자를 눌러 보는 곳 — 예전엔 동의한다고만 쓰고 읽을 방법이 없었음
+              (설정 > 약관은 로그인 뒤에만 있음, 2026-12-02 오토파일럿). 화면은 설정의 약관 화면을 그대로 씀 */}
+          <Stack.Screen name="Policy" component={PolicyScreen} options={{ animation: "slide_from_right" }} />
         </>
       )}
     </Stack.Navigator>

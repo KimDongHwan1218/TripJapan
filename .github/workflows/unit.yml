@@ -1,0 +1,30 @@
+# 단위 테스트(domain/·utils/ 순수 함수) — 에뮬레이터(약 20분)보다 먼저 1~2분 안에 결과가 나옴.
+# 비밀값을 쓰지 않음. npm ci --ignore-scripts: 네이티브 빌드 없이 jest만 돌림.
+name: unit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["autopilot/**", "claude/**"]
+    paths: ["domain/**", "utils/**", "constants/**", "__tests__/**", "package.json", "package-lock.json", ".github/workflows/unit.yml"]
+
+# 공개 저장소 — 이 워크플로는 코드를 읽기만 하므로 GITHUB_TOKEN 권한도 읽기만
+permissions:
+  contents: read
+
+concurrency:
+  group: unit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run test:ci

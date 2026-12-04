@@ -107,7 +107,7 @@ const cacheKey = (category: string, query: string, region: string) => `${categor
 async function loadFirstPage(category: string, query: string, region: string) {
   const key = cacheKey(category, query, region);
   const running = pending.get(key);
-  if (running) return running; // 미리 받기와 화면 요청이 겹치면 한 번만
+  if (running) return running; // 같은 키 요청이 겹치면 한 번만
   const job = (async () => {
     const [apiPlaces, youtuberPlaces] = await Promise.all([
       fetchPlacesPage(category, query, 0, region),
@@ -122,13 +122,6 @@ async function loadFirstPage(category: string, query: string, region: string) {
   })().finally(() => pending.delete(key));
   pending.set(key, job);
   return job;
-}
-
-// 화면이 뜰 때 미리 받아 두기(홈의 카테고리 전환을 즉시 보이게)
-export function prefetchPlaces(categories: string[], region = "") {
-  categories.forEach((c) => {
-    if (!firstPage.has(cacheKey(c, "", region))) loadFirstPage(c, "", region).catch(() => {});
-  });
 }
 
 // 장소가 13만 건이 넘어서 한 번에 다 불러올 수 없음 — 페이지 단위로 불러오고
