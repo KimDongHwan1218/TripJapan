@@ -167,27 +167,13 @@ const deleteAccount = async () => {
       throw new Error("로그인 정보를 찾지 못했어요.");
     }
 
-    try {
-      const response = await fetch(`${API_BASE}/users/${user.id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`user delete api error details: [code ${response.status}] ${errorText}`);
-        //api 연결 후 주석해제
-        // throw new Error(`server error (code: ${response.status})`); 
-      }
-
-      //await logout();
-    } catch (error) {
-      console.error("user delete API call error:", error);
-      //throw error;
-    }
+    // 예전엔 서버 오류를 삼키고 무조건 로그아웃해서, 탈퇴가 안 됐는데(서버에 경로도 없었음) 된 것처럼 보였음(2026-12-04)
+    // → 서버가 성공했을 때만 로그아웃. 실패는 던져서 설정 화면이 "탈퇴하지 못했어요"를 띄움
+    const response = await fetch(`${API_BASE}/users/${user.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) throw new Error(`탈퇴 실패 (code: ${response.status})`);
 
     await logout();
   };
