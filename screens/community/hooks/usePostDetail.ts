@@ -49,6 +49,10 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 누르는 중 다시 누르기 막기 — 좋아요를 빠르게 두 번 누르면 요청 두 개가 엇갈려 하트와 숫자가 서버와 달라졌고,
   // 댓글 등록을 두 번 누르면 같은 댓글이 두 개 생겼음(2026-12-02 오토파일럿)
   const likeBusy = useRef(false);
+  // 내가 눌렀는지(liked)를 서버에서 받기 전엔 하트를 막음 — 목록에서 받은 글로 바로 그려서 liked=false로 시작하는데,
+  // 서버가 잠에서 깨는 30~60초 동안 이미 좋아요한 글을 누르면 서버는 '취소'하고, 늦게 온 응답이 하트를 다시 덮어
+  // 화면과 서버가 어긋났음(2026-12-03 24회차 점검)
+  const likeKnown = useRef(false);
   const commentBusy = useRef(false);
 
   // 조회수 — 서버 POST /posts/:id/view가 있는데 앱이 한 번도 안 불러서 모든 글이 조회 0('내가 쓴 글' 눈 아이콘),
@@ -96,6 +100,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       if (cRes.ok) setComments(await cRes.json());
       else console.error("comments fetch failed", cRes.status);
 
+      likeKnown.current = true;
       if (lRes.ok) {
         const lJson = await lRes.json();
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);
@@ -136,7 +141,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   }
 
   async function toggleLike() {
-    if (likeBusy.current) return;
+    if (likeBusy.current || !likeKnown.current) return;
     likeBusy.current = true;
     // optimistic update: 즉시 UI 반영 (좋아요/취소 토글이므로 현재 liked 상태 기준으로 증감)
     const prevCount = likesCount ?? 0;

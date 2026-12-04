@@ -155,6 +155,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 글을 쓰거나 고친 뒤엔 이미 받아 둔 게시판도 옛것 — 예전엔 '전체'만 새로 받아서 다른 게시판 탭에
   // 새 글·고친 제목이 안 보였음(2026-12-02 8회차). 다음에 그 게시판을 열 때 새로 받음(받는 동안은 지금 목록을 보여 줌)
   const stale = useRef(new Set<string>());
+  const moreBusy = useRef(new Set<string>());
   const markAllStale = useCallback(() => {
     Object.keys(stateByCategory).forEach((c) => stale.current.add(c));
   }, [stateByCategory]);
@@ -197,7 +198,10 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 다음 페이지 로드
   const loadMorePosts = useCallback(async (category: string) => {
     const s = stateByCategory[category] ?? DEFAULT_STATE;
-    if (s.loadingMore || !s.hasMore || s.loading) return;
+    // s는 만들 때의 상태라 다시 그려지기 전 onEndReached가 두 번 오면 둘 다 통과해 같은 쪽을 두 번 받고
+    // offset이 두 번 늘어 글 20개를 건너뛰었음(2026-12-03 24회차) → 진행 중 표시는 ref로
+    if (moreBusy.current.has(category) || s.loadingMore || !s.hasMore || s.loading) return;
+    moreBusy.current.add(category);
 
     const my = listSeq.current[category] ?? 0;
     patchState(category, { loadingMore: true });
@@ -218,6 +222,8 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       if (my !== (listSeq.current[category] ?? 0)) return;
       // 실패해도 hasMore가 그대로면 목록 끝에 닿을 때마다 계속 다시 요청했음 → 멈추고, 당겨서 새로고침하면 다시 열림
       patchState(category, { loadingMore: false, hasMore: false });
+    } finally {
+      moreBusy.current.delete(category);
     }
   }, [stateByCategory, patchState]);
 
