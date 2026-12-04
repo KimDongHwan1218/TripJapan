@@ -71,7 +71,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    text: "관광지"
+    text: "관광.*" # #24에서 타일 이름이 '관광'으로 바뀜 — '관광지'는 못 찾아 허브가 찍혔음(19회차)
     optional: true
 - extendedWaitUntil:
     notVisible: "불러오는 중"
