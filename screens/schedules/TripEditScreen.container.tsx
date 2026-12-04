@@ -116,10 +116,13 @@ export default function TripEditScreenContainer() {
     }) as (RouteSegment | undefined)[];
   }, [routeInfo, currentDay, mapSchedules]);
 
-  // 지도 기본 region (도시 기준)
+  // 지도 기본 region (도시 기준). 지도에 region으로 넘겨서, 새 객체가 오면 지도가 그 자리로 다시 감 —
+  // activeTrip 전체에 걸면 앱 시작 직후 여행 정보가 새로 올 때(저장본 → 서버) 장소로 옮겨 둔 지도가 도시 가운데로 튀었음
+  // (코드 리뷰 'TripEdit' 6번, 2026-12-03 오토파일럿 22회차) → 도시가 바뀔 때만 새로 만듦
+  const tripCity = activeTrip?.city;
   const mapRegion = useMemo(() => {
-    if (!activeTrip) return null;
-    const meta = CITY_META[activeTrip.city];
+    if (!tripCity) return null;
+    const meta = CITY_META[tripCity];
     if (!meta) return null;
     return {
       latitude: meta.center.lat,
@@ -127,7 +130,7 @@ export default function TripEditScreenContainer() {
       latitudeDelta: meta.region.latDelta,
       longitudeDelta: meta.region.lngDelta,
     };
-  }, [activeTrip]);
+  }, [tripCity]);
 
   const handleChangeQuery = (text: string) => {
     setQuery(text);
