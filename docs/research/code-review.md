@@ -103,6 +103,13 @@ CI: 사진 올리기 단계가 curl 연결 오류(35) 한 번에 실행 전체�
 사소: 카카오 장애도 401 'invalid token'(routes/auth.js:281), 등록 실패 뒤 출처 행 지우기 실패는 무시(imageSources.js:44) — 고칠 만큼 아님.
 ci-offline(#195) 실패는 #168 이전 흐름(홈 '날씨' 못 찾음 → back으로 앱 꺼짐) 탓 → #168을 합친 시험 브랜치 autopilot/ci-offline-test로 오프라인 사진만 따로 받음.
 
+## 리뷰 문서에 없던 마지막 5파일 (2026-12-04 오토파일럿 27회차)
+
+- useWeather(홈 날씨): 도시가 바뀌어도 이전 도시 기온·날씨가 남음 → 고침 autopilot/weather-city-reset-27(#227). 영향 작다(시작 직후·실패 때).
+- useFacilities: 지역을 옮겨 새로 받는 동안 이전 실패 표시가 남음(성공하면 지워짐), kind가 null이 되면 loading이 true로 남음 — 지금 화면은 kind가 늘 있어서 안 드러남. 제안: 요청 시작 때 setError(false)·early return 때 setLoading(false). 영향 작다.
+- useMyPosts: 로그아웃 상태면 빈 목록(“쓴 글 없음”)으로 보임 — 로그인 안내가 맞음. user_id를 encodeURIComponent 안 함(uuid라 무해). 영향 작다.
+- MyPostsScreen.container·LanguageBar: 문제 없음.
+
 ## 표시 없는 항목 master 대조(서브에이전트, 2026-12-03 오토파일럿 22회차)
 
 아래 절들의 ✅ 없는 항목을 origin/master(0ee2289)와 맞춰 봄. **이미 고쳐진 것(다시 보지 말 것)**:
