@@ -9,6 +9,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
+import { iconSize } from "@/styles/foundation";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SubTop } from "@/components/kit";
@@ -144,7 +145,7 @@ export default function AnimePilgrimageDetailScreen() {
       <View style={styles.detailArea}>
         {error && !loading ? (
           <View style={styles.emptyDetail}>
-            <Ionicons name="cloud-offline-outline" size={32} color={colors.neutral300} />
+            <Ionicons name="cloud-offline-outline" size={iconSize.xl} color={colors.neutral300} />
             <Text style={styles.emptyDetailText}>성지 정보를 불러오지 못했어요</Text>
             <TouchableOpacity onPress={refresh} hitSlop={8} accessibilityRole="button">
               <Text style={styles.retryText}>다시 시도</Text>
@@ -172,7 +173,7 @@ export default function AnimePilgrimageDetailScreen() {
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
             <TouchableOpacity onPress={() => setSelectedSpot(null)} hitSlop={8} style={styles.backToList} accessibilityLabel="성지 목록으로">
-              <Ionicons name="chevron-back" size={16} color={kit.text2} />
+              <Ionicons name="chevron-back" size={iconSize.s} color={kit.text2} />
               <Text style={[kitType.t7, { color: kit.text2, fontWeight: "600" }]}>목록</Text>
             </TouchableOpacity>
             <View style={styles.nameRow}>
@@ -181,7 +182,7 @@ export default function AnimePilgrimageDetailScreen() {
                 <TouchableOpacity onPress={() => handleToggleSpot(selectedSpot)} hitSlop={8} accessibilityLabel="저장">
                   <Ionicons
                     name={isFavorite(selectedSpot.place_id) ? "heart" : "heart-outline"}
-                    size={24}
+                    size={iconSize.l}
                     color={isFavorite(selectedSpot.place_id) ? colors.primary : colors.textPrimary}
                   />
                 </TouchableOpacity>
@@ -190,7 +191,7 @@ export default function AnimePilgrimageDetailScreen() {
 
             {selectedSpot.scene_reference ? (
               <View style={styles.sceneBadge}>
-                <Ionicons name="film-outline" size={16} color={colors.primary} />
+                <Ionicons name="film-outline" size={iconSize.s} color={colors.primary} />
                 <Text style={styles.sceneBadgeText}>{selectedSpot.scene_reference}</Text>
               </View>
             ) : null}

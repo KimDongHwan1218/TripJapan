@@ -9,6 +9,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SubTop } from "@/components/kit";
 import { Ionicons } from "@expo/vector-icons";
+import { iconSize } from "@/styles/foundation";
 import { colors, spacing, radius } from "@/styles";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
@@ -85,10 +86,10 @@ export default function FavoritesScreen() {
         </Text>
         <View style={styles.toggle}>
           <TouchableOpacity style={[styles.toggleBtn, view === "list" && styles.toggleBtnActive]} onPress={() => setView("list")} accessibilityRole="button" accessibilityLabel="목록으로 보기" accessibilityState={{ selected: view === "list" }}>
-            <Ionicons name="list" size={20} color={view === "list" ? colors.primary : colors.neutral500} />
+            <Ionicons name="list" size={iconSize.m} color={view === "list" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")} accessibilityRole="button" accessibilityLabel="지도로 보기" accessibilityState={{ selected: view === "map" }}>
-            <Ionicons name="map" size={20} color={view === "map" ? colors.primary : colors.neutral500} />
+            <Ionicons name="map" size={iconSize.m} color={view === "map" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
         </View>
       </View>
@@ -116,7 +117,7 @@ export default function FavoritesScreen() {
             >
               <Text style={styles.sectionTitle}>{section.title}</Text>
               <Text style={styles.sectionCount}>{section.count}</Text>
-              {section.anime ? <Ionicons name={animeOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.neutral500} /> : null}
+              {section.anime ? <Ionicons name={animeOpen ? "chevron-up" : "chevron-down"} size={iconSize.s} color={colors.neutral500} /> : null}
             </TouchableOpacity>
           )}
           renderItem={({ item }) => <FavoriteRow item={item} onPressPlace={handlePressPlace} />}
@@ -153,7 +154,7 @@ export default function FavoritesScreen() {
                 <Image source={{ uri: selectedFav.thumbnail_url }} style={styles.mapCardImg} resizeMode="cover" />
               ) : (
                 <View style={[styles.mapCardImg, styles.mapCardImgPlaceholder]}>
-                  <Ionicons name="image-outline" size={24} color={colors.neutral300} />
+                  <Ionicons name="image-outline" size={iconSize.l} color={colors.neutral300} />
                 </View>
               )}
               <TouchableOpacity style={styles.mapCardInfo} onPress={() => handlePressPlace(selectedFav.id)} activeOpacity={0.7}>
@@ -162,7 +163,7 @@ export default function FavoritesScreen() {
                 <Text style={styles.mapCardLink}>상세보기 →</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setSelectedFav(null)} style={styles.mapCardClose} accessibilityRole="button" accessibilityLabel="장소 카드 닫기">
-                <Ionicons name="close" size={16} color={colors.neutral500} />
+                <Ionicons name="close" size={iconSize.s} color={colors.neutral500} />
               </TouchableOpacity>
             </View>
           )}
@@ -185,7 +186,7 @@ function FavoriteRow({
         <Image source={{ uri: item.thumbnail_url }} style={styles.rowThumb} resizeMode="cover" />
       ) : (
         <View style={[styles.rowThumb, styles.thumbPlaceholder]}>
-          <Ionicons name="image-outline" size={20} color={colors.neutral300} />
+          <Ionicons name="image-outline" size={iconSize.m} color={colors.neutral300} />
         </View>
       )}
       <View style={styles.rowInfo}>

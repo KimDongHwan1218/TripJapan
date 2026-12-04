@@ -4,6 +4,7 @@ import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { iconSize } from "@/styles/foundation";
 import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,7 +99,7 @@ function TripReviewBody({ post }: { post: PostType }) {
   return (
     <View style={{ gap: 16 }}>
       <View style={styles.tripHeaderRow}>
-        <Ionicons name="airplane" size={16} color={colors.primary} />
+        <Ionicons name="airplane" size={iconSize.s} color={colors.primary} />
         <Text style={styles.tripTitle}>{getCityLabel(trip.city)} 여행 후기</Text>
       </View>
       <Text style={styles.tripDateRange}>
@@ -115,7 +116,7 @@ function TripReviewBody({ post }: { post: PostType }) {
                 <Ionicons
                   key={s}
                   name={s <= r.rating ? "star" : "star-outline"}
-                  size={16}
+                  size={iconSize.s}
                   color={s <= r.rating ? "#F4B400" : colors.neutral300}
                 />
               ))}
@@ -278,13 +279,13 @@ export default function TaviTalkPostDetailView({
                 <TouchableOpacity style={styles.metaItem} onPress={onToggleLike}>
                   <Ionicons
                     name={liked ? "heart" : "heart-outline"}
-                    size={16}
+                    size={iconSize.s}
                     color={liked ? colors.primary : colors.neutral500}
                   />
                   <Text style={styles.metaNum}>{likesCount ?? 0}</Text>
                 </TouchableOpacity>
                 <View style={styles.metaItem}>
-                  <Ionicons name="chatbubble-ellipses" size={16} color={colors.neutral500} />
+                  <Ionicons name="chatbubble-ellipses" size={iconSize.s} color={colors.neutral500} />
                   <Text style={styles.metaNum}>{comments.length}</Text>
                 </View>
               </View>
@@ -348,7 +349,7 @@ export default function TaviTalkPostDetailView({
             ) : (
               <Ionicons
                 name="arrow-up"
-                size={20}
+                size={iconSize.m}
                 color={input.trim() ? colors.textWhite : colors.neutral500}
               />
             )}

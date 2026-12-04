@@ -154,7 +154,7 @@ export default function PastTripScreen() {
                     </View>
                     {s.place_id && Number.isFinite(Number(s.place_id)) ? (
                       <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
-                        <Text style={[type.t7, { color: kit.text1, fontWeight: "600" }]}>리뷰 쓰기</Text>
+                        <Text style={[type.t8, { color: kit.text1 }]}>리뷰 쓰기</Text>
                       </Press>
                     ) : null}
                   </View>
