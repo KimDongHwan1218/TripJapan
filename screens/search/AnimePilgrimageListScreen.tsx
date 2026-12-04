@@ -12,6 +12,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import { useAnimeTitles } from "./hooks/useAnimeTitles";
+import { SearchField } from "@/components/mix/SearchField";
 import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
@@ -23,6 +24,11 @@ export default function AnimePilgrimageListScreen() {
   const { favorites, addFavorites, removeFavorites } = useFavorites();
   const { showToast } = useToast();
   const [busy, setBusy] = useState<number | null>(null);
+  // 작품 이름 찾기(정보 구조 2026-12-03 ia-audit 애니성지 목록): 1순위는 "내가 아는 작품 찾기"인데 스크롤로만 찾았음.
+  // 목록은 이미 전부 받아 와서 앱 안에서 거름(띄어쓰기·대소문자 무시)
+  const [q, setQ] = useState("");
+  const norm = (v: string) => v.replace(/\s+/g, "").toLowerCase();
+  const shown = useMemo(() => (q.trim() ? titles.filter((t) => norm(t.title).includes(norm(q))) : titles), [titles, q]);
 
   // 작품별로 저장한 성지 id
   const savedByTitle = useMemo(() => {
@@ -73,8 +79,10 @@ export default function AnimePilgrimageListScreen() {
         </View>
       ) : (
         <FlatList
-          data={titles}
+          data={shown}
           numColumns={2}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={titles.length > 6 ? <View style={s.search}><SearchField placeholder="작품 이름으로 찾기" value={q} onChangeText={setQ} /></View> : null}
           keyExtractor={(item) => item.id.toString()}
           columnWrapperStyle={s.gridRow}
           contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
@@ -85,7 +93,7 @@ export default function AnimePilgrimageListScreen() {
                 작품 목록을 불러오지 못했어요{"\n"}눌러서 다시 시도
               </Text>
             ) : (
-              <Text style={s.empty}>등록된 애니 성지가 없어요</Text>
+              <Text style={s.empty}>{q.trim() ? `'${q.trim()}' 작품이 없어요` : "등록된 애니 성지가 없어요"}</Text>
             )
           }
           renderItem={({ item }) => {
@@ -124,6 +132,7 @@ export default function AnimePilgrimageListScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  search: { paddingHorizontal: kit.gutter, paddingBottom: 16 },
   gridRow: { gap: 12, paddingHorizontal: kit.gutter, marginBottom: 20 },
   empty: { ...type.t6, textAlign: "center", paddingVertical: 48 },
   save: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },

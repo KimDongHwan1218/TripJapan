@@ -1,190 +1,78 @@
-import React from "react";
-import { View, StyleSheet, TouchableOpacity, Linking } from "react-native";
-import Text from "@/components/ui/Text";
+import React, { useState } from "react";
+import { View, StyleSheet, ScrollView, Linking, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
-import { layout, typography, spacing, colors, radius } from "@/styles";
+import { useNavigation } from "@react-navigation/native";
+import Constants from "expo-constants";
+import Text from "@/components/ui/Text";
+import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
+import { colors } from "@/styles";
+import { useAuth } from "@/contexts/AuthContext";
 
-type ContactItem = {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-  action?: () => void;
-};
+// 고객센터 — 정보 구조(2026-12-03, docs/research/ia-audit.md 고객센터).
+// 예전: 문의하기(이메일·더미 전화 010-1234-5678·운영 시간) → FAQ 3개(탈퇴 경로가 틀림, "일정 공유 준비 중"), 스크롤 없음.
+// 사람은 먼저 스스로 풀어 보려 함 → 자주 묻는 질문(접힘)이 먼저, 안 풀리면 이메일 한 줄(앱 버전·기기 자동 첨부).
+// 1인 개발이라 전화·운영 시간은 뺌. 답은 실제 동작 기준으로만 적는다(바뀌면 여기도).
 
-const CONTACT_ITEMS: ContactItem[] = [
-  {
-    icon: "mail-outline",
-    label: "이메일 문의",
-    value: "support@tavi.app",
-    action: () => Linking.openURL("mailto:support@tavi.app"),
-  },
-  {
-    icon: "call-outline",
-    label: "전화 문의",
-    value: "010-1234-5678",
-    action: () => Linking.openURL("tel:01012345678"),
-  },
-  {
-    icon: "time-outline",
-    label: "운영 시간",
-    value: "평일 10:00 ~ 18:00\n(주말 및 공휴일 휴무)",
-  },
-];
+const SUPPORT_EMAIL = "support@tavi.app";
 
-const FAQ_ITEMS = [
-  {
-    q: "회원 탈퇴는 어떻게 하나요?",
-    a: "설정 > 계정 > 탈퇴하기에서 할 수 있어요.",
-  },
-  {
-    q: "작성한 게시글을 수정할 수 있나요?",
-    a: "게시글 상세 화면에서 오른쪽 위 수정 버튼을 눌러 고칠 수 있어요.",
-  },
-  {
-    q: "여행 일정을 공유할 수 있나요?",
-    a: "일정 공유는 준비 중이에요. 곧 열게요.",
-  },
+const FAQ = [
+  { q: "앱을 처음 켤 때 오래 걸려요.", a: "서버가 한동안 쉬고 있으면 깨어나는 데 30초~1분쯤 걸려요. 한 번 깨어나면 그다음부터는 빨라져요." },
+  { q: "리뷰를 고치거나 지울 수 있나요?", a: "리뷰는 장소마다 한 사람에 하나예요. 쓴 날부터 7일 안에 장소 상세에서 고치거나 지울 수 있어요." },
+  { q: "사진 번역·사진 올리기가 안 돼요.", a: "휴대폰 설정 > 애플리케이션 > 타비 > 권한에서 사진·카메라를 허용해 주세요." },
+  { q: "장소 이름이 이상하게 나와요.", a: "장소 한국어 이름을 차례로 고치고 있어요. 이상한 이름을 아래 이메일로 알려 주시면 먼저 고칠게요." },
+  { q: "타비톡에 쓴 글을 고칠 수 있나요?", a: "내가 쓴 글 상세 화면 오른쪽 위 '수정'·'삭제'로 할 수 있어요." },
+  { q: "회원 탈퇴는 어떻게 하나요?", a: "설정 화면 맨 아래 '회원 탈퇴'에서 할 수 있어요. 탈퇴하면 여행과 일정을 다시 볼 수 없어요." },
 ];
 
 export default function SupportScreen() {
+  const navigation = useNavigation();
+  const { user } = useAuth();
+  const [open, setOpen] = useState<number | null>(null);
+
+  // 문의 메일에 답하는 데 필요한 정보를 미리 넣음(사용자가 따로 적지 않아도 되게)
+  const mail = () => {
+    const info = [
+      "",
+      "",
+      "---- 아래 정보는 지우지 말아 주세요 ----",
+      `앱 버전: ${Constants.expoConfig?.version ?? "?"}`,
+      `기기: ${Platform.OS} ${String(Platform.Version)}`,
+      user?.id ? `회원 번호: ${user.id}` : "로그인 안 함",
+    ].join("\n");
+    const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("[타비 문의] ")}&body=${encodeURIComponent(info)}`;
+    Linking.openURL(url).catch(() => {});
+  };
+
   return (
-    <View style={styles.container}>
-      <SubTop title="고객센터" background={colors.background} />
+    <View style={styles.screen}>
+      <SubTop onBack={() => navigation.goBack()} title="고객센터" background={colors.surface} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Section title="자주 묻는 질문" space="none" style={{ paddingTop: 16 }}>
+          {FAQ.map((f, i) => {
+            const on = open === i;
+            return (
+              <View key={f.q}>
+                <Press onPress={() => setOpen(on ? null : i)} scaleTo={0.985} pressedBg={kit.press} style={styles.q} accessibilityLabel={`${f.q} ${on ? "접기" : "답 보기"}`}>
+                  <Text style={[type.t5, { flex: 1 }]}>{f.q}</Text>
+                  <Ionicons name={on ? "chevron-up" : "chevron-down"} size={18} color={kit.text3} />
+                </Press>
+                {on ? <Text style={[type.t6, styles.a]}>{f.a}</Text> : null}
+              </View>
+            );
+          })}
+        </Section>
 
-      <View style={styles.content}>
-        {/* 문의하기 */}
-        <Text style={styles.sectionLabel}>문의하기</Text>
-        <View style={styles.panel}>
-          {CONTACT_ITEMS.map((item, idx) => (
-            <TouchableOpacity
-              key={item.label}
-              style={[
-                styles.contactRow,
-                idx < CONTACT_ITEMS.length - 1 && styles.contactRowBorder,
-              ]}
-              onPress={item.action}
-              activeOpacity={item.action ? 0.7 : 1}
-              disabled={!item.action}
-            >
-              <View style={styles.iconBox}>
-                <Ionicons name={item.icon} size={20} color={colors.primary} />
-              </View>
-              <View style={styles.contactText}>
-                <Text style={styles.contactLabel}>{item.label}</Text>
-                <Text style={styles.contactValue}>{item.value}</Text>
-              </View>
-              {item.action ? (
-                <Ionicons name="chevron-forward" size={16} color={colors.neutral300} />
-              ) : null}
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* FAQ */}
-        <Text style={styles.sectionLabel}>자주 묻는 질문</Text>
-        <View style={styles.panel}>
-          {FAQ_ITEMS.map((item, idx) => (
-            <View
-              key={item.q}
-              style={[styles.faqItem, idx < FAQ_ITEMS.length - 1 && styles.faqItemBorder]}
-            >
-              <View style={styles.faqQ}>
-                <Text style={styles.faqQBadge}>Q</Text>
-                <Text style={styles.faqQText}>{item.q}</Text>
-              </View>
-              <View style={styles.faqA}>
-                <Text style={styles.faqABadge}>A</Text>
-                <Text style={styles.faqAText}>{item.a}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
+        <Section title="해결이 안 되면" space="chapter">
+          <ListRow title="이메일로 문의하기" sub={`${SUPPORT_EMAIL} · 앱 버전·기기 정보가 함께 가요`} arrow onPress={mail} />
+        </Section>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { ...layout.screen },
-  content: { padding: spacing.lg, gap: spacing.xl },
-
-  sectionLabel: {
-    ...typography.caption,
-    color: colors.textTertiary,
-    marginBottom: -spacing.md,
-    marginLeft: spacing.xs,
-  },
-
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-
-  // 연락처
-  contactRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  contactRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  contactText: { flex: 1, gap: 2 },
-  contactLabel: { fontSize: 12, fontWeight: "600", color: colors.textPrimary },
-  contactValue: { fontSize: 12, color: colors.textTertiary },
-
-  // FAQ
-  faqItem: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  faqItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  faqQ: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
-  faqA: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
-  faqQBadge: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.primary,
-    width: 16,
-    lineHeight: 20,
-  },
-  faqABadge: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.textTertiary,
-    width: 16,
-    lineHeight: 16,
-  },
-  faqQText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.textPrimary,
-    lineHeight: 20,
-  },
-  faqAText: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
-  },
+  screen: { flex: 1, backgroundColor: colors.surface },
+  content: { paddingBottom: 48 },
+  q: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
+  a: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
 });

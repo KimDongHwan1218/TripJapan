@@ -1,190 +1,136 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, StyleSheet, ScrollView } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { SubTop } from "@/components/kit";
-import { layout, colors, spacing, radius } from "@/styles";
+import { Chip, kit, Section, Segment, type, SubTop } from "@/components/kit";
+import { layout, colors, radius } from "@/styles";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 
-// Frankfurter API: ¥100 = X원 → 1¥ = rate/100원
+// 환율 상세 — 정보 구조(2026-12-03, docs/research/ia-audit.md 환율 상세).
+// 예전 위계: "1일본 엔 당 N원 입니다"(가장 큼, 홈은 100엔 기준인데 여기만 1엔) → 전일 대비 → 계산기(기본값 1엔, 결과 소수 둘째 자리).
+// 사람이 이 화면에 오는 이유는 "가격표 숫자를 원화로" → 계산기를 맨 위·크게, 자주 쓰는 금액 버튼, 원 → 엔(환전할 때)도.
+// 오늘 환율은 홈과 같은 100엔 기준 한 줄, 그 아래 받아 놓고 버리던 최근 영업일 추이.
+
+const YEN_PRESETS = [500, 1000, 3000, 5000, 10000];
+const WON_PRESETS = [10000, 50000, 100000, 300000];
+const comma = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
 export default function ExchangeRateDetailScreen() {
-  const { exchangeRate, exchangeRateDiff: diff, failed } = useExchangeRate(); // 100¥ 기준 원화
-  const [yenInput, setYenInput] = useState("1");
-  // 계산 방향: 엔 → 원(가게 가격 볼 때) / 원 → 엔(예산 짤 때). 예전엔 엔 → 원만 있었음
-  const [toYen, setToYen] = useState(false);
+  const { exchangeRate, exchangeRateDiff: diff, history, failed } = useExchangeRate(); // 100엔 기준 원화
+  const [dir, setDir] = useState(0); // 0: 엔 → 원, 1: 원 → 엔
+  const [input, setInput] = useState("1000");
 
-  // 1¥당 원화: exchangeRate = 100¥ 기준
-  const ratePerYen = exchangeRate !== null ? exchangeRate / 100 : null;
-  const isUp = diff !== null && diff > 0;
+  const amount = Number(input.replace(/[^0-9]/g, "")) || 0;
+  const perYen = exchangeRate !== null ? exchangeRate / 100 : null;
+  const out = perYen === null ? null : dir === 0 ? amount * perYen : amount / perYen;
+  const fromUnit = dir === 0 ? "엔" : "원";
+  const toUnit = dir === 0 ? "원" : "엔";
 
-  // 환율 계산: 입력한 엔 × ratePerYen
-  // 예전엔 "93512.34"처럼 소수 둘째 자리·쉼표 없이 보여서 큰 금액이 읽기 어려웠음 → 원은 반올림해 쉼표(1엔 미만 금액만 소수)
-  // 입력에 쉼표를 넣으면(1,000) parseFloat가 1로 읽던 것도 같이
-  const inputNum = parseFloat(yenInput.replace(/,/g, "")) || 0;
-  const out = ratePerYen === null ? null : toYen ? inputNum / ratePerYen : inputNum * ratePerYen;
-  const krwResult = out === null ? "—" : out < 100 ? out.toFixed(2) : Math.round(out).toLocaleString("ko-KR");
-  const swap = () => {
-    // 바꾼 뒤에도 같은 금액을 보도록 지금 결과를 입력으로 넘김(쉼표·소수 정리)
-    if (out !== null && inputNum > 0) setYenInput(String(out < 100 ? Number(out.toFixed(2)) : Math.round(out)));
-    setToYen((v) => !v);
+  const switchDir = (i: number) => {
+    if (i === dir) return;
+    // 바꿀 때 지금 결과를 새 입력으로 — "3,000엔이면 몇 원" 다음에 바로 반대로 확인
+    if (out !== null && amount > 0) setInput(String(Math.round(out)));
+    setDir(i);
   };
 
-  const rateStr = ratePerYen !== null
-    ? ratePerYen.toFixed(2)
-    : "—";
+  if (exchangeRate === null) {
+    return (
+      <View style={layout.screen}>
+        <SubTop title="환율" background={colors.background} />
+        <View style={styles.center}>
+          {failed ? <Text style={type.t6}>환율을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</Text> : <Spinner size="small" />}
+        </View>
+      </View>
+    );
+  }
+
+  const isUp = diff !== null && diff > 0;
+  const lo = history.length ? Math.min(...history.map((h) => h.rate)) : 0;
+  const hi = history.length ? Math.max(...history.map((h) => h.rate)) : 0;
 
   return (
     <View style={layout.screen}>
       <SubTop title="환율" background={colors.background} />
-
-      <View style={styles.content}>
-        {/* Figma: 메인 텍스트 x=20, y=122, 두줄 */}
-        {exchangeRate === null && failed ? (
-          // 실패하면 점이 끝없이 돌지 않게
-          <Text style={styles.mainText}>환율을 불러오지 못했어요.{"\n"}잠시 뒤 다시 열어 주세요.</Text>
-        ) : exchangeRate === null ? (
-          <Spinner size="small" style={{ marginTop: 20 }} />
-        ) : (
-          <View style={styles.mainBlock}>
-            <Text style={styles.mainText}>
-              {"지금 환율은\n"}
-              <Text style={styles.mainTextBold}>1엔에 {rateStr}원</Text>
-              {"이에요"}
-            </Text>
-
-            {/* Figma: "전날 기준 30▲ 입니다." x=20, y=182 */}
-            {/* diff는 100엔 기준(useExchangeRate) — 위 1엔 기준 숫자와 헷갈리지 않게 단위를 명시 */}
-            {diff !== null && (
-              <Text style={styles.subText}>
-                {"어제보다 100엔에 "}
-                {diff === 0 ? (
-                  "그대로예요"
-                ) : (
-                  <Text style={[styles.diffText, { color: isUp ? colors.danger : colors.fall }]}>
-                    {Math.abs(diff)}원{isUp ? " ▲" : " ▼"}
-                  </Text>
-                )}
-              </Text>
-            )}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* ① 계산기 */}
+        <View style={styles.calc}>
+          <Segment items={["엔 → 원", "원 → 엔"]} index={dir} onChange={switchDir} />
+          <View style={styles.inputBox}>
+            <TextInput
+              style={styles.input}
+              value={amount ? comma(amount) : ""}
+              onChangeText={setInput}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor={colors.neutral300}
+              accessibilityLabel={`${fromUnit} 금액`}
+            />
+            <Text style={styles.unit}>{fromUnit}</Text>
           </View>
-        )}
-
-        {/* Figma: 입력 필드 1 — x=20, y=241, 320×50 */}
-        <View style={styles.fieldWrap}>
-          <TextInput
-            style={styles.field}
-            value={yenInput}
-            onChangeText={setYenInput}
-            keyboardType="numeric"
-            placeholder="1"
-            placeholderTextColor={colors.neutral300}
-          />
-          <Text style={styles.fieldUnit}>{toYen ? "원" : "일본 엔"}</Text>
+          <View style={styles.resultBox}>
+            <Text style={styles.result} numberOfLines={1} adjustsFontSizeToFit>
+              {out === null ? "—" : comma(out)}
+            </Text>
+            <Text style={styles.unit}>{toUnit}</Text>
+          </View>
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+          {(dir === 0 ? YEN_PRESETS : WON_PRESETS).map((v) => (
+            <Chip key={v} label={`${comma(v)}${fromUnit}`} on={amount === v} onPress={() => setInput(String(v))} />
+          ))}
+        </ScrollView>
 
-        <TouchableOpacity
-          style={styles.swapBtn}
-          onPress={swap}
-          activeOpacity={0.7}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={toYen ? "엔을 원으로 계산하기" : "원을 엔으로 계산하기"}
-        >
-          <Ionicons name="swap-vertical" size={18} color={colors.textSecondary} />
-        </TouchableOpacity>
+        {/* ② 오늘 환율 — 홈과 같은 100엔 기준 */}
+        <Section title="오늘 환율" space="chapter">
+          <View style={styles.todayRow}>
+            <Text style={type.t5}>100엔 = {exchangeRate.toFixed(2)}원</Text>
+            {diff !== null ? (
+              <Text style={[type.t7, diff === 0 ? null : { color: isUp ? colors.danger : colors.fall, fontWeight: "700" }]}>
+                {diff === 0 ? "전날과 같아요" : `전날보다 ${Math.abs(diff).toFixed(2)}원 ${isUp ? "올랐어요" : "내렸어요"}`}
+              </Text>
+            ) : null}
+          </View>
+        </Section>
 
-        {/* Figma: 입력 필드 2 — x=20, y=306, 320×50 */}
-        <View style={[styles.fieldWrap, styles.fieldWrapResult]}>
-          <Text style={[styles.field, styles.fieldResult]}>
-            {krwResult}
-          </Text>
-          <Text style={styles.fieldUnit}>{toYen ? "일본 엔" : "원"}</Text>
-        </View>
-      </View>
+        {/* ③ 최근 영업일 추이 — 막대 높이는 기간 안 최저~최고 사이 위치 */}
+        {history.length >= 2 ? (
+          <Section title={`최근 ${history.length}영업일`} space="block">
+            <View style={styles.chart}>
+              {history.map((h, i) => {
+                const t = hi === lo ? 0.5 : (h.rate - lo) / (hi - lo);
+                const last = i === history.length - 1;
+                return (
+                  <View key={h.date} style={styles.barCol}>
+                    <View style={styles.barTrack}>
+                      <View style={[styles.bar, { height: `${20 + t * 80}%`, backgroundColor: last ? kit.text1 : colors.neutral300 }]} />
+                    </View>
+                    <Text style={type.t8}>{`${Number(h.date.slice(5, 7))}/${Number(h.date.slice(8, 10))}`}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={[type.t7, styles.range]}>{`최저 ${lo.toFixed(2)}원 · 최고 ${hi.toFixed(2)}원 (100엔 기준)`}</Text>
+          </Section>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 48,
-  },
-
-  // Figma: 메인 텍스트 y=122 (y - status44 - nav58 = 20)
-  mainBlock: {
-    paddingTop: 20,
-    paddingBottom: 40,
-    gap: 8,
-  },
-  mainText: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.textPrimary,
-    lineHeight: 25,
-    letterSpacing: -0.5,
-  },
-  mainTextBold: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-
-  // Figma: "전날 기준 30▲ 입니다." y=182
-  subText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    fontWeight: "400",
-  },
-  diffText: {
-    fontWeight: "700",
-  },
-
-  // Figma: 입력 필드 320×50, 회색 배경
-  fieldWrap: {
-    // 폭 고정(320) 대신 부모 여백 안에서 늘어남 — 넓은 폰에서 왼쪽으로 쏠리던 것
-    alignSelf: "stretch",
-    height: 50,
-    backgroundColor: colors.neutral100,
-    borderRadius: radius.md,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 16, // Figma: y=306-y=241-50=15px gap
-  },
-  swapBtn: {
-    alignSelf: "center",
-    width: 32,
-    height: 32,
-    marginTop: -8,
-    marginBottom: 8,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.neutral100,
-  },
-  fieldWrapResult: {
-    backgroundColor: colors.neutral100,
-  },
-  field: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.textPrimary,
-    textAlign: "center",
-    padding: 0,
-  },
-  fieldResult: {
-    color: colors.textPrimary,
-    textAlign: "center",
-  },
-  fieldUnit: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.textTertiary,
-    minWidth: 40,
-    textAlign: "right",
-  },
+  content: { paddingBottom: 48 },
+  center: { paddingVertical: 48, alignItems: "center", paddingHorizontal: kit.gutter },
+  calc: { paddingHorizontal: kit.gutter, paddingTop: 20, gap: 12 },
+  inputBox: { height: 64, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", paddingHorizontal: 20 },
+  input: { flex: 1, fontSize: 24, fontWeight: "700", color: kit.text1, padding: 0, textAlign: "right" },
+  resultBox: { height: 64, borderRadius: radius.md, backgroundColor: colors.neutral100, flexDirection: "row", alignItems: "center", paddingHorizontal: 20 },
+  result: { flex: 1, fontSize: 24, fontWeight: "700", color: kit.text1, textAlign: "right" },
+  unit: { ...type.t5, marginLeft: 8, width: 24 },
+  chips: { gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12 },
+  todayRow: { paddingHorizontal: kit.gutter, gap: 4 },
+  chart: { flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, height: 120 },
+  barCol: { flex: 1, alignItems: "center", gap: 6 },
+  barTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
+  bar: { width: "100%", borderRadius: 4 },
+  range: { paddingHorizontal: kit.gutter, paddingTop: 8 },
 });

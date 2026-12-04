@@ -40,6 +40,7 @@ export type PostType = {
   is_itinerary_public?: boolean;
   trip?: { id: number; city: string; start_date: string; end_date: string } | null;
   place_reviews?: TripReviewPlaceReview[];
+  author_badge?: { city: string; count: number } | null; // 목록 API가 주는 "이 도시 n번" — 상세 응답에 없으면 줄이 안 보임
 };
 
 export type CommentType = {
@@ -101,8 +102,8 @@ function TripReviewBody({ post }: { post: PostType }) {
         <Text style={styles.tripTitle}>{getCityLabel(trip.city)} 여행 후기</Text>
       </View>
       <Text style={styles.tripDateRange}>
-        {trip.start_date} ~ {trip.end_date}
-        {post.is_itinerary_public ? " · 일정 공개" : ""}
+        {trip.start_date.slice(0, 10).replace(/-/g, ".")} ~ {/* 해를 넘기는 여행(12/30~1/2)은 끝 날짜에도 연도 */}
+        {trip.end_date.slice(trip.end_date.slice(0, 4) === trip.start_date.slice(0, 4) ? 5 : 0, 10).replace(/-/g, ".")}
       </Text>
 
       {reviews.map((r) => (
@@ -147,6 +148,7 @@ type Props = {
   onSubmitComment: () => void;
   onToggleLike: () => void;
   onGoBack: () => void;
+  onOpenAuthor?: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onDeleteComment: (commentId: number) => void;
@@ -171,6 +173,7 @@ export default function TaviTalkPostDetailView({
   onSubmitComment,
   onToggleLike,
   onGoBack,
+  onOpenAuthor,
   onEdit,
   onDelete,
   onDeleteComment,
@@ -241,27 +244,37 @@ export default function TaviTalkPostDetailView({
         >
           {/* 게시글 본문 */}
           <View style={styles.postSection}>
-            <View style={styles.authorRow}>
-              {/* Figma: avatar ellipse 26×26 */}
-              <Avatar uri={post?.profile_image_url} name={post?.nickname} size={26} />
+            {/* 정보 구조(2026-12-03 ia-audit 글 상세): 여행 정보는 "언제·누가"가 신뢰의 기준 → 게시판·시간·작성자 뱃지를
+                맨 아래 메타 줄에서 작성자 줄로 올림. 작성자를 누르면 프로필(그 사람의 다른 글·다녀온 도시). */}
+            <TouchableOpacity style={styles.authorRow} onPress={onOpenAuthor} disabled={!onOpenAuthor} activeOpacity={0.7} accessibilityLabel={`${post?.nickname ?? "익명"} 프로필 보기`}>
+              <Avatar uri={post?.profile_image_url} name={post?.nickname} size={36} />
               <View style={styles.authorInfo}>
                 <Text style={styles.authorName}>{post?.nickname ?? "익명"}</Text>
+                <Text style={styles.authorSub} numberOfLines={1}>
+                  {[
+                    post?.author_badge ? `${getCityLabel(post.author_badge.city)} ${post.author_badge.count}번 다녀옴` : null,
+                    getCategoryLabel(post?.category),
+                    formatRelativeDate(post?.created_at),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
               </View>
-            </View>
+            </TouchableOpacity>
 
             {post?.trip ? (
               <TripReviewBody post={post} />
             ) : (
               <>
+                {/* 사진 탭에서 들어온 사람이 기대하는 건 사진 → 제목·본문보다 먼저 */}
+                {images.length > 0 && <ImageGrid images={images} />}
                 {post?.title ? <Text style={styles.postTitle}>{post.title}</Text> : null}
                 <Text style={styles.postContent}>{post?.content}</Text>
-                {images.length > 0 && <ImageGrid images={images} />}
               </>
             )}
 
             <View style={styles.postMetaRow}>
               <View style={styles.metaGroup}>
-                <Text style={styles.categoryLabel}>{getCategoryLabel(post?.category)}</Text>
                 <TouchableOpacity style={styles.metaItem} onPress={onToggleLike}>
                   <Ionicons
                     name={liked ? "heart" : "heart-outline"}
@@ -275,7 +288,6 @@ export default function TaviTalkPostDetailView({
                   <Text style={styles.metaNum}>{comments.length}</Text>
                 </View>
               </View>
-              <Text style={styles.postDate}>{formatRelativeDate(post?.created_at)}</Text>
             </View>
           </View>
 
@@ -327,6 +339,9 @@ export default function TaviTalkPostDetailView({
             style={[styles.sendBtn, (!input.trim() || submittingComment) && styles.sendBtnDisabled]}
             onPress={onSubmitComment}
             disabled={!input.trim() || submittingComment}
+            accessibilityRole="button"
+            accessibilityLabel="댓글 등록"
+            hitSlop={10}
           >
             {submittingComment ? (
               <ActivityIndicator size="small" color={colors.textWhite} />
@@ -377,6 +392,7 @@ const styles = StyleSheet.create({
   authorInfo: { flex: 1 },
   // Figma: SemiBold 14px #2F2F31 lineHeight=18
   authorName: { fontSize: 14, fontWeight: "600", color: colors.textPrimary, lineHeight: 20 },
+  authorSub: { fontSize: 12, color: colors.textTertiary, lineHeight: 17, marginTop: 1 },
   // Figma: SemiBold 10px #D9D9DB lineHeight=14
   postDate: { fontSize: 12, color: colors.textTertiary, fontWeight: "500", lineHeight: 17 },
   postTitle: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },

@@ -17,6 +17,7 @@ export type Place = {
   category: string | null;
   thumbnail_url: string;
   avg_rating?: number | null;
+  review_count?: number | null; // 서버 /places 목록이 줌(대부분 0) — 카테고리 지도 카드에 '리뷰 N'(2026-12-03 정보 구조)
   latitude?: number | null;
   longitude?: number | null;
   badges?: BadgeType[];

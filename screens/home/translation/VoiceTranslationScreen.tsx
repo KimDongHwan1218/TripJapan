@@ -185,6 +185,8 @@ export default function VoiceTranslationScreen() {
           <TouchableOpacity
             style={[styles.micButton, isRecording && styles.micButtonRecording]}
             onPress={handleMicPress}
+            accessibilityRole="button"
+            accessibilityLabel={isRecording ? "녹음 멈추기" : "녹음 시작"}
             activeOpacity={0.7}
             disabled={loading}
           >

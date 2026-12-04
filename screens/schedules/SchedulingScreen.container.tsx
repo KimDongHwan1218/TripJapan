@@ -28,6 +28,8 @@ export default function SchedulingScreenContainer() {
   const route = useRoute<any>();
   // 여행 만들기는 이 화면 위에 바로 띄움. 예전엔 지난 여행 화면을 거쳐 열려서 닫으면 그 화면이 튀어나왔음(2026-11-07 사용자)
   const [createCity, setCreateCity] = useState<TripCity | null>(null);
+  // 사진 6개 밖의 도시 — 도시 고르기 단계부터 여는 여행 만들기
+  const [pickingCity, setPickingCity] = useState(false);
   const fromHome = useRef(false);
   useEffect(() => {
     const city = route.params?.createCity as TripCity | undefined;
@@ -147,6 +149,12 @@ export default function SchedulingScreenContainer() {
     navigation.navigate("TripEditScreen", { tripDayId, date });
   };
 
+  // 리뷰를 모아 타비톡 여행후기로 — 글쓰기 '여행후기'는 여행 고르기 → 리뷰 모으기 화면(TripReviewCompose)이 뜸.
+  // initial:false라 올린 뒤·뒤로 가면 타비톡 메인이 밑에 있음
+  const handlePublishTripReview = () => {
+    navigation.getParent()?.navigate("타비톡", { screen: "PostCreateScreen", params: { boardType: "review" }, initial: false } as any);
+  };
+
   const handlePressViewHistory = () => {
     navigation.navigate("TripHistoryScreen");
   };
@@ -167,6 +175,9 @@ export default function SchedulingScreenContainer() {
         onEditDay={handleEditDay}
         onPressViewHistory={handlePressViewHistory}
         onPressCity={setCreateCity}
+        onPressOtherCity={() => setPickingCity(true)}
+        hasTrips={trips.length > 0}
+        onPublishTripReview={handlePublishTripReview}
         recentlyEndedTrip={recentlyEndedTrip}
         visitedPlaces={visitedPlaces}
         visitedPlacesLoading={visitedPlacesLoading}
@@ -175,10 +186,11 @@ export default function SchedulingScreenContainer() {
         onWriteVisitedReview={handleWriteVisitedReview}
       />
       <AddTripModal
-        visible={!!createCity}
+        visible={!!createCity || pickingCity}
         initialCity={createCity}
         onClose={() => {
           setCreateCity(null);
+          setPickingCity(false);
           if (fromHome.current) navigation.getParent()?.navigate("홈");
           fromHome.current = false;
         }}

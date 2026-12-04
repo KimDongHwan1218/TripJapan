@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import { SubTop } from "@/components/kit";
+import { SubTop, type as kitType } from "@/components/kit";
 import { layout, typography, spacing, colors } from "@/styles";
-import { RouteProp, useRoute } from "@react-navigation/native";
+import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
 
@@ -12,6 +12,7 @@ type RouteProps = RouteProp<SettingsStackParamList, "NoticeDetailScreen">;
 export default function NoticeDetailScreen() {
   const { params } = useRoute<RouteProps>();
   const { notice } = params;
+  const navigation = useNavigation();
 
   const [content, setContent] = useState(notice.content ?? "");
   const [loading, setLoading] = useState(!notice.content);
@@ -37,10 +38,11 @@ export default function NoticeDetailScreen() {
 
   return (
     <View style={layout.screen}>
-      <SubTop title="공지사항" background={colors.background} />
+      {/* 정보 구조(2026-12-03 ia-audit 공지 상세): 헤더 제목 '공지사항'이 목록과 같아 깊이가 안 보였고 본문 제목과 겹침 → 뒤로만, 제목은 본문에서 크게 */}
+      <SubTop onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{notice.title}</Text>
+        <Text style={[kitType.t2, styles.title]}>{notice.title}</Text>
         {notice.createdAt ? (
           <Text style={styles.date}>
             {new Date(notice.createdAt).toLocaleDateString("ko-KR", {
@@ -66,12 +68,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: 48,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.textPrimary,
-    lineHeight: 26,
-  },
+  title: { color: colors.textPrimary }, // 크기는 kit t2
   date: {
     ...typography.caption,
     color: colors.textTertiary,

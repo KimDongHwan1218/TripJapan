@@ -18,6 +18,7 @@
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
 | 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
 | 핵심 작업: 상용 앱 수준 디자인 시스템 v2(점검·선택지) | [docs/research/design-system-v2.md](docs/research/design-system-v2.md) | 2026-12-03 사용자 지시, 작업 중 |
+| 화면별 정보 구조(IA) 점검·세 방향 시안 | [docs/research/ia-audit.md](docs/research/ia-audit.md) | 사용자 #50, 브랜치 ia-a/b/c. 화면마다 고를 선택지·의심 목록은 [ia-pages.md](docs/research/ia-pages.md)(#53~55) |
 | 코드 리뷰·최적화 제안(결재 대기 목록) | [docs/research/code-review.md](docs/research/code-review.md) | 오토파일럿이 화면별로 적음 |
 | 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
 | 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |

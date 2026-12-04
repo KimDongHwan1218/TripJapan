@@ -4,8 +4,9 @@ import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import MapView from "react-native-maps";
 import { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
+import { useFavorites } from "@/contexts/FavoritesContext";
 import { useTrip } from "@/contexts/TripContext";
-import { CITY_META } from "@/constants/cities";
+import { CITY_META, nearestCity } from "@/constants/cities";
 import { usePlaceSearch, poiDetails, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
 import { koreanOnly } from "@/utils/korean";
 import { useRouteInfo, type RouteSegment } from "@/hooks/useRouteInfo";
@@ -46,6 +47,15 @@ export default function TripEditScreenContainer() {
   const { tripDayId } = route.params;
 
   const { activeTrip, tripDays, schedules, addSchedule, updateSchedule, deleteSchedule, reorderSchedules } = useTrip();
+  // 검색 빈 화면의 '저장한 곳'(정보 구조 15회차): 둘러보기에서 하트로 모아 둔 곳을 이 도시 것만 바로 담기 — 지금까진 다시 검색해야 했음
+  const { favorites } = useFavorites();
+  const savedHere = useMemo<Place[]>(
+    () =>
+      favorites
+        .filter((f) => f.latitude != null && f.longitude != null && !f.title_id && nearestCity(f.latitude, f.longitude) === activeTrip?.city)
+        .map((f) => ({ id: f.id, name: f.name, latitude: f.latitude!, longitude: f.longitude!, address: f.address, category: f.category, thumbnail_url: f.thumbnail_url || null, source: "tabi" as const })),
+    [favorites, activeTrip?.city],
+  );
 
   // 이 화면은 메인 화면에서 넘겨받은 하루(tripDayId)만 편집한다
   const foundIndex = useMemo(() => tripDays.findIndex((d) => d.id === tripDayId), [tripDays, tripDayId]);
@@ -302,6 +312,7 @@ export default function TripEditScreenContainer() {
     <TripEditSearchView
       {...viewProps}
       cityKey={activeTrip?.city ?? ""}
+      saved={savedHere}
       searching={searching}
       onPoiClick={handlePoiClick}
       onQuickAdd={async (p) => {

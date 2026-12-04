@@ -32,6 +32,11 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 
 // 타비톡 "여행후기" — 프리폼 글쓰기 대신 내 여행을 골라서 그 여행에서 남긴 장소 리뷰를
 // 모아 하나의 여행후기 포스트로 발행하는 흐름 (장소 리뷰와 통일감을 갖기 위함)
+function md(v: string) {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}.${d.getDate()}`;
+}
+
 export default function TripReviewComposeScreen() {
   const navigation = useNavigation<NavProp>();
   const insets = useSafeAreaInsets();
@@ -43,7 +48,7 @@ export default function TripReviewComposeScreen() {
   const [visitedPlaces, setVisitedPlaces] = useState<VisitedPlace[]>([]);
   const [placesLoading, setPlacesLoading] = useState(false);
   const [placesError, setPlacesError] = useState(false);
-  const [isItineraryPublic, setIsItineraryPublic] = useState(false);
+  const isItineraryPublic = false; // 공개 체크는 뺌(아래 주석) — 볼 화면이 생기면 상태로 되살림
   const [submitting, setSubmitting] = useState(false);
 
   const eligibleTrips = useMemo(() => {
@@ -149,7 +154,8 @@ export default function TripReviewComposeScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={[styles.tripChipText, selected && styles.tripChipTextSelected]}>
-                    {CITY_META[trip.city]?.label.ko ?? trip.city}
+                    {/* 같은 도시를 두 번 가면 구분이 안 돼서 날짜도(정보 구조 점검 2026-12-03) */}
+                    {`${CITY_META[trip.city]?.label.ko ?? trip.city} ${md(trip.start_date)}–${md(trip.end_date)}`}
                   </Text>
                 </TouchableOpacity>
               );
@@ -159,7 +165,9 @@ export default function TripReviewComposeScreen() {
 
         {selectedTrip && (
           <>
-            <Text style={styles.sectionLabel}>방문한 장소 리뷰</Text>
+            <Text style={styles.sectionLabel}>
+              방문한 장소 리뷰{visitedPlaces.length > 0 ? ` ${reviewedCount}/${visitedPlaces.length}` : ""}
+            </Text>
             {placesLoading ? (
               <Spinner />
             ) : placesError ? (
@@ -201,16 +209,8 @@ export default function TripReviewComposeScreen() {
               </View>
             )}
 
-            <TouchableOpacity
-              style={styles.checkboxRow}
-              onPress={() => setIsItineraryPublic((v) => !v)}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.checkbox, isItineraryPublic && styles.checkboxChecked]}>
-                {isItineraryPublic && <Ionicons name="checkmark" size={16} color={colors.textWhite} />}
-              </View>
-              <Text style={styles.checkboxLabel}>여행 일정 공개하기</Text>
-            </TouchableOpacity>
+            {/* '여행 일정 공개하기'는 뺌 — 공개해도 남이 볼 화면이 없어서 거짓 약속이었음(정보 구조 점검 ia-audit 여행후기 작성).
+                볼 화면이 생기면 되살림(서버 칸 is_itinerary_public은 그대로) */}
           </>
         )}
       </ScrollView>

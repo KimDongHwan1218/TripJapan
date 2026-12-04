@@ -21,6 +21,9 @@ type Props = {
   onEditDay: (tripDayId: number, date: string) => void;
   onPressViewHistory: () => void;
   onPressCity: (city: TripCity) => void;
+  onPressOtherCity: () => void;
+  hasTrips: boolean;
+  onPublishTripReview: () => void;
   // 여행 종료 후 7일 이내 — 방문 장소 리뷰쓰기 리스트
   recentlyEndedTrip: Trip | null;
   visitedPlaces: VisitedPlace[];
@@ -37,7 +40,10 @@ export default function SchedulingScreenView(p: Props) {
     return (
       <EmptyTrip
         onPressCity={p.onPressCity}
+        onPressOtherCity={p.onPressOtherCity}
         onPressViewHistory={p.onPressViewHistory}
+        hasTrips={p.hasTrips}
+        onPublishTripReview={p.onPublishTripReview}
         recentlyEndedTrip={p.recentlyEndedTrip}
         visitedPlaces={p.visitedPlaces}
         visitedPlacesLoading={p.visitedPlacesLoading}

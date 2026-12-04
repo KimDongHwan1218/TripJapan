@@ -50,6 +50,8 @@ type TripContextType = {
   schedules: Schedule[];
 
   createTrip: (payload: { city: TripCity; start_date: string; end_date: string }) => Promise<Trip>;
+  // 지난 여행 일정을 그대로 새 여행으로(서버 POST /trips/:id/copy) — 같은 도시·일수, 시작일만 새로
+  copyTrip: (tripId: number, start_date: string) => Promise<Trip>;
   deleteTrip: (tripId: number) => Promise<void>;
   addSchedule: (tripdayid: number, payload: any) => Promise<void>;
   updateSchedule: (scheduleid: number, payload: any) => Promise<void>;
@@ -195,28 +197,27 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     [loadTripFull]
   );
 
-  const createTrip = async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
+  // 여행 만들기·복사 공용 — accessToken이 만료됐을 수 있음(장시간 미사용 등) — 401이면 한 번 갱신해서 재시도.
+  // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
+  const postTripWithRefresh = async (path: string, payload: object) => {
     if (!accessToken) {
       throw new Error("로그인이 필요해요.");
     }
-
-    const postTrip = (token: string) =>
-      axios.post(`${API_BASE}/trips`, payload, { headers: { Authorization: `Bearer ${token}` } });
-
-    let res;
+    const post = (token: string) => axios.post(`${API_BASE}${path}`, payload, { headers: { Authorization: `Bearer ${token}` } });
     try {
-      res = await postTrip(accessToken);
+      return await post(accessToken);
     } catch (e: any) {
-      // accessToken이 만료됐을 수 있음(장시간 미사용 등) — 한 번 갱신해서 재시도.
-      // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
       if (e?.response?.status === 401) {
         const newToken = await refreshAccessToken();
         if (!newToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
-        res = await postTrip(newToken);
-      } else {
-        throw e;
+        return await post(newToken);
       }
+      throw e;
     }
+  };
+
+  const createTrip = async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
+    const res = await postTripWithRefresh("/trips", payload);
 
     // 서버가 { trip, trip_days } 반환
     const newTrip: Trip = res.data.trip;
@@ -226,6 +227,15 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     setActiveTrip(newTrip);
     setTripDays(newTripDays);
     setSchedules([]);
+    return newTrip;
+  };
+
+  const copyTrip = async (tripId: number, start_date: string): Promise<Trip> => {
+    const res = await postTripWithRefresh(`/trips/${tripId}/copy`, { start_date });
+    const newTrip: Trip = res.data.trip;
+    setTrips((prev) => [...prev, newTrip]);
+    // 복사된 일정까지 받아야 해서 full로 다시 읽음
+    await loadTripFull(newTrip.id);
     return newTrip;
   };
 
@@ -414,6 +424,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         tripDays,
         schedules,
         createTrip,
+        copyTrip,
         deleteTrip,
         addSchedule,
         updateSchedule,

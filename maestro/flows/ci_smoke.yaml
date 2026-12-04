@@ -21,7 +21,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-schedule"
 - takeScreenshot: ci_03_schedule
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 - takeScreenshot: ci_04_talk
 - tapOn:
     id: "tab-search"
@@ -51,22 +55,29 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_09_policy
 - back
 # 프로필 편집, 홈 날씨 상세 — 옛 헤더 → SubTop 4묶음 확인(2026-12-02 오토파일럿).
-# 프로필 카드 글자는 테스트 계정 닉네임이라 정해져 있지 않음("테스트"로 찾다 실패) → 맨 위로 올린 뒤 첫 카드 자리를 누름
+# 프로필 카드 글자는 테스트 계정 닉네임이라 정해져 있지 않음("테스트"로 찾다 실패) → 맨 위로 올린 뒤 "프로필 편집" 글자를 누름.
+# 예전엔 첫 카드 자리(50%,20%)를 눌렀는데, 정보 구조 시안에선 그 카드가 타비톡 탭 '내 프로필'로 넘어가
+# 뒤로 뒤 tab-home을 못 찾고 실패함(2026-12-03 ia-a·b·d CI). 글자는 master(카드 아래 줄)·시안(따로 한 줄) 둘 다 있음
 - swipe:
     direction: DOWN
     duration: 300
+# 시안 A·B·D는 '프로필 편집' 줄이 아래 카드라 화면 밖 → 찾을 때까지 내림. 못 찾았을 때 back을 누르면 탭 첫 화면에서
+# 앱 밖/다른 탭으로 나가 tab-home을 못 찾았음(18회차 CI 47119918408) → back 대신 탭 바로 바로 이동(프로필 편집은 탭 바가 보임)
+- scrollUntilVisible:
+    element:
+      text: "프로필 편집"
+    timeout: 6000
+    optional: true
 - tapOn:
-    point: "50%,20%"
+    text: "프로필 편집"
     optional: true
 - takeScreenshot: ci_10_profile_edit
-- back
 - tapOn:
     id: "tab-home"
 - tapOn:
     text: "날씨"
     optional: true
 - takeScreenshot: ci_11_weather
-- back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
 - tapOn:
     id: "tab-search"

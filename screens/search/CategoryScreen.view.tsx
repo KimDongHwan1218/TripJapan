@@ -37,7 +37,10 @@ function reach(me: { latitude: number; longitude: number } | null, p: Place) {
   return km <= 3 ? `도보 ${Math.max(1, Math.round((km / 4.8) * 60))}분` : formatKm(km);
 }
 function metaOf(p: Place, me: { latitude: number; longitude: number } | null) {
-  return [PLACE_CATEGORY_LABEL[p.category ?? ""], p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}` : null, reach(me, p)].filter(Boolean).join(" · ");
+  // 평판: 별점이 있으면 별점(리뷰 수), 없고 리뷰만 있으면 '리뷰 N' — 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음
+  const n = p.review_count ?? 0;
+  const rep = p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}${n ? ` (${n})` : ""}` : n > 0 ? `리뷰 ${n}` : null;
+  return [PLACE_CATEGORY_LABEL[p.category ?? ""], rep, reach(me, p)].filter(Boolean).join(" · ");
 }
 
 type Props = {
@@ -55,6 +58,8 @@ type Props = {
   showRedo: boolean;
   selected: string | null;
   onBack: () => void;
+  // 내 여행 일정 장소(좌표 있는 것) — 둘러보기 지도에서 "내 일정 근처"를 보게(정보 구조 A, docs/research/ia-pages.md '둘러보기+일정')
+  myPlan?: { id: number; latitude: number; longitude: number; day: number }[];
   onChangeInput: (v: string) => void;
   onSubmit: () => void;
   onSelectCat: (key: string) => void;
@@ -131,6 +136,14 @@ export default function CategoryScreenView(p: Props) {
             if (e.nativeEvent.action !== "marker-press") p.onSelect(null);
           }}
         >
+          {/* 내 일정 장소: 'N일' 검은 딱지 — 찾는 장소(빨간 점)와 구분, 눌러도 아무것도 안 함(구글 흰 말풍선은 2026-11-26 사용자가 뺌) */}
+          {(p.myPlan ?? []).map((m) => (
+            <SettledMarker key={`plan-${m.id}`} changeKey={m.day} coordinate={{ latitude: m.latitude, longitude: m.longitude }} anchor={ANCHOR} tappable={false} zIndex={-1}>
+              <View style={s.plan}>
+                <Text style={s.planText}>{m.day}일</Text>
+              </View>
+            </SettledMarker>
+          ))}
           {clusters.map((c) => {
             const on = !!sel && c.items.some((x) => key(x) === key(sel));
             return (
@@ -202,6 +215,8 @@ const s = StyleSheet.create({
   chips: { gap: 6, paddingHorizontal: 16 },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
+  plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#FFFFFF" },
   pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: ui.red, borderWidth: 2, borderColor: "#FFFFFF" },
   pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.ink },
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 12 },

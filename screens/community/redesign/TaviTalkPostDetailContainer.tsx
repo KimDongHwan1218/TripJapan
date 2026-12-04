@@ -138,6 +138,7 @@ export default function TaviTalkPostDetailContainer() {
       onSubmitComment={handleSubmitComment}
       onToggleLike={toggleLike}
       onGoBack={() => navigation.goBack()}
+      onOpenAuthor={post?.user_id ? () => navigation.navigate("ProfileScreen", { userId: post.user_id }) : undefined}
       onEdit={handleEdit}
       onDelete={handleDelete}
       onDeleteComment={handleDeleteComment}
