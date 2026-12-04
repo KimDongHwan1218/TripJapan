@@ -117,7 +117,7 @@ export default function NotificationSettingsScreen() {
               <Text style={[kitType.t5, { color: colors.textPrimary }]}>휴대폰 설정에서 알림이 꺼져 있어요</Text>
               <Text style={kitType.t7}>여기 스위치를 켜도 알림이 오지 않아요. {canAsk ? "눌러서 알림을 허용해 주세요." : "눌러서 설정을 열어 주세요."}</Text>
             </View>
-            <Text style={[kitType.t6, { color: colors.primary, fontWeight: "700" }]}>{canAsk ? "허용하기" : "설정 열기"}</Text>
+            <Text style={[typography.emphasis, { color: colors.primary }]}>{canAsk ? "허용하기" : "설정 열기"}</Text>
           </Press>
         ) : null}
         <Text style={styles.sectionTitle}>전체 알림</Text>
