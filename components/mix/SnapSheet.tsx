@@ -49,6 +49,14 @@ export function SnapSheet({
     if (level != null && h) snapTo(level);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, h]);
+  // 부모 높이가 나중에 바뀌면(onLayout 두 번째 값, 키보드) 시트 높이는 새 값인데 이동량은 옛 값이라 끌기 전까지 어긋났음
+  // (level을 안 주는 화면 — 코드 리뷰 '공통 컴포넌트' 8번) → 지금 단계의 새 위치로 바로 옮김
+  const lastH = useRef(h);
+  useEffect(() => {
+    if (h && lastH.current && h !== lastH.current && level == null) y.setValue(stopsRef.current[at.current]);
+    lastH.current = h;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h]);
   const pan = useMemo(
     () =>
       PanResponder.create({
