@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
+import { errorText } from "@/utils/korean";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAX_IMAGES = 10;
@@ -110,7 +111,7 @@ export function usePostCreate(initialImages: string[] = []) {
       if (!res.ok) throw new Error(newPost?.message ?? "게시글 저장 실패");
       onSuccess(newPost);
     } catch (err: any) {
-      Alert.alert("에러", err.message ?? "게시글 등록 실패");
+      Alert.alert("글을 올리지 못했어요", errorText(err, "잠시 후 다시 시도해 주세요."));
     } finally {
       busy.current = false;
       setLoading(false);
