@@ -5,6 +5,6 @@
 
 | 파일 | 원작자 | 원본 | 라이선스 | 받은 날 |
 |---|---|---|---|---|
-| takamatsu.jpg (리쓰린 공원 엔게쓰교) | lienyuan lee | https://commons.wikimedia.org/wiki/File:%E6%A0%97%E6%9E%97%E5%85%AC%E5%9C%92%E5%81%83%E6%9C%88%E6%A9%8B_Ritsurinkoen_Engetsu_Bridge_-_panoramio.jpg | CC BY 3.0 (상업적 이용·저장 가능, 출처 표시) | 2026-12-02 |
+| takamatsu.jpg (리쓰린 공원 엔게쓰교) | lienyuan lee | https://commons.wikimedia.org/wiki/File:%E6%A0%97%E6%9E%97%E5%85%AC%E5%9C%92%E5%81%83%E6%9C%88%E6%A9%8B_Ritsurinkoen_Engetsu_Bridge_-_panoramio.jpg | CC BY 3.0 (상업적 이용·저장 가능, 출처 표시) — 2026-12-03 높이 800으로 줄임(변경 표시) | 2026-12-02 |
 
 나머지 15장(tokyo.jpg 등)은 출처 기록이 없다 — 사용자가 고화질 사진을 구하는 중이라 교체할 때 이 표에 함께 적는다.

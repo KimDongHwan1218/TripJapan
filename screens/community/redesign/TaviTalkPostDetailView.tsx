@@ -192,14 +192,14 @@ export default function TaviTalkPostDetailView({
   };
 
   const confirmDelete = () => {
-    Alert.alert("게시글 삭제", "정말 삭제하시겠습니까?", [
+    Alert.alert("게시글 삭제", "정말 지울까요?", [
       { text: "취소", style: "cancel" },
       { text: "삭제", style: "destructive", onPress: onDelete },
     ]);
   };
 
   const confirmDeleteComment = (commentId: number) => {
-    Alert.alert("댓글 삭제", "정말 삭제하시겠습니까?", [
+    Alert.alert("댓글 삭제", "정말 지울까요?", [
       { text: "취소", style: "cancel" },
       { text: "삭제", style: "destructive", onPress: () => onDeleteComment(commentId) },
     ]);
@@ -324,7 +324,7 @@ export default function TaviTalkPostDetailView({
       )}
 
       {/* 댓글 입력창 */}
-      <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={styles.inputBar}>
         <View style={styles.inputWrap}>
           <TextInput
             style={styles.input}
@@ -457,8 +457,11 @@ const styles = StyleSheet.create({
   deleteComment: { fontSize: 12, fontWeight: "600", color: colors.danger, marginTop: 2 },
 
   // Figma: input bar container y=713, height=70
+  // 아래 안전 영역은 탭바가 이미 띄움(글 상세는 탭바가 보임) — 여기서 또 띄우고 높이를 70 고정이라
+  // 3버튼 내비게이션 폰에서 입력칸이 탭바 밑으로 밀렸음(2026-12-02 8회차) → minHeight·아래 12 고정
   inputBar: {
-    height: 70,
+    minHeight: 70,
+    paddingBottom: 12,
     backgroundColor: colors.surface,
     // Figma: input rect x=10, y=15 (728-713), width=340, height=40
     paddingHorizontal: 12,

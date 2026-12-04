@@ -7,18 +7,18 @@ import { mix, PhotoCard, t, PhotoCardSkeleton } from "@/components/mix";
 import { CITY_META, getCityLabel } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
 import { CoverGrid, LinkTitle, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 홈 — 정보 구조 B「발견 중심」(2026-12-03 사용자 #50).
 // 홈의 질문: "어디가 좋을까, 다른 사람들은 뭘 봤지?" → 위계 1. 큰 사진(가고 싶게 만드는 것) 2. 여행자들이 올린 사진·글 3. 가볼 곳.
 // - 내 여행은 맨 위 한 줄(D-day 알약)로 줄이고, 날씨·환율·번역은 맨 아래 작은 줄로 — 필요할 때 찾는 것이라 첫 화면을 차지하지 않음.
 // - 여행자 사진은 예전엔 맨 아래 가로 한 줄 맛보기 → 2열 표지(제목·닉네임)로 올림. 사람이 보여야 "가 보고 싶다"가 생김(docs/research/attraction.md).
-const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function Chip({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
   return (
@@ -47,7 +47,7 @@ export default function HomeScreenView(p: HomeProps) {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
           <View style={{ paddingHorizontal: kit.gutter, gap: 12 }}>
             <Text style={type.t3}>{p.nickname ? `${p.nickname}님, ` : ""}오늘은 어디를 볼까요?</Text>
@@ -68,7 +68,7 @@ export default function HomeScreenView(p: HomeProps) {
               ? [0, 1].map((i) => <PhotoCardSkeleton key={i} style={{ width: heroW }} ratio={4 / 5} />)
               : trip
               ? tiles.slice(0, 5).map((pl) => (
-                  <PhotoCard key={pl.id} style={{ width: heroW }} ratio={4 / 5} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} sub={CATEGORY_LABEL[pl.category ?? ""]} onPress={() => openPlace(pl)} />
+                  <PhotoCard key={pl.id} style={{ width: heroW }} ratio={4 / 5} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} sub={PLACE_CATEGORY_LABEL[pl.category ?? ""]} onPress={() => openPlace(pl)} />
                 ))
               : season.map(({ city, title }) => (
                   <PhotoCard key={city} style={{ width: heroW }} ratio={4 / 5} image={CITY_META[city].image} title={title} onPress={() => p.onPressCity(city)} />
@@ -99,7 +99,7 @@ export default function HomeScreenView(p: HomeProps) {
           <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 더 가볼 곳` : "타비 PICK"} onPress={openMore} />
           <PhotoTileRow>
             {(trip ? tiles.slice(5) : tiles).map((pl) => (
-              <PhotoTile key={pl.id} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} sub={CATEGORY_LABEL[pl.category ?? ""] ?? undefined} onPress={() => openPlace(pl)} />
+              <PhotoTile key={pl.id} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined} onPress={() => openPlace(pl)} />
             ))}
           </PhotoTileRow>
         </FadeUp>

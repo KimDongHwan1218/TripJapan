@@ -10,7 +10,7 @@ import { useProfile } from "@/screens/community/hooks/useProfile";
 export default function MyProfileScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const { profile, photos, loading, reload } = useProfile(user?.id);
+  const { profile, photos, loading, failed, photosFailed, reload } = useProfile(user?.id);
   // 탭 루트라 안 내려감 → 프로필 편집·글쓰기에서 돌아오면 다시 받기(처음 포커스는 훅이 이미 받으니 건너뜀)
   const first = useRef(true);
   useFocusEffect(
@@ -27,7 +27,10 @@ export default function MyProfileScreen() {
     <ProfileView
       profile={profile}
       loading={loading}
+      failed={failed}
+      onRetry={reload}
       photos={photos}
+      photosFailed={photosFailed}
       onBack={() => {}}
       onSettings={() => navigation.navigate("SettingsScreen")}
       onPressPhoto={(postId) => navigation.navigate("타비톡", { screen: "PostDetailScreen", params: { postId }, initial: false })}

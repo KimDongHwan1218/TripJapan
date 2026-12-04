@@ -34,7 +34,7 @@ type CommentType = {
 
 export function usePostDetail(postId: number, onInvalidId: () => void, userId?: number) {
   // 쓰기 API(댓글/좋아요)는 서버가 토큰으로 작성자를 판단함
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
   const { findPost } = useCommunity();
   const seed = useRef(findPost(postId)).current;
@@ -45,6 +45,10 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   const [liked, setLiked] = useState(false);
   const [loading, setLoading] = useState(!seed);
   const [submittingComment, setSubmittingComment] = useState(false);
+  // 누르는 중 다시 누르기 막기 — 좋아요를 빠르게 두 번 누르면 요청 두 개가 엇갈려 하트와 숫자가 서버와 달라졌고,
+  // 댓글 등록을 두 번 누르면 같은 댓글이 두 개 생겼음(2026-12-02 오토파일럿)
+  const likeBusy = useRef(false);
+  const commentBusy = useRef(false);
 
   useEffect(() => {
     if (!postId || Number.isNaN(postId)) {
@@ -79,15 +83,17 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       setPost(pJson);
       setImages(imgs);
 
-      if (!cRes.ok) throw new Error(`comments fetch failed: ${cRes.status}`);
-      setComments(await cRes.json());
+      // 댓글만 실패하면 글은 보여 주고 댓글만 비움 — 예전엔 글이 떠 있는데도 "게시글을 불러오는 중 오류" 창이 떴음
+      if (cRes.ok) setComments(await cRes.json());
+      else console.error("comments fetch failed", cRes.status);
 
       if (lRes.ok) {
         const lJson = await lRes.json();
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);
         if (typeof lJson.liked === "boolean") setLiked(lJson.liked);
       } else {
-        setLikesCount(pJson.likes ?? 0);
+        // 서버 상세는 likes_count로 줌(likes는 비움) — likes를 읽어 늘 0으로 덮었음(2026-12-02 8회차)
+        setLikesCount((pJson as any).likes_count ?? 0);
       }
     } catch (err: any) {
       console.error("loadAll error", err);
@@ -98,7 +104,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   }
 
   async function submitComment(input: string, onSuccess: () => void) {
-    if (!input.trim()) return;
+    if (!input.trim() || commentBusy.current) return;
+    commentBusy.current = true;
     setSubmittingComment(true);
     try {
       const res = await fetch(`${API_BASE}/community/comments`, {
@@ -108,16 +115,20 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       });
       if (!res.ok) throw new Error(`comment post failed ${res.status}`);
       const newComment = await res.json();
-      setComments((prev) => [...prev, newComment]);
+      // 서버는 comments 행만 돌려줘서(닉네임·사진 없음) 방금 쓴 댓글이 다시 들어올 때까지 '익명'으로 보였음 → 내 정보로 채움
+      setComments((prev) => [...prev, { nickname: user?.nickname ?? null, profile_image: user?.profile_image ?? null, ...newComment }]);
       onSuccess();
     } catch (err) {
       Alert.alert("오류", "댓글 작성에 실패했어요.");
     } finally {
+      commentBusy.current = false;
       setSubmittingComment(false);
     }
   }
 
   async function toggleLike() {
+    if (likeBusy.current) return;
+    likeBusy.current = true;
     // optimistic update: 즉시 UI 반영 (좋아요/취소 토글이므로 현재 liked 상태 기준으로 증감)
     const prevCount = likesCount ?? 0;
     const prevLiked = liked;
@@ -145,6 +156,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       // 실패 시 rollback
       setLiked(prevLiked);
       setLikesCount(prevCount);
+    } finally {
+      likeBusy.current = false;
     }
   }
 

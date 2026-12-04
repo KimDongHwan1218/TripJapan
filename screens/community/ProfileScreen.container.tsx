@@ -12,13 +12,16 @@ type Nav = NativeStackNavigationProp<CommunityStackParamList, "ProfileScreen">;
 export default function ProfileScreenContainer() {
   const { userId } = useRoute<Route>().params;
   const navigation = useNavigation<Nav>();
-  const { profile, photos, loading } = useProfile(userId);
+  const { profile, photos, loading, failed, photosFailed, reload } = useProfile(userId);
 
   return (
     <ProfileView
       profile={profile}
       loading={loading}
+      failed={failed}
+      onRetry={reload}
       photos={photos}
+      photosFailed={photosFailed}
       onBack={() => navigation.goBack()}
       onPressPhoto={(postId) => navigation.navigate("PostDetailScreen", { postId })}
     />
