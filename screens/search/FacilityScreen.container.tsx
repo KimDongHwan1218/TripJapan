@@ -25,7 +25,8 @@ export default function FacilityScreenContainer() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SearchStackParamList, "FacilityScreen">>();
   const { activeTrip } = useTrip();
-  const { data: kinds } = useFacilityKinds();
+  // 종류 목록을 못 받으면(서버 깨는 중) 예전엔 '이 근처에는 없어요'만 뜨고 다시 시도가 없었음 → 오류·다시 시도로 넘김(2026-12-04 25회차)
+  const { data: kinds, error: kindsError, refresh: refreshKinds } = useFacilityKinds();
   const mapRef = useRef<MapView>(null);
 
   const [picked, setPicked] = useState<string | null>(route.params?.kind ?? null);
@@ -41,6 +42,11 @@ export default function FacilityScreenContainer() {
   const [me, setMe] = useState<{ latitude: number; longitude: number } | null>(null);
 
   const { items, loading, error, retry } = useFacilities(kind?.key ?? null, center);
+  const failed = error || (!kinds && !!kindsError);
+  const retryAll = useCallback(() => {
+    if (!kinds) refreshKinds();
+    retry();
+  }, [kinds, refreshKinds, retry]);
 
   useEffect(() => {
     (async () => {
@@ -94,7 +100,7 @@ export default function FacilityScreenContainer() {
       city={city}
       items={items}
       loading={loading}
-      error={error}
+      error={failed}
       selected={selected}
       me={me}
       mapRef={mapRef}
@@ -109,7 +115,7 @@ export default function FacilityScreenContainer() {
       onSelectPin={setSelected}
       onMapReady={handleMapReady}
       onRegionChange={handleRegionChange}
-      onRetry={retry}
+      onRetry={retryAll}
       onPressItem={(id) => navigation.navigate("DetailScreen", { placeId: id })}
     />
   );

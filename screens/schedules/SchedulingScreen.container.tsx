@@ -190,10 +190,12 @@ export default function SchedulingScreenContainer() {
       <AddTripModal
         visible={!!createCity || pickingCity}
         initialCity={createCity}
-        onClose={() => {
+        onClose={(created) => {
           setCreateCity(null);
           setPickingCity(false);
-          if (fromHome.current) navigation.getParent()?.navigate("홈");
+          // 홈으로 돌아가는 건 취소·뒤로일 때만 — 예전엔 홈에서 도시를 골라 여행을 만들어도 홈으로 튕겨서
+          // 방금 만든 여행 일정이 안 보였음(2026-12-04 25회차)
+          if (fromHome.current && !created) navigation.getParent()?.navigate("홈");
           fromHome.current = false;
         }}
       />
