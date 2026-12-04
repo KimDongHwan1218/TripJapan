@@ -116,7 +116,7 @@ export default function DetailScreenContainer() {
   };
 
   const handleDeleteReview = (reviewId: number) => {
-    Alert.alert("리뷰 삭제", "정말 삭제하시겠습니까?", [
+    Alert.alert("리뷰 삭제", "정말 지울까요?", [
       { text: "취소", style: "cancel" },
       {
         text: "삭제",

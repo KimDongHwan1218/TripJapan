@@ -1,18 +1,19 @@
-import React from "react";
+import React, { useCallback, useMemo } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Asset, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
-import { Avatar, ExploreGrid, PostRow } from "@/components/express";
+import { Avatar, ExploreBlock, chunkExplore, PostRow, type ExploreItem } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
-import { corner, float, iconSize, text, ui } from "@/styles/foundation";
+import { corner, express, float, iconSize, text, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import { BOARDS, getCategoryLabel } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
+import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
 
 export { Avatar };
 
@@ -26,6 +27,7 @@ type Props = {
   posts: Post[];
   flatListRef: React.RefObject<FlatList<any> | null>;
   loading: boolean;
+  error: string | null;
   loadingMore: boolean;
   refreshing: boolean;
   userAvatar: string | null;
@@ -93,7 +95,7 @@ export default function CommunityScreenView(p: Props) {
 
   // 사진 탭: 이벤트(열린 동안만) + 사진만 격자(인스타 탐색식, 아이디·제목·뱃지 없음 — 2026-11-15 사용자)
   const photoHeader = (
-    <View style={{ paddingTop: p.events.length ? 12 : 0, gap: 12 }}>
+    <View style={{ paddingTop: p.events.length ? 12 : 0, paddingBottom: p.events.length ? 12 : 0, gap: 12 }}>
       {p.events.map((ev) => {
         const until = eventUntil(ev);
         return (
@@ -116,11 +118,26 @@ export default function CommunityScreenView(p: Props) {
           </Press>
         );
       })}
-      <ExploreGrid items={p.posts.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressPost(post.id) }))} />
     </View>
   );
+  // 사진 탭은 6장 덩어리를 FlatList 한 줄씩 — 보이는 덩어리만 그림(예전엔 머리에 격자 통째, 2026-12-02 코드 리뷰)
+  const { posts, onPressPost } = p;
+  const photoBlocks = useMemo(
+    () => (photo ? chunkExplore(posts.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => onPressPost(post.id) }))) : []),
+    [photo, posts, onPressPost]
+  );
+  const renderBlock = useCallback(({ item, index }: { item: ExploreItem[]; index: number }) => <ExploreBlock items={item} index={index} />, []);
 
-  const empty = <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>;
+  // 서버 실패(잠든 서버·5xx)도 예전엔 "첫 글을 남겨보세요"로 보였음(2026-12-02 8회차) → 실패 문구 + 다시 시도
+  const empty =
+    p.error && !p.loading ? (
+      <View style={{ alignItems: "center" }}>
+        <Text style={s.empty}>글을 불러오지 못했어요</Text>
+        <Button variant="line" label="다시 시도" onPress={p.onRefresh} />
+      </View>
+    ) : (
+      <Text style={s.empty}>{p.loading ? "불러오는 중이에요" : photo ? "아직 사진이 없어요. 첫 사진을 올려보세요" : "첫 글을 남겨보세요"}</Text>
+    );
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -134,11 +151,12 @@ export default function CommunityScreenView(p: Props) {
         }
       />
       <Tabs tab={p.tab} onChange={p.onChangeTab} />
-      <FlatList
+      <FlatList<any>
         ref={p.flatListRef}
-        data={photo ? [] : p.posts}
-        keyExtractor={(x: Post) => String(x.id)}
-        renderItem={({ item }: { item: Post }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} onPressAuthor={p.onPressAuthor} />}
+        data={photo ? photoBlocks : p.posts}
+        keyExtractor={photo ? (b: ExploreItem[]) => b[0].key : (x: Post) => String(x.id)}
+        renderItem={photo ? renderBlock : ({ item }: { item: Post }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} onPressAuthor={p.onPressAuthor} />}
+        ItemSeparatorComponent={photo ? PhotoGap : null}
         ListHeaderComponent={photo ? photoHeader : null}
         ListEmptyComponent={photo && p.posts.length ? null : empty}
         ListFooterComponent={p.loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
@@ -163,3 +181,8 @@ const s = StyleSheet.create({
   fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },
   fab: { width: 48, height: 48, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center", ...float },
 });
+
+// 사진 덩어리 사이 간격(덩어리 안 간격과 같게)
+function PhotoGap() {
+  return <View style={{ height: express.explore.gap }} />;
+}

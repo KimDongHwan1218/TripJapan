@@ -12,6 +12,7 @@ import { sortSchedules } from "@/domain/schedule";
 import { useWeather } from "./hooks/useWeather";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 import { CITY_META } from "@/constants/cities";
+import { ymd } from "@/domain/scheduleStatus";
 
 type MainTabNav = BottomTabNavigationProp<MainTabParamList, "홈">;
 type HomeNav = NativeStackNavigationProp<HomeStackParamList, "Home">;
@@ -25,8 +26,7 @@ export default function HomeScreenContainer() {
   const { weatherCode, temperature, failed: weatherFailed } = useWeather(city);
   const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed } = useExchangeRate();
 
-  const t = new Date();
-  const todayStr = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const todayStr = ymd(new Date());
   // 여행 중이면 오늘, 아직 떠나기 전이면 첫날 일정을 보여 줌(첫날에 장소가 있는데도 "일정을 채워보세요"가 떴음)
   const todayDay = tripDays.find((d) => d.date?.slice(0, 10) === todayStr) ?? (activeTrip && getTripPhase(activeTrip).status === "PRE" ? tripDays[0] : undefined);
   const todaySchedules = todayDay

@@ -6,18 +6,18 @@ import { FadeUp, kit, ListRow, MoreRow, PlaceAsset, Press, Top, type } from "@/c
 import { mix, t } from "@/components/mix";
 import { getCityLabel } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
 import { useTaviPick } from "./components/sections/shared";
 import { hasJapanese } from "@/utils/korean";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 홈 — 정보 구조 C「도구 중심」(2026-12-03 사용자 #50).
 // 홈의 질문: "지금 필요한 걸 바로" → 위계 1. 여행 상태 한 줄 2. 값이 보이는 도구 6칸(날씨·환율은 숫자 그대로) 3. 오늘 일정 4. 가까운 후보 목록.
 // - 사진 카드·여행자 사진은 뺌(타비톡·검색 탭 몫). 장소는 사진 대신 줄 목록 — 한 화면에 더 많이, 빨리 훑게.
 // - 코인락커·충전, 긴급 연락처를 홈으로 올림: 여행 중에 급하게 찾는 것인데 지금은 검색·설정 탭 깊숙이 있음.
-const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function Tool({ icon, color, label, value, valueColor, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; value?: string; valueColor?: string; onPress: () => void }) {
   return (
@@ -46,7 +46,7 @@ export default function HomeScreenView(p: HomeProps) {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         {/* 1순위: 여행 상태 한 줄 — 크게 말하지 않고 사실만 */}
         <FadeUp index={0}>
           <Press onPress={p.onPressMyTrip} style={s.status} scaleTo={0.98} accessibilityLabel="내 여행 보기">
@@ -109,7 +109,7 @@ export default function HomeScreenView(p: HomeProps) {
               key={pl.id}
               left={<PlaceAsset uri={pl.thumbnail_url} category={pl.category} size={40} />}
               title={pl.name_ko || pl.name}
-              sub={CATEGORY_LABEL[pl.category ?? ""] ?? null}
+              sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? null}
               arrow
               onPress={() => openPlace(pl)}
             />

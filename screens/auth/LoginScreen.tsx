@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import { useAuth } from "@/contexts/AuthContext";
 import { FadeUp, Tip } from "@/components/kit";
@@ -17,6 +18,7 @@ import GoogleLoginButton from "./components/GoogleLogin";
 // 지난 화면들: mp4 배경(회색 화면)·약관 잘림 → 큰 제목 + 기능 목록(어색) → 지금.
 export default function LoginScreen() {
   const { login } = useAuth();
+  const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const lift = useRef(new Animated.Value(0)).current;
 
@@ -43,7 +45,13 @@ export default function LoginScreen() {
         <Tip label="3초 만에 시작해요" />
         <KakaoLoginButton onSuccess={handleSuccess} />
         <GoogleLoginButton onSuccess={handleSuccess} />
-        <Text style={s.terms}>시작하면 이용약관과 개인정보처리방침에 동의하게 돼요</Text>
+        <Text style={s.terms}>
+          시작하면{" "}
+          <Text style={s.termsLink} onPress={() => navigation.navigate("Policy")} accessibilityRole="link">
+            이용약관과 개인정보처리방침
+          </Text>
+          에 동의하게 돼요
+        </Text>
       </FadeUp>
     </View>
   );
@@ -53,4 +61,5 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: ui.gutter, gap: spacing.sm },
   terms: { ...text.t7, textAlign: "center", marginTop: spacing.xs },
+  termsLink: { textDecorationLine: "underline" }, // 눌러서 읽을 수 있다는 표시만(색·크기는 문장과 같게)
 });

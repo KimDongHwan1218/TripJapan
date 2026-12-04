@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "@/styles";
 import { Review } from "../hooks/usePlaceDetail";
 import ImageGrid from "@/components/ui/ImageGrid";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 const REVIEW_MAX_LENGTH = 120;
 const REVIEW_EDIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -95,10 +96,7 @@ export function ReviewCard({
 export const CATEGORY_LABEL: Record<string, string> = {
   locker: "코인락커",
   charging: "충전",
-  attraction: "관광지",
-  restaurant: "맛집",
-  cafe: "카페",
-  shopping: "쇼핑",
+  ...PLACE_CATEGORY_LABEL,
 };
 
 const styles = StyleSheet.create({

@@ -6,6 +6,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useCommunity } from "@/contexts/CommunityContext";
 import { usePostDetail } from "../hooks/usePostDetail";
 import TaviTalkPostDetailView from "./TaviTalkPostDetailView";
 import { ENV } from "@/config/env";
@@ -19,6 +20,7 @@ export default function TaviTalkPostDetailContainer() {
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProps>();
   const { showToast } = useToast();
+  const { removePost } = useCommunity();
 
   const rawId = route.params?.postId;
   const postId = typeof rawId === "number" ? rawId : Number(rawId);
@@ -74,6 +76,7 @@ export default function TaviTalkPostDetailContainer() {
       });
       if (!res.ok) throw new Error("삭제 실패");
       showToast("게시글이 삭제됐어요.", "info");
+      removePost(postId); // 목록에 남아 다시 누르면 오류였음(8회차)
       navigation.goBack();
     } catch {
       showToast("게시글 삭제에 실패했어요.", "error");

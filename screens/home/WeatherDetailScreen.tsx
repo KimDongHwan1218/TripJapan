@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, ScrollView, StyleSheet } from "react-native";
+import { View, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
@@ -45,6 +45,8 @@ export default function WeatherDetailScreen({ route }: Props) {
   const [days, setDays] = useState<DayWeather[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // 실패하면 다시 열어야만 했음 → 눌러서 다시 시도(master 881dc2e 날씨 실패 무한 로딩 고침을 옮김)
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const c = CITY_COORDS[selectedCity] ?? CITY_COORDS["도쿄"];
@@ -71,7 +73,7 @@ export default function WeatherDetailScreen({ route }: Props) {
     return () => {
       alive = false;
     };
-  }, [selectedCity]);
+  }, [selectedCity, attempt]);
 
   const todayStr = days[0]?.date ?? "";
   // 여행 도시를 보고 있을 때만 여행 기간 축으로
@@ -102,9 +104,10 @@ export default function WeatherDetailScreen({ route }: Props) {
             <Spinner size="small" />
           </View>
         ) : failed || !head ? (
-          <View style={styles.center}>
-            <Text style={type.t6}>날씨를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</Text>
-          </View>
+          <TouchableOpacity style={styles.center} onPress={() => setAttempt((n) => n + 1)} activeOpacity={0.7} accessibilityRole="button">
+            <Text style={type.t6}>날씨를 불러오지 못했어요.</Text>
+            <Text style={[type.t6, { fontWeight: "700", marginTop: 4 }]}>눌러서 다시 시도</Text>
+          </TouchableOpacity>
         ) : (
           <>
             {/* ① 요약 — 한 화면 메시지 하나 */}

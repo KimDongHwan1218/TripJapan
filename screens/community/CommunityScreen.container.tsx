@@ -17,7 +17,7 @@ const ALL = "전체";
 export default function CommunityScreenContainer() {
   const navigation = useNavigation<CommunityNav>();
   const route = useRoute();
-  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore } = useCommunity();
+  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError } = useCommunity();
   const { user } = useAuth();
   // C 도구 중심(2026-12-03 사용자 #50): 실용 질문이 먼저 — 첫 탭은 질문 Q&A 목록, 사진 격자는 맨 끝 탭으로
   const [tab, setTab] = useState<TalkTab>("question");
@@ -60,6 +60,9 @@ export default function CommunityScreenContainer() {
   const events = useEventBoards();
   const myId = user?.id != null ? Number(user.id) : null;
 
+  // 사진 탭 덩어리(memo)가 다시 만들어지지 않게 같은 함수 유지
+  const openPost = useCallback((postId: number) => navigation.navigate("PostDetailScreen", { postId }), [navigation]);
+
   return (
     <CommunityScreenView
       tab={tab}
@@ -67,12 +70,13 @@ export default function CommunityScreenContainer() {
       posts={posts}
       flatListRef={flatListRef}
       loading={isLoading(category)}
+      error={getError(category)}
       loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
       userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
-      onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
+      onPressPost={openPost}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}

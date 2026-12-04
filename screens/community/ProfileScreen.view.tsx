@@ -2,6 +2,7 @@ import React from "react";
 import { Image, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 import { Press, SubTop } from "@/components/kit";
 import { Avatar, StampBadge } from "@/components/express";
 import { CITY_META, getCityLabel } from "@/constants/cities";
@@ -20,7 +21,10 @@ export type ProfileData = {
 type Props = {
   profile: ProfileData | null;
   loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   photos: { id: number; uri: string }[];
+  photosFailed?: boolean;
   onBack: () => void;
   onPressPhoto: (postId: number) => void;
 };
@@ -28,10 +32,19 @@ type Props = {
 export default function ProfileView(p: Props) {
   const { width } = useWindowDimensions();
   const cell = (width - ui.gutter * 2 - 6) / 3;
-  if (p.loading && !p.profile) {
+  // 불러오는 중·실패에도 뒤로 버튼(서버가 잠들면 30~60초 걸림). 실패를 그냥 그리면 "여행자 · 다녀온 도시가 없어요 · 글 0"이
+  // 사실처럼 보였음(2026-12-02 오토파일럿 8회차)
+  if (!p.profile && (p.loading || p.failed)) {
     return (
-      <View style={s.center}>
-        <Spinner />
+      <View style={s.screen}>
+        <SubTop onBack={p.onBack} background={ui.page} />
+        {p.loading ? (
+          <View style={s.center}>
+            <Spinner />
+          </View>
+        ) : (
+          <EmptyState title="프로필을 불러오지 못했어요" description="잠시 후 다시 시도해주세요." actionLabel="다시 시도" onAction={p.onRetry} />
+        )}
       </View>
     );
   }
@@ -88,6 +101,13 @@ export default function ProfileView(p: Props) {
               ))}
             </View>
           </>
+        ) : p.photosFailed ? (
+          <>
+            <Text style={s.section}>사진</Text>
+            <Press onPress={p.onRetry} accessibilityLabel="사진 다시 불러오기">
+              <Text style={s.photosFailed}>사진을 불러오지 못했어요 · 다시 시도</Text>
+            </Press>
+          </>
         ) : null}
       </ScrollView>
     </View>
@@ -104,4 +124,5 @@ const s = StyleSheet.create({
   stamps: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: ui.gutter - 4, rowGap: spacing.lg },
   stampCell: { width: "25%", alignItems: "center" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 3, paddingHorizontal: ui.gutter },
+  photosFailed: { ...text.t6, color: ui.sub, paddingHorizontal: ui.gutter, paddingVertical: spacing.md },
 });

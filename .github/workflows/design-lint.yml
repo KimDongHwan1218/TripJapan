@@ -1,0 +1,16 @@
+# 디자인 토큰 래칫 — 화면 파일에 숫자 fontSize·fontWeight·색 값·아이콘 크기 숫자가 기준보다 늘면 실패.
+# docs/research/design-system-v2.md 2절 "바꾼 규칙을 lint처럼 지키게 하는 장치". npm ci 없이 node만(1분 안).
+name: design-lint
+
+on:
+  push:
+    branches: ["master", "autopilot/**", "claude/**"]
+
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 토큰 래칫
+        run: node scripts/design-tokens-report.js --check
