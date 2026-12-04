@@ -5,6 +5,7 @@ import Spinner from "@/components/ui/Spinner";
 import { Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
+import { iconSize } from "@/styles/foundation";
 import { getCityLabel } from "@/constants/cities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ImageGrid from "@/components/ui/ImageGrid";
@@ -99,7 +100,7 @@ function TripReviewBody({ post }: { post: PostType }) {
   return (
     <View style={{ gap: 16 }}>
       <View style={styles.tripHeaderRow}>
-        <Ionicons name="airplane" size={16} color={colors.primary} />
+        <Ionicons name="airplane" size={iconSize.s} color={colors.primary} />
         <Text style={styles.tripTitle}>{getCityLabel(trip.city)} 여행 후기</Text>
       </View>
       <Text style={styles.tripDateRange}>

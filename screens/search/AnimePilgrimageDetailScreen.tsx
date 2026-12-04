@@ -13,6 +13,7 @@ import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
+import { iconSize } from "@/styles/foundation";
 import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { CITY_META, JAPAN_REGION, nearestCity } from "@/constants/cities";
@@ -144,7 +145,7 @@ export default function AnimePilgrimageDetailScreen() {
       <View style={styles.detailArea}>
         {error && !loading ? (
           <View style={styles.emptyDetail}>
-            <Ionicons name="cloud-offline-outline" size={32} color={colors.neutral300} />
+            <Ionicons name="cloud-offline-outline" size={iconSize.xl} color={colors.neutral300} />
             <Text style={styles.emptyDetailText}>성지 정보를 불러오지 못했어요</Text>
             <TouchableOpacity onPress={refresh} hitSlop={8} accessibilityRole="button">
               <Text style={styles.retryText}>다시 시도</Text>
@@ -190,7 +191,7 @@ export default function AnimePilgrimageDetailScreen() {
 
             {selectedSpot.scene_reference ? (
               <View style={styles.sceneBadge}>
-                <Ionicons name="film-outline" size={16} color={colors.primary} />
+                <Ionicons name="film-outline" size={iconSize.s} color={colors.primary} />
                 <Text style={styles.sceneBadgeText}>{selectedSpot.scene_reference}</Text>
               </View>
             ) : null}
