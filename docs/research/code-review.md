@@ -8,6 +8,14 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 리뷰 문서에 없던 화면 9개(서브에이전트, 2026-12-04 오토파일럿 25회차)
+
+대상: PastTrip·ReviewWrite·MyPosts·TimeSheet·TimeWheelPicker·AddTripSteps·Login·TaviTalkPostDetailView·BoardScreen. 확인된 5건 중 4건은 autopilot/talk-detail-bugs-25(#218, 결재 대기):
+글 못 받으면 빈 화면·여행후기 '수정'이 새 후기 쓰기(409)·댓글 0 깜빡임·게시판에 돌아와도 옛 목록. 문제 없던 파일: PastTrip, ReviewWrite(+useReviewWrite), MyPosts container/view, TimeSheet, TimeWheelPicker, AddTripSteps, Login, Board view.
+
+1. (고침 → autopilot/my-posts-paging-25, #219) `screens/community/hooks/useMyPosts.ts` → limit 없이 `/community/posts?user_id=` — 서버 기본 50개라 글이 51개 넘으면 오래된 글이 '내가 쓴 글'에 안 보임(무한 스크롤 없음) → `limit=20&offset` + FlatList onEndReached. 영향: 작다(글 많이 쓴 사람만).
+2. `screens/schedules/TripEditScreen.view.search.tsx:28` → `hhmm`이 "00:00"을 '시간 없음'으로 취급하는데 TimeWheelPicker는 0시를 고를 수 있음 → 자정 일정이 '시간 없음'으로 보이고 다시 열면 10:00. 휠에서 0시를 빼거나 옛 기본값 00:00을 서버에서 null로 바꾸기 — 기획 판단 필요. 영향: 작다.
+
 ## 타비톡 master 2차 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
 
 1·2·5·6·8 ✅(`autopilot/talk-bugs-24`, #217): 좋아요 상태 받기 전 하트(usePostDetail) · 더 보기 두 번에 20개 건너뜀(CommunityContext.loadMorePosts) · 지운 글 뒤 offset · 등록 연타(usePostCreate) · 사진 일부 실패 시 성공분 버림.
