@@ -16,13 +16,13 @@ MAIN = [("홈 위", "01_home"), ("홈 아래", "02_home_scroll"), ("일정", "03
         ("둘러보기", "05_search"), ("내 정보", "06_settings"), ("장소 상세", "d06_detail"), ("글 상세", "d10_post_detail")]
 
 variants = [
-    {"key": "a", "title": "시안 A — 여행 단계 중심(5탭)", "branch": "autopilot/ia-a",
+    {"key": "a", "title": "시안 A — 여행 단계 중심(5탭)", "branch": "autopilot/ia-a-sync",
      "description": "홈 맨 위 한 장이 여행 단계(없음·전·중·후)에 따라 바뀜. 일정은 단계별 머리줄+지도, 둘러보기는 내 도시 → 종류 → 저장한 곳, 타비톡은 내 도시 글 먼저, 내 정보는 목록형."},
-    {"key": "b", "title": "시안 B — 사진·피드 중심(5탭)", "branch": "autopilot/ia-b",
+    {"key": "b", "title": "시안 B — 사진·피드 중심(5탭)", "branch": "autopilot/ia-b-sync",
      "description": "여행자·도시 사진이 맨 위, 내 여행은 얇은 띠. 일정 빈 날엔 추천 사진 줄, 둘러보기는 도시 사진 가로 줄, 타비톡은 사진 격자, 내 정보는 프로필형(설정은 톱니)."},
-    {"key": "c", "title": "시안 C — 도구 중심(5탭)", "branch": "autopilot/ia-c",
+    {"key": "c", "title": "시안 C — 도구 중심(5탭)", "branch": "autopilot/ia-c-sync",
      "description": "홈은 환율·날씨·번역·코인락커·긴급 전화를 한 화면 격자로. 일정은 목록 먼저(지도는 버튼), 둘러보기는 지도가 첫 화면, 타비톡은 질문(게시판) 먼저."},
-    {"key": "d", "title": "시안 D — 장소와 이야기를 한곳에(4탭)", "branch": "autopilot/ia-d",
+    {"key": "d", "title": "시안 D — 장소와 이야기를 한곳에(4탭)", "branch": "autopilot/ia-d-sync",
      "description": "타비톡 탭을 없애고 둘러보기 안 [장소 | 여행자 이야기]로 — 글을 장소·도시에 붙여 보여 줌. 홈은 단계 카드+사진 한 줄, 내 정보는 다녀온 여행 큰 카드가 맨 위."},
 ]
 for i, v in enumerate(variants):
