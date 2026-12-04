@@ -10,6 +10,7 @@ import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Asset, BackButton, BottomCTA, Button, ListRow, Press, SquareButton, Stars, TextLink, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
+import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { corner, float, iconSize, social, ui } from "@/styles/foundation";
@@ -210,7 +211,7 @@ export default function DetailView(p: DetailProps) {
                     <Press onPress={() => setAllPhotos(true)} scaleTo={0.97} accessibilityLabel={`사진 ${morePhotos}장 더 보기`}>
                       {img}
                       <View style={s.moreCover}>
-                        <Text style={[type.t3, { color: "#FFFFFF" }]}>+{morePhotos}</Text>
+                        <Text style={[type.t3, { color: colors.textWhite }]}>+{morePhotos}</Text>
                       </View>
                     </Press>
                   );
@@ -356,7 +357,7 @@ const s = StyleSheet.create({
   head: { paddingHorizontal: mix.gutter, paddingBottom: 12 },
   secPlain: { paddingHorizontal: mix.gutter },
   counter: { paddingHorizontal: 12, height: 40, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
-  counterText: { ...t.cap, color: "#FFFFFF" },
+  counterText: { ...t.cap, color: colors.textWhite },
   floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
   photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
