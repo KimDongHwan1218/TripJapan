@@ -13,7 +13,7 @@
   "components/ui/Spinner.tsx": 3,
   "navigation/MainTabNavigator.tsx": 3,
   "screens/auth/PermissionNoticeScreen.view.tsx": 1,
-  "screens/community/HotPostsScreen.tsx": 21,
+  "screens/community/HotPostsScreen.tsx": 19,
   "screens/community/MyPostsScreen.view.tsx": 9,
   "screens/community/PostCreateScreen.view.tsx": 14,
   "screens/community/ProfileScreen.view.tsx": 1,
