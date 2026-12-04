@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Press, Top } from "@/components/kit";
+import { Asset, IconBtn, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreBlock, chunkExplore, PostRow, type ExploreItem } from "@/components/express";
 import ExploreSwitch from "@/components/ExploreSwitch";
@@ -32,7 +32,6 @@ type Props = {
   error: string | null;
   loadingMore: boolean;
   refreshing: boolean;
-  userAvatar: string | null;
   onRefresh: () => void;
   onLoadMore: () => void;
   onPressPost: (id: number) => void;
@@ -40,6 +39,7 @@ type Props = {
   onPressBoard: (board: { key: string; label: string; notice?: string; event?: { description: string | null; endsAt: string | null; requireImage: boolean } }) => void;
   events: EventBoard[];
   onPressMe: () => void;
+  onPressSearch: () => void;
   onPressWrite: () => void;
   tripCity: string | null;
   cityReviews: Post[];
@@ -162,9 +162,11 @@ export default function CommunityScreenView(p: Props) {
         background={mix.bg}
         suffix="톡"
         right={
-          <Press onPress={p.onPressMe} scaleTo={0.9} style={s.me} accessibilityLabel="내 프로필">
-            <Avatar uri={p.userAvatar} size={32} />
-          </Press>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <IconBtn icon="search" label="글 검색" onPress={p.onPressSearch} />
+            {/* 프로필 사진 대신 선 아이콘(2026-12-03 사용자 #82: 타비톡 화면에 프로필 이미지를 띄우지 않기) */}
+            <IconBtn icon="person-circle-outline" label="내 프로필" onPress={p.onPressMe} />
+          </View>
         }
       />
       <ExploreSwitch active="stories" onChange={p.onPressPlaces} />
@@ -190,7 +192,6 @@ export default function CommunityScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
-  me: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   tabs: { flexDirection: "row", paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: ui.line },
   tab: { height: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent" },
   tabOn: { borderBottomColor: ui.ink },

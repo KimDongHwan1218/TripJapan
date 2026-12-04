@@ -88,7 +88,6 @@ export default function CommunityScreenContainer() {
       error={getError(category)}
       loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
-      userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
       onPressPlaces={() => (navigation as any).navigate("검색", { screen: "SearchHomeScreen" })}
@@ -100,6 +99,7 @@ export default function CommunityScreenContainer() {
       tripCity={tripCity}
       cityReviews={cityReviews}
       onPressAsk={() => navigation.navigate("PostCreateScreen", { boardType: "question" })}
+      onPressSearch={() => navigation.navigate("PostSearchScreen")}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
     />
   );
