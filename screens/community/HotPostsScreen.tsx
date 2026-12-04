@@ -1,6 +1,6 @@
 import React from "react";
-import { SubTop, Button } from "@/components/kit";
-import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { SubTop, Button, Press, kit } from "@/components/kit";
+import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -26,7 +26,7 @@ function formatDate(dateStr: string) {
 function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPress: () => void }) {
   const isTop3 = rank <= 3;
   return (
-    <TouchableOpacity style={styles.item} onPress={onPress} activeOpacity={0.7}>
+    <Press style={styles.item} onPress={onPress} scaleTo={0.985} pressedBg={kit.press}>
       {/* 순위 배지 */}
       <View style={[styles.rankBadge, isTop3 && styles.rankBadgeTop]}>
         <Text style={[styles.rankText, isTop3 && styles.rankTextTop]}>{rank}</Text>
@@ -58,7 +58,7 @@ function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPres
       </View>
 
       <Ionicons name="chevron-forward" size={16} color={colors.neutral300} />
-    </TouchableOpacity>
+    </Press>
   );
 }
 

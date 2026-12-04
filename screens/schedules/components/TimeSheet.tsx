@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Press } from "@/components/kit";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import { colors, radius, spacing } from "@/styles";
@@ -32,12 +33,12 @@ export default function TimeSheet({ visible, title, value, onClose, onSave }: Pr
           <TimeWheelPicker value={v} onChange={setV} />
         </View>
         <View style={s.btns}>
-          <TouchableOpacity style={[s.btn, s.weak]} onPress={() => onSave(null)} activeOpacity={0.8}>
+          <Press outerStyle={s.btnOuter} style={[s.btn, s.weak]} onPress={() => onSave(null)}>
             <Text style={[text.t5, { color: colors.textSecondary }]}>시간 없음</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[s.btn, s.fill]} onPress={() => onSave(v)} activeOpacity={0.8}>
+          </Press>
+          <Press outerStyle={s.btnOuter} style={[s.btn, s.fill]} onPress={() => onSave(v)}>
             <Text style={[text.t5, { color: colors.textWhite }]}>{v} 저장</Text>
-          </TouchableOpacity>
+          </Press>
         </View>
       </View>
     </Modal>
@@ -49,7 +50,8 @@ const s = StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.xl, paddingHorizontal: spacing.gutter, gap: spacing.lg },
   wheel: { alignItems: "center" },
   btns: { flexDirection: "row", gap: spacing.sm },
-  btn: { flex: 1, height: 52, borderRadius: radius.md, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
+  btnOuter: { flex: 1 }, // Press의 style은 안쪽 박스라 flex는 바깥에
+  btn: { height: 52, borderRadius: radius.md, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
   weak: { backgroundColor: colors.neutral100 },
   fill: { backgroundColor: colors.primary },
 });
