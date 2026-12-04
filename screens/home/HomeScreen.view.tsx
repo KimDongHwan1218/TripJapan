@@ -8,13 +8,14 @@ import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
 import { LinkTitle, PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 홈 — 정보 구조 A「여행 중심」(2026-12-03 사용자 #50: 화면마다 무엇을 먼저 보여야 하나부터).
 // 홈의 질문은 하나: "내 여행, 지금 뭘 하면 되지?" → 위계 1. 내 여행(언제·어디·얼마나 준비됐나) 2. 오늘(첫날) 일정 3. 그 도시의 날씨·환율.
@@ -22,7 +23,6 @@ import { hasJapanese } from "@/utils/korean";
 // - 뺀 것: 타비톡 바로가기 칸(탭 바와 중복).
 // 시안 D·홈 선택지 4(2026-12-03 사용자 #53~#55, docs/research/ia-pages.md): 타비톡이 탭에서 빠지므로 앱을 켤 때 '새로운 것'이 보일 자리가 홈뿐
 // → 여행자 사진 한 줄을 내 여행 바로 아래(2순위)로. 날씨·환율 보드는 여행 중에만 크게, 그 밖엔 한 줄(여행 전 30일 동안 매일 볼 숫자가 아님).
-const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
   return (
@@ -66,7 +66,7 @@ export default function HomeScreenView(p: HomeProps) {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
           <Text style={[type.t2, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
 
@@ -192,7 +192,7 @@ export default function HomeScreenView(p: HomeProps) {
                 uri={pl.thumbnail_url}
                 category={pl.category}
                 title={pl.name_ko || pl.name}
-                sub={CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
+                sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
                 onPress={() => openPlace(pl)}
               />
             ))}

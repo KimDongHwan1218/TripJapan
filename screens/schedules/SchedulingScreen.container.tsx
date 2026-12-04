@@ -12,6 +12,7 @@ import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator
 import { ENV } from "@/config/env";
 import AddTripModal from "./components/AddTripModal";
 import type { TripCity } from "@/constants/cities";
+import { ymd } from "@/domain/scheduleStatus";
 
 type DaySchedule = {
   day: TripDay;
@@ -120,8 +121,7 @@ export default function SchedulingScreenContainer() {
     const key = `${activeTrip.id}:${tripDays.length}`;
     if (pickedFor.current === key) return;
     pickedFor.current = key;
-    const t = new Date();
-    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const today = ymd(new Date());
     const byDate = tripDays.findIndex((d) => String(d.date).slice(0, 10) === today);
     setCurrentDayIndex(byDate >= 0 ? byDate : Math.min(Math.max(todayDayNumber - 1, 0), tripDays.length - 1));
   }, [activeTrip, tripDays, todayDayNumber]);

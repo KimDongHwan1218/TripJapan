@@ -19,7 +19,7 @@ type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
 type Tile = { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; kind: "category" | "anime" | "conbini" | "facility" };
 
 const TILES: Tile[] = [
-  { key: "attraction", label: "관광지", icon: "location", kind: "category" },
+  { key: "attraction", label: "관광", icon: "location", kind: "category" },
   { key: "restaurant", label: "맛집", icon: "restaurant", kind: "category" },
   { key: "cafe", label: "카페", icon: "cafe", kind: "category" },
   { key: "shopping", label: "쇼핑", icon: "bag-handle", kind: "category" },

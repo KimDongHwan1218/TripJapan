@@ -8,7 +8,6 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import RootStackNavigator from './navigation/RootStackNavigator';
 import { TripProvider } from './contexts/TripContext';
 import { CommunityProvider } from './contexts/CommunityContext';
-import { UIProvider } from './contexts/UIContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { registerPushToken } from './services/notifications';
@@ -76,15 +75,13 @@ export default function App() {
       <SafeAreaProvider>
         <AuthProvider>
           <TripProvider>
-            <UIProvider>
-              <CommunityProvider>
-                <FavoritesProvider>
-                  <ToastProvider>
-                    <AppInner />
-                  </ToastProvider>
-                </FavoritesProvider>
-              </CommunityProvider>
-            </UIProvider>
+            <CommunityProvider>
+              <FavoritesProvider>
+                <ToastProvider>
+                  <AppInner />
+                </ToastProvider>
+              </FavoritesProvider>
+            </CommunityProvider>
           </TripProvider>
         </AuthProvider>
       </SafeAreaProvider>

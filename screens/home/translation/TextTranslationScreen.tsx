@@ -10,6 +10,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import { Press, Chip, Section, ListRow, kit, type as kitType, SubTop } from "@/components/kit";
 import { PHRASES, PHRASE_GROUPS, PhraseGroup, Phrase } from "@/constants/phrases";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Lang = "ko" | "ja";
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
@@ -20,6 +21,9 @@ export default function TextTranslationScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const scrollRef = useRef<ScrollView>(null);
   const [group, setGroup] = useState<PhraseGroup>(PHRASE_GROUPS[0]);
+  // 번역 서버는 로그인한 사람 단위로 요청을 셈(사용자 #62, 서버 autopilot/translate-login) — 옛 앱처럼 토큰 없이 보내면 나중엔 막힘
+  const { accessToken } = useAuth();
+  const authHeader: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [inputText, setInputText] = useState("");
   const [result, setResult] = useState("");
@@ -47,12 +51,18 @@ export default function TextTranslationScreen() {
     try {
       const res = await fetch(`${SERVER_URL}/translate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeader },
         // 서버(/translate)는 req.body.text를 읽음 — 예전엔 q로 보내서 항상 "번역 결과가 없어요"였음
         body: JSON.stringify({ text: inputText, source: sourceLang, target: targetLang }),
       });
-      const data = await res.json();
-      if (my === seq.current) setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
+      const data = await res.json().catch(() => ({}));
+      if (my !== seq.current) return; // 늦게 온 옛 응답은 버림(17회차)
+      // 서버 오류(요청 제한 429 등)도 "번역 결과가 없어요"로 보이던 것 — 다시 하라고 알려 줌
+      if (!res.ok) {
+        setResult(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
+        return;
+      }
+      setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
       if (my === seq.current) setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
@@ -191,8 +201,8 @@ const styles = StyleSheet.create({
 
   // Figma: x=20, y=194, 320×164, padding(15,15)
   textareaWrap: {
+    // 폭은 화면에 맞춰 늘어남(예전 width 320 고정 → 360보다 넓은 폰에서 오른쪽이 비어 왼쪽으로 쏠림)
     marginHorizontal: 20,
-    width: 320,
     height: 164,
     borderWidth: 1,
     borderColor: colors.border,
@@ -203,9 +213,8 @@ const styles = StyleSheet.create({
 
   // Figma: x=26, y=378, 308×50 pill
   button: {
-    marginHorizontal: 28,
+    marginHorizontal: 26, // Figma x=26·308(360 화면) — 넓은 폰에선 같이 늘어남
     marginTop: 20,
-    width: 308,
     height: 50,
     backgroundColor: colors.primary,
     borderRadius: radius.pill,

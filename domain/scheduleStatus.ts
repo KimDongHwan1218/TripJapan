@@ -6,7 +6,9 @@ export function getScheduleStatus(
   schedule: Schedule,
   now = new Date()
 ): ScheduleStatus {
-  const [h, m, s] = schedule.time.split(":").map(Number);
+  // DB는 "HH:MM:SS", 화면에서 고른 값은 "HH:MM"일 수 있음. 초가 없을 때 setHours(h, m, undefined)는
+  // Invalid Date가 되어 앞으로의 일정도 DONE으로 나왔음(2026-12-03 단위 테스트로 발견) → 없는 칸은 0
+  const [h = 0, m = 0, s = 0] = schedule.time.split(":").map(Number);
 
   const scheduleTime = new Date(now);
   scheduleTime.setHours(h, m, s, 0);

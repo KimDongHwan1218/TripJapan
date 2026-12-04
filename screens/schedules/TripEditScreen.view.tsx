@@ -42,7 +42,7 @@ type Props = {
   // 일정 조작
   onReorder: (newOrder: Schedule[]) => void;
   onDelete: (scheduleId: number) => void;
-  segments?: RouteSegment[];
+  segments?: (RouteSegment | undefined)[];
 
   onDone: () => void;
 };

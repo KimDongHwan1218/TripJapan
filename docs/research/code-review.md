@@ -5,7 +5,158 @@
 
 **브랜치로 고친 것(2026-12-02, 결재 대기·승인 후 master)**: 홈 1(home-prefetch)·4(exchange-failed), 검색 1(youtuber-cache)·2(detail-double-fetch)·4(city-coords)·7(cleanup-unused),
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
-남은 결정: 카테고리 이름 통일(화면마다 '관광'/'관광지' — 어느 글자로 맞출지), 안 쓰는 화면 조각 10개를 지울지.
+결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
+
+
+## 서버 타비톡·프로필·장소·번역·푸시 2차(서브에이전트, 2026-12-04 오토파일럿 26회차)
+
+확인 8건 중 3건은 서버 autopilot/community-fixes-26(#226, 결재 대기): **자유 글에 남의 trip_id를 넣어 그 여행 도시·날짜 공개** · 글 사진 업로드 경로·확장자를 사용자가 정함 · 글 많은 사진 번역 413.
+남은 제안:
+1. 번역 `/translate/speech-to-text`·`/stt`·`/image`가 무인증·횟수 제한 없음 → 구글 Vision·STT 비용 → #144(translate-login, 승인·고르기 #155 뒤)에 같이. 앱이 안 쓰는 `/speech-to-text`는 삭제. 영향: 중간.
+2. (고침 → community-fixes-26 5bf151f) `routes/community.js` PATCH posts — 마감 이벤트 글도 category를 빼고 보내면 본문·사진을 고칠 수 있음(검사가 body의 category만 봄) → 기존 category도 읽어 검사. 영향: 작다(직접 만든 요청만).
+3. (고침 → community-fixes-26) `POST /community/posts/:id/view` 무인증·중복 무제한 → 1000번이면 좋아요 33개와 같은 인기 점수 → IP·사용자별 짧은 시간 중복 막기 또는 조회수 점수 상한. 영향: 작다.
+4. (고침 → community-fixes-26 76446bd, unique 제약은 아직) `routes/places.js` 리뷰 신고 중복 확인 없음(글 신고엔 있음), reviewId가 그 장소 리뷰인지 확인 안 함 → (review_id, reporter_id) 확인 + unique. 영향: 작다.
+5. (고침 → community-fixes-26) 없는 글 신고(`.single()` 오류 무시 → FK 500), 댓글이 글 존재·임시저장 확인 안 함(남의 임시저장 글에 댓글, 없는 글 500) → maybeSingle + 404. 영향: 작다.
+6. `GET /posts/:id/likes-count?user_id=` 무인증으로 남의 좋아요 여부 조회, `places` `region=constructor`면 500(Object.hasOwn). 영향: 아주 작다.
+
+## 서버 핵심 라우트 2차(여행·일정·리뷰·즐겨찾기·프로필·인증, 서브에이전트, 2026-12-04 오토파일럿 26회차)
+
+남의 여행·일정을 고치는 길은 막혀 있음(trips·schedules 모두 소유 확인, refresh 토큰 회전, 리뷰 수정·삭제 7일 서버 강제). 확인 7건 중 3건은 서버 autopilot/server-auth-fixes-26(#224, 결재 대기):
+**이메일을 남의 주소로 바꿔 그 사람의 첫 구글 로그인을 내 계정에 붙이기**(PATCH /users email 안 받음) · 별점 1~5 검사 · 방문한 장소 이름 한국어.
+남은 제안:
+1. **회원 탈퇴가 서버에서 안 됨** — 앱 `contexts/AuthContext.tsx:150-176`이 `DELETE /users/:id`를 부르는데 서버에 그 길이 없어 404 → 앱은 에러를 삼키고 로그아웃만. 같은 소셜로 다시 들어오면 계정이 그대로. 스토어 계정 삭제 정책에도 걸림 → 고르기 #202(글·댓글·리뷰 처리)가 정해지면 서버 라우트 + 앱 실패 표시. 영향: 크다.
+2. 토큰 없는 리뷰 작성은 옛 앱 호환으로 본문 user_id를 믿음(`routes/places.js` POST reviews, 2026-12-02 결정) — 다음 앱 빌드 뒤 requireAuth로. 영향: 중간.
+3. (고침 → server-auth-fixes-26 ecb5dcd) `routes/favorites.js:13-24` 목록이 1000개에서 잘림(bulk 500개라 애니 작품 몇 개면 넘음) → range 반복. 영향: 작다.
+4. (고침 → server-auth-fixes-26 cbb20fc) `routes/places.js` review_count를 읽고-더하고-쓰기 → 동시 작성 때 1 빠짐 → SQL `review_count + 1`(rpc). 영향: 작다.
+5. 앱 `services/notifications.ts:41` 푸시 토큰 경로 `/users/:id/push-token` vs 서버 `/push/token`(서버 주석 #47, 알려진 건).
+
+## 리뷰 문서에 없던 화면 9개(서브에이전트, 2026-12-04 오토파일럿 25회차)
+
+대상: PastTrip·ReviewWrite·MyPosts·TimeSheet·TimeWheelPicker·AddTripSteps·Login·TaviTalkPostDetailView·BoardScreen. 확인된 5건 중 4건은 autopilot/talk-detail-bugs-25(#218, 결재 대기):
+글 못 받으면 빈 화면·여행후기 '수정'이 새 후기 쓰기(409)·댓글 0 깜빡임·게시판에 돌아와도 옛 목록. 문제 없던 파일: PastTrip, ReviewWrite(+useReviewWrite), MyPosts container/view, TimeSheet, TimeWheelPicker, AddTripSteps, Login, Board view.
+
+1. (고침 → autopilot/my-posts-paging-25, #219) `screens/community/hooks/useMyPosts.ts` → limit 없이 `/community/posts?user_id=` — 서버 기본 50개라 글이 51개 넘으면 오래된 글이 '내가 쓴 글'에 안 보임(무한 스크롤 없음) → `limit=20&offset` + FlatList onEndReached. 영향: 작다(글 많이 쓴 사람만).
+2. `screens/schedules/TripEditScreen.view.search.tsx:28` → `hhmm`이 "00:00"을 '시간 없음'으로 취급하는데 TimeWheelPicker는 0시를 고를 수 있음 → 자정 일정이 '시간 없음'으로 보이고 다시 열면 10:00. 휠에서 0시를 빼거나 옛 기본값 00:00을 서버에서 null로 바꾸기 — 기획 판단 필요. 영향: 작다.
+
+## 리뷰 문서에 없던 훅·유틸·내비게이터(서브에이전트, 2026-12-04 오토파일럿 25회차)
+
+확인 5건 중 3건은 autopilot/home-search-bugs-25(#220, 결재 대기): 홈에서 만든 여행이 홈으로 튕김·편의시설 종류 실패 때 다시 시도 없음·날씨 옛 도시 기온.
+문제 없던 파일: useEventBoards, postSelectors, homeShared, seasonalCities, mapYoutuberCategory, calendarLocale, Schedule·Search·Settings 스택(파라미터 일치), 서버 utils/hotPosts.js.
+
+1. `navigation/CommunityStackNavigator.tsx:62` + `screens/community/HotPostsScreen.tsx` → 등록만 되고 여는 곳 0건. 화면은 서버 `/community/posts/hot`을 안 쓰고 이미 받은 '전체' 글로만 순위(좋아요×2+댓글, 기간 없음, 반응 0 포함 — 서버는 ×3+×2·최근 N일·반응 0 제외), 목록을 받기 전에 들어오면 빈 화면 → 서버 API를 쓰고 진입점을 만들거나 라우트·화면 삭제. 기획 판단(인기글 진입점) 필요. 영향: 작다(지금은 안 보임).
+2. (고침 → 서버 autopilot/facility-keep-name-ko, #222) 서버 `utils/facilityImport.js:83-84, 132-150` → 시설 CSV를 다시 넣으면 `name_ko`를 CSV 값으로 덮음 — 관리자 '장소 이름 고치기'(routes/admin.js)로 고친 이름이 되돌아감 → 기존 name_ko를 읽어 다르면 유지(또는 고친 표시). 영향: 작다(재반영할 때만).
+3. (고침 → autopilot/linking-catch-26, #223 — 같은 꼴 5곳 더: 문의 메일·전화, 애니 출처 2, 시설 출처) `screens/search/utils/placeActions.ts:11` → `Linking.openURL`에 catch 없음(브라우저 없는 기기에서 처리 안 된 거절) → `.catch(() => {})`. 영향: 아주 작다.
+
+## 타비톡 master 2차 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
+
+1·2·5·6·8 ✅(`autopilot/talk-bugs-24`, #217): 좋아요 상태 받기 전 하트(usePostDetail) · 더 보기 두 번에 20개 건너뜀(CommunityContext.loadMorePosts) · 지운 글 뒤 offset · 등록 연타(usePostCreate) · 사진 일부 실패 시 성공분 버림.
+남은 제안(화면 흐름이 걸려 결재 전 코드 안 바꿈):
+3. **수정하고 돌아온 목록이 옛 제목** — `markAllStale` 표시는 `fetchPostsIfNeeded`에서만 지워지는데 category가 바뀔 때만 불림(CommunityScreen.container:26, BoardScreen.container:24). 여행후기 작성(TripReviewComposeScreen:118)은 markAllStale도 안 부름. 제안: 두 컨테이너에 useFocusEffect로 `fetchPostsIfNeeded(category)`, 후기 성공 때 markAllStale. 영향: 중간. 정보 구조 시안(ia-base)이 같은 파일을 고쳐서 시안 고른 뒤.
+4. **여행후기 글의 '수정'이 새 후기 작성 화면** — TaviTalkPostDetailContainer:63-69가 review면 TripReviewCompose로 보내는데 editPost를 무시 → 여행 다시 고르고 게시하면 409. 제안: 후기 글은 수정 숨기기, 수정 모드 드롭다운에서 review 빼기. 영향: 중간(기획 — 후기 수정을 허용할지).
+7. **좋아요·댓글 수가 목록에 반영 안 됨** — 제안: Context `patchPost(id, {likesCount, commentsCount})`. 영향: 작다.
+
+## 서버 오늘 합친 6브랜치 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
+
+push-tokens·post-search·admin-queries·anime-titles-cache·badge-kst·weather-rain-prob. 인증 누락·필터 주입 없음, post-search·weather-rain-prob 문제 없음.
+1. ✅(`autopilot/server-small-fixes-24`, #216) 푸시 보내기 묶음 하나가 연결 오류면 전체 500 → 다시 누르면 중복 발송, 시간 제한 없음(utils/expoPush.js).
+2. ✅(#216) 보낼 토큰 `.limit(5000)` 정렬 없음 → 1000행 상한에서 말없이 잘림(routes/push.js).
+3. **알고 둠**: `/push/token` upsert onConflict token — 남의 Expo 토큰 문자열을 알면 그 폰을 자기 계정으로 가져감. 같은 폰 계정 바꾸기용 설계, 토큰을 알기 어려워 위험 낮음.
+4. 사진 내리기 재시도 409 — 이미 #193(image-sources-fixes)에서 고침.
+5. ✅(#216) 애니 성지 개수 정렬 없이 쪽 나누기(routes/animePilgrimage.js) → `.order("id")`.
+6. ✅(#216) 관리자 `safeTerm`이 `"` `\` `:`를 안 막아 500(routes/admin.js) → 커뮤니티 검색과 같은 글자.
+7. 뱃지 trips 조회 limit 없음(utils/badges.js:12) — 1000행 넘으면 잘림. 사용자 7명이라 지금은 둠. 영향: 작다.
+- 앱 master WeatherDetailScreen은 아직 `precipitation_probability_max`를 안 부름(앱 쪽 미병합), 앱 master 푸시 토큰은 옛 경로(→ push-token-app 결재 대기).
+
+## 서버·앱 API 대조(서브에이전트, 2026-12-03 오토파일럿 23회차)
+
+**404·실패**: 푸시 토큰 옛 경로(→ #170), 탈퇴 DELETE /users 없음(→ 고르기 #202), 관리자 장소 사진 업로드 401(→ 서버 admin-upload-url #209).
+**고친 것**: '내가 쓴 글' 50개 잘림(my-posts-all #208), 조회수 안 올림(post-views #210), 안 쓰는 /flights·amadeus(remove-flights #207). 관리자 배너·광고 탭이 앱에 안 나옴 → 고르기 #206.
+**아무도 안 부르는 서버 경로(지울지 나중에)**: POST /auth/kakao/token·google/token(#203이 막음), GET /users/:id, PATCH /trips/:id(도시만), GET /schedules?trip_day_id=,
+/community posts/draft 3개·PATCH comments/:id·GET posts/hot(#172가 씀)·?q= 검색(#161이 씀), POST /translate/speech-to-text(앱은 /stt), DELETE /push/token(#170이 씀).
+**이번 회차 새 브랜치 2차 리뷰(서브에이전트 2개)**: trip-write-401 — 시작 때 백그라운드 갱신과 겹치면 refreshAccessToken이 null(옛 세션 응답 무시)이라 '만료'가 뜸 → 저장된 새 토큰으로 재시도, 여행 만들기도 withAuth로(9b46947·429a2da).
+my-posts-all 쪽 경계 중복 제거(b12e8ab), admin-upload-url 올린 사진 줄이기(8a894cf), error-400에 조회수 경로 400(8494aa2). 나머지 OK.
+남은 메모: POST /posts/:id/view는 로그인·속도 제한이 없어 조회수를 부풀릴 수 있음(전부터) — 인기글이 조회수를 쓰면 막을지 정하기. 토큰 갱신을 AuthContext에서 한 번만 돌게(진행 중 Promise 공유)는 bugfix-20(#174)과 같은 파일이라 그 뒤에.
+**알고 둔 것**: 리뷰 작성 토큰 없으면 본문 user_id를 믿음(places.js — 설치된 옛 앱 호환, 다음 빌드 뒤 막기).
+**제안(결재 전, 코드 안 바꿈) — 401 재시도를 한 곳에서**: 토큰 만료(401) 때 갱신 후 다시 보내는 곳은 TripContext뿐(여행 만들기 + #212 쓰기 5개).
+즐겨찾기·타비톡 글쓰기·댓글·좋아요·신고·리뷰·프로필 사진·번역(13파일)은 401이면 그냥 실패 → 며칠 안 켠 앱을 열자마자 쓰면 실패만.
+AuthContext에 `authFetch(path, init)`(지금 토큰으로 보내고 401이면 refreshAccessToken 후 한 번 더)를 두고 하나씩 옮기기(FN-092 공통 API 클라이언트의 첫 단계).
+정보 구조 시안(ia-base)이 같은 화면을 많이 고쳐서, 시안을 고른 뒤 하는 게 충돌이 적음. 영향: 중간.
+**안 쓰는 import·변수 31개(tsc --noUnusedLocals, master 18029d8)**: index.tsx(float) · CommunityContext.tsx(getState) · ToastContext.tsx(Platform, View) · CommunityScreen.view.tsx(getCategoryLabel) · HotPostsScreen.tsx(ActivityIndicator) · TripReviewComposeScreen.tsx(useEffect) · TaviTalkPostDetailContainer.tsx(Alert) · ExchangeRateDetailScreen.tsx(spacing) · HomeScreen.view.tsx(CategoryBar, MoreRow, PlaceAsset) · WeatherDetailScreen.tsx(spacing) · ImageTranslationScreen.tsx(spacing, titleLine1) · TextTranslationScreen.tsx(spacing, titleLine1) · VoiceTranslationScreen.tsx(spacing) · SchedulingScreen.container.tsx(user) · AddTripModal.tsx(Ionicons, TouchableOpacity) · ScheduleMap.tsx(Marker, PROVIDER_GOOGLE, Text, View, styles) · ScheduleViews.tsx(getScheduleSubtitle) · ConbiniScreen.tsx(TouchableOpacity) · DetailScreen.view.tsx(social) · PolicyScreen.tsx(radius, typography).
+지우기는 정보 구조 시안을 고른 뒤 한 번에(ia-base가 같은 파일 다수를 고침) → 그다음 typecheck CI(#213)에 --noUnusedLocals를 켜서 다시 안 생기게. 영향: 작다.
+관리자 사이트 XSS 점검(23회차): 사용자 글·장소 이름·사진 주소를 innerHTML에 넣는 55곳 모두 escapeHtml — 문제 없음.
+
+## 결재 대기 브랜치 미리 합쳐 보기(2026-12-03 오토파일럿 23회차, 합치는 날 참고)
+
+**앱**(origin/master 3bb44a0 위에 차례로, ia-* 제외 35개): 30개 충돌 없음 — 합친 상태 tsc 0·jest 40 통과.
+충돌 5개(앞 브랜치와): ds-text-one(HotPostsScreen — hot-posts-api와), bugfix-20(AuthContext — push-token-app과, 21회차에 알던 것),
+icon-outline(TripEditScreen.view·FavoritesScreen), empty-state-one(usePlacesInBounds·design-tokens-baseline), press-native(kit/index — 앞의 a11y·토큰 계열과). 승인되는 순서대로 손으로 풀기.
+**서버**(origin/main c770067 위에 차례로 12개): 10개 충돌 없음 — 합친 상태 테스트 46개 통과.
+충돌: user-choice(routes/autopilot.js — dashboard-fixes-21과), translate-login(routes/translation.js — main과, #155 고르기와 같은 문제).
+
+## 22회차 결재 대기 앱 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 23회차)
+
+OK: talk-saved(목록은 공개 글·인증 없이 받아 계정 섞임 없음), cached-query-seq, tripedit-region, press-native(네이티브는 scale만), sheet-resize, kit-color-tokens(값 같음).
+고침: ① pick-saved — 저장본을 보이는 동안 loading=false·hasMore=true라 잠든 서버 사이 끝까지 스크롤하면 loadMore가 첫 응답을 버려 옛 목록이 남음 → 저장본 표시 중 hasMore=false(52d5179).
+② talk-saved — 지운 글이 기기 저장본에 남아 다음 시작 때 잠깐 다시 보임 → removePost가 저장본에서도 뺌(1e30cd6).
+CI: 사진 올리기 단계가 curl 연결 오류(35) 한 번에 실행 전체를 실패로 만듦(talk-saved 47188350911) → autopilot/ci-upload-retry(#204).
+서버 결재 대기 4개(서브에이전트): kakao-token-appid(#203 — app_id 문자열 비교, KAKAO_APP_ID 없으면 404로 닫힘, 앱은 이 경로 안 씀)·error-400(#196)·remove-dead-upload(#197 — storages.js는 원래 등록 안 됨)·image-sources-fixes(#193) 모두 OK.
+사소: 카카오 장애도 401 'invalid token'(routes/auth.js:281), 등록 실패 뒤 출처 행 지우기 실패는 무시(imageSources.js:44) — 고칠 만큼 아님.
+ci-offline(#195) 실패는 #168 이전 흐름(홈 '날씨' 못 찾음 → back으로 앱 꺼짐) 탓 → #168을 합친 시험 브랜치 autopilot/ci-offline-test로 오프라인 사진만 따로 받음.
+
+## 리뷰 문서에 없던 마지막 5파일 (2026-12-04 오토파일럿 27회차)
+
+- useWeather(홈 날씨): 도시가 바뀌어도 이전 도시 기온·날씨가 남음 → 고침 autopilot/weather-city-reset-27(#227). 영향 작다(시작 직후·실패 때).
+- useFacilities: 지역을 옮겨 새로 받는 동안 이전 실패 표시가 남음(성공하면 지워짐), kind가 null이 되면 loading이 true로 남음 — 지금 화면은 kind가 늘 있어서 안 드러남. 제안: 요청 시작 때 setError(false)·early return 때 setLoading(false). 영향 작다.
+- useMyPosts: 로그아웃 상태면 빈 목록(“쓴 글 없음”)으로 보임 — 로그인 안내가 맞음. user_id를 encodeURIComponent 안 함(uuid라 무해). 영향 작다.
+- MyPostsScreen.container·LanguageBar: 문제 없음.
+
+## 표시 없는 항목 master 대조(서브에이전트, 2026-12-03 오토파일럿 22회차)
+
+아래 절들의 ✅ 없는 항목을 origin/master(0ee2289)와 맞춰 봄. **이미 고쳐진 것(다시 보지 말 것)**:
+홈 1·4 · 검색 1·2·4·6 · 도메인 1·2 · 일정·타비톡 1~6(3·5·6은 본문에 '남음'이지만 고쳐짐) · 공통 Context 2·4·5·6 · 공통 컴포넌트 2·3·5(navigationRef 파일 삭제) ·
+접근성 11·12 · 설정 3·4·5·7·8·9·10·11(화면 삭제) · 인증 1~5·8·9.
+**반쯤**: 홈 2(안 쓰는 import `MoreRow`·`PlaceAsset`·`CategoryBar` HomeScreen.view:5-6), 검색 3(ReviewCard·SearchHub·CategoryScreen 이름표 따로)·5(Facility 인라인 renderItem)·7(안 쓰는 스타일 3화면),
+일정·타비톡 7, 공통 Context 3(안 쓰는 transit 분기)·7(AuthContext value 메모 없음)·9(App.tsx 빈 `<>`), 공통 컴포넌트 10(남은 안 쓰는 부품 — #178), 접근성 10, 설정 1(`POST /profiles/upload-url` 인증 없음)·12, 인증 6·7.
+**남음**: 홈 3·5, 검색 8(#FFFFFF·rgba 3화면), 일정·타비톡 8, 공통 Context 1(탈퇴 — 서버 DELETE /users 없음)·8(useCachedQuery 요청 번호), 공통 컴포넌트 1·14·설정 6(푸시 옛 경로 → #170)·4·7·8·9(→ #191·#192·#194)·6, 접근성 9(폰트 6MB)·13(인기글 → #172), TripEdit 1·5·6·7.
+
+## 서버 이미지 출처·읽기 전용 라우트 + 공통 부품 (2026-12-03 오토파일럿 22회차)
+
+서브에이전트가 서버 imageSources·banners·slides·tips·storages·notices를 읽음. banners·slides·notices·tips는 문제 없음(읽기 전용, 필요한 칸만 내보냄, 잘못된 id 400).
+1. ✅(`autopilot/image-sources-fixes`, #193) **사진 내리기가 중간에 실패하면 다시 못 함** — 상태를 먼저 removed로 바꿔 재시도가 409. 버킷 삭제 `{error}` 무시. 등록 실패 때 출처 행만 남아 재등록 409. stored_path 무검사(아무 버킷 파일 삭제 가능).
+2. **입력 오류가 500으로 나감** — `middlewares/errorHandler.js:6`이 22P02만 400. 없는 FK(23503)·날짜 형식(22007)·숫자 범위(22003)·필수 칸(23502)도 400으로. 영향: 작다(관리자가 무엇이 틀렸는지 모름).
+3. **`routes/storages.js`는 연결 안 된 죽은 코드** — server.js에 없음. 누가 연결하면 인증 없음·크기 제한 없음·원래 파일 이름으로 저장(`../`)이 한꺼번에 열림. 제안: 파일 삭제. 영향: 지금은 없음.
+4. **`server.js:48` `/uploads` 정적 공개가 필요 없음** — 번역 임시 업로드(사용자 사진·음성)가 처리되는 동안 `/uploads/<hex>`로 열려 있음(이름이 무작위라 위험은 낮음). 쓰는 곳 없음 → 줄 삭제.
+5. **푸시 알림을 눌러도 아무 화면으로 안 감** — `App.tsx:39-40` 응답 리스너가 비어 있음("navigate … if needed"). 푸시 기능(#147)이 들어오면 알림 data의 화면 이름으로 이동해야 하는데, 지금 App.tsx의 지역 navigationRef로 `isReady()` 확인 후 이동하면 됨. 무엇을 보낼지(고르기 #185)가 정해진 뒤에.
+6. **오프라인 안내 없음** — NetInfo·expo-network 없음. 비행기 모드면 요청이 바로 실패해 화면마다 '불러오지 못했어요'가 따로 뜸. CI 오프라인 바퀴(#195) 사진을 보고, 위에 띠 하나("인터넷 연결이 없어요")를 둘지 정함(새 패키지라 빌드 필요 — 디자인·결재 항목).
+- 공통 컴포넌트 7번(누름 반응 JS) → `autopilot/press-native` #191, 8번(시트 높이) → `autopilot/sheet-resize` #192, 9번 중 흰색·그림자 → `autopilot/kit-color-tokens` #194(rgba 반투명 4곳은 다크 모드 시안 뒤).
+- 시안 A·B CI(ia-a 47123881839 재실행도 실패): 설정 줄 이름이 달라 back이 앱을 닫음 → CI 흐름 #168(ci-flow-fixes)이 합쳐져야 시안 A·B 사진이 끝까지 찍힘.
+
+## 결재 대기 브랜치 재검토(서브에이전트, 2026-12-03 오토파일럿 21회차)
+
+bugfix-20·trip-401-retry·map-cat-switch 문제 없음. 고친 것: favorites-load-race(받는 사이 또 누르면 영영 안 받던 '3초 뒤 한 번' → 누른 것을 받은 목록에 다시 적용, fd487e2),
+push-token-app(기본값 켬인 사람 미등록·시작 때 로그아웃이 서버 토큰을 못 지움·기기 기록 먼저 삭제·끔→켬 경쟁 → 68c91d6), bugfix-20(로그아웃 뒤 옛 갱신 결과 공유 → 6cda2b2).
+주의: bugfix-20과 push-token-app이 둘 다 AuthContext.tsx 줄끝(CRLF→LF)을 바꿔 서로 충돌 — 하나 합친 뒤 다른 쪽을 맞춘다.
+
+## 오토파일럿 대시보드(서버 autopilot.html·routes/autopilot.js) 버그 찾기 (2026-12-03 오토파일럿 21회차)
+
+서브에이전트 점검 8건 → 전부 서버 브랜치 autopilot/dashboard-fixes-21(#184, 결재 대기)로 고침: 메시지 오래된 200개만 내려줌, esc가 따옴표를 안 바꿔
+선택지 값 잘림·`javascript:` 링크, 선택 두 번 누르기·처리 뒤 변경·선택지 밖 값, 늦은 load 응답이 승인 뒤 화면을 덮음, 실행 카드 실패 시 영구 멈춤,
+runs에 head_branch·html_url 없음, 에이전트가 needs_approval=false로 결재 칸에서 뺄 수 있음, 반려 이유 전송 실패 시 유실. 전후는 Playwright(가짜 응답)로 확인.
+
+## 오늘 합친 코드(0e85ccb 이후) 버그 찾기 (2026-12-03 오토파일럿 20회차)
+
+서브에이전트 점검 8건. 고친 것: 토큰 갱신 겹침·사진 번역 늦은 응답·음성 정지 두 번·알림 설정 깨진 저장값(autopilot/bugfix-20),
+카테고리 지도 종류 바꿀 때 이전 핀(map-cat-switch), 인기글이 서버 순위 안 씀(hot-posts-api), 푸시 토큰 경로(push-token-app),
+그리고 아래 4건도 같은 회차에 브랜치로(전부 결재 대기):
+- [중간] `contexts/TripContext.tsx` 401 재조회: 갱신 응답이 /trips 401보다 먼저 오면 다시 안 받음 → 옛 일정·"로딩 실패" 남음 → trip-401-retry(요청에 쓴 토큰과 지금 토큰이 다르면 바로 재요청).
+- [중간~낮음] `contexts/FavoritesContext.tsx` 첫 받기 중 누른 하트가 늦게 온 GET에 덮여 꺼짐 → favorites-load-race(받는 사이 바뀌었으면 덮지 않고 3초 뒤 다시).
+- [낮음] 글 수정 뒤 보던 게시판에 옛 제목, removePost가 offset 안 줄여 '더 보기'에서 글 1개 빠짐 → community-stale.
+- 홈 '타비톡 미리보기'(마운트 때 한 번만 받음)도 community-stale에 포커스마다 확인으로 넣음.
+
+서버 오늘 배포분(30커밋) 점검 — 높음 0. 고친 것: 이미지 번역 긴 글 413·좋아요 연타 500·여행경보 장애 8초·마이그레이션 번호 겹침·조회수 조작(IP·글당 10분 1회)(서버 autopilot/server-bugfix-20), #144 브랜치의 사진 번역 내부 호출(로그인 필수면 401 — translate-login 91611c0). 남은 제안:
+- (고침, server-bugfix-20 f3aba9c) `post-images` 업로드 경로를 앱이 정하던 것 → 서버가 `u{userId}/{시각}_{랜덤}.jpg`(앱은 응답 path만 써서 그대로 동작).
+- [낮음] `POST /push/token` upsert가 이미 다른 사람에게 묶인 토큰의 주인을 바꿈(토큰을 알아야 함). 다른 user_id면 last_seen_at만.
+- 참고(오늘 생긴 것 아님): `/translate` 인증·요청 제한 없음은 #144(고르기 #155) 대기.
 
 ## 홈 (2026-12-02)
 
@@ -65,3 +216,298 @@
 6. **서버 오류·401이 "장소 없음"으로 보임** — `TripReviewComposeScreen.tsx:65`, `SchedulingScreen.container.tsx:70` `res.ok ? … : []`. 제안: 오류 상태 + 다시 시도. 영향: 중간(남음)
 7. **아무도 import 안 하는 화면 조각 10개** — schedules `ScheduleList`·`ScheduleCard`·`ScheduleDetailModal`(387줄)·`CalendarFullModal`·`CitySelectModal`·`TripPickerModal`·`hooks/useTripEdit.ts`, community `CommunityTopTabs`·`redesign/TaviTalkPostCreateView`(317줄), `TripEditScreen.view.tsx`(427줄, 타입으로만 쓰임). 안 쓰는 화면을 남겨 둘지는 사용자 결정 → 질문.
 8. **작은 것** — 하드코딩 색(`#FFFFFF`, 별점 `#F4B400`, 아바타 색 6개, 딤 `rgba(0,0,0,.4)` 여러 곳 → overlay 토큰), 글 매핑 중복(CommunityContext `mapPosts`·useMyPosts), 댓글을 ScrollView+map으로(댓글 많으면 느림 → FlatList), TripContext 쓰기 요청이 401 때 토큰 갱신·재시도 안 함.
+
+## 공통 Context·훅·유틸 (2026-12-02)
+
+1. **회원 탈퇴가 실제로는 안 되는데 된 것처럼 로그아웃함** — `contexts/AuthContext.tsx:148-176` `deleteAccount`
+   - 원인: 서버에 `DELETE /users/:userId`가 없음(`TripJapan_Server/routes/users.js`엔 GET·PATCH뿐) → 항상 404. 앱은 `!response.ok`·catch에서 throw를 주석 처리해 두고("api 연결 후 주석해제") 무조건 `logout()`.
+   - 결과: "탈퇴하기" → 로그인 화면으로 가서 탈퇴된 줄 알지만 계정·여행·글이 그대로 남음. 같은 카카오로 다시 들어오면 전부 살아 있음. 설정 화면엔 실패 알림("탈퇴하지 못했어요")이 이미 있는데 안 뜸.
+   - 제안: 서버에 인증 확인하는 탈퇴 라우트 추가 + 앱은 실패 시 throw(주석 해제). 영향: 크다(개인정보·스토어 계정 삭제 정책).
+2. **(서버) 프로필·유저 수정에 인증 확인이 없음** — `TripJapan_Server/routes/users.js:46` `PATCH /users/:userId`, `routes/profiles.js:31` `PATCH /profiles/:userId`
+   - 문제: 앱은 Bearer를 보내지만 서버가 토큰을 안 봄 → 아무나 남의 userId로 이메일·전화·닉네임·프로필 사진을 바꿀 수 있음.
+   - 제안: 토큰의 userId와 `:userId`가 같을 때만 허용. 영향: 크다(보안).
+3. **늦게 온 경로가 지금 Day의 경로를 덮음** — `hooks/useRouteInfo.ts:63-172`
+   - 문제: 요청 취소·최신 확인이 없음. 일정 화면에서 Day1(요청 중) → Day2(캐시 있음)로 넘기면 Day2가 먼저 보였다가 Day1 응답이 와서 Day2 화면에 Day1 선·구간 시간이 그려짐. 캐시 없는 Day로 넘길 땐 새 응답 전까지 이전 Day 구간이 남아 일정 카드 사이 시간이 어긋나 보임.
+   - 제안: effect에 `let alive = true` + cleanup에서 false, 결과 반영 전 확인. key가 바뀌면 먼저 `setRouteInfo(null)`.
+   - 같이: 대중교통 분기(`fetchSegment`·transit, 약 60줄)는 2026-10 토글 제거 후 아무도 안 씀(세 곳 모두 "walking") → 지움. 영향: 중간.
+4. **여행 만들기 달력의 "오늘"이 새벽엔 어제** — `screens/schedules/components/AddTripModal.tsx:28` (공통 날짜 유틸 `utils/date.ts`가 빈 파일이라 여기서 찾음)
+   - 원인: `new Date().toISOString()`은 UTC 날짜 → 한국 0~9시엔 어제가 `minDate`가 되어 어제 시작 여행을 만들 수 있음. 모듈 최상단 상수라 앱을 켠 채 자정을 넘기면 하루 늦은 날짜로 고정.
+   - 제안: 컴포넌트 안에서 로컬 날짜로(`domain/scheduleStatus.ts`의 `ymd`를 꺼내 공용으로). 영향: 작다~중간.
+5. **사용자 정보를 매 렌더 로그로 찍음** — `AuthContext.tsx:146` `console.log("user:", user)`(이메일·전화 포함), `:187`·`:199` `updateProfile`의 payload·응답 로그. 제안: 지움. 영향: 작다(로그·성능).
+6. **로그아웃 직후 늦게 온 토큰 갱신이 토큰을 되살림** — `AuthContext.tsx:54-82` `refreshAccessToken`
+   - 문제: 시작할 때 백그라운드 갱신은 콜드스타트면 30~60초 걸림. 그사이 로그아웃(또는 다른 계정으로 로그인)하면 응답이 와서 `accessToken`을 옛 계정 토큰으로 씀 → user는 없는데 토큰은 있거나, B 계정 화면에 A 토큰.
+   - 제안: 시작 시 읽은 refreshToken이 반영 직전에도 저장값과 같을 때만 반영(또는 세대 번호 ref). 영향: 작다(드묾).
+7. **토스트 하나 띄울 때마다 useToast 쓰는 화면 전부 다시 그림** — `contexts/ToastContext.tsx:58` `value={{ showToast }}`
+   - 문제: 토스트가 message·type 상태를 같은 Provider에 둬서 띄울 때마다 새 value 객체 → 소비처 10곳 재렌더. AuthContext value·함수도 메모 안 됨(`:239`, 영향은 더 작음).
+   - 제안: `useMemo(() => ({ showToast }), [showToast])`. 같이: `#2E7D32`·`#fff`·`#000` 하드코딩 → `colors.success`·`textInverse` 등 토큰. 영향: 작다.
+8. **useCachedQuery도 늦은 응답이 새 key를 덮을 수 있음** — `hooks/useCachedQuery.ts:35-57`
+   - 지금은 쓰는 곳이 `useFacilityKinds`(고정 key) 하나라 안 드러남. key가 바뀌는 곳에 쓰면 A 응답이 B 화면에 들어가고 B 로딩도 꺼짐. 제안: 요청 번호 ref로 최신만 반영. `invalidateCachedQuery`는 아무도 안 씀. 영향: 작다(잠재).
+9. **아무도 안 쓰는 파일** — `contexts/UIContext.tsx`+`hooks/useModal.ts`(유일한 사용처 `ScheduleDetailModal`이 이미 안 쓰이는 조각 → App.tsx의 `UIProvider`도 빼면 됨, `openScheduleCreate`는 open·setPayload·setVisible을 세 번 중복 호출), `hooks/useAsyncState.ts`, `hooks/useDebounce.ts`, `hooks/useColorScheme(.web).ts`, `utils/date.ts`(0줄), `utils/pickImage.ts`(SDK 54에서 deprecated인 `MediaTypeOptions`), `utils/getPublicUrl.ts`, `utils/authEnv.ts`(`services/notifications.ts`가 다른 방식으로 자체 `isExpoGo`를 씀), App.tsx의 빈 `<>`. `hooks/useScheduleDays`·`useScheduleMap`은 이미 지워짐.
+   - 제안: 지움(CLAUDE.md "전역 상태" 줄에서 UI도 뺌). 영향: 작다.
+- 문제 없음: `koreanize`(시간 제한·서버 응답 순서대로 매칭, 한 번에 최대 18문장 < 서버 30), `weatherApi`(res.ok·시간 제한), `useMyLocation`(한 번만 받고 언마운트 확인, 위치 감시 없음), `ErrorBoundary`(대체 화면이 Provider 밖에서도 됨), `SaveButton`, 인증 필요한 호출(updateProfile·deleteAccount)엔 Bearer 있음.
+
+## 공통 컴포넌트·서비스·내비게이션 (2026-12-02)
+
+1. **푸시 토큰을 앱 켤 때마다 등록하는데, 서버에 받는 곳이 없어요** — `App.tsx:31-35`, `services/notifications.ts:31-51`
+   - 문제: 서버엔 `POST /users/:id/push-token`이 없음(`TripJapan_Server` 전체에 push-token 없음) → 매번 404인데 `res.ok`를 안 봐서 조용히 실패. 그런데도 로그인 상태로 앱을 켤 때마다 알림 권한 창 요청 + Expo 토큰 요청을 함.
+   - 같이: 알림 설정에서 "앱 푸시 알림"을 꺼도(`NotificationSettingsScreen`) App.tsx는 설정을 안 보고 등록함. 첫 로그인 직후 아무 설명 없이 알림 권한 창이 뜨는데, 권한 안내 화면(`PermissionNoticeScreen.container.tsx`)엔 알림이 없고 "기능을 처음 쓸 때 물어봐요"라고 적혀 있음.
+   - 제안: 서버 라우트(인증 확인 포함)가 생기기 전까진 App.tsx 자동 등록을 빼고 알림 설정 스위치에서만 등록. 생기면 `res.ok` 확인, 같은 토큰이면 다시 안 보냄(AsyncStorage에 마지막 토큰), projectId는 `app.config.js` 값(`Constants.expoConfig.extra.eas.projectId`)으로. 안드로이드 13+는 권한 요청 전에 알림 채널(`setNotificationChannelAsync`)이 있어야 창이 뜨는 걸로 알고 있어 실기기 확인 필요.
+   - 영향: 중간(필요 없는 권한 창·요청, 알림 끔 설정 무시).
+2. **카카오·구글 로그인 창을 그냥 닫으면 버튼이 5분 동안 돌기만 해요** — `screens/auth/components/KakaoLogin.tsx:29-53`, `GoogleLogin.tsx` 같은 자리
+   - 문제: 브라우저를 열고 폴링하는 동안 `loading`이라 kit Button이 눌리지 않음. 사용자가 브라우저에서 뒤로 가 앱에 돌아오면 취소 수단 없이 5분 타임아웃까지 스피너만 보임(앱을 꺼야 함). `/auth/session/init`이 콜드스타트 502(HTML)면 `res.json()` 오류 문구("JSON Parse error…")가 그대로 알림에 뜸.
+   - 제안: 폴링 중에도 버튼은 다시 누를 수 있게(누르면 이전 폴링 취소 + 새 세션), 또는 AppState가 active로 돌아오면 "로그인을 마치지 않았어요" + 재시도. `res.ok` 확인 후 한국어 안내. 두 파일이 90줄 거의 같은 코드라 `useOAuthPolling(provider)` 훅 하나로.
+   - 영향: 중간(첫 화면에서 막힘).
+3. **사진 탭 격자가 가상화되지 않아 글이 늘수록 무거워져요** — `components/express/index.tsx:134-185` `ExploreGrid`(타비톡 `CommunityScreen.view.tsx:109`에서 FlatList 머리글로 씀)
+   - 문제: 받은 사진 글 전부를 한 번에 그리고, 더 불러올 때마다 격자 전체(이미지 수십~수백 장)를 다시 만듦. 화면 밖 사진도 계속 메모리에 있음.
+   - 제안: 6장 덩어리(block)를 FlatList `data`로 두고 덩어리 하나를 `renderItem`(memo)으로. 영향: 중간(사진 글이 쌓이면 스크롤·메모리).
+4. **사진 크게 보기 닫기 버튼에 이름이 없어요** — `components/ui/ImageLightbox.tsx:43-49`
+   - 문제: 아이콘만 있는 TouchableOpacity라 TalkBack이 "버튼"으로만 읽어 닫는 법을 알 수 없음.
+   - 제안: `accessibilityRole="button" accessibilityLabel="닫기"`. 같이: kit `Press`가 `disabled`일 때 `accessibilityState`가 없고, `Chip`·`Segment`·mix `CategoryBar`도 선택 상태(`selected`)를 안 알림. 영향: 작다.
+5. **`navigation/navigationRef.tsx`가 아무 데도 연결 안 돼요** — App.tsx(`:28`, `:50`)는 자기 `useRef`를 NavigationContainer에 붙이고, 공용 `navigationRef`·`navigate()`는 아무도 안 씀.
+   - 문제: 나중에 알림 탭 이동 등에 `navigate()`를 쓰면 `isReady()`가 늘 false라 조용히 아무 일도 안 일어남.
+   - 제안: App.tsx가 공용 `navigationRef`를 쓰게 하거나 파일을 지움(App.tsx의 지역 ref도 쓰는 곳 없음). 영향: 작다(잠재).
+6. **탭 파라미터 타입이 비어 있어 `as any`로 넘김** — `navigation/MainTabNavigator.tsx:20-26`
+   - 문제: 홈·일정·타비톡이 `undefined`로만 정의돼 중첩 이동(`HomeScreen.container.tsx:52·60`, `JapanMap.tsx:244`)이 `as any`로 타입 검사를 건너뜀. `ReviewWrite` 파라미터 타입도 스택 네 곳에 따로 있고 홈 쪽(`HomeStackNavigator.tsx:20`)만 `existingReview`가 빠짐.
+   - 제안: `NavigatorScreenParams<ScheduleStackParamList>` 등으로, ReviewWrite 타입은 한 곳에 두고 가져다 씀. 영향: 작다.
+7. **누름 반응이 JS 스레드에서 돌아요** — `components/kit/index.tsx:56-58` `Press`
+   - 문제: 배경색 보간 때문에 `useNativeDriver: false` → 글자·카드 전부의 누름 축소가 JS에서 계산됨. 목록 불러오는 중(JS 바쁨)엔 눌러도 늦게 반응. 대부분은 `pressedBg`를 안 씀.
+   - 제안: `pressedBg`가 없으면 native driver로(값 두 개로 분리). 영향: 작다.
+8. **시트가 처음 잰 높이에 묶여요** — `components/mix/SnapSheet.tsx:36-39`, `:48-51`
+   - 문제: 위치는 처음 `h`일 때 한 번만 맞춤. 부모 높이가 나중에 바뀌면(첫 onLayout 뒤 다시 잼, 키보드) 시트 높이(`h*high`)는 바뀌는데 이동량은 옛 값 → `level`을 안 주는 화면에선 끌기 전까지 시트가 어긋난 위치.
+   - 제안: `h`가 바뀌면 `snapTo(at.current)`. 영향: 작다.
+9. **하드코딩 색** — kit `Button`·`Chip`·`Tip`의 `"#FFFFFF"`(`kit/index.tsx:260·373·383` → `colors.textInverse`), `SnapSheet.tsx:99`·`express:220`의 `shadowColor: "#000"`(→ `colors.shadow`), `express:222` 잠긴 뱃지 베일, `ImageLightbox.tsx:62·70·80`·`ImageGrid.tsx:106`의 `rgba(...)`(→ scrim 토큰 하나). 탭바 `MainTabNavigator.tsx` 높이 62·글자 12·아이콘 24도 숫자(그리고 `tabBarLabel`을 직접 그려 `tabBarLabelStyle`은 안 쓰임). 영향: 작다.
+10. **아무도 안 쓰는 파일·부품** — `components/layout/` 셋 다(`SafeAreaWrapper` 0줄, `Center`, `ScreenWrapper`), `components/ui/Card.tsx`·`ui/styles.ts`(0줄), `ui/ImageWithFallback.tsx`, `ui/IconSymbol(.ios).tsx`, `ui/TabBarBackground(.ios).tsx`(Expo 템플릿 잔재), kit `ListHeader`·`Section`·`IconBtn`·`Segment`, mix `StatusCover`·`PhotoCardSkeleton`·`MoreLink`·`Hairline`·`SectionTitle`, express `CoverGrid`·`badgeLabel` export(내부에서만), `Header`의 오른쪽 버튼 4개(`rightButtons`를 넘기는 화면 없음 → `ui/IconButton`도 같이 안 쓰임, 그리고 IconButton엔 접근성 이름 prop이 없음), `navigationRef.tsx`. 항공·호텔·투어 스택 파일은 사용자 결정으로 남김.
+    - 주의: `styles/foundation.ts:41` 주석은 "구역 간격은 kit `Section`을 쓴다"인데 실제로 쓰는 화면이 없음 → 지우면 주석도 고칠 것. 영향: 작다.
+- 문제 없음: `Spinner`·`Skeleton`·`FadeUp`·`IntroScreen`의 애니메이션은 언마운트 때 멈춤, `SettledMarker`(타이머 정리, 바뀔 때만 추적), 알림 응답 리스너 정리, `RootStackNavigator`의 권한 안내 → 로그인 분기, 탭바 숨김 대상 화면 이름(실제 라우트와 일치).
+
+## 서버 라우트: 여행·일정·커뮤니티·장소 (2026-12-02)
+
+`TripJapan_Server/routes/` 기준(auth·users·profiles·translation·autopilot·admin은 따로 봄). 줄 번호는 지금 main.
+
+1. **장소 리뷰 작성에 인증이 없고 작성자를 body에서 받아요** — `routes/places.js:429-484` `POST /places/:id/reviews`
+   - 문제: `requireAuth` 없음 + `user_id`를 body 그대로 씀 → 아무나 남의 user_id로 리뷰(닉네임·사진 붙어서 보임)를 쓸 수 있음. `user_id`를 빼면 null로 들어가 unique(place_id, user_id)에 안 걸려 같은 장소에 별점 무한 등록. `rating`도 범위 확인이 없어 `rating: 1000` 한 개로 평균 별점을 망가뜨림(DB에 check 없음).
+   - 제안: `requireAuth` + `user_id = req.userId`, `rating`은 1~5 정수만. 앱 `useReviewWrite.ts:82`가 작성일 땐 Bearer를 안 보내니 같이 고침. 영향: 크다(보안·별점 조작).
+2. **일정 수정으로 남의 여행에 일정을 끼워 넣을 수 있어요** — `routes/schedules.js:126` `PATCH /schedules/:id`, `:66` `POST /schedules`
+   - 문제: 소유 확인은 "지금 이 일정"만 보고 `update(req.body)`로 body 전체를 씀 → 내 일정에 `{ trip_day_id: 남의 Day id }`를 보내면 그 일정이 남의 여행으로 옮겨감(id는 순번이라 추측 쉬움). POST도 `{ ...req.body }`라 `id` 등 임의 컬럼을 넣을 수 있음.
+   - 제안: 허용 필드만 골라 씀(`time, activity, notes, place_name, latitude, longitude, place_id, sort_order`), `trip_day_id`를 바꾸려면 새 Day도 `isTripDayOwnedByUser` 확인. 영향: 크다(보안).
+3. **여행 수정이 body를 그대로 써서 여행을 남에게 넘길 수 있어요** — `routes/trips.js:77-93` `PATCH /trips/:id`
+   - 문제: `update(req.body)` → `{ user_id: 남의 id }`로 내 여행을 남의 목록·도시 뱃지(`cityBadges`)에 넣을 수 있음. 날짜를 바꿔도 `trip_days`를 다시 만들지 않아 일정과 어긋남. 앱은 이 라우트를 안 씀.
+   - 제안: 라우트를 지우거나 `city`만 허용(날짜 변경은 trip_days 재생성과 함께). 영향: 중간(보안, 지금 앱 사용처 없음).
+4. **여행 기간 상한이 없어 요청 하나로 서버가 멈춰요** — `routes/trips.js:33-61` `POST /trips`
+   - 문제: `start ≤ end`만 확인 → `end_date: "9999-12-31"`이면 약 290만 개 trip_days를 메모리에서 만들어 한 번에 insert 시도 → Render 무료 인스턴스 메모리 초과·다운.
+   - 제안: 일수 상한(예: 60일) 넘으면 400. 영향: 크다(누구나 로그인만 하면 서버 다운).
+5. **예약 라우트 전체에 인증이 없어요** — `routes/bookings.js:7-118`(`/bookings` 연결됨)
+   - 문제: `GET /bookings/user/:userId`·`GET/PATCH/DELETE /bookings/:id`를 아무나 호출 → 남의 예약 조회·수정·삭제. 지금은 표가 비어 있고 POST는 없는 컬럼(title·status 등)이라 항상 500.
+   - 제안: 안 쓰면 `server.js`에서 연결을 빼고, 쓸 거면 `requireAuth` + `user_id = req.userId` 조건. 같은 이유로 `routes/images.js:7` `POST /users/images`(인증 없이 images 표에 아무 행이나)도 빼거나 인증. 영향: 중간(지금 데이터 없음).
+6. **이벤트 글 마감 뒤 수정 막기가 우회돼요** — `routes/community.js:256-260` `PATCH /community/posts/:id`
+   - 문제: 마감 확인을 body의 `category`로만 함 → category를 안 보내면 `eventPostError(undefined)`가 통과해 마감된 이벤트 글을 심사 중에 고칠 수 있음. category를 일반 게시판으로 바꿔 이벤트에서 빼는 것도 가능.
+   - 제안: DB의 기존 글 category로 마감 확인, category 변경은 같은 종류(일반↔일반)만. 영향: 중간.
+7. **임시저장 글이 id만 알면 누구에게나 보여요** — `routes/community.js:153-169` `GET /community/posts/:id`
+   - 문제: 목록은 `is_draft=false`로 거르는데 상세는 안 거름 → id 순번으로 남의 임시저장 글을 읽을 수 있음. 없는 id는 `.single()` 오류로 404가 아닌 500.
+   - 제안: `.eq("is_draft", false)` + `maybeSingle()` 후 없으면 404(본인 초안은 `/posts/draft/:userId`로 봄). 영향: 중간(개인정보).
+8. **좋아요 두 번 누르면 두 개 들어가요** — `routes/community.js:477-499` `like-toggle`
+   - 문제: 조회 후 insert(경주) + likes 표에 unique(post_id, user_id) 없음(마이그레이션에 없음) → 빠른 연타·재시도로 중복 행, 이후 토글은 `.single()`이 여러 행 오류(error를 안 봄)로 "없음" 판정돼 계속 늘기만 함. insert·delete 오류도 안 봐서 실패해도 `liked: true`.
+   - 제안: unique(post_id, user_id) 추가 + `upsert(... ignoreDuplicates)`/delete 결과로 판정, 오류는 throw. 영향: 중간(좋아요 수 부풀림).
+9. **장소 검색어에 쉼표·괄호가 있으면 500** — `routes/places.js:152-154`(`GET /places` keyword), `:198`(`/places/search` q)
+   - 문제: 검색어를 PostgREST `or()` 문자열에 그대로 넣음 → "도쿄, 시부야"나 `(`가 들어가면 필터 문법 오류로 500(오류 메시지 그대로 응답). `%`·`_`도 와일드카드로 동작.
+   - 제안: `,()"` 제거 또는 큰따옴표로 감싸기 + `%`·`_` 이스케이프. 영향: 중간(사용자 입력으로 바로 재현).
+10. **`/places/nearest` 반경 상한이 없어요** — `routes/places.js:332-349`
+    - 문제: `radius`를 그대로 써서 `radius=10000000`이면 13만 건 표를 limit 없이 조회(PostgREST 1000행 캡에 걸려 결과도 틀림). `/facilities`는 상한(30km)이 있음.
+    - 제안: `Math.min(radius, 500)` 정도 + `.limit(500)`. 영향: 중간(부하).
+11. **리뷰 수(`review_count`) 갱신이 읽고-쓰기라 동시에 쓰면 어긋나요** — `routes/places.js:470-481`, `:545-555`
+    - 문제: 두 사람이 동시에 쓰면 +1이 한 번만 반영. 숨김 리뷰도 셈.
+    - 제안: RPC로 `review_count = review_count + 1`(조회수 `increment_views`와 같은 방식) 또는 count로 다시 계산. 같이: 목록 평균 별점 `getAvgRatingMap`(`:18`)은 `is_hidden`을 안 걸러 신고로 숨긴 리뷰가 목록 별점엔 반영됨(상세는 거름). 영향: 작다.
+12. **게시글 목록에 상한이 없고 여행후기 글마다 조회 2~3번** — `routes/community.js:121-125`, `:24-66` `attachTripReviewData`
+    - 문제: `limit`이 없으면 전체, 있어도 상한 없음(`limit=100000`). 여행후기 글마다 trip_days·schedules·place_reviews를 따로 조회(N+1).
+    - 제안: 기본 20·최대 50, trip_days·schedules를 trip_id 목록으로 한 번에 받아 묶기. 영향: 작다(지금 글 15개) → 글이 늘면 중간.
+13. **오류 응답에 내부 메시지가 그대로 나가요** — `middlewares/errorHandler.js:4`, `routes/places.js:170`·`:466`
+    - 문제: Supabase/Postgres 메시지(`invalid input syntax for type bigint: "abc"`, 컬럼·제약 이름)를 클라이언트에 줌. 숫자가 아닌 id(`/community/posts/abc`, `/anime-pilgrimage/titles/abc/spots` 등)가 전부 400이 아닌 500.
+    - 제안: 응답은 "서버 오류"만, 상세는 로그로. Postgres `22P02`는 400으로. 영향: 작다.
+14. **작은 것** — `community.js:79` `upload-url`에 filename 확인 없음(없으면 500, 경로를 마음대로 정함 → 서버가 `post-images/{userId}/{uuid}`로 만들어 줄 것), `community.js:503` `likes-count?user_id=`로 아무나 남이 누른 글 확인 가능(토큰의 userId로 판단 권장), `community.js:574` 조회수는 인증·중복 제한 없이 무한 증가, `animePilgrimage.js:22-36` 작품 목록 요청마다 성지 2,480행을 3번에 나눠 받음(모듈 캐시 몇 분이면 충분), `places.js:109` `limit=-5`면 range가 뒤집혀 500. 영향: 작다.
+- 문제 없음: 여행 목록·상세·삭제·visited-places(소유 확인), 일정 조회·생성·삭제·reorder의 Day 소유 확인, 글·댓글 수정·삭제 소유 확인, 신고 중복 확인, 즐겨찾기(전부 토큰 userId, bulk 500개 상한), 리뷰 수정·삭제·신고(본인·7일 확인, userId는 숫자라 `!==` 비교 정상), `/places` 목록·`/facilities` 상한, 공지·배너·슬라이드(공개 읽기). `routes/storages.js`는 `server.js`에 연결 안 됨.
+
+## 서버 라우트: 나머지(프로필·번역 업로드·여행경보·관리자·애니) (2026-12-02)
+
+앞 절에서 안 본 routes/ 나머지와 middlewares를 읽음(서버 실행·네트워크 호출 없이). ✅ = 브랜치로 고침(결재 대기).
+
+1. **프로필 수정 무인증** `profiles.js:31` — URL의 userId만 바꾸면 남의 닉네임·사진 변경, 요청 내용 console.log. → 이미 #28 users-auth가 `requireAuth, onlySelf`로 막음. 로그 삭제는 남음.
+2. ✅ **프로필 업로드 주소 무인증·이름 자유** `profiles.js:6` — 공개 버킷 `profile-images`에 아무 이름·확장자. → 서버가 이름 결정(.jpg), 앱은 토큰 같이 보냄(#56·#57). 인증 필수는 그 앱 빌드 이후.
+3. **예약·이미지 API 무인증** `bookings.js`, `images.js`(`/users/images`) — bookings는 #34 auth-hardening이 해제, ✅ `/users/images`는 #56에서 해제. `storages.js`는 연결 안 된 죽은 코드.
+4. ✅ **번역 업로드 크기 제한 없음** `translation.js:9` — 큰 파일 하나로 512MB 인스턴스 메모리 초과 → 10MB·1개, `/image` 파일 없으면 400.
+5. ✅ **오류 처리기가 전부 500 + 원문** `errorHandler.js` — 잘못된 JSON(400)·큰 본문(413)·22P02도 500, DB 문구 노출 → 상태 구분·고정 문구(앞 절 13번과 같은 것).
+6. ✅ **여행경보 실패가 '경보 없음'으로 30분 캐시** `travelAlerts.js:40-56` — 시간 제한·ok 확인 없음 → 8초, 실패면 지난 캐시 또는 502. serviceKey 인코딩은 키 형식(인코딩/디코딩 키)을 확인해야 해서 보류.
+7. ✅ **관리자 로그인 시도 제한 없음·일반 비교** `admin.js:12` → IP당 10분 10번, timingSafeEqual. 토큰에 `aud:'admin'` 넣기는 남음(requireAdmin 같이 바꿔야).
+8. ✅ **애니 작품 목록이 요청마다 2,480행을 3번** `animePilgrimage.js:22-32` — 10분 캐시로 고침(#65 anime-titles-cache, 앞 절 14번과 같음). 영향: 중간(콜드스타트 때 느림).
+9. **애니 상세가 places(13만+)를 인덱스 없이 훑음** `animePilgrimage.js:68-72` (`source`+`extra->>title_id`) — `create index … ((extra->>'title_id')) where source = …` 제안. SQL이라 사용자 실행 필요 → 결재 후.
+10. **관리자 장소 이름 목록이 페이지마다 13만 행 정규식 + count exact** `admin.js:621-635` — `count:'estimated'` 또는 첫 페이지만. 영향: 무료 티어 시간 초과 가능.
+11. **관리자 검색 q가 배열이면 500** `admin.js:282·472` — `?q=a&q=b` → `q.replace` 오류. 548줄 `safeTerm` 재사용 권장. 영향: 작다(관리자만).
+12. **이미지 출처 내리기** `imageSources.js:49-70` — 없는 id면 500, 다시 내리면 첫 기록 덮어씀, `stored_path` 접두어 검사 없음(관리자만). 영향: 작다.
+13. ✅ **관리자 페이지 escapeHtml이 따옴표 안 바꿈** `public/admin/index.html:351` — 속성값(`data-name`, `src`)에 쓰여 장소 이름으로 스크립트 주입 가능 → `"` `'` 도 바꿈.
+14. **관리자 리뷰 목록 상한 없음·O(n×m)** `admin.js:348-364`, 리뷰 삭제의 review_count 감소가 읽고-쓰기 경주. 지금은 리뷰 1행이라 급하지 않음.
+- 문제 없음: weather(좌표·필드 화이트리스트, 캐시 상한, 실패 시 지난 값), notices, slides, banners, tips, favorites, 편의시설 CSV 가져오기(관리자 전용, 20MB).
+
+## 접근성·플랫폼 설정·번역/환율 (2026-12-02 오토파일럿 7회차)
+
+1. ✅ **아이콘만 있는 버튼 15곳 이름 없음** — 톡백에서 "버튼"으로만 읽힘. kit 부품은 이미 있음, 화면에서 직접 만든 터치·`ui/IconButton`이 빠짐 → #70 a11y-labels(+ 댓글 등록 24px·길찾기 32px 누르는 범위 hitSlop, kit Press에 hitSlop 속성).
+2. ✅ **글자 배율 상한 없음** `components/ui/Text.tsx` — 폰 글자 크게(1.6~2배)면 높이 고정 칸에서 잘림 → 기본 1.3배 상한(#71 font-scale-cap, CI에서 1.6배 전후 비교).
+3. ✅ **다크 모드 대응 없음인데 userInterfaceStyle automatic** `app.config.js` — 다크 폰에서 색 안 준 글자·Alert가 다크로 → light 고정(#76, CI 다크 전후 비교).
+4. ✅ **fetch 시간 제한 없음** — RN 안드로이드 fetch는 무한 대기, 앱 fetch 80여 곳 중 제한은 날씨·번역 조각뿐 → 우리 서버 주소만 90초(#72 fetch-timeout). `config/api.ts`의 axios(10초)는 아무도 안 씀(TripContext의 axios는 기본 인스턴스).
+5. ✅ **안 쓰는 패키지 22개·카카오 메이븐 저장소** `package.json`, `app.config.js` → #74 unused-deps. `buffer`는 react-native-svg가 씀(지우면 번들 실패 — expo export로 확인).
+6. ✅ **사진 번역** — 서버 400(글자 없음)·413·500이 전부 "번역 결과가 없어요", 권한 거부 무반응, 원본 화질 업로드, 방향 바꾸면 사진 삭제 → #77. 카메라로 바로 찍기 없음 → #78(기능, 결정 필요).
+7. ✅ **환율 계산 결과 소수·쉼표 없음, 입력 쉼표면 1로 읽음** → #79.
+8. ✅ **번역·환율 화면 폭 320·308 고정** — 360보다 넓은 폰에서 왼쪽 쏠림 → #80.
+9. **글꼴 4개가 6.3MB** `assets/fonts/Pretendard-*.otf`(각 1.58MB, 한글 11,172자 전부) — APK·첫 실행 글꼴 로딩 대부분. 제안: 굵기 4 → 3(Medium 500을 Regular/SemiBold로 합침, 쓰는 곳 확인 후) 또는 서브셋은 드문 한글(장소 이름·사용자 글)이 기본 글꼴로 빠져 모양이 섞이므로 비추천. 영향: 중간(용량), 결정 필요.
+10. **도시 사진 크기 들쭉날쭉** `assets/cities` — kyoto 2000px·937KB, beppu 1920px·637KB인데 10장은 10~18KB 저화질. 쓰이는 최대 크기는 화면 폭(약 1200px) → 큰 것은 1200px로 줄이면 약 1.5MB 절약. 사용자가 고화질 사진을 구하는 중이라 교체 때 같이(출처 기록은 CREDITS.md).
+11. **환율은 엔 → 원 한 방향만** — 예산 짤 때 원 → 엔도 자주 씀. 입력칸 둘 다 입력 가능하게(기능 제안, 결정 필요).
+12. **서버 콜드스타트 30~60초** — #75 keep-warm(한국 낮 시간 10분마다 /health, 월 558시간 < 무료 750). Render 다른 무료 서비스가 있으면 합산 확인 필요.
+13. **실시간 인기글 화면은 들어갈 길이 없음** `screens/community/HotPostsScreen.tsx` — 2026-11 디자인 확정(a713e7e) 때 진입 버튼이 빠지고 화면·라우트만 남음. 들어가도 날짜가 "1202."로 깨짐(`toLocaleDateString` 뒤 replace 순서), 안내 문구 합니다체. → 지울지(remove-unused 묶음), 타비톡 탭에 다시 연결할지 결정 필요.
+14. **알림 설정 4개 스위치는 기기에만 저장되고 아무도 안 읽음** `NotificationSettingsScreen.tsx` — 종류별(여행 소식·이벤트·커뮤니티) 끄기가 서버로 안 감, 푸시 끄기도 토큰을 안 지움. 서버 푸시 경로가 없어서(USERFLOW) '푸시' 결정과 같이.
+- 문제 없음: 키보드 가림(입력이 아래에 있는 4화면 모두 KeyboardAvoidingView), 화면에 일본어 글자 하드코딩 0곳, 여행 경보 상세(res.ok·오류 상태 있음).
+
+## 일정 편집(TripEdit)·장소 검색 훅 (2026-12-02 오토파일럿 8회차)
+
+`screens/schedules/TripEditScreen.container.tsx`, `TripEditScreen.view.search.tsx`, `hooks/usePlaceSearch.ts`. ✅ 2·3·4번은 브랜치 `autopilot/trip-edit-fixes`로 고쳐 결재 대기, 나머지는 결재 대기.
+1. **지도를 누를 때마다 구글 유료 호출 최대 4번** `usePlaceSearch.ts` findPlaceAt — 근처 검색 80m·300m(각각 Nearby Search, 비싼 축) → 우리 DB → 역지오코딩 순. 빈 땅을 누르면 4번 다 돌고, 연달아 누르면 앞 요청도 취소 없이 계속 감. 제안: 우리 DB `/places/nearest`(무료)를 50m 안일 때 먼저, 구글 근처 검색은 한 번(150m), 새로 누르면 앞 결과는 버림(요청 번호 — 이미 선택 비교는 있음). 영향: 중간(지도 API 비용).
+2. ✅ **고른 DB 장소에 좌표가 없으면 지도 이동에 null** `TripEditScreen.container.tsx` handleSelectPlace — `quickAdd`는 좌표가 비면 상세에서 보충하는데(서버 4518c74 주석) 결과 줄을 눌러 미리 보는 길은 보충 없이 `animateToRegion({latitude: null…})`. 안드로이드 지도 네이티브 오류 가능. 제안: quickAdd의 보충 부분을 함수로 빼서 두 길 모두. 영향: 작다(좌표 빈 장소가 드묾).
+3. ✅ **편집 중 보던 여행이 바뀌면 다른 여행의 Day 1에 추가됨** — `currentDayIndex`가 tripDayId를 못 찾으면 0으로. 앱 시작 직후 캐시 여행 → 실제 여행 교체(일정·타비톡 리뷰 3번 경주)와 겹치면 엉뚱한 날에 저장. 제안: 못 찾으면 추가 버튼을 막고 "여행이 바뀌었어요" 안내 후 뒤로. 영향: 작다.
+4. ✅ **구글 자동완성 오류가 '결과 없음'으로 보임** — 응답 `status`(REQUEST_DENIED·OVER_QUERY_LIMIT)를 안 봐서 키 제한·한도 초과가 그냥 빈 목록. Maps 콘솔 설정 미해결(OPS.md)과 겹치면 원인을 못 찾음. 제안: status가 OK·ZERO_RESULTS가 아니면 console.warn 한 줄(화면은 그대로 우리 DB 결과). 영향: 작다(진단용).
+5. **한국어 다듬기 두 번** — 검색 결과를 `koreanizePlaces`로 다듬은 뒤, 고를 때 `resolvePlace`가 DB 장소를 다시 다듬음. 제안: 이미 다듬은 장소는 그대로 반환. 영향: 작다.
+6. **지도 `region`을 고정 값으로 줌** `TripEditScreen.view.search.tsx` — `region={p.mapRegion}`(activeTrip이 바뀌면 새 객체)라 앱 시작 직후 여행 정보가 새로 오면 장소로 옮겨 둔 지도가 도시 가운데로 튐. 제안: `initialRegion`. 영향: 작다(타이밍이 겹칠 때만).
+7. **작은 것** — 딤 `rgba(0,0,0,0.4)` 두 곳(overlay 토큰), 검색 결과가 ScrollView+map(최대 6+3줄이라 괜찮음), 디바운스 타이머를 화면을 떠날 때 안 지움(해는 없음), `TripEditScreen.view.tsx`(427줄)는 타입만 가져다 씀(일정·타비톡 7번과 같은 결정).
+- 문제 없음: 검색 경주(요청 번호로 늦은 결과 버림), 뒤로 키가 검색만 닫음, 0.3초 모아 요청·엔터 즉시.
+
+## 지도 핀 묶음(domain/mapCluster) (2026-12-02 오토파일럿 8회차)
+
+1. **한 자리(20m 안)에 여러 곳이 묶인 핀을 누르면 첫 장소만 열림** — `samePoint` 묶음은 "확대 대신 목록으로 보여줘야 하는 묶음"(mapCluster 주석)인데,
+   `CategoryScreen.view.tsx` pressCluster·`FavoritesScreen.tsx`·`AnimePilgrimageDetailScreen.tsx`는 `c.items[0]`만 고름. 편의시설(`FacilityScreen.view.tsx`)만 id 전체를 넘겨 목록으로 보여줌.
+   핀엔 숫자(예: 3)가 보이는데 나머지 2곳은 지도에서 고를 길이 없음(애니성지는 한 장면 여러 스폿이 같은 건물인 경우가 흔함). 제안: 편의시설처럼 아래 시트에 묶음 목록. 영향: 중간, 모양 결정 필요.
+2. 한 곳만 든 칸도 `samePoint=true`(최대-최소=0) — 호출부가 모두 `items.length === 1 ||`로 먼저 걸러서 지금은 해 없음.
+
+## 일정·타비톡 부품(서브에이전트 버그 찾기 10건) (2026-12-02 오토파일럿 8회차)
+
+이미 다른 결재가 고친 것: 날짜 하한 UTC(#43), 이동 구간 늦은 응답(#43 useRouteInfo), 사진 탭 가상화(#48), 목록 res.ok(#15).
+✅ 댓글 '익명'·좋아요 수 0·댓글 입력창이 탭바 밑 → `autopilot/post-detail-small`.
+남은 것:
+1. ✅(`autopilot/community-error`) **타비톡 목록 실패가 "첫 글을 남겨보세요"로 보임** — `CommunityScreen.container.tsx`가 `getError`를 안 넘겨서 빈 화면 문구. 제안: 오류 문구 + 다시 시도. 영향: 중간(#15가 res.ok는 넣음 — 합친 뒤 화면만).
+2. ✅(`autopilot/community-stale`) **글 쓰기·고치기·지우기 뒤 다른 게시판 목록이 옛것** — 쓰면 '전체'만 새로 받음(이미 받은 '자유' 탭은 fetchPostsIfNeeded가 넘어감), 지우면 상세가 goBack만 해서 목록에 남고 누르면 오류, 고친 제목·상세에서 누른 좋아요 수도 목록에 안 옴. 제안: CommunityContext에 `invalidateAll()`·`removePost(id)`·`patchPost`. 영향: 중간.
+3. **좌표 없는 일정이 섞이면 목록 번호·지도 핀 번호·구간 거리 줄이 어긋남** — 목록은 전체 기준 i+1, 핀·segments는 좌표 있는 것만 셈(`ScheduleViews.tsx`, `SortableScheduleList.tsx`, `ScheduleMap.tsx`). 제안: 핀 번호를 전체 index로, segment는 일정 id로 매핑. 영향: 낮음~중간(#89가 좌표 빈 추가를 줄임).
+4. **끌기 중 칸이 바뀔 때마다 모든 줄 재렌더 + PanResponder 줄 수만큼 새로** `SortableScheduleList.tsx` — 줄을 memo 컴포넌트로, PanResponder는 useRef로 한 번. 영향: 낮음(일정 많을 때 버벅임). #59와 같은 파일이라 그 뒤에.
+- 문제 없음: 일정 요일·오늘 판정(KST에선 같은 날), 인증 필요한 댓글·좋아요·신고·글 삭제는 모두 Bearer 헤더.
+
+## 여행 경보·여행 정보·여행기록·로그인·관리자 사이트 (2026-12-02 오토파일럿 9회차)
+
+이미 다른 결재가 다룬 것: 여행 정보 화면 통째 삭제(#24 — 어디서도 안 열리고 상세 라우트가 목록 화면을 다시 띄움), 로그인 약관 눌러 읽기(#69),
+여행경보 서버 실패가 '경보 없음'으로 30분 캐시(#56), '없습니다' 문구(#83), 실시간 인기글 화면 진입로 없음(7회차 13번), 카메라 권한 안내(#78).
+1. ✅(`autopilot/alert-history-fixes`, #95) **여행기록 목록 실패가 "아직 여행이 없어요"** — `TripHistoryScreen.tsx`가 `tripsState.status === "error"`를 안 봄. 오류 문구 + 다시 시도.
+2. ✅(같은 브랜치) **옛 손 헤더 3화면** — 여행 경보 목록·본문(`TravelAlertDetailScreen`·`TravelAlertItemScreen`), 여행후기 작성(`TripReviewComposeScreen`) → SubTop.
+   남은 옛 헤더: 글쓰기(`PostCreateScreen.view.tsx`, #62가 같은 파일이라 그 뒤에), 실시간 인기글(진입로 없음 — 지울지 결정 뒤).
+3. **글 상세가 `screens/community/redesign/` 폴더에 남아 있음** — 지금 쓰는 화면(`TaviTalkPostDetailContainer`)인데 이름이 시안 폴더라 "시안을 코드에 두지 않는다" 규칙과 헷갈림.
+   제안: `PostDetailScreen.tsx`/`.container.tsx`/`.view.tsx`로 옮기기(동작 같음). 영향: 작음 — #63·#91이 같은 파일을 고쳐서 그 둘이 합쳐진 뒤에.
+4. **거리 표시 경계** `domain/geo.ts` formatKm — 0.995~0.999km가 "1000m"로 보임(`Math.round(km*100)*10`). 제안: 반올림 뒤 1000m 이상이면 km로. 영향: 아주 작음.
+- 문제 없음: 관리자 사이트 두 페이지(index·autopilot)는 사용자 글·이름·주소를 모두 escapeHtml/esc로 넣음(innerHTML 71곳 확인), 인트로 화면 타이머·애니메이션 정리, 권한 안내 목록이 실제 요청 권한과 같음.
+- 통합 점검: 결재 대기 앱 브랜치 58개를 master에 차례로 합치면 42개는 그대로, 합친 결과 tsc 오류 0. 충돌은 문서 9·CI 설정 3·코드 2쌍(#24·#50 × #2 홈, #45 × #23 검색 카테고리) — 합칠 때 관리자가 푼다.
+
+## 앱 용량·시작 속도 (2026-12-03 오토파일럿 11회차)
+
+assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/json/yaml 전체).
+1. ✅(`autopilot/asset-diet`, #107) **안 쓰는 자산 30개 약 1.6MB** — 옛 로그인 배경 `intro_bg.mp4`(1.3MB), `header_bg`·`ticket_bg`·`tabi_logo.png`, `SpaceMono`, `assets/icons` 24개 전부(지금은 아이콘 글꼴), `fukuoka.jfif`(jpg와 중복).
+2. ✅(같은 브랜치) **도시 사진 5장이 화면보다 몇 배 큼** — 가장 크게 쓰는 곳이 홈 사진 카드 200×250dp(약 600×750px)인데 교토 2000×1335·936KB 등. 높이 800으로 2.8MB → 1.1MB, 눈으로 차이 없음.
+   반대로 10장(도쿄·오사카 등)은 300×180 안팎이라 3배 화면에서 흐림 — 사용자가 고화질을 구하는 중(그대로).
+3. **글꼴 4개가 6.3MB로 자산의 대부분** — 한글 11,172자 전부라 부분 집합(한글 전부 + 라틴·기호)으로 잘라도 1.58→1.43MB(10%)뿐.
+   상용 2,350자로 자르면 크게 줄지만 이름·장소명에 드문 글자가 나오면 그 글자만 시스템 글꼴로 바뀜 → 하지 않음.
+   가변 글꼴(PretendardVariable 1개)은 안드로이드에서 fontWeight가 축에 안 붙는 경우가 있어 굵기 4개가 깨질 위험 → 하지 않음. 굵기 4개는 모두 쓰임(700 137곳·600 81·500 25·400 7).
+4. **글꼴을 실행할 때 읽음** — `App.tsx` `useFonts`가 6.3MB를 시작 때마다 등록하고 그동안 `return null`(스플래시 유지).
+   제안: `app.config.js` plugins에 `["expo-font", { fonts: [4개 경로] }]`를 넣어 빌드에 심기(안드로이드는 파일 이름이 글꼴 이름이라 지금 이름 그대로 맞음) → `useFonts` 대기 없음.
+   영향: 네이티브 설정이라 **새 빌드가 필요**(지금 폰의 dev build엔 안 심겨 있음) → 앱 빌드할 때 함께 하자고 사용자에게 물을 것. 시간 차이는 실기기에서 재 봐야 함.
+- 문제 없음(서버 응답 시간, 깨어 있을 때 클라우드에서 2번씩): 공지·배너·슬라이드·이벤트 0.4~1.1초, 글 목록 20개 1.2초, 애니 작품 목록 1.4~1.6초, 장소 도시별 30개 0.6~2.2초, 지도 영역 150개 0.7~1.3초(21KB), 여행 경보 0.4~1.8초. 대부분 왕복 시간이라 서버 쪽 손볼 곳 없음. 잠든 서버 첫 요청 30~60초는 #75(깨워 두기, 사용자 확인 #87 대기).
+5. **서버가 잠들어 있으면 홈 타비PICK·타비톡 미리보기가 30~60초 빈칸** — 여행은 `TripContext`가 기기에 저장해 바로 보이는데(`TRIP_CACHE_PREFIX`),
+   타비PICK(`usePlaces` 메모리 캐시)·타비톡(`CommunityContext`)은 앱을 새로 켜면 처음부터 서버를 기다림.
+   제안: 두 목록의 첫 페이지를 AsyncStorage에 마지막 값으로 두고 먼저 보여준 뒤 새 값으로 바꾸기(여행 캐시와 같은 방식, 로그아웃 때 타비톡 것도 지움).
+   영향: 같은 파일을 고친 결재 대기 브랜치가 많아서(category-prefetch·home-prefetch·community-error·community-list-race·community-stale) **그것들이 정해진 뒤** 작업. #75(서버 깨워 두기)가 되면 필요성이 줄어듦.
+
+## 리뷰 문서에 이름이 없던 13파일(서브에이전트 버그 찾기) (2026-12-03 오토파일럿 11회차)
+
+대상: 글 상세 View·usePostDetail·usePostCreate·내가 쓴 글, 음성·사진·글자 번역, 프로필 편집, 고객센터, 지난 여행, 리뷰 작성, 시간 휠, FavoritesContext.
+이미 결재 대기 브랜치가 고친 것: 음성 번역 화면 떠날 때 녹음 정리(settings-fixes), 프로필 저장 실패 알림·Hooks 순서(settings-fixes),
+리뷰 사진 업로드 실패 확인(review-upload-check), 댓글·좋아요 연타(post-detail-guards), 새 댓글 '익명'(post-detail-small), 로그아웃 뒤 즐겨찾기 남음(favorites-fixes),
+사진 번역 서버 오류(image-translate-errors), 서버 프로필·회원 정보 무인증(users-auth)·리뷰 user_id 위조(auth-hardening).
+1. ✅(`autopilot/small-fixes-run11`) **이미 리뷰한 장소면 "review post failed: 409"** — 서버는 `{ error }`, 앱은 `message`만 읽음.
+2. ✅(같은 브랜치) **내가 쓴 글에서 글을 지우고 돌아와도 남음** — 포커스 때 다시 받지 않음.
+3. ✅(같은 브랜치) **시간 휠이 09:15 같은 값이면 00에 머묾** — 10분 단위 목록에 없는 값.
+4. 남은 작은 것: 음성 번역 마이크를 권한 창·준비 중에 두 번 누르면 녹음 두 개(settings-fixes가 합쳐진 뒤 `startingRef`로), 글 상세 좋아요 수 대체값이 `likes`(서버는 `likes_count`).
+- 문제 없음: usePostCreate(업로드 실패 확인 있음), 글 상세 삭제·신고·댓글 삭제 Bearer, 글자 번역, 고객센터, 지난 여행(토큰·다시 시도 있음).
+
+## 설정 하위·날씨·환율·번역 선택·프로필(서브에이전트 버그 찾기 2차) (2026-12-03 오토파일럿 11회차)
+
+이미 결재 대기 브랜치가 고친 것: 날씨 상세 실패 스피너·늦은 응답(settings-fixes·weather-codes), 공지 가짜 MOCK(settings-fixes), 환율 쉼표·원→엔·폭(exchange-format·exchange-both-ways·fixed-width), 프로필 실패(profile-error), 로그인마다 알림 권한(push-on-demand).
+1. ✅(`autopilot/emergency-call`) **긴급 연락처 전화가 "연결 불가"로 막힐 수 있음** — `canOpenURL('tel:')`은 Android 11+에서 `<queries>`가 없으면 false. 실기기 확인 필요.
+2. ✅(같은 브랜치) **앱 푸시를 끄면 알림 종류 스위치가 눌러도 반응 없음** — 표시 `push && 값`, 바꾸는 건 값만.
+3. **"여행자보험 긴급출동 1588-1688"** — 보험사마다 번호가 다른데 번호 하나를 박아 둠(카드사 고객센터 번호로 보인다는 의견, 확인 필요). 일본 로밍에선 1588 번호가 국가번호 없이는 안 걸림. 제안: 줄을 빼거나 "가입한 보험사 번호를 확인하세요" 안내. 내용 결정이라 사용자에게 물음.
+4. **알림 설정이 아무 효과 없이 저장된 것처럼 보임** — 서버에 `/users/:id/push-token`이 없고(7회차 101행과 같은 원인) 종류 스위치는 기기에만 저장. 제안: 서버 경로가 생기기 전까진 화면에 "준비 중" 표시 — 기획 결정.
+5. 작은 것: 서버 `utils/badges.js` `today()`가 UTC라 KST 0~9시엔 오늘 시작한 여행이 뱃지에 하루 늦게, `ProfileScreen.container.tsx` 글 목록 실패를 `[]`로(사진 칸이 말없이 사라짐, profile-error도 그대로).
+- 문제 없음: 번역 선택(이동 화면 이름 모두 있음), 약관(정적), 편의점(준비 중 화면), 공지 상세(응답 형식·실패 문구), 날씨 API 시간대(Asia/Tokyo). 화면 글자에 일본어 새는 곳 없음(가나 검색, 주석 1곳만).
+- 문제 없음(서버 공용, 리뷰 문서에 이름 없던 것): `utils/translationCache.js`(메모리→표→구글, 관리자 수정값 안 덮음), `utils/eventBoards.js`(마감·사진 필수 판정), `utils/badgeCalculator.js`(장소 배지 계산 — 예약·현지 점수 칸은 데이터가 없어 사실상 근처·리뷰만 붙음). `utils/badges.js` 날짜는 ✅ `autopilot/badge-kst`(서버, #113).
+- 프로필 글 목록 실패 → ✅ `autopilot/profile-photos-error`(#114), 음성 번역 두 번 시작 → ✅ `autopilot/voice-double-start`(#115).
+- 통합 점검(11회차): 결재 대기 앱 브랜치 72개를 작업 번호 순으로 master에 합치면 56개 그대로, 합친 결과 tsc 오류 0·jest 45/45.
+  충돌 16개 = 문서 HISTORY 4(subtop-settings·batch2~4)·code-review.md 6(리뷰 브랜치는 앞 회차를 이어 쓴 것이라 **마지막 code-review-run11 하나만 합치면 됨**)·CI 설정 2(font-scale-cap·dark-mode-light, emulator.yml)·코드 3(remove-unused·remove-unused-2 × 홈 화면, category-rerender × 검색 카테고리 — 9회차와 같은 쌍).
+
+## 훅 규칙(eslint react-hooks)·사진 용량·장소 이름 검색 (2026-12-03 오토파일럿 12회차)
+
+저장소에 lint 설정이 없어 `eslint-plugin-react-hooks`(rules-of-hooks·exhaustive-deps)와 typescript-eslint 타입 규칙(no-misused-promises·await-thenable)을 임시 설정으로 돌림(설정 파일은 안 올림). 경고 21개.
+1. ✅(`autopilot/favorites-token-refresh`, favorites-fixes 위) **토큰이 만료된 채 앱을 켜면 즐겨찾기가 기기 사본으로 남음** — 시작 때 저장된 토큰으로 바로 들어가고 갱신은 백그라운드라, 7일이 지나면 첫 요청이 401. effect가 `user.id`에만 걸려 새 토큰이 와도 다시 안 부름.
+2. ✅(`autopilot/trips-token-refresh`) **같은 원인으로 일정** — 저장본이 있으면 silent라 옛 일정만, 없으면 "여행 목록 로딩 실패". 401이면 표시해 두고 토큰이 바뀌면 다시 받음.
+3. 프로필 편집 `if (!user) return null`이 useState보다 앞(조건부 훅, 로그아웃 순간 크래시 가능) → settings-fixes가 이미 고침. 여행 정보·항공 화면 경고는 지울 화면(remove-unused).
+4. ✅(서버 `autopilot/shrink-uploaded-images`) **사진 원본 업로드**(CLAUDE.md 미해결) — 앱은 새 빌드가 필요해서 서버가 글·리뷰·프로필 저장 직후 같은 주소에 1600/512로 줄여 덮어씀(예시 3.4MB → 0.36MB). sharp 0.34 취약점 → 0.35.5, JPEG·PNG·WebP만 풂. 결재 대기 #102(sharp 빼기)와 겹침 — 둘 다 승인되면 sharp는 남김.
+5. ✅(서버 `autopilot/place-names-landmarks`) **한국어로 유명 관광지를 찾으면 0건** — 공개 `/places/search`로 139곳 확인: 정확히 같은 이름 행 38곳 중 25곳이 빈 이름(清水寺·伏見稲荷大社)·엉터리 번역(アメヤ横丁→숙박 플랜, 海遊館→바다 전망, 知恩院→이름 *) → 사전 추가. **101곳은 DB에 없음**(도쿄 타워·센소지·금각사·다자이후 텐만구·USJ) — OSM 일괄 임포트에서 빠짐, 사용자 질문.
+6. ✅(서버 `autopilot/search-spacing`, places-query-guard 위) **띄어쓰기만 달라도 0건** — "구로몬시장"·"나라공원"·"오타루운하"·"유니버설스튜디오"·"오사카 성" 모두 0건. 보통 검색이 0건일 때만 글자 사이 " *" 정규식(imatch)으로 한 번 더.
+7. ✅(서버 `autopilot/hide-garbage-names`, 질문 겸 결재) **한국어 이름 22~24%가 웹사이트 문구·오역** — 무작위 9,800행 22.3%("큰 가슴"·"털이 많은"(미용실), "찜질방"(라멘집)도), 처음 4,000행: "이름 *" 9%·"숙박 플랜" 3%·사이트맵·뚱 베어·호텔 & 료칸·제품정보·채용정보…(서로 다른 이름 3개 이상이 같은 값이면 의심), 빈 값 11%. 문구 목록 `data/placeNameKoGarbage.json`(72개), 응답에서 null로 → 원래 이름이 보임(일본어 금지 규칙과 부딪혀 사용자 결정). 사전은 340→513(유명 관광지 25·"숙박 플랜" 가게 38·표본에 두 번 이상 나온 이름 110, place-names-landmarks).
+- 문제 없음: eslint-disable로 막아 둔 18곳(타비톡 목록·지도 맞춤·검색 페이지·후기 작성 포커스 등)은 일부러 고른 의존성. 애니 작품 목록 실패 처리·여행 만들기 최소 날짜(UTC)는 anime-spots·route-date-fixes가 이미 고침. 타입 규칙 경고 0.
+- 통합 점검(12회차): 결재 대기 앱 브랜치 73개를 번호 순으로 합치면 58개 그대로, tsc 0. 충돌 15개는 11회차와 같은 종류(HISTORY·code-review.md·emulator.yml).
+
+## 승인 61건 합친 뒤 의미 충돌 (2026-12-03 오토파일럿 19회차)
+
+범위 908e97b..7c5738f(앱 master), 2개 이상 브랜치가 고친 파일 위주. **앱 코드 의미 충돌은 없음** — Favorites(#36×#116)·Community(#15×#93)·Auth refresh × 전역 fetch 시간 제한(#72)·로그인 폴링(#35×#49)·번역 3화면(#144·#77·#78·#80)·지운 패키지 22개(#74, 남은 import 없음, lock 일치)·지운 UIContext·navigate 경로 이름 모두 맞음.
+
+1. **[CI] ci_deep '관광지'** — #24가 타일을 '관광'으로 바꿔 못 찾음(optional) → ci_d05·ci_d06이 허브·엉뚱한 칸. → autopilot/ci-flow-fixes(#168)
+2. **[CI] ci_smoke 애니성지 사진에 카테고리 지도** — #23이 ci_05b에서 카테고리 지도를 연 채 탭 이동, #41은 검색 탭 한 번만 누름(탭 스택 유지) → 같은 브랜치에서 두 번 누르기.
+3. (합친 탓 아님, 낮음) 오늘 날짜 'YYYY-MM-DD' 만드는 코드가 `domain/scheduleStatus.ts` `ymd`(export) 말고도 `HomeScreen.container.tsx:29`·`SchedulingScreen.container.tsx:122`에 따로 — `ymd`로 모으기. `AddTripModal.tsx:38`·`useExchangeRate.ts:21`의 `toISOString().split("T")[0]`는 한국 시간대에선 결과가 맞아(UTC 자정으로 읽고 UTC로 다시 씀 / 7일 범위) 버그는 아님 — 정리할 때 같이.
+
+## 배포된 사진 줄이기·쌓인 브랜치 (2026-12-03 오토파일럿 18회차)
+
+1. **남의 사진도 줄이게 할 수 있음**(서버 `utils/shrinkImages.js`, 낮음) — 글 쓰기·고치기·리뷰의 `image_urls`를 그대로 `shrinkUrlsLater`에 넘겨서, 다른 사람이 올린 post-images·profile-images 주소를 넣고 글을 저장하면 그 사진이 1600/512·JPEG 80으로 덮어써짐.
+   한 번 줄면 300KB 미만이라 다시 안 줄어서 피해는 화질 한 단계뿐. 고치려면 주소의 파일 이름이 방금 이 사용자가 받은 업로드 주소인지 확인(업로드 주소 발급 때 경로를 기록)하거나, 글에 이미 있던 주소는 건너뜀. 결재 후 작업 후보.
+2. **결재 대기 브랜치가 서로 쌓여 있음** — 18회차에 #122(search-spacing)를 합치다 아래 #52 커밋 2개가 승인 없이 같이 배포됨(사용자에게 알림). 합치기 전에 `git rev-list <브랜치> ^main`에 다른 결재 대기 커밋이 섞였는지 본다.
+   지금 쌓인 것(앞 번호를 품고 있음 — 뒤 번호만 승인하면 앞 번호도 들어감): #116⊇#36, #37⊇#31, #49⊇#35, #103⊇#74, #92⊇#15, #93⊇#15·#92, #33⊇#30, #115⊇#30, #6⊇#4, #32⊇#4·#6, #39⊇#4·#6·#32, #98⊇#62, #78⊇#77, #82⊇#79, #50⊇#24, #73⊇#60, #108⊇#60·#73, #86⊇#40, #111⊇#100, #114⊇#90.
+- 배포 확인: `/places/search?q=구로몬시장` → 구로몬 시장 1건, 쉼표 검색 200(전엔 500), `/places/nearest` 정상. 기존 사진 dryRun: post-images 7장 12.1MB→1.4MB, profile-images 10장 9.5MB→0.28MB(실행은 되돌릴 수 없어 사용자 확인 대기).
+- 시안 A·B·D CI 실패(2차 47112278624 등): CI 흐름이 설정 첫 카드 자리를 눌렀는데 시안에선 그 카드가 타비톡 '내 프로필'로 넘어감 → "프로필 편집" 글자로(ia-base 4ef1c23). 시안 D 뒤로 동작은 `backBehavior="history"`(ia-d 0aa02b4).
+- 승인 묶음 의미 충돌 점검(서브에이전트, autopilot/merge-approved 27개): 두 번 이상 고친 파일 13개(즐겨찾기·타비톡 Context, 로그인 2, 리뷰 쓰기, 글 상세, 글쓰기, 일정 편집, 날씨, 환율·번역) — 합쳐서 틀어지는 곳 없음. fetchTimeout 이중 시간 초과 없음.
+  곁가지 발견(합침과 무관, 작음): community-stale(#93) `removePost`가 그 게시판 offset을 안 줄여서, 글을 지운 뒤 '더 보기'가 한 칸 건너뛰어 글 하나를 놓침 → 합친 뒤 고칠 후보.
+## 설정·번역·홈 상세 화면 (2026-12-02, 오토파일럿 4회차)
+
+코드 경로를 따라가 확인(실기기 재현은 안 함). 1번은 서버 브랜치 `autopilot/users-auth`로 고쳐 결재 대기.
+1. **[보안] 회원 정보 API에 본인 확인 없음** — 서버 `routes/users.js` GET·PATCH `/:userId`, `routes/profiles.js` PATCH `/:userId`. 토큰 검사가 없고 users.id가 순번이라 누구나 전 회원 이메일·전화번호 조회·변경 가능. → 고침(requireAuth + 본인만). 남은 것: `POST /profiles/upload-url`(앱 `useProfileUpload`가 토큰을 안 보냄 → 앱 다음 빌드 때 같이), `POST /users/images`(인증 없음, 앱에서 쓰는지 확인 필요).
+2. **회원 탈퇴가 실제로는 아무것도 안 지움** — 앱 `AuthContext.deleteAccount`가 `DELETE /users/:id`를 부르는데 서버에 그 경로가 없음(404를 삼키고 로그아웃만). 스토어 정책상 삭제 필요 → 무엇을 지울지 사용자 결정 대기.
+3. **음성 번역: 녹음 중 뒤로 가면 마이크가 계속 켜짐** — `screens/home/translation/VoiceTranslationScreen.tsx:39-74` 정리 effect 없음 → 다시 들어오면 "녹음을 시작할 수 없어요". 제안: ref + 언마운트 때 stopAndUnloadAsync.
+4. **날씨 상세: 실패하면 스피너가 끝없이, 칩을 빨리 바꾸면 이전 도시 날씨가 뜸** — `WeatherDetailScreen.tsx:74-110`. 제안: 오류 상태 + 다시 시도, alive 플래그.
+5. **환율 상세: 실패하면 스피너가 끝없이** — `ExchangeRateDetailScreen.tsx:35`, `hooks/useExchangeRate.ts:31`(res.ok 안 봄). 홈 쪽은 #19 브랜치에서 고침, 상세는 남음.
+6. **알림 설정이 실제로 아무것도 안 바꿈** — `services/notifications.ts:41`의 `POST /users/:id/push-token`이 서버에 없음(404 삼킴), 토글은 기기 저장소에만. 제안: 서버 경로 추가 전까진 "준비 중" 표시.
+7. **공지사항: 서버 실패·0건이면 가짜 공지("이용약관 개정 안내")가 보임** — `screens/settings/NoticeScreen.tsx:52-54` MOCK_NOTICES. 눌러도 "내용을 불러올 수 없어요". 제안: 가짜 공지 삭제, 오류·빈 상태.
+8. **프로필 저장 실패 시 반응 없음, Hooks 규칙 위반** — `ProfileEditScreen.container.tsx:12`(useState 전에 return null), `:47-50`(try/catch·저장 중 표시 없음).
+9. **번역 결과에 `&#39;`·`&quot;`가 섞임** — 서버 `routes/translation.js` Google 번역 기본 format이 html. 제안: `format: "text"`(서버).
+10. **이미지 번역: 언어 바꾸면 이전 원문이 남음, 원본 크기 그대로 업로드** — `ImageTranslationScreen.tsx:30,77`. 제안: 원문도 지우기, quality 0.7.
+11. **갈 수 없는 화면** — `TravelInfoScreen.*`(어디서도 이동 안 함, Detail 라우트가 자기 자신), 지울지 결정 필요.
+12. **작은 것** — 하드코딩 색(EmergencyContacts·TranslationSelect·domain/weather), 날씨 코드표가 `domain/weather.ts`와 상세 화면에 따로(80~82를 한쪽은 '뇌우' 한쪽은 '소나기'), 번역 화면 안 쓰는 스타일, `TextTranslationScreen` 폭 320/308 고정, RN `Clipboard`(deprecated → expo-clipboard).
+
+## 인증·즐겨찾기 (2026-12-02, 오토파일럿 4회차)
+
+코드로 확인. 1~5는 서버 `autopilot/auth-hardening` + 앱 `autopilot/auth-client`로 고쳐 결재 대기.
+1. **[보안] 로그인 토큰 가로채기** — 서버 `routes/auth.js` `/session/init`이 아무 redirectUri나 받고, `/session/consume/:id`는 id만 알면 결과를 가져감 → 허용 목록·10분 만료·secret(지금은 보낼 때만 검사, **새 앱 빌드가 퍼지면 필수로 바꿀 것**).
+2. **[보안] refresh 토큰을 API에 씀, 관리자 토큰이 requireAuth를 userId 없이 통과, /auth/refresh가 access·관리자 토큰으로 재발급** → typ(access/refresh), userId 필수.
+3. **[보안] 리뷰 작성자 위조** — `POST /places/:id/reviews`가 본문 user_id를 믿음 → 토큰 우선(토큰 없는 요청은 **새 앱 빌드 뒤 거절로 바꿀 것**).
+4. **[보안] /bookings 전체 무인증**(앱 안 씀) → 연결 해제.
+5. **[보안] 미인증 이메일로 계정 합침** → 카카오 is_email_verified·구글 email_verified일 때만.
+6. **[보안] 남은 것** — `/auth/kakao/token`이 토큰의 app_id를 확인 안 함(다른 카카오 앱 토큰으로 로그인), `POST /users/images` 무인증, `/translate/*` 무인증(번역 비용 남용 가능), 로그아웃해도 서버에서 토큰 무효화 없음, 토큰이 AsyncStorage 평문(SecureStore 권장).
+7. **토큰 재발급 경쟁** — `AuthContext.tsx:54-82` 시작 때 백그라운드 refresh가 늦게 오면 그사이 다른 계정으로 로그인한 세션을 덮음, 진행 중 refresh 공유 없음, 401 재시도는 여행 생성 한 곳뿐. 제안: 공통 fetch 래퍼(401 → refresh 하나 공유 → 재시도).
+8. **즐겨찾기** — 실패 시 요청 전 목록으로 통째 되돌려 연달아 누른 다른 변경까지 사라짐(`FavoritesContext.tsx:75,100,120`), 로그아웃 뒤 이전 사용자 즐겨찾기가 기기에 남아 보임(`:57`).
+9. **로그인 버튼 다시 누르면 폴링 두 개** — `KakaoLogin.tsx:29-48` 이전 타이머를 안 지우고 cancelledRef를 되돌림.
+- 문제 없음: test-login은 비밀값 없으면 404·timingSafeEqual, favorites·trips·schedules·community 쓰기는 requireAuth + 토큰 userId.

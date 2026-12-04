@@ -128,13 +128,15 @@ export default function TripEditSearchView(p: Props) {
     p.onSelectPlace(r); // 컨테이너가 좌표를 받아 지도 이동 + 선택 카드
   };
 
-  const Row = ({ r }: { r: Place }) => {
+  // 컴포넌트(<Row />)가 아니라 함수로 부름 — 렌더마다 새 컴포넌트 타입이 생겨서 글자를 칠 때마다(검색 결과가 바뀔 때마다)
+  // 줄이 전부 지워졌다 다시 만들어졌음(누르는 중 상태·추가 중 표시가 끊김, 2026-12-02 오토파일럿)
+  const renderRow = (r: Place) => {
     const k = KIND[r.kind ?? "place"];
     const t = tones[k.tone];
     const key = String(r.id);
     const added = addedIds.has(key);
     return (
-      <TouchableOpacity style={styles.row} onPress={() => preview(r)} activeOpacity={0.7}>
+      <TouchableOpacity key={key} style={styles.row} onPress={() => preview(r)} activeOpacity={0.7}>
         <View style={styles.rowIcon}>
           <Ionicons name={k.icon} size={18} color={t.fg} />
         </View>
@@ -199,9 +201,7 @@ export default function TripEditSearchView(p: Props) {
             {p.saved?.length ? (
               <View style={styles.section}>
                 <Text style={[styles.sectionLabel, styles.pad]}>저장한 곳 · {cityKo}</Text>
-                {p.saved.slice(0, 20).map((r) => (
-                  <Row key={`saved-${r.id}`} r={r} />
-                ))}
+                {p.saved.slice(0, 20).map(renderRow)}
               </View>
             ) : null}
             <View style={styles.pad}>
@@ -230,17 +230,13 @@ export default function TripEditSearchView(p: Props) {
             <>
               {google.length > 0 && (
                 <View style={styles.section}>
-                  {google.map((r) => (
-                    <Row key={String(r.id)} r={r} />
-                  ))}
+                  {google.map(renderRow)}
                 </View>
               )}
               {tabi.length > 0 && (
                 <View style={styles.section}>
                   <Text style={[styles.sectionLabel, styles.pad]}>타비에 있는 장소</Text>
-                  {tabi.map((r) => (
-                    <Row key={String(r.id)} r={r} />
-                  ))}
+                  {tabi.map(renderRow)}
                 </View>
               )}
             </>

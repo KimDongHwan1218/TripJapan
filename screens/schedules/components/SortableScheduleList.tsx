@@ -15,7 +15,7 @@ const ITEM_HEIGHT = 72;
 
 interface Props {
   schedules: Schedule[];
-  segments?: RouteSegment[];
+  segments?: (RouteSegment | undefined)[];
   onReorder: (newOrder: Schedule[]) => void;
   onDelete: (scheduleId: number) => void;
   // 있으면 줄 오른쪽 버튼 하나(⋯)로 시간·이름·삭제를 고르는 메뉴를 연다(부모가 메뉴를 그림)
@@ -36,6 +36,23 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
   const containerPageYRef = useRef(0);
   const ghostY = useRef(new Animated.Value(0)).current;
   const containerRef = useRef<View>(null);
+  // 줄마다 실제 y(컨테이너 기준). 예전엔 index × ITEM_HEIGHT로 계산했는데 줄 사이 이동 구간(도보 n분 · 거리) 줄이
+  // 있으면 그만큼 어긋나서, 일정이 3~4개만 넘어도 놓은 자리보다 한두 칸 위에 들어갔음(2026-12-02 오토파일럿)
+  const rowYRef = useRef<number[]>([]);
+  const rowY = (i: number) => rowYRef.current[i] ?? i * ITEM_HEIGHT;
+  // 손가락 y에 가장 가까운 줄(줄 가운데 기준)
+  const nearestIndex = (relY: number, count: number) => {
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < count; i++) {
+      const d = Math.abs(relY - (rowY(i) + ITEM_HEIGHT / 2));
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
+  };
 
   useEffect(() => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -80,7 +97,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
         const fromIdx = itemsRef.current.findIndex((i) => i.id === itemId);
         draggingIdRef.current = itemId;
         hoverIndexRef.current = fromIdx;
-        ghostY.setValue(fromIdx * ITEM_HEIGHT);
+        ghostY.setValue(rowY(fromIdx));
         setDraggingId(itemId);
         setHoverIndex(fromIdx);
       },
@@ -90,8 +107,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
         const relY = evt.nativeEvent.pageY - containerPageYRef.current;
         ghostY.setValue(relY - ITEM_HEIGHT / 2);
 
-        const raw = Math.round(relY / ITEM_HEIGHT);
-        const newHover = Math.max(0, Math.min(raw, itemsRef.current.length - 1));
+        const newHover = nearestIndex(relY, itemsRef.current.length);
         if (newHover !== hoverIndexRef.current) {
           hoverIndexRef.current = newHover;
           setHoverIndex(newHover);
@@ -146,7 +162,12 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
 
         return (
           <React.Fragment key={item.id}>
-            <View style={[styles.item, isActive && styles.itemHidden]}>
+            <View
+              style={[styles.item, isActive && styles.itemHidden]}
+              onLayout={(e) => {
+                rowYRef.current[idx] = e.nativeEvent.layout.y;
+              }}
+            >
               <View {...panHandlers} style={styles.dragHandle} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Ionicons name="reorder-three" size={24} color={colors.neutral300} />
               </View>
@@ -176,7 +197,8 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
             {idx < displayItems.length - 1 && segment && (
               <View style={styles.connector}>
                 <View style={styles.connectorLine} />
-                <Text style={styles.connectorText}>{segment.duration} · {segment.distance}</Text>
+                {/* 끄는 동안엔 순서가 바뀌어 구간 숫자가 맞지 않음 — 자리(높이)는 두고 글자만 숨김 */}
+                <Text style={[styles.connectorText, draggingId !== null && styles.itemHidden]}>{segment.duration} · {segment.distance}</Text>
                 <View style={styles.connectorLine} />
               </View>
             )}

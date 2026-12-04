@@ -17,9 +17,11 @@
 | 이끌림·커뮤니티 방향(MZ, 유사 SNS) | [docs/research/attraction.md](docs/research/attraction.md) | 두 겹 시스템 적용(DESIGN.md) |
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
 | 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
+| 핵심 작업: 상용 앱 수준 디자인 시스템 v2(점검·선택지) | [docs/research/design-system-v2.md](docs/research/design-system-v2.md) | 2026-12-03 사용자 지시, 작업 중 |
 | 화면별 정보 구조(IA) 점검·세 방향 시안 | [docs/research/ia-audit.md](docs/research/ia-audit.md) | 사용자 #50, 브랜치 ia-a/b/c. 화면마다 고를 선택지·의심 목록은 [ia-pages.md](docs/research/ia-pages.md)(#53~55) |
 | 코드 리뷰·최적화 제안(결재 대기 목록) | [docs/research/code-review.md](docs/research/code-review.md) | 오토파일럿이 화면별로 적음 |
-| 왜 이렇게 됐는지 찾기 | [docs/HISTORY.md](docs/HISTORY.md) | 필요할 때만 |
+| 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
+| 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 
 읽지 않아도 되는 문서: `README.md`(포트폴리오 소개), `ONBOARDING.md`(오래됨, 사람용 인수인계), `docs/SCREENSHOTS.md`(스크린샷 목록).
@@ -42,16 +44,16 @@
 ### 탭 구성 (MainTabNavigator, 탭 이름이 한글)
 | 탭 | 스택 | 주요 내용 |
 |---|---|---|
-| 홈 | HomeStack | 히어로배너, 내 여행 카드(TomyTrip), 퀵액션(번역/날씨/환율/여행경보/타비톡), 타비PICK, 특가배너, 타비톡 미리보기, 여행지 슬라이드. 하위: 번역(텍스트/이미지/음성), 날씨·환율·여행경보 상세, Flight/Hotel/Tour 스택 |
+| 홈 | HomeStack | 히어로배너, 내 여행 카드(TomyTrip), 퀵액션(번역/날씨/환율/여행경보/타비톡), 타비PICK, 특가배너, 타비톡 미리보기, 여행지 슬라이드. 하위: 번역(텍스트/이미지/음성), 날씨·환율·여행경보 상세 |
 | 일정 | ScheduleStack | 여행 생성(도시+날짜), Day별 일정, 드래그 재정렬, 지도 경로/이동 구간, 지난 여행, 리뷰 작성 |
 | 타비톡 | CommunityStack | 커뮤니티(게시판, 인기글, 댓글, 좋아요, 내 글, 여행후기 작성) |
-| 검색 | SearchStack | **허브형 IA**: SearchHub(타일) → CategoryScreen(관광지/맛집/카페/쇼핑, 지역필터) / 애니성지 / 편의점(준비중) / 편의시설(코인락커·충전, 지도+시트) / 즐겨찾기 → DetailScreen |
+| 검색 | SearchStack | **허브형 IA**: SearchHub(타일) → CategoryScreen(관광/맛집/카페/쇼핑, 지도+시트) / 애니성지 / 편의점(준비중) / 편의시설(코인락커·충전, 지도+시트) / 즐겨찾기 → DetailScreen |
 | 설정 | SettingsStack | 프로필 편집, 공지, 알림설정, 약관, 문의, 비상연락처 |
 
 ## 아키텍처·코드 규칙
 
 - **화면 = container + view 분리**: `XxxScreen.tsx`(re-export 1줄) / `.container.tsx`(데이터·네비게이션) / `.view.tsx`(순수 UI, props만). 새 화면도 이 패턴을 따른다. 화면 전용 훅은 `screens/<탭>/hooks/`, 컴포넌트는 `screens/<탭>/components/`.
-- **전역 상태 = Context** (`contexts/`): Auth, Trip, Community, Favorites, Toast, UI. App.tsx에서 이 순서로 중첩.
+- **전역 상태 = Context** (`contexts/`): Auth, Trip, Community, Favorites, Toast. App.tsx에서 이 순서로 중첩(UI는 안 써서 2026-12-02 삭제).
 - **도메인 로직은 `domain/`** 에 순수 함수로 (tripPhase, schedule, scheduleStatus …). 화면에 로직 중복 금지 — 여러 곳에서 쓰는 건 공통 훅/`constants/`로 끌어올린다.
 - **도시 정보는 `constants/cities.ts`의 `CITY_META`가 단일 출처** (TripCity 15개, ko/en/ja 라벨, 좌표, 이미지). 다른 곳에 도시 좌표 테이블을 하드코딩하지 말 것(과거 버그 원인).
 - **디자인 토큰 `/styles`** (colors/spacing/radius/typography/shadows/layout) 사용, 하드코딩 금지. 브랜드 컬러 Primary Red `#E30003`. 디자인 기준은 Figma.
@@ -91,7 +93,7 @@
 
 ## 현재 상태
 
-- 기본 브랜치 master, 서버 main(push하면 Render 자동 배포). 앱 master는 origin보다 앞서 있음(push 안 함). 앱 빌드는 사용자 지시가 있을 때만. 항공·호텔·투어 등 안 쓰는 화면 파일은 사용자 결정으로 남겨 둠.
+- 기본 브랜치 master, 서버 main(push하면 Render 자동 배포). 앱 master는 origin보다 앞서 있음(push 안 함). 앱 빌드는 사용자 지시가 있을 때만. 항공·호텔·투어와 안 쓰는 옛 화면 조각은 2026-12-02 사용자 지시로 삭제(장소 종류 이름은 `constants/placeCategories.ts`, '관광').
 - 그대로 두기로 한 것: 장소 데이터 품질, 테스트 데이터·더미(USERFLOW.md ⚠️), 장소 사진(사용자가 구하는 중).
 - 미해결: 이미지 원본 크기 업로드, Maps 콘솔 설정(OPS.md).
 

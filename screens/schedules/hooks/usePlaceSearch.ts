@@ -69,6 +69,11 @@ export function usePlaceSearch(region?: string) {
             `&sessiontoken=${session.current}&key=${MAPS_KEY}`
         )
           .then((r) => r.json())
+          .then((j) => {
+            // 키 제한·한도 초과(REQUEST_DENIED·OVER_QUERY_LIMIT)도 빈 목록이라 '결과 없음'과 구분이 안 됐음 — 로그로 남김(화면은 그대로 DB 결과)
+            if (j?.status && j.status !== "OK" && j.status !== "ZERO_RESULTS") console.warn("[usePlaceSearch] 구글 자동완성", j.status, j.error_message ?? "");
+            return j;
+          })
           .then((j) =>
             (j?.predictions ?? []).slice(0, 6).map(
               (p: any): Place => ({
