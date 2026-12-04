@@ -8,6 +8,8 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SubTop } from "@/components/kit";
+import Spinner from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -21,7 +23,7 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
 
 export default function FavoritesScreen() {
   const navigation = useNavigation<Nav>();
-  const { favorites } = useFavorites();
+  const { favorites, loadState, reload } = useFavorites();
   const [view, setView] = useState<"list" | "map">("list");
   const [selectedFav, setSelectedFav] = useState<FavoritePlace | null>(null);
 
@@ -93,7 +95,11 @@ export default function FavoritesScreen() {
         </View>
       </View>
 
-      {favorites.length === 0 ? (
+      {favorites.length === 0 && loadState === "loading" ? (
+        <Spinner fullscreen />
+      ) : favorites.length === 0 && loadState === "error" ? (
+        <EmptyState title="즐겨찾기를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={reload} />
+      ) : favorites.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="heart-outline" size={48} color={colors.neutral300} />
           <Text style={styles.emptyText}>즐겨찾기한 장소가 없어요</Text>
