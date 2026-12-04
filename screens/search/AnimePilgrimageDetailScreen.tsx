@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, Linking } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import { openLink } from "@/utils/openLink";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import MapView, { Region } from "react-native-maps";
@@ -177,12 +178,12 @@ export default function AnimePilgrimageDetailScreen() {
 
             <View style={styles.sourceRow}>
               {selectedSpot.source_url ? (
-                <TouchableOpacity onPress={() => Linking.openURL(selectedSpot.source_url!)}>
+                <TouchableOpacity onPress={() => openLink(selectedSpot.source_url!)}>
                   <Text style={styles.sourceLink}>출처 보기 ↗</Text>
                 </TouchableOpacity>
               ) : null}
               {selectedSpot.cross_check_url ? (
-                <TouchableOpacity onPress={() => Linking.openURL(selectedSpot.cross_check_url!)}>
+                <TouchableOpacity onPress={() => openLink(selectedSpot.cross_check_url!)}>
                   <Text style={styles.sourceLink}>교차검증 자료 ↗</Text>
                 </TouchableOpacity>
               ) : null}

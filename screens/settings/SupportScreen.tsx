@@ -1,5 +1,6 @@
 import React from "react";
-import { View, StyleSheet, TouchableOpacity, Linking } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { openLink } from "@/utils/openLink";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { SubTop } from "@/components/kit";
@@ -17,13 +18,13 @@ const CONTACT_ITEMS: ContactItem[] = [
     icon: "mail-outline",
     label: "이메일 문의",
     value: "support@tavi.app",
-    action: () => Linking.openURL("mailto:support@tavi.app"),
+    action: () => openLink("mailto:support@tavi.app", "메일 앱이 없어요. support@tavi.app 으로 보내 주세요."),
   },
   {
     icon: "call-outline",
     label: "전화 문의",
     value: "010-1234-5678",
-    action: () => Linking.openURL("tel:01012345678"),
+    action: () => openLink("tel:01012345678", "이 기기에서는 전화를 걸 수 없어요."),
   },
   {
     icon: "time-outline",
