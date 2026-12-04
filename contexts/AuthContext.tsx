@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
+import { syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
 
 
 
@@ -112,6 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (savedUser && savedAccess) {
           setUser(JSON.parse(savedUser));
           setAccessToken(savedAccess);
+          void syncPushTokenSilently(savedAccess); // 권한이 이미 있을 때만, 창 없이(#147)
           // 저장된 토큰으로 일단 화면부터 띄우고, 갱신은 백그라운드에서 조용히 진행.
           // 예전엔 이 갱신이 끝날 때까지 스플래시에서 기다렸는데, 백엔드가 콜드스타트
           // 상태(무료 서버 슬립)면 이 요청 하나 때문에 앱이 30~60초씩 안 뜨는 문제가 있었음.
@@ -144,6 +146,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(data.user);
     setAccessToken(data.accessToken);
+    void syncPushTokenSilently(data.accessToken); // 로그아웃 때 지운 토큰을 다시 등록(권한 있을 때만)
 
     await AsyncStorage.setItem("user", JSON.stringify(data.user));
     await AsyncStorage.setItem("accessToken", data.accessToken);
@@ -153,6 +156,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // 로그아웃
   const logout = async () => {
     refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
+    // 로그아웃한 폰으로 알림이 계속 가지 않게 서버에서 이 폰 토큰을 먼저 지움(토큰이 있어야 지울 수 있음, #147)
+    // 기다리지 않음 — 잠든 서버(30~60초) 때문에 로그아웃이 늦어지면 안 됨
+    // 상태의 accessToken은 시작 때 갱신 실패로 불린 logout(첫 렌더 클로저)에선 null이라 서버에서 못 지웠음 → 저장된 값을 먼저 읽음
+    const savedAccess = (await AsyncStorage.getItem("accessToken")) ?? accessToken;
+    void unregisterPushToken(savedAccess);
     setUser(null);
     setAccessToken(null);
 
