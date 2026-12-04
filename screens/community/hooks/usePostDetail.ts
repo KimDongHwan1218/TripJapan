@@ -5,6 +5,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 
 const API_BASE = ENV.API_BASE_URL;
+const viewedPosts = new Set<number>(); // 앱을 켠 동안 조회수를 이미 올린 글
 
 type PostType = {
   id: number;
@@ -49,6 +50,14 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 댓글 등록을 두 번 누르면 같은 댓글이 두 개 생겼음(2026-12-02 오토파일럿)
   const likeBusy = useRef(false);
   const commentBusy = useRef(false);
+
+  // 조회수 — 서버 POST /posts/:id/view가 있는데 앱이 한 번도 안 불러서 모든 글이 조회 0('내가 쓴 글' 눈 아이콘),
+  // 인기글 순위도 조회수를 못 썼음(23회차 서버·앱 API 대조). 앱을 켠 동안 같은 글은 한 번만 셈
+  useEffect(() => {
+    if (!postId || Number.isNaN(postId) || viewedPosts.has(postId)) return;
+    viewedPosts.add(postId);
+    fetch(`${API_BASE}/community/posts/${postId}/view`, { method: "POST" }).catch(() => viewedPosts.delete(postId));
+  }, [postId]);
 
   useEffect(() => {
     if (!postId || Number.isNaN(postId)) {
