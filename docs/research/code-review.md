@@ -8,6 +8,17 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 서버 타비톡·프로필·장소·번역·푸시 2차(서브에이전트, 2026-12-04 오토파일럿 26회차)
+
+확인 8건 중 3건은 서버 autopilot/community-fixes-26(#226, 결재 대기): **자유 글에 남의 trip_id를 넣어 그 여행 도시·날짜 공개** · 글 사진 업로드 경로·확장자를 사용자가 정함 · 글 많은 사진 번역 413.
+남은 제안:
+1. 번역 `/translate/speech-to-text`·`/stt`·`/image`가 무인증·횟수 제한 없음 → 구글 Vision·STT 비용 → #144(translate-login, 승인·고르기 #155 뒤)에 같이. 앱이 안 쓰는 `/speech-to-text`는 삭제. 영향: 중간.
+2. (고침 → community-fixes-26 5bf151f) `routes/community.js` PATCH posts — 마감 이벤트 글도 category를 빼고 보내면 본문·사진을 고칠 수 있음(검사가 body의 category만 봄) → 기존 category도 읽어 검사. 영향: 작다(직접 만든 요청만).
+3. (고침 → community-fixes-26) `POST /community/posts/:id/view` 무인증·중복 무제한 → 1000번이면 좋아요 33개와 같은 인기 점수 → IP·사용자별 짧은 시간 중복 막기 또는 조회수 점수 상한. 영향: 작다.
+4. (고침 → community-fixes-26 76446bd, unique 제약은 아직) `routes/places.js` 리뷰 신고 중복 확인 없음(글 신고엔 있음), reviewId가 그 장소 리뷰인지 확인 안 함 → (review_id, reporter_id) 확인 + unique. 영향: 작다.
+5. (고침 → community-fixes-26) 없는 글 신고(`.single()` 오류 무시 → FK 500), 댓글이 글 존재·임시저장 확인 안 함(남의 임시저장 글에 댓글, 없는 글 500) → maybeSingle + 404. 영향: 작다.
+6. `GET /posts/:id/likes-count?user_id=` 무인증으로 남의 좋아요 여부 조회, `places` `region=constructor`면 500(Object.hasOwn). 영향: 아주 작다.
+
 ## 서버 핵심 라우트 2차(여행·일정·리뷰·즐겨찾기·프로필·인증, 서브에이전트, 2026-12-04 오토파일럿 26회차)
 
 남의 여행·일정을 고치는 길은 막혀 있음(trips·schedules 모두 소유 확인, refresh 토큰 회전, 리뷰 수정·삭제 7일 서버 강제). 확인 7건 중 3건은 서버 autopilot/server-auth-fixes-26(#224, 결재 대기):
