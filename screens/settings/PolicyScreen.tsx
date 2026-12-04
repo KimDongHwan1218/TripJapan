@@ -111,7 +111,9 @@ export default function PolicyScreen() {
                 title={d.title}
                 sub={d.sub}
                 arrow
-                onPress={() => navigation.push("PolicyScreen", { doc: d.key })}
+                // 로그인 전 RootStack에선 이 화면 이름이 "Policy"라 "PolicyScreen"으로 push하면 받을 곳이 없어 무반응이었음(30회차)
+                // → 지금 라우트 이름 그대로 push
+                onPress={() => (navigation as any).push(route.name, { doc: d.key })}
               />
             ))}
           </Card>
