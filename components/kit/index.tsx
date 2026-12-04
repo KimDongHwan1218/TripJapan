@@ -57,8 +57,11 @@ export function Press({
   hitSlop?: number;
 }) {
   const v = useRef(new Animated.Value(0)).current;
+  // 배경색 보간은 네이티브 드라이버가 못 해서 pressedBg가 있을 때만 JS에서 계산 — 나머지(대부분)는 축소만이라 네이티브로.
+  // 예전엔 전부 JS라 목록을 받는 중(JS 바쁨)엔 눌러도 반응이 늦었음(코드 리뷰 '공통 컴포넌트' 7번)
+  const native = useRef(!pressedBg).current; // 한 값에 두 드라이버를 섞으면 오류 → 처음 값으로 고정
   const to = (toValue: number) =>
-    Animated.spring(v, { toValue, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
+    Animated.spring(v, { toValue, useNativeDriver: native, speed: 40, bounciness: 0 }).start();
   return (
     <Pressable
       onPress={onPress}
@@ -68,6 +71,7 @@ export function Press({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
+      accessibilityState={{ disabled: !!disabled }}
       style={outerStyle}
     >
       <Animated.View
