@@ -1,5 +1,6 @@
 import React, { RefObject, useMemo, useState } from "react";
-import { FlatList, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, View } from "react-native";
+import { openLink } from "@/utils/openLink";
 import MapView, { Region } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,7 +29,7 @@ const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}k
 const WALK_M_PER_MIN = 80; // 도보 약 4.8km/h
 const NEAREST_MAX_M = 3000; // 이보다 멀면 '가장 가까운 곳' 카드가 오히려 헷갈림(걸어갈 거리가 아님)
 const walkDirections = (f: Facility) =>
-  Linking.openURL(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${f.latitude},${f.longitude}`).catch(() => {});
+  openLink(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${f.latitude},${f.longitude}`);
 
 export default function FacilityScreenView({
   kinds,

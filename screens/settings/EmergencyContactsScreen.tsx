@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, Linking } from "react-native";
+import { View, StyleSheet, ScrollView } from "react-native";
+import { openLink } from "@/utils/openLink";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
@@ -29,9 +30,10 @@ const SAY = [
   { ko: "한국어 할 수 있는 분 있나요?", ja: "韓国語を話せる人はいますか？" },
 ];
 
-// canOpenURL은 안드로이드 11+에서 tel: 조회 선언이 없으면 false라 "연결 불가"로 막혔음 → 바로 열고 실패만 무시
+// canOpenURL은 안드로이드 11+에서 tel: 조회 선언이 없으면 false라 "연결 불가"로 막혔음 → 바로 열고,
+// 실패(전화 없는 태블릿 등)하면 예전엔 조용히 무시했는데 긴급 상황이라 번호를 알려 줌
 function call(number: string) {
-  Linking.openURL(`tel:${number.replace(/[^0-9+]/g, "")}`).catch(() => {});
+  openLink(`tel:${number.replace(/[^0-9+]/g, "")}`, `이 기기에서는 전화를 걸 수 없어요. ${number} 로 걸어 주세요.`);
 }
 
 export default function EmergencyContactsScreen() {

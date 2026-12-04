@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import MapView, { Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import GoogleMapsIcon from "@/components/GoogleMapsIcon";
@@ -19,6 +19,7 @@ import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
+import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
 
 
@@ -235,7 +236,7 @@ export default function DetailView(p: DetailProps) {
                 </View>
                 {ytNote ? <Text style={[t.body, { marginTop: 8 }]}>“{ytNote}”</Text> : null}
                 {videoUrl ? (
-                  <Press onPress={() => Linking.openURL(videoUrl).catch(() => {})} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
+                  <Press onPress={() => openLink(videoUrl)} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
                     <Ionicons name="play-circle" size={iconSize.m} color={mix.ink} />
                     <Text style={[t.body, { flex: 1, color: mix.ink, fontWeight: "600" }]}>추천한 영상 보기</Text>
                     <Ionicons name="open-outline" size={iconSize.s} color={mix.sub} />
@@ -277,7 +278,7 @@ export default function DetailView(p: DetailProps) {
                   {extra.status ? <Text style={t.sub}>{extra.status}</Text> : null}
                   {extra.checked_on ? <Text style={t.sub}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
                   {extra.sources?.[0] ? (
-                    <Press onPress={() => Linking.openURL(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
+                    <Press onPress={() => openLink(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
                       <Text style={[t.sub, { color: mix.ink }]}>출처 보기</Text>
                       <Ionicons name="open-outline" size={iconSize.s} color={mix.ink} />
                     </Press>
