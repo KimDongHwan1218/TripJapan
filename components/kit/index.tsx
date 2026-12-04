@@ -43,6 +43,7 @@ export function Press({
   scaleTo = 0.97,
   pressedBg,
   accessibilityLabel,
+  hitSlop,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -52,6 +53,7 @@ export function Press({
   scaleTo?: number;
   pressedBg?: string;
   accessibilityLabel?: string;
+  hitSlop?: number; // 작은 글자 링크·아이콘은 손가락 범위를 넓힘(TouchableOpacity hitSlop을 옮기며 2026-12-04)
 }) {
   const v = useRef(new Animated.Value(0)).current;
   const to = (toValue: number) =>
@@ -64,6 +66,7 @@ export function Press({
       onPressOut={() => to(0)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      hitSlop={hitSlop}
       style={outerStyle}
     >
       <Animated.View

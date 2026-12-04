@@ -1,7 +1,8 @@
 import React, { forwardRef, useState } from "react";
-import { StyleSheet, TextInput as RNTextInput, TouchableOpacity, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, TextInput as RNTextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TextInput } from "@/components/ui/Text";
+import { Press } from "@/components/kit";
 import { corner, iconSize, text, ui } from "@/styles/foundation";
 
 // 앱의 검색창은 이것 하나(2026-11-14 사용자 "일정 검색과 검색 탭 검색 UI가 달라, 통일").
@@ -42,9 +43,9 @@ export const SearchField = forwardRef<RNTextInput, Props>(function SearchField(p
         returnKeyType="search"
       />
       {p.value ? (
-        <TouchableOpacity onPress={() => p.onChangeText("")} hitSlop={8} accessibilityLabel="검색어 지우기">
+        <Press onPress={() => p.onChangeText("")} hitSlop={8} scaleTo={0.85} accessibilityLabel="검색어 지우기">
           <Ionicons name="close-circle" size={iconSize.m} color={ui.sub} />
-        </TouchableOpacity>
+        </Press>
       ) : null}
     </View>
   );
