@@ -8,6 +8,17 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 서버 핵심 라우트 2차(여행·일정·리뷰·즐겨찾기·프로필·인증, 서브에이전트, 2026-12-04 오토파일럿 26회차)
+
+남의 여행·일정을 고치는 길은 막혀 있음(trips·schedules 모두 소유 확인, refresh 토큰 회전, 리뷰 수정·삭제 7일 서버 강제). 확인 7건 중 3건은 서버 autopilot/server-auth-fixes-26(#224, 결재 대기):
+**이메일을 남의 주소로 바꿔 그 사람의 첫 구글 로그인을 내 계정에 붙이기**(PATCH /users email 안 받음) · 별점 1~5 검사 · 방문한 장소 이름 한국어.
+남은 제안:
+1. **회원 탈퇴가 서버에서 안 됨** — 앱 `contexts/AuthContext.tsx:150-176`이 `DELETE /users/:id`를 부르는데 서버에 그 길이 없어 404 → 앱은 에러를 삼키고 로그아웃만. 같은 소셜로 다시 들어오면 계정이 그대로. 스토어 계정 삭제 정책에도 걸림 → 고르기 #202(글·댓글·리뷰 처리)가 정해지면 서버 라우트 + 앱 실패 표시. 영향: 크다.
+2. 토큰 없는 리뷰 작성은 옛 앱 호환으로 본문 user_id를 믿음(`routes/places.js` POST reviews, 2026-12-02 결정) — 다음 앱 빌드 뒤 requireAuth로. 영향: 중간.
+3. (고침 → server-auth-fixes-26 ecb5dcd) `routes/favorites.js:13-24` 목록이 1000개에서 잘림(bulk 500개라 애니 작품 몇 개면 넘음) → range 반복. 영향: 작다.
+4. (고침 → server-auth-fixes-26 cbb20fc) `routes/places.js` review_count를 읽고-더하고-쓰기 → 동시 작성 때 1 빠짐 → SQL `review_count + 1`(rpc). 영향: 작다.
+5. 앱 `services/notifications.ts:41` 푸시 토큰 경로 `/users/:id/push-token` vs 서버 `/push/token`(서버 주석 #47, 알려진 건).
+
 ## 리뷰 문서에 없던 화면 9개(서브에이전트, 2026-12-04 오토파일럿 25회차)
 
 대상: PastTrip·ReviewWrite·MyPosts·TimeSheet·TimeWheelPicker·AddTripSteps·Login·TaviTalkPostDetailView·BoardScreen. 확인된 5건 중 4건은 autopilot/talk-detail-bugs-25(#218, 결재 대기):
@@ -22,8 +33,8 @@
 문제 없던 파일: useEventBoards, postSelectors, homeShared, seasonalCities, mapYoutuberCategory, calendarLocale, Schedule·Search·Settings 스택(파라미터 일치), 서버 utils/hotPosts.js.
 
 1. `navigation/CommunityStackNavigator.tsx:62` + `screens/community/HotPostsScreen.tsx` → 등록만 되고 여는 곳 0건. 화면은 서버 `/community/posts/hot`을 안 쓰고 이미 받은 '전체' 글로만 순위(좋아요×2+댓글, 기간 없음, 반응 0 포함 — 서버는 ×3+×2·최근 N일·반응 0 제외), 목록을 받기 전에 들어오면 빈 화면 → 서버 API를 쓰고 진입점을 만들거나 라우트·화면 삭제. 기획 판단(인기글 진입점) 필요. 영향: 작다(지금은 안 보임).
-2. 서버 `utils/facilityImport.js:83-84, 132-150` → 시설 CSV를 다시 넣으면 `name_ko`를 CSV 값으로 덮음 — 관리자 '장소 이름 고치기'(routes/admin.js)로 고친 이름이 되돌아감 → 기존 name_ko를 읽어 다르면 유지(또는 고친 표시). 영향: 작다(재반영할 때만).
-3. `screens/search/utils/placeActions.ts:11` → `Linking.openURL`에 catch 없음(브라우저 없는 기기에서 처리 안 된 거절) → `.catch(() => {})`. 영향: 아주 작다.
+2. (고침 → 서버 autopilot/facility-keep-name-ko, #222) 서버 `utils/facilityImport.js:83-84, 132-150` → 시설 CSV를 다시 넣으면 `name_ko`를 CSV 값으로 덮음 — 관리자 '장소 이름 고치기'(routes/admin.js)로 고친 이름이 되돌아감 → 기존 name_ko를 읽어 다르면 유지(또는 고친 표시). 영향: 작다(재반영할 때만).
+3. (고침 → autopilot/linking-catch-26, #223 — 같은 꼴 5곳 더: 문의 메일·전화, 애니 출처 2, 시설 출처) `screens/search/utils/placeActions.ts:11` → `Linking.openURL`에 catch 없음(브라우저 없는 기기에서 처리 안 된 거절) → `.catch(() => {})`. 영향: 아주 작다.
 
 ## 타비톡 master 2차 점검(서브에이전트, 2026-12-03 오토파일럿 24회차)
 
