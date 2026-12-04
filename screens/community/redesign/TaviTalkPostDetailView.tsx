@@ -9,6 +9,7 @@ import { getCityLabel } from "@/constants/cities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ImageGrid from "@/components/ui/ImageGrid";
 import { BackButton } from "@/components/kit";
+import EmptyState from "@/components/ui/EmptyState";
 import { getCategoryLabel } from "../utils/postSelectors";
 
 // ── Types ──────────────────────────────────────────────────────
@@ -137,6 +138,7 @@ type Props = {
   comments: CommentType[];
   likesCount: number | null;
   liked: boolean;
+  commentsLoaded: boolean;
   loading: boolean;
   onRetry?: () => void;
   isMyPost: boolean;
@@ -159,6 +161,7 @@ export default function TaviTalkPostDetailView({
   post,
   images,
   comments,
+  commentsLoaded,
   likesCount,
   liked,
   loading,
@@ -177,6 +180,14 @@ export default function TaviTalkPostDetailView({
   onReport,
 }: Props) {
   const insets = useSafeAreaInsets();
+  // 글을 못 받았을 때(지워진 글·서버 오류) — 예전엔 '익명'·빈 본문·좋아요 0에 내 글인데도 '신고'와 댓글 입력창이 떠 있었고
+  // 다시 시도할 방법이 없었음(2026-12-04 25회차)
+  const failed = !loading && !post;
+  // 여행후기 글은 고치는 화면이 없음 — '수정'을 누르면 새 후기 쓰기로 가서 게시하면 409(이미 쓴 후기)였음
+  const canEdit = isMyPost && !post?.trip;
+  // 목록에서 받은 글로 먼저 그릴 땐 댓글 수를 목록 값으로
+  const seededCount = (post as { commentsCount?: number } | null)?.commentsCount;
+  const commentCount = commentsLoaded ? comments.length : seededCount ?? comments.length;
 
   const showReportSheet = () => {
     Alert.alert("신고 사유를 선택해주세요", "", [
@@ -212,11 +223,13 @@ export default function TaviTalkPostDetailView({
       <View style={styles.header}>
         <BackButton onPress={onGoBack} />
         <View style={styles.headerActions}>
-          {isMyPost ? (
+          {failed ? null : isMyPost ? (
             <>
-              <TouchableOpacity onPress={onEdit}>
-                <Text style={styles.headerAction}>수정</Text>
-              </TouchableOpacity>
+              {canEdit ? (
+                <TouchableOpacity onPress={onEdit}>
+                  <Text style={styles.headerAction}>수정</Text>
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity onPress={confirmDelete}>
                 <Text style={[styles.headerAction, { color: colors.danger }]}>삭제</Text>
               </TouchableOpacity>
@@ -233,6 +246,14 @@ export default function TaviTalkPostDetailView({
         <View style={styles.loadingWrap}>
           <Spinner size="small" onRetry={onRetry} />
         </View>
+      ) : failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="글을 불러오지 못했어요"
+          description="지워진 글이거나 잠시 연결이 안 돼요"
+          actionLabel={onRetry ? "다시 시도" : undefined}
+          onAction={onRetry}
+        />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -272,7 +293,7 @@ export default function TaviTalkPostDetailView({
                 </TouchableOpacity>
                 <View style={styles.metaItem}>
                   <Ionicons name="chatbubble-ellipses" size={16} color={colors.neutral500} />
-                  <Text style={styles.metaNum}>{comments.length}</Text>
+                  <Text style={styles.metaNum}>{commentCount}</Text>
                 </View>
               </View>
               <Text style={styles.postDate}>{formatRelativeDate(post?.created_at)}</Text>
@@ -283,7 +304,7 @@ export default function TaviTalkPostDetailView({
 
           {/* 댓글 목록 */}
           <View style={styles.commentsSection}>
-            {comments.length === 0 && (
+            {commentsLoaded && comments.length === 0 && (
               <Text style={styles.noComment}>첫 번째 댓글을 남겨보세요!</Text>
             )}
             {comments.map((comment) => {
@@ -312,34 +333,36 @@ export default function TaviTalkPostDetailView({
       )}
 
       {/* 댓글 입력창 */}
-      <View style={styles.inputBar}>
-        <View style={styles.inputWrap}>
-          <TextInput
-            style={styles.input}
-            placeholder="댓글을 남겨주세요."
-            placeholderTextColor={colors.neutral500}
-            value={input}
-            onChangeText={onInputChange}
-            onSubmitEditing={onSubmitComment}
-            returnKeyType="send"
-          />
-          <TouchableOpacity
-            style={[styles.sendBtn, (!input.trim() || submittingComment) && styles.sendBtnDisabled]}
-            onPress={onSubmitComment}
-            disabled={!input.trim() || submittingComment}
-          >
-            {submittingComment ? (
-              <ActivityIndicator size="small" color={colors.textWhite} />
-            ) : (
-              <Ionicons
-                name="arrow-up"
-                size={20}
-                color={input.trim() ? colors.textWhite : colors.neutral500}
-              />
-            )}
-          </TouchableOpacity>
+      {!failed && (
+        <View style={styles.inputBar}>
+          <View style={styles.inputWrap}>
+            <TextInput
+              style={styles.input}
+              placeholder="댓글을 남겨주세요."
+              placeholderTextColor={colors.neutral500}
+              value={input}
+              onChangeText={onInputChange}
+              onSubmitEditing={onSubmitComment}
+              returnKeyType="send"
+            />
+            <TouchableOpacity
+              style={[styles.sendBtn, (!input.trim() || submittingComment) && styles.sendBtnDisabled]}
+              onPress={onSubmitComment}
+              disabled={!input.trim() || submittingComment}
+            >
+              {submittingComment ? (
+                <ActivityIndicator size="small" color={colors.textWhite} />
+              ) : (
+                <Ionicons
+                  name="arrow-up"
+                  size={20}
+                  color={input.trim() ? colors.textWhite : colors.neutral500}
+                />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      )}
     </KeyboardAvoidingView>
   );
 }

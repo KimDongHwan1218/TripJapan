@@ -41,6 +41,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   const [post, setPost] = useState<PostType | null>((seed as unknown as PostType) ?? null);
   const [images, setImages] = useState<string[]>(seed?.image_urls ?? []);
   const [comments, setComments] = useState<CommentType[]>([]);
+  // 댓글을 실제로 받았는지 — 목록에서 받은 글로 바로 그리면 댓글이 []로 시작해서 서버가 깨는 동안(30~60초)
+  // "댓글 0 · 첫 번째 댓글을 남겨보세요!"가 보였음(2026-12-04 25회차)
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
   const [likesCount, setLikesCount] = useState<number | null>(seed?.likesCount ?? null);
   const [liked, setLiked] = useState(false);
   const [loading, setLoading] = useState(!seed);
@@ -82,6 +85,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       }
       setPost(pJson);
       setImages(imgs);
+      setCommentsLoaded(cRes.ok);
 
       // 댓글만 실패하면 글은 보여 주고 댓글만 비움 — 예전엔 글이 떠 있는데도 "게시글을 불러오는 중 오류" 창이 떴음
       if (cRes.ok) setComments(await cRes.json());
@@ -164,5 +168,5 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 댓글 삭제가 성공해도 목록에서 안 빠졌음(토스트만 뜨고 그대로 남아 다시 누르면 404) — 2026-12-02 코드 리뷰
   const removeComment = (commentId: number) => setComments((prev) => prev.filter((c) => c.id !== commentId));
 
-  return { post, images, comments, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
+  return { post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
 }
