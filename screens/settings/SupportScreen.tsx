@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, Linking, Platform } from "react-native";
+import { View, StyleSheet, ScrollView, Platform } from "react-native";
+import { openLink } from "@/utils/openLink";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
@@ -40,7 +41,8 @@ export default function SupportScreen() {
       user?.id ? `회원 번호: ${user.id}` : "로그인 안 함",
     ].join("\n");
     const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("[niru 문의] ")}&body=${encodeURIComponent(info)}`;
-    Linking.openURL(url).catch(() => {});
+    // 메일 앱이 없으면 예전엔 아무 반응 없었음 → 주소를 알려 줌
+    openLink(url, `메일 앱이 없어요. ${SUPPORT_EMAIL} 으로 보내 주세요.`);
   };
 
   return (
