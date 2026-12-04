@@ -38,6 +38,10 @@ export default function CommunityScreenContainer() {
         refreshPosts(ALL);
         if (category !== ALL) refreshPosts(category);
         navigation.setParams({ fromCreate: undefined, fromEdit: undefined } as any);
+      } else if (getPosts(category).length) {
+        // 글을 고치면 goBack으로 상세에 돌아가 fromEdit이 안 옴 → 받아 둔 게시판이 옛것 표시(markAllStale)면
+        // 돌아올 때 새로 받음. 안 그러면 보던 탭에 옛 제목이 남았음(20회차 버그 찾기). 첫 진입은 위 effect가 받음
+        fetchPostsIfNeeded(category);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [route.params, category])
