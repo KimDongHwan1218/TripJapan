@@ -14,6 +14,7 @@ import { getTripPhase } from "@/domain/tripPhase";
 import { CITY_META } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import Spinner from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 
 const API_BASE = ENV.API_BASE_URL;
@@ -40,7 +41,7 @@ function md(v: string) {
 export default function TripReviewComposeScreen() {
   const navigation = useNavigation<NavProp>();
   const insets = useSafeAreaInsets();
-  const { trips } = useTrip();
+  const { trips, tripsState, loadTrips } = useTrip();
   const { user, accessToken } = useAuth();
   const { showToast } = useToast();
 
@@ -135,7 +136,12 @@ export default function TripReviewComposeScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>내 여행 선택</Text>
-        {eligibleTrips.length === 0 ? (
+        {/* 여행 목록을 받는 중·못 받았을 때도 '7일 이내에만…'이 떠서 쓸 수 없는 것처럼 보였음(21회차 점검표) */}
+        {eligibleTrips.length === 0 && tripsState.status === "loading" ? (
+          <Spinner />
+        ) : eligibleTrips.length === 0 && tripsState.status === "error" ? (
+          <EmptyState title="여행 목록을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={() => loadTrips()} />
+        ) : eligibleTrips.length === 0 ? (
           <View style={styles.emptyBox}>
             <Ionicons name="airplane-outline" size={32} color={colors.neutral300} />
             <Text style={styles.emptyText}>
