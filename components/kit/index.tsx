@@ -256,7 +256,7 @@ export function Button({
   const fill = variant === "fill";
   const line = variant === "line";
   const kakao = variant === "kakao";
-  const fg = fill ? "#FFFFFF" : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
+  const fg = fill ? colors.textInverse : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
   const bg = fill ? kit.red : kakao ? social.kakao.bg : line ? "transparent" : kit.weak;
   return (
     <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
@@ -370,7 +370,7 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   return (
     <Press onPress={onPress} style={[s.chip, on && s.chipOn]}>
-      <Text style={[type.t7, { color: on ? "#FFFFFF" : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
+      <Text style={[type.t7, { color: on ? colors.textInverse : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
   );
 }
@@ -380,7 +380,7 @@ export function Tip({ label }: { label: string }) {
   return (
     <View style={s.tipWrap} pointerEvents="none">
       <View style={s.tip}>
-        <Text style={[type.t8, { color: "#FFFFFF" }]}>{label}</Text>
+        <Text style={[type.t8, { color: colors.textInverse }]}>{label}</Text>
       </View>
       <View style={s.tipTail} />
     </View>
