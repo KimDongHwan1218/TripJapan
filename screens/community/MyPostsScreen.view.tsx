@@ -14,6 +14,8 @@ type Props = {
   onPressPost: (postId: number) => void;
   onGoBack: () => void;
   onRefresh: () => void;
+  loadingMore?: boolean;
+  onEndReached?: () => void;
 };
 
 export default function MyPostsView({
@@ -23,6 +25,8 @@ export default function MyPostsView({
   onPressPost,
   onGoBack,
   onRefresh,
+  loadingMore,
+  onEndReached,
 }: Props) {
   return (
     <View style={styles.container}>
@@ -47,6 +51,9 @@ export default function MyPostsView({
           refreshControl={
             <RefreshControl refreshing={loading} onRefresh={onRefresh} tintColor={colors.primary} />
           }
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={loadingMore ? <Spinner size="small" /> : null}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Ionicons name="document-text-outline" size={48} color={colors.neutral300} />

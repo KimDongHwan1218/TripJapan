@@ -11,7 +11,7 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 export default function MyPostsScreenContainer() {
   const navigation = useNavigation<NavProp>();
   const { user } = useAuth();
-  const { posts, loading, error, refresh } = useMyPosts(user?.id);
+  const { posts, loading, loadingMore, error, refresh, loadMore } = useMyPosts(user?.id);
 
   // 글 상세에서 지우거나 고치고 돌아와도 목록을 다시 안 받아서, 지운 글이 남고 누르면 오류가 떴음(2026-12-03 오토파일럿).
   // 처음 들어올 때는 useMyPosts가 받으니 두 번째 포커스부터
@@ -35,6 +35,8 @@ export default function MyPostsScreenContainer() {
       onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
       onGoBack={() => navigation.goBack()}
       onRefresh={refresh}
+      loadingMore={loadingMore}
+      onEndReached={loadMore}
     />
   );
 }
