@@ -206,51 +206,41 @@
      "key": "0",
      "label": "지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_01_home.png",
-       "cap": "지금"
-      }
-     ]
+      "runs/47262023484/ci_01_home.png"
+     ],
+     "desc": "지금"
     },
     {
      "key": "1",
      "label": "단계 카드 — 맨 위 한 장이 여행 단계에 따라 바뀜",
      "images": [
-      {
-       "url": "runs/47108071845/ci_01_home.png",
-       "cap": "시안 A"
-      }
-     ]
+      "runs/47108071845/ci_01_home.png"
+     ],
+     "desc": "시안 A"
     },
     {
      "key": "2",
      "label": "피드형 — 사진이 맨 위, 내 여행은 얇은 띠",
      "images": [
-      {
-       "url": "runs/47108076836/ci_01_home.png",
-       "cap": "시안 B"
-      }
-     ]
+      "runs/47108076836/ci_01_home.png"
+     ],
+     "desc": "시안 B"
     },
     {
      "key": "3",
      "label": "도구 격자 — 환율·날씨·번역·코인락커·긴급 전화",
      "images": [
-      {
-       "url": "runs/47123895678/ci_01_home.png",
-       "cap": "시안 C"
-      }
-     ]
+      "runs/47123895678/ci_01_home.png"
+     ],
+     "desc": "시안 C"
     },
     {
      "key": "4",
      "label": "단계 카드 + 사진 한 줄",
      "images": [
-      {
-       "url": "runs/47123900447/ci_01_home.png",
-       "cap": "시안 D"
-      }
-     ]
+      "runs/47123900447/ci_01_home.png"
+     ],
+     "desc": "시안 D"
     }
    ],
    "source_task_ids": [
@@ -275,41 +265,33 @@
      "key": "0",
      "label": "지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_03_schedule.png",
-       "cap": "지금"
-      }
-     ]
+      "runs/47262023484/ci_03_schedule.png"
+     ],
+     "desc": "지금"
     },
     {
      "key": "1",
      "label": "단계별 머리줄 + 지도",
      "images": [
-      {
-       "url": "runs/47108071845/ci_03_schedule.png",
-       "cap": "시안 A"
-      }
-     ]
+      "runs/47108071845/ci_03_schedule.png"
+     ],
+     "desc": "시안 A"
     },
     {
      "key": "3",
      "label": "빈 날에 추천 사진 줄",
      "images": [
-      {
-       "url": "runs/47108076836/ci_03_schedule.png",
-       "cap": "시안 B"
-      }
-     ]
+      "runs/47108076836/ci_03_schedule.png"
+     ],
+     "desc": "시안 B"
     },
     {
      "key": "2",
      "label": "목록 먼저(지도는 버튼)",
      "images": [
-      {
-       "url": "runs/47123895678/ci_03_schedule.png",
-       "cap": "시안 C"
-      }
-     ]
+      "runs/47123895678/ci_03_schedule.png"
+     ],
+     "desc": "시안 C"
     }
    ],
    "source_task_ids": [
@@ -332,41 +314,33 @@
      "key": "0",
      "label": "지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_05_search.png",
-       "cap": "지금"
-      }
-     ]
+      "runs/47262023484/ci_05_search.png"
+     ],
+     "desc": "지금"
     },
     {
      "key": "1",
      "label": "허브 정리 — 내 도시 큰 사진 → 종류 → 저장한 곳",
      "images": [
-      {
-       "url": "runs/47108071845/ci_05_search.png",
-       "cap": "시안 A"
-      }
-     ]
+      "runs/47108071845/ci_05_search.png"
+     ],
+     "desc": "시안 A"
     },
     {
      "key": "2",
      "label": "사진 먼저 — 도시 사진 가로 줄",
      "images": [
-      {
-       "url": "runs/47108076836/ci_05_search.png",
-       "cap": "시안 B"
-      }
-     ]
+      "runs/47108076836/ci_05_search.png"
+     ],
+     "desc": "시안 B"
     },
     {
      "key": "3",
      "label": "지도가 첫 화면",
      "images": [
-      {
-       "url": "runs/47123895678/ci_05_search.png",
-       "cap": "시안 C"
-      }
-     ]
+      "runs/47123895678/ci_05_search.png"
+     ],
+     "desc": "시안 C"
     }
    ],
    "source_task_ids": [
@@ -389,41 +363,33 @@
      "key": "0",
      "label": "지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_04_talk.png",
-       "cap": "지금"
-      }
-     ]
+      "runs/47262023484/ci_04_talk.png"
+     ],
+     "desc": "지금"
     },
     {
      "key": "1",
      "label": "내 도시 글 먼저",
      "images": [
-      {
-       "url": "runs/47108071845/ci_04_talk.png",
-       "cap": "시안 A"
-      }
-     ]
+      "runs/47108071845/ci_04_talk.png"
+     ],
+     "desc": "시안 A"
     },
     {
      "key": "2",
      "label": "사진 격자 강화",
      "images": [
-      {
-       "url": "runs/47108076836/ci_04_talk.png",
-       "cap": "시안 B"
-      }
-     ]
+      "runs/47108076836/ci_04_talk.png"
+     ],
+     "desc": "시안 B"
     },
     {
      "key": "3",
      "label": "질문 먼저(게시판 목록)",
      "images": [
-      {
-       "url": "runs/47123895678/ci_04_talk.png",
-       "cap": "시안 C"
-      }
-     ]
+      "runs/47123895678/ci_04_talk.png"
+     ],
+     "desc": "시안 C"
     }
    ],
    "source_task_ids": [
@@ -445,30 +411,21 @@
      "key": "1",
      "label": "목록형 — 프로필 줄 → 지난 여행·저장한 곳·내 글 → 설정",
      "images": [
-      {
-       "url": "runs/47108071845/ci_06_settings.png",
-       "cap": ""
-      }
+      "runs/47108071845/ci_06_settings.png"
      ]
     },
     {
      "key": "2",
      "label": "프로필형 — 프로필(뱃지·글 격자)이 첫 화면, 설정은 톱니",
      "images": [
-      {
-       "url": "runs/47108076836/ci_06_settings.png",
-       "cap": ""
-      }
+      "runs/47108076836/ci_06_settings.png"
      ]
     },
     {
      "key": "3",
      "label": "여행 기록형 — 다녀온 여행 큰 카드가 맨 위",
      "images": [
-      {
-       "url": "runs/47123900447/ci_06_settings.png",
-       "cap": ""
-      }
+      "runs/47123900447/ci_06_settings.png"
      ]
     }
    ],
@@ -493,41 +450,33 @@
      "label": "밝게 고정 — 다크 모드는 나중에",
      "task_id": 152,
      "images": [
-      {
-       "url": "shots/2026-12-03/1796309163394-dark-L.png",
-       "cap": "라이트"
-      }
-     ]
+      "shots/2026-12-03/1796309163394-dark-L.png"
+     ],
+     "desc": "라이트"
     },
     {
      "key": "A",
      "label": "A 먹색(추천) — 아주 짙은 회색",
      "images": [
-      {
-       "url": "shots/2026-12-03/1796309165085-dark-A.png",
-       "cap": "A"
-      }
-     ]
+      "shots/2026-12-03/1796309165085-dark-A.png"
+     ],
+     "desc": "A"
     },
     {
      "key": "B",
      "label": "B 완전 검정 — OLED 배터리 절약",
      "images": [
-      {
-       "url": "shots/2026-12-03/1796309166415-dark-B.png",
-       "cap": "B"
-      }
-     ]
+      "shots/2026-12-03/1796309166415-dark-B.png"
+     ],
+     "desc": "B"
     },
     {
      "key": "C",
      "label": "C 따뜻한 밤 — 갈색 기운",
      "images": [
-      {
-       "url": "shots/2026-12-03/1796309167600-dark-C.png",
-       "cap": "C"
-      }
-     ]
+      "shots/2026-12-03/1796309167600-dark-C.png"
+     ],
+     "desc": "C"
     }
    ],
    "source_task_ids": [
@@ -547,32 +496,26 @@
      "key": "0",
      "label": "지금 — 구글 빨간 물방울",
      "images": [
-      {
-       "url": "runs/47164691872/ci_d06_detail.png",
-       "cap": "지금"
-      }
-     ]
+      "runs/47164691872/ci_d06_detail.png"
+     ],
+     "desc": "지금"
     },
     {
      "key": "A",
      "label": "A 진한 원 + 아래 이름표(다른 지도와 같은 문법)",
      "task_id": 182,
      "images": [
-      {
-       "url": "runs/47176352968/ci_d06_detail.png",
-       "cap": "A"
-      }
-     ]
+      "runs/47176352968/ci_d06_detail.png"
+     ],
+     "desc": "A"
     },
     {
      "key": "B",
      "label": "B 타비 레드 물방울 + 위 이름표",
      "images": [
-      {
-       "url": "runs/47176426106/ci_d06_detail.png",
-       "cap": "B"
-      }
-     ]
+      "runs/47176426106/ci_d06_detail.png"
+     ],
+     "desc": "B"
     }
    ],
    "source_task_ids": [
@@ -592,37 +535,21 @@
      "label": "반영 — 글자 크기·굵기가 단계표대로",
      "task_id": 173,
      "images": [
-      {
-       "url": "runs/47166011249/ci_d12_notification_settings.png",
-       "cap": "알림 설정"
-      },
-      {
-       "url": "runs/47166011249/ci_07_notice.png",
-       "cap": "공지사항"
-      },
-      {
-       "url": "runs/47166011249/ci_d15_support.png",
-       "cap": "고객센터"
-      }
-     ]
+      "runs/47166011249/ci_d12_notification_settings.png",
+      "runs/47166011249/ci_07_notice.png",
+      "runs/47166011249/ci_d15_support.png"
+     ],
+     "desc": "알림 설정 · 공지사항 · 고객센터"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47164691872/ci_d12_notification_settings.png",
-       "cap": "알림 설정(지금)"
-      },
-      {
-       "url": "runs/47164470616/ci_07_notice.png",
-       "cap": "공지사항(지금)"
-      },
-      {
-       "url": "runs/47164691872/ci_d15_support.png",
-       "cap": "고객센터(지금)"
-      }
-     ]
+      "runs/47164691872/ci_d12_notification_settings.png",
+      "runs/47164470616/ci_07_notice.png",
+      "runs/47164691872/ci_d15_support.png"
+     ],
+     "desc": "알림 설정(지금) · 공지사항(지금) · 고객센터(지금)"
     }
    ],
    "source_task_ids": [
@@ -641,37 +568,21 @@
      "label": "반영",
      "task_id": 159,
      "images": [
-      {
-       "url": "runs/47130842123/ci_d02_exchange.png",
-       "cap": "환율 상세"
-      },
-      {
-       "url": "runs/47130842123/ci_d07_anime.png",
-       "cap": "애니성지 상세"
-      },
-      {
-       "url": "runs/47130842123/ci_d17_post_create.png",
-       "cap": "글쓰기"
-      }
-     ]
+      "runs/47130842123/ci_d02_exchange.png",
+      "runs/47130842123/ci_d07_anime.png",
+      "runs/47130842123/ci_d17_post_create.png"
+     ],
+     "desc": "환율 상세 · 애니성지 상세 · 글쓰기"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47131718813/ci_d02_exchange.png",
-       "cap": "환율 상세(지금)"
-      },
-      {
-       "url": "runs/47131718813/ci_d07_anime.png",
-       "cap": "애니성지 상세(지금)"
-      },
-      {
-       "url": "runs/47131718813/ci_d17_post_create.png",
-       "cap": "글쓰기(지금)"
-      }
-     ]
+      "runs/47131718813/ci_d02_exchange.png",
+      "runs/47131718813/ci_d07_anime.png",
+      "runs/47131718813/ci_d17_post_create.png"
+     ],
+     "desc": "환율 상세(지금) · 애니성지 상세(지금) · 글쓰기(지금)"
     }
    ],
    "source_task_ids": [
@@ -690,37 +601,21 @@
      "label": "반영 — 앱 글자는 고정",
      "task_id": 160,
      "images": [
-      {
-       "url": "runs/47131104465/ci_01_home.png",
-       "cap": "홈(폰 글자 1.6배)"
-      },
-      {
-       "url": "runs/47131104465/ci_06_settings.png",
-       "cap": "설정(폰 글자 1.6배)"
-      },
-      {
-       "url": "runs/47131104465/ci_03_schedule.png",
-       "cap": "일정(폰 글자 1.6배)"
-      }
-     ]
+      "runs/47131104465/ci_01_home.png",
+      "runs/47131104465/ci_06_settings.png",
+      "runs/47131104465/ci_03_schedule.png"
+     ],
+     "desc": "홈(폰 글자 1.6배) · 설정(폰 글자 1.6배) · 일정(폰 글자 1.6배)"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47131099063/ci_01_home.png",
-       "cap": "홈(폰 글자 1.6배)(지금)"
-      },
-      {
-       "url": "runs/47131099063/ci_06_settings.png",
-       "cap": "설정(폰 글자 1.6배)(지금)"
-      },
-      {
-       "url": "runs/47131099063/ci_03_schedule.png",
-       "cap": "일정(폰 글자 1.6배)(지금)"
-      }
-     ]
+      "runs/47131099063/ci_01_home.png",
+      "runs/47131099063/ci_06_settings.png",
+      "runs/47131099063/ci_03_schedule.png"
+     ],
+     "desc": "홈(폰 글자 1.6배)(지금) · 설정(폰 글자 1.6배)(지금) · 일정(폰 글자 1.6배)(지금)"
     }
    ],
    "source_task_ids": [
@@ -739,37 +634,21 @@
      "label": "반영",
      "task_id": 179,
      "images": [
-      {
-       "url": "runs/47167226285/ci_05_search.png",
-       "cap": "둘러보기 검색창"
-      },
-      {
-       "url": "runs/47167226285/ci_d10_post_detail.png",
-       "cap": "글 상세(댓글 수)"
-      },
-      {
-       "url": "runs/47167226285/ci_t4_trip_edit.png",
-       "cap": "일정 편집"
-      }
-     ]
+      "runs/47167226285/ci_05_search.png",
+      "runs/47167226285/ci_d10_post_detail.png",
+      "runs/47167226285/ci_t4_trip_edit.png"
+     ],
+     "desc": "둘러보기 검색창 · 글 상세(댓글 수) · 일정 편집"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47164691872/ci_05_search.png",
-       "cap": "둘러보기 검색창(지금)"
-      },
-      {
-       "url": "runs/47164691872/ci_d10_post_detail.png",
-       "cap": "글 상세(댓글 수)(지금)"
-      },
-      {
-       "url": "runs/47164691872/ci_t4_trip_edit.png",
-       "cap": "일정 편집(지금)"
-      }
-     ]
+      "runs/47164691872/ci_05_search.png",
+      "runs/47164691872/ci_d10_post_detail.png",
+      "runs/47164691872/ci_t4_trip_edit.png"
+     ],
+     "desc": "둘러보기 검색창(지금) · 글 상세(댓글 수)(지금) · 일정 편집(지금)"
     }
    ],
    "source_task_ids": [
@@ -788,37 +667,21 @@
      "label": "반영",
      "task_id": 181,
      "images": [
-      {
-       "url": "runs/47179394048/ci_d03_travel_alert.png",
-       "cap": "여행 경보(경보 없음)"
-      },
-      {
-       "url": "runs/47179394048/ci_07_notice.png",
-       "cap": "공지사항"
-      },
-      {
-       "url": "runs/47179394048/ci_d05_category.png",
-       "cap": "카테고리 지도"
-      }
-     ]
+      "runs/47179394048/ci_d03_travel_alert.png",
+      "runs/47179394048/ci_07_notice.png",
+      "runs/47179394048/ci_d05_category.png"
+     ],
+     "desc": "여행 경보(경보 없음) · 공지사항 · 카테고리 지도"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47164691872/ci_d03_travel_alert.png",
-       "cap": "여행 경보(경보 없음)(지금)"
-      },
-      {
-       "url": "runs/47164691872/ci_07_notice.png",
-       "cap": "공지사항(지금)"
-      },
-      {
-       "url": "runs/47164691872/ci_d05_category.png",
-       "cap": "카테고리 지도(지금)"
-      }
-     ]
+      "runs/47164691872/ci_d03_travel_alert.png",
+      "runs/47164691872/ci_07_notice.png",
+      "runs/47164691872/ci_d05_category.png"
+     ],
+     "desc": "여행 경보(경보 없음)(지금) · 공지사항(지금) · 카테고리 지도(지금)"
     }
    ],
    "source_task_ids": [
@@ -837,25 +700,18 @@
      "label": "반영",
      "task_id": 161,
      "images": [
-      {
-       "url": "runs/47131220625/ci_04_talk.png",
-       "cap": "타비톡 첫 화면"
-      },
-      {
-       "url": "runs/47131220625/ci_d11_post_search.png",
-       "cap": "글 검색 화면(새로)"
-      }
-     ]
+      "runs/47131220625/ci_04_talk.png",
+      "runs/47131220625/ci_d11_post_search.png"
+     ],
+     "desc": "타비톡 첫 화면 · 글 검색 화면(새로)"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47164691872/ci_04_talk.png",
-       "cap": "타비톡 첫 화면(지금)"
-      }
-     ]
+      "runs/47164691872/ci_04_talk.png"
+     ],
+     "desc": "타비톡 첫 화면(지금)"
     }
    ],
    "source_task_ids": [
@@ -874,29 +730,19 @@
      "label": "반영",
      "task_id": 127,
      "images": [
-      {
-       "url": "runs/47123895678/ci_d04_translation.png",
-       "cap": "번역"
-      },
-      {
-       "url": "runs/47123895678/ci_d04b_phrase.png",
-       "cap": "자주 쓰는 문장"
-      }
-     ]
+      "runs/47123895678/ci_d04_translation.png",
+      "runs/47123895678/ci_d04b_phrase.png"
+     ],
+     "desc": "번역 · 자주 쓰는 문장"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_d04_translation.png",
-       "cap": "번역(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d04b_phrase.png",
-       "cap": "자주 쓰는 문장(지금)"
-      }
-     ]
+      "runs/47262023484/ci_d04_translation.png",
+      "runs/47262023484/ci_d04b_phrase.png"
+     ],
+     "desc": "번역(지금) · 자주 쓰는 문장(지금)"
     }
    ],
    "source_task_ids": [
@@ -915,37 +761,21 @@
      "label": "반영",
      "task_id": 129,
      "images": [
-      {
-       "url": "runs/47123895678/ci_d01_weather.png",
-       "cap": "날씨"
-      },
-      {
-       "url": "runs/47123895678/ci_d02_exchange.png",
-       "cap": "환율"
-      },
-      {
-       "url": "runs/47123895678/ci_d03_travel_alert.png",
-       "cap": "여행 경보"
-      }
-     ]
+      "runs/47123895678/ci_d01_weather.png",
+      "runs/47123895678/ci_d02_exchange.png",
+      "runs/47123895678/ci_d03_travel_alert.png"
+     ],
+     "desc": "날씨 · 환율 · 여행 경보"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_d01_weather.png",
-       "cap": "날씨(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d02_exchange.png",
-       "cap": "환율(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d03_travel_alert.png",
-       "cap": "여행 경보(지금)"
-      }
-     ]
+      "runs/47262023484/ci_d01_weather.png",
+      "runs/47262023484/ci_d02_exchange.png",
+      "runs/47262023484/ci_d03_travel_alert.png"
+     ],
+     "desc": "날씨(지금) · 환율(지금) · 여행 경보(지금)"
     }
    ],
    "source_task_ids": [
@@ -964,37 +794,21 @@
      "label": "반영",
      "task_id": 130,
      "images": [
-      {
-       "url": "runs/47123895678/ci_d14_emergency.png",
-       "cap": "긴급 연락처"
-      },
-      {
-       "url": "runs/47123895678/ci_d15_support.png",
-       "cap": "고객센터"
-      },
-      {
-       "url": "runs/47123895678/ci_d10_post_detail.png",
-       "cap": "글 상세"
-      }
-     ]
+      "runs/47123895678/ci_d14_emergency.png",
+      "runs/47123895678/ci_d15_support.png",
+      "runs/47123895678/ci_d10_post_detail.png"
+     ],
+     "desc": "긴급 연락처 · 고객센터 · 글 상세"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_d14_emergency.png",
-       "cap": "긴급 연락처(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d15_support.png",
-       "cap": "고객센터(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d10_post_detail.png",
-       "cap": "글 상세(지금)"
-      }
-     ]
+      "runs/47262023484/ci_d14_emergency.png",
+      "runs/47262023484/ci_d15_support.png",
+      "runs/47262023484/ci_d10_post_detail.png"
+     ],
+     "desc": "긴급 연락처(지금) · 고객센터(지금) · 글 상세(지금)"
     }
    ],
    "source_task_ids": [
@@ -1013,45 +827,21 @@
      "label": "반영",
      "task_id": 131,
      "images": [
-      {
-       "url": "runs/47123895678/ci_d12_notification_settings.png",
-       "cap": "알림 설정"
-      },
-      {
-       "url": "runs/47123895678/ci_d20_my_posts.png",
-       "cap": "내가 쓴 글"
-      },
-      {
-       "url": "runs/47123895678/ci_12_anime_list.png",
-       "cap": "애니성지"
-      },
-      {
-       "url": "runs/47123895678/ci_d05_category.png",
-       "cap": "카테고리"
-      }
-     ]
+      "runs/47123895678/ci_d12_notification_settings.png",
+      "runs/47123895678/ci_d20_my_posts.png",
+      "runs/47123895678/ci_12_anime_list.png"
+     ],
+     "desc": "알림 설정 · 내가 쓴 글 · 애니성지 · 카테고리"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_d12_notification_settings.png",
-       "cap": "알림 설정(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d20_my_posts.png",
-       "cap": "내가 쓴 글(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_12_anime_list.png",
-       "cap": "애니성지(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d05_category.png",
-       "cap": "카테고리(지금)"
-      }
-     ]
+      "runs/47262023484/ci_d12_notification_settings.png",
+      "runs/47262023484/ci_d20_my_posts.png",
+      "runs/47262023484/ci_12_anime_list.png"
+     ],
+     "desc": "알림 설정(지금) · 내가 쓴 글(지금) · 애니성지(지금) · 카테고리(지금)"
     }
    ],
    "source_task_ids": [
@@ -1070,45 +860,21 @@
      "label": "반영",
      "task_id": 132,
      "images": [
-      {
-       "url": "runs/47123895678/ci_d17_post_create.png",
-       "cap": "글쓰기"
-      },
-      {
-       "url": "runs/47123895678/ci_d08_facility.png",
-       "cap": "편의시설"
-      },
-      {
-       "url": "runs/47123895678/ci_d06_detail.png",
-       "cap": "장소 상세"
-      },
-      {
-       "url": "runs/47123895678/ci_d16_policy.png",
-       "cap": "약관"
-      }
-     ]
+      "runs/47123895678/ci_d17_post_create.png",
+      "runs/47123895678/ci_d08_facility.png",
+      "runs/47123895678/ci_d06_detail.png"
+     ],
+     "desc": "글쓰기 · 편의시설 · 장소 상세 · 약관"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_d17_post_create.png",
-       "cap": "글쓰기(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d08_facility.png",
-       "cap": "편의시설(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d06_detail.png",
-       "cap": "장소 상세(지금)"
-      },
-      {
-       "url": "runs/47262023484/ci_d16_policy.png",
-       "cap": "약관(지금)"
-      }
-     ]
+      "runs/47262023484/ci_d17_post_create.png",
+      "runs/47262023484/ci_d08_facility.png",
+      "runs/47262023484/ci_d06_detail.png"
+     ],
+     "desc": "글쓰기(지금) · 편의시설(지금) · 장소 상세(지금) · 약관(지금)"
     }
    ],
    "source_task_ids": [
@@ -1128,21 +894,17 @@
      "label": "반영",
      "task_id": 135,
      "images": [
-      {
-       "url": "runs/47123895678/ci_d21_review_write.png",
-       "cap": "리뷰 쓰기"
-      }
-     ]
+      "runs/47123895678/ci_d21_review_write.png"
+     ],
+     "desc": "리뷰 쓰기"
     },
     {
      "key": "off",
      "label": "안 함 — 지금 그대로",
      "images": [
-      {
-       "url": "runs/47262023484/ci_d21_review_write.png",
-       "cap": "리뷰 쓰기(지금)"
-      }
-     ]
+      "runs/47262023484/ci_d21_review_write.png"
+     ],
+     "desc": "리뷰 쓰기(지금)"
     }
    ],
    "source_task_ids": [

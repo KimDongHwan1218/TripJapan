@@ -137,6 +137,14 @@ dec("홈", "관리자 사이트 배너(히어로·광고)를 홈에", [
     {"key": "c", "label": "그대로 두기", "images": []},
 ], [206])
 
+# 서버 시안 보드는 선택지 그림을 경로 문자열 목록으로 받음(설명 글은 cap 대신 desc에)
+for d in decisions:
+    for o in d["options"]:
+        caps = [i["cap"] for i in o["images"] if i.get("cap")]
+        if caps and not o.get("desc"):
+            o["desc"] = " · ".join(caps)
+        o["images"] = [i["url"] for i in o["images"]][:3]
+
 out = {"variants": variants, "decisions": decisions,
        "moved_task_ids": sorted({t for d in decisions for t in d["source_task_ids"]})}
 json.dump(out, open(os.path.join(os.path.dirname(__file__), "..", "docs", "research", "design-board.seed.json"), "w"),
