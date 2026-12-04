@@ -19,7 +19,7 @@ const ALL = "전체";
 export default function CommunityScreenContainer() {
   const navigation = useNavigation<CommunityNav>();
   const route = useRoute();
-  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore } = useCommunity();
+  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError } = useCommunity();
   const { user } = useAuth();
   const [tab, setTab] = useState<TalkTab>("photo");
   const [refreshing, setRefreshing] = useState(false);
@@ -65,6 +65,9 @@ export default function CommunityScreenContainer() {
   const cityReviews = activeTrip ? getPosts(ALL).filter((x) => x.trip?.city === activeTrip.city).slice(0, 3) : [];
   const myId = user?.id != null ? Number(user.id) : null;
 
+  // 사진 탭 덩어리(memo)가 다시 만들어지지 않게 같은 함수 유지
+  const openPost = useCallback((postId: number) => navigation.navigate("PostDetailScreen", { postId }), [navigation]);
+
   return (
     <CommunityScreenView
       tab={tab}
@@ -72,12 +75,13 @@ export default function CommunityScreenContainer() {
       posts={posts}
       flatListRef={flatListRef}
       loading={isLoading(category)}
+      error={getError(category)}
       loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
       userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
-      onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
+      onPressPost={openPost}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}

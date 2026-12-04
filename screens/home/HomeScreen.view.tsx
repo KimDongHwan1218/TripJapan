@@ -8,19 +8,19 @@ import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
 import { useTaviPick } from "./components/sections/shared";
 import { LinkTitle, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 홈 — 정보 구조 A「여행 중심」(2026-12-03 사용자 #50: 화면마다 무엇을 먼저 보여야 하나부터).
 // 홈의 질문은 하나: "내 여행, 지금 뭘 하면 되지?" → 위계 1. 내 여행(언제·어디·얼마나 준비됐나) 2. 오늘(첫날) 일정 3. 그 도시의 날씨·환율.
 // - 여행이 없으면 1순위는 "여행 만들기" 하나 — 도시 사진은 만들기의 첫 단계(누르면 그 도시로 만들기)로만.
 // - 뺀 것: 여행자들의 사진(타비톡 탭이 따로 있음), 타비톡 바로가기 칸(탭 바와 중복).
-const CATEGORY_LABEL: Record<string, string> = { attraction: "관광", restaurant: "맛집", cafe: "카페", shopping: "쇼핑" };
 
 function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
   return (
@@ -61,7 +61,7 @@ export default function HomeScreenView(p: HomeProps) {
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
           <Text style={[type.t2, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
 
@@ -161,7 +161,7 @@ export default function HomeScreenView(p: HomeProps) {
                 uri={pl.thumbnail_url}
                 category={pl.category}
                 title={pl.name_ko || pl.name}
-                sub={CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
+                sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
                 onPress={() => openPlace(pl)}
               />
             ))}

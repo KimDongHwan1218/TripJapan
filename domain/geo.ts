@@ -10,7 +10,10 @@ export function distanceKm(a: { latitude: number; longitude: number }, b: { lati
 
 // "350m" / "1.2km" / "12km"
 export function formatKm(km: number) {
-  if (km < 1) return `${Math.round(km * 100) * 10}m`;
-  if (km < 10) return `${km.toFixed(1)}km`;
+  // 0.995~0.999km가 "1000m", 9.95~9.99km가 "10.0km"로 보이던 것 → 먼저 반올림한 값으로 단위를 고름(2026-12-02 오토파일럿)
+  const m = Math.round(km * 100) * 10;
+  if (m < 1000) return `${m}m`;
+  const k1 = Math.round(km * 10) / 10;
+  if (k1 < 10) return `${k1.toFixed(1)}km`;
   return `${Math.round(km)}km`;
 }

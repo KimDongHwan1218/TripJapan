@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollView } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollView, Alert, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,11 +7,15 @@ import { SubTop } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Lang = "ko" | "ja";
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
 
 export default function ImageTranslationScreen() {
+  // 번역 서버는 로그인한 사람 단위로 요청을 셈(사용자 #62, 서버 autopilot/translate-login) — 옛 앱처럼 토큰 없이 보내면 나중엔 막힘
+  const { accessToken } = useAuth();
+  const authHeader: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [originalText, setOriginalText] = useState("");
@@ -21,14 +25,29 @@ export default function ImageTranslationScreen() {
   const targetLang: Lang = sourceLang === "ja" ? "ko" : "ja";
   const titleLine1 = sourceLang === "ja" ? "이미지로" : "이미지를";
 
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") return;
+  // 여행 중엔 메뉴판·간판을 바로 찍는 일이 많아서 카메라도(예전엔 앨범만 — 카메라 아이콘인데 앨범이 열렸음)
+  const pickImage = async (from: "camera" | "library" = "library") => {
+    const perm =
+      from === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    // 예전엔 거부하면 아무 반응이 없어서 버튼이 고장 난 것처럼 보였음
+    if (perm.status !== "granted") {
+      const what = from === "camera" ? "카메라" : "사진";
+      Alert.alert(`${what} 접근이 필요해요`, `번역할 사진을 ${from === "camera" ? "찍으려면" : "고르려면"} 설정에서 ${what} 접근을 허용해 주세요.`, [
+        { text: "닫기", style: "cancel" },
+        { text: "설정 열기", onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
 
-    const picked = await ImagePicker.launchImageLibraryAsync({
+    const options: ImagePicker.ImagePickerOptions = {
       allowsEditing: true,
-      quality: 1,
-    });
+      // 원본(quality 1)은 요즘 폰 사진이 5~15MB라 올리는 데 오래 걸리고 서버 크기 제한에 걸림. 글자 인식엔 0.7이면 충분
+      quality: 0.7,
+    };
+    const picked =
+      from === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     if (picked.canceled) return;
 
     const uri = picked.assets[0].uri;
@@ -54,10 +73,23 @@ export default function ImageTranslationScreen() {
       // 서버 라우트는 /translate/image — 예전 주소(/image-translate)는 404였음
       const res = await fetch(`${SERVER_URL}/translate/image`, {
         method: "POST",
-        headers: { "Content-Type": "multipart/form-data" },
+        headers: { "Content-Type": "multipart/form-data", ...authHeader },
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      // 예전엔 서버 오류(글자 없음 400, 크기 초과 413, 500)도 전부 "번역 결과가 없어요"로 보여 원인을 몰랐음
+      if (!res.ok) {
+        setResult(
+          res.status === 401
+            ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요."
+            : res.status === 400
+            ? "⚠️ 사진에서 글자를 찾지 못했어요. 글자가 크고 또렷하게 나온 사진으로 다시 해 보세요."
+            : res.status === 413
+              ? "⚠️ 사진이 너무 커요. 글자 부분만 잘라서 다시 해 보세요."
+              : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.",
+        );
+        return;
+      }
       setOriginalText(data.originalText ?? "");
       setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
@@ -74,20 +106,32 @@ export default function ImageTranslationScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* 홈_번역 스타일: 두줄 제목 */}
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        <LanguageBar source={sourceLang} onSwap={() => { setSourceLang((p) => p === "ko" ? "ja" : "ko"); setImageUri(null); setResult(""); }} />
+        <LanguageBar source={sourceLang} onSwap={() => { setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
 
         {/* 이미지 선택 영역 — 320×164 맞춤 */}
-        <TouchableOpacity style={styles.imageArea} onPress={pickImage} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.imageArea} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="앨범에서 사진 고르기">
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
           ) : (
             <View style={styles.imagePlaceholder}>
               <Ionicons name="camera-outline" size={36} color={colors.neutral300} />
-              <Text style={styles.imagePlaceholderText}>이미지를 선택하세요</Text>
-              <Text style={styles.imagePlaceholderSub}>갤러리에서 사진을 선택합니다</Text>
+              <Text style={styles.imagePlaceholderText}>메뉴판·간판 사진을 골라 주세요</Text>
+              <Text style={styles.imagePlaceholderSub}>누르면 앨범이 열려요</Text>
             </View>
           )}
         </TouchableOpacity>
+
+        {/* 바로 찍기 / 앨범 */}
+        <View style={styles.sourceRow}>
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("camera")} activeOpacity={0.7}>
+            <Ionicons name="camera-outline" size={18} color={colors.textPrimary} />
+            <Text style={styles.sourceText}>사진 찍기</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("library")} activeOpacity={0.7}>
+            <Ionicons name="images-outline" size={18} color={colors.textPrimary} />
+            <Text style={styles.sourceText}>앨범에서 고르기</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* 번역하기 버튼 — Figma: 308×50 pill */}
         <TouchableOpacity
@@ -150,8 +194,8 @@ const styles = StyleSheet.create({
 
   // 이미지 영역: 홈_번역 textarea와 같은 위치/크기
   imageArea: {
+    // 폭은 화면에 맞춰 늘어남(예전 width 320 고정 → 360보다 넓은 폰에서 오른쪽이 비어 왼쪽으로 쏠림)
     marginHorizontal: 20,
-    width: 320,
     height: 164,
     borderWidth: 1.5,
     borderColor: colors.border,
@@ -169,10 +213,22 @@ const styles = StyleSheet.create({
   imagePlaceholderText: { fontSize: 14, fontWeight: "600", color: colors.textTertiary },
   imagePlaceholderSub: { fontSize: 12, color: colors.neutral300 },
 
+  sourceRow: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12 },
+  sourceBtn: {
+    flex: 1,
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.neutral100,
+  },
+  sourceText: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
+
   button: {
-    marginHorizontal: 28,
+    marginHorizontal: 26, // Figma x=26·308(360 화면) — 넓은 폰에선 같이 늘어남
     marginTop: 20,
-    width: 308,
     height: 50,
     backgroundColor: colors.primary,
     borderRadius: radius.pill,

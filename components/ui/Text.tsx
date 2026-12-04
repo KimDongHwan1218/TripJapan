@@ -34,7 +34,7 @@ const RN_DEFAULT_FONT_SIZE = 14;
 
 function withPretendard(style: TextProps["style"]) {
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
-  // 직접 fontFamily를 지정한 경우(SpaceMono 등)는 그대로 둠
+  // 직접 fontFamily를 지정한 경우(고정폭 글꼴 등)는 그대로 둠
   if (flat.fontFamily && !flat.fontFamily.startsWith("Pretendard")) return style;
   const family = FAMILY_BY_WEIGHT[String(flat.fontWeight ?? "400")] ?? FONT_FAMILY.regular;
   const extra: TextStyle = { fontFamily: family, fontWeight: undefined };

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, Linking } from "react-native";
+import { View, StyleSheet, ScrollView, Linking, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
@@ -28,9 +28,10 @@ const SAY = [
   { ko: "한국어 할 수 있는 분 있나요?", ja: "韓国語を話せる人はいますか？" },
 ];
 
-// canOpenURL은 안드로이드 11+에서 tel: 조회 선언이 없으면 false라 "연결 불가"로 막혔음 → 바로 열고 실패만 무시
+// canOpenURL은 안드로이드 11+에서 tel: 조회 선언이 없으면 false라 "연결 불가"로 막혔음 → 바로 열고 실패할 때만 안내
+// (예전엔 실패를 조용히 삼켜 태블릿 등에서 눌러도 무반응 — master 2026-12-03 버그 찾기)
 function call(number: string) {
-  Linking.openURL(`tel:${number.replace(/[^0-9+]/g, "")}`).catch(() => {});
+  Linking.openURL(`tel:${number.replace(/[^0-9+]/g, "")}`).catch(() => Alert.alert("전화 연결 불가", "이 기기에서는 전화를 지원하지 않아요."));
 }
 
 export default function EmergencyContactsScreen() {

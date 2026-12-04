@@ -33,11 +33,11 @@ appId: com.hwan1218.tripjapan
     visible: "무엇을 찾고 있나요."
     timeout: 10000
 - takeScreenshot: tour_05_검색허브
-- tapOn: "관광지"
+- tapOn: "관광"
 - extendedWaitUntil:
     visible: ".*지역.*|교토|도쿄"
     timeout: 10000
-- takeScreenshot: tour_06_관광지
+- takeScreenshot: tour_06_관광
 - back
 - tapOn:
     id: "tab-settings"

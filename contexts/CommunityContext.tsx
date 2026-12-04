@@ -76,6 +76,8 @@ type CommunityContextType = {
   isLoadingMore: (category: string) => boolean;
   hasMore: (category: string) => boolean;
   getError: (category: string) => string | null;
+  removePost: (postId: number) => void;
+  markAllStale: () => void;
 };
 
 const CommunityContext = createContext<CommunityContextType | null>(null);
@@ -108,12 +110,19 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       commentsCount: p.comments_count ?? 0,
     }));
 
+  // 게시판별 요청 번호 — "더 보기" 도중 새로고침이 먼저 끝나면, 늦게 온 더 보기 응답이 옛 목록+2페이지로
+  // 새 목록을 덮었음(2026-12-02 코드 리뷰). 첫 페이지를 다시 받을 때마다 번호를 올리고, 번호가 바뀐 응답은 버림
+  const listSeq = useRef<Record<string, number>>({});
+
   // 첫 페이지 로드
   const fetchPosts = useCallback(async (category: string, seed?: Post[]) => {
-    patchState(category, { loading: true, error: null, ...(seed?.length ? { posts: seed } : null) });
+    const my = (listSeq.current[category] = (listSeq.current[category] ?? 0) + 1);
+    patchState(category, { loading: true, loadingMore: false, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
       const res = await fetch(buildUrl(category, 0));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
+      if (my !== listSeq.current[category]) return;
       const posts = mapPosts(data);
       patchState(category, {
         posts,
@@ -122,12 +131,30 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
         loading: false,
       });
     } catch {
+      if (my !== listSeq.current[category]) return;
       patchState(category, { loading: false, error: "게시글을 불러오지 못했어요." });
     }
   }, [patchState]);
 
   // 캐시 있으면 skip
+  // 글을 쓰거나 고친 뒤엔 이미 받아 둔 게시판도 옛것 — 예전엔 '전체'만 새로 받아서 다른 게시판 탭에
+  // 새 글·고친 제목이 안 보였음(2026-12-02 8회차). 다음에 그 게시판을 열 때 새로 받음(받는 동안은 지금 목록을 보여 줌)
+  const stale = useRef(new Set<string>());
+  const markAllStale = useCallback(() => {
+    Object.keys(stateByCategory).forEach((c) => stale.current.add(c));
+  }, [stateByCategory]);
+
+  // 지운 글은 모든 게시판 목록에서 바로 뺌 — 예전엔 상세에서 지우고 돌아오면 목록에 남아 있고 누르면 오류
+  const removePost = useCallback((postId: number) => {
+    setStateByCategory((prev) => {
+      const next: Record<string, CategoryState> = {};
+      for (const [c, s] of Object.entries(prev)) next[c] = { ...s, posts: s.posts.filter((p) => p.id !== postId) };
+      return next;
+    });
+  }, []);
+
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
+    if (stale.current.delete(category)) return fetchPosts(category);
     if (stateByCategory[category]?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
     const seed = (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
@@ -144,19 +171,25 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     const s = stateByCategory[category] ?? DEFAULT_STATE;
     if (s.loadingMore || !s.hasMore || s.loading) return;
 
+    const my = listSeq.current[category] ?? 0;
     patchState(category, { loadingMore: true });
     try {
       const res = await fetch(buildUrl(category, s.offset));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
+      if (my !== (listSeq.current[category] ?? 0)) return; // 그 사이 새로고침됨 → 버림
       const newPosts = mapPosts(data);
-      patchState(category, {
-        posts: [...s.posts, ...newPosts],
-        offset: s.offset + newPosts.length,
-        hasMore: newPosts.length === PAGE_SIZE,
-        loadingMore: false,
+      // 합치기는 지금 목록 기준(만들 때의 s.posts가 아니라), 겹친 글은 한 번만
+      setStateByCategory((prev) => {
+        const cur = prev[category] ?? DEFAULT_STATE;
+        const seen = new Set(cur.posts.map((p) => p.id));
+        const merged = [...cur.posts, ...newPosts.filter((p) => !seen.has(p.id))];
+        return { ...prev, [category]: { ...cur, posts: merged, offset: cur.offset + newPosts.length, hasMore: newPosts.length === PAGE_SIZE, loadingMore: false } };
       });
     } catch {
-      patchState(category, { loadingMore: false });
+      if (my !== (listSeq.current[category] ?? 0)) return;
+      // 실패해도 hasMore가 그대로면 목록 끝에 닿을 때마다 계속 다시 요청했음 → 멈추고, 당겨서 새로고침하면 다시 열림
+      patchState(category, { loadingMore: false, hasMore: false });
     }
   }, [stateByCategory, patchState]);
 
@@ -194,7 +227,9 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     isLoadingMore,
     hasMore,
     getError,
-  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError]);
+    removePost,
+    markAllStale,
+  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError, removePost, markAllStale]);
 
   return (
     <CommunityContext.Provider value={value}>

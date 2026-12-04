@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MapView, { Region } from "react-native-maps";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -7,20 +7,14 @@ import { useTrip } from "@/contexts/TripContext";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import CategoryScreenView, { CATS } from "./CategoryScreen.view";
-import { usePlacesInBounds, type Bounds } from "./hooks/usePlacesInBounds";
+import type { Place } from "./hooks/usePlaces";
+import { usePlacesInBounds, toBounds, categoryStartRegion, type Bounds } from "./hooks/usePlacesInBounds";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
 
 // 검색 카테고리 = 지도 + 사진 시트(아티팩트 3차 "검색 — 지도 + 사진 시트", 2026-11-16 사용자 "이름 목록은 멍청해. 지도에서의 위치와 사진이 중요").
 // 지역 고르기 대신 지도를 움직이고 "이 지역 다시 찾기". 처음엔 여행 중인 도시(없으면 도쿄)
-const toBounds = (r: Region): Bounds => ({
-  minLat: r.latitude - r.latitudeDelta / 2,
-  maxLat: r.latitude + r.latitudeDelta / 2,
-  minLng: r.longitude - r.longitudeDelta / 2,
-  maxLng: r.longitude + r.longitudeDelta / 2,
-});
-
 export default function CategoryScreenContainer() {
   const navigation = useNavigation<Nav>();
   const { categoryKey, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
@@ -36,11 +30,8 @@ export default function CategoryScreenContainer() {
   const me = useMyLocation();
   const city = (regionParam ?? activeTrip?.city ?? "Tokyo") as TripCity;
   const meta = CITY_META[city] ?? CITY_META.Tokyo;
-  // 도시 전체보다 조금 좁게 — 시내 중심이 보이는 정도
-  const initialRegion = useMemo<Region>(
-    () => ({ latitude: meta.center.lat, longitude: meta.center.lng, latitudeDelta: meta.region.latDelta * 0.6, longitudeDelta: meta.region.lngDelta * 0.6 }),
-    [meta]
-  );
+  // 처음 보이는 영역은 홈 미리 받기와 같아야 캐시가 맞음(usePlacesInBounds)
+  const initialRegion = useMemo<Region>(() => categoryStartRegion(meta.key), [meta]);
 
   const mapRef = useRef<MapView>(null);
   const [cat, setCat] = useState(categoryKey);
@@ -67,6 +58,9 @@ export default function CategoryScreenContainer() {
     Math.abs(region.longitude - searchedAt.longitude) > searchedAt.longitudeDelta * 0.3 ||
     region.latitudeDelta / searchedAt.latitudeDelta > 1.6 ||
     region.latitudeDelta / searchedAt.latitudeDelta < 0.5;
+
+  // 시트 카드(memo)가 지도를 끌 때 다시 그려지지 않게 같은 함수를 유지
+  const openDetail = useCallback((p: Place) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source }), [navigation]);
 
   const area = searchedAt === initialRegion ? meta.label.ko : "이 지역";
   const catLabel = CATS.find((c) => c.key === cat)?.label ?? "장소";
@@ -101,7 +95,7 @@ export default function CategoryScreenContainer() {
         setBounds(toBounds(region));
       }}
       onSelect={setSelected}
-      onOpen={(p) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source })}
+      onOpen={openDetail}
     />
   );
 }

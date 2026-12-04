@@ -7,6 +7,7 @@ import { SubTop } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Lang = "ko" | "ja";
 
@@ -37,6 +38,9 @@ const STT_RECORDING_OPTIONS: Audio.RecordingOptions = {
 };
 
 export default function VoiceTranslationScreen() {
+  // 번역 서버는 로그인한 사람 단위로 요청을 셈(사용자 #62, 서버 autopilot/translate-login) — 옛 앱처럼 토큰 없이 보내면 나중엔 막힘
+  const { accessToken } = useAuth();
+  const authHeader: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [isRecording, setIsRecording] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -130,9 +134,11 @@ export default function VoiceTranslationScreen() {
 
       const sttRes = await fetch(`${ENV.TRANSLATION_SERVER_URL}/translate/stt`, {
         method: "POST",
+        headers: authHeader,
         body: formData,
       });
 
+      if (sttRes.status === 401) throw new Error("login");
       if (!sttRes.ok) throw new Error("STT failed");
 
       const { text } = await sttRes.json();
@@ -142,16 +148,18 @@ export default function VoiceTranslationScreen() {
       const targetLang: Lang = sourceLang === "ko" ? "ja" : "ko";
       const transRes = await fetch(`${ENV.TRANSLATION_SERVER_URL}/translate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeader },
         body: JSON.stringify({ text, source: sourceLang, target: targetLang }),
       });
 
+      if (transRes.status === 401) throw new Error("login");
       if (!transRes.ok) throw new Error("Translation failed");
 
       const { translatedText } = await transRes.json();
       setResult(translatedText);
-    } catch {
-      Alert.alert("오류", "음성 인식에 실패했어요.\n다시 시도해주세요.");
+    } catch (e) {
+      if ((e as Error)?.message === "login") Alert.alert("로그인이 필요해요", "로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요.");
+      else Alert.alert("오류", "음성 인식에 실패했어요.\n다시 시도해주세요.");
     } finally {
       setLoading(false);
     }
