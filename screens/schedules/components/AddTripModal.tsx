@@ -12,6 +12,7 @@ import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator
 import { BottomCTA, Button, BackButton } from "@/components/kit";
 import { CityStep, DateStep } from "./AddTripSteps";
 import { ymd } from "@/domain/scheduleStatus";
+import { errorText } from "@/utils/korean";
 
 export interface AddTripModalProps {
   visible: boolean;
@@ -126,8 +127,10 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
       });
     } catch (e: any) {
       console.error("여행 생성 오류:", e);
-      const message = e?.response?.data?.message || e?.message || "여행 생성에 실패했어요. 잠시 후 다시 시도해주세요.";
-      showToast(message, "error");
+      // axios는 서버가 message 없이 실패하면 'Request failed with status code 404'(영어)를 던짐 → 한글 메시지만 보여 줌(30회차)
+      const fallback = "여행 생성에 실패했어요. 잠시 후 다시 시도해주세요.";
+      const serverMsg = e?.response?.data?.message;
+      showToast(errorText(typeof serverMsg === "string" ? { message: serverMsg } : e, fallback), "error");
     } finally {
       setLoading(false);
     }
