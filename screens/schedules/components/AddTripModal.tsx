@@ -15,7 +15,8 @@ import { ymd } from "@/domain/scheduleStatus";
 
 export interface AddTripModalProps {
   visible: boolean;
-  onClose: () => void;
+  /** created=true면 여행을 만들고 닫힘(취소·뒤로가 아님) */
+  onClose: (created?: boolean) => void;
   initialCity?: TripCity | null;
 }
 
@@ -73,12 +74,12 @@ export default function AddTripModal({ visible, onClose, initialCity }: AddTripM
     }
   }, [visible, initialCity]);
 
-  const resetAndClose = () => {
+  const resetAndClose = (created = false) => {
     setStep(1);
     setSelectedCity(null);
     setStart("");
     setEnd("");
-    onClose();
+    onClose(created);
   };
 
   // 앞 화면에서 도시를 골라 왔다면 뒤로는 그 화면으로. 도시 목록을 끼워 넣으면 온 적 없는 화면이 나옴(2026-11-07 사용자)
@@ -92,7 +93,7 @@ export default function AddTripModal({ visible, onClose, initialCity }: AddTripM
     setLoading(true);
     try {
       const trip = await createTrip({ city: selectedCity, start_date: start, end_date: end });
-      resetAndClose();
+      resetAndClose(true);
       navigation.navigate("SchedulingScreen", {
         id: trip.id,
         title: trip.city,

@@ -21,6 +21,10 @@ export function useWeather(city: string) {
     let alive = true;
     const coords = resolveCoords(city);
     setFailed(false);
+    // 도시가 바뀌면 옛 도시 기온을 지움 — 예전엔 새 도시 요청이 늦거나 실패하면 삿포로 이름 옆에 도쿄 기온·날씨가 남았고,
+    // 실패해도 값이 있어서 '불러오지 못했어요'도 안 떴음(2026-12-04 25회차)
+    setTemperature(null);
+    setWeatherCode(null);
     fetchWeather({ lat: coords.lat, lon: coords.lon, current: "temperature_2m,weather_code" })
       .then((data) => {
         if (!alive) return;
