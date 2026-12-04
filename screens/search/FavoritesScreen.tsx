@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, FlatList, Image } from "react-native";
+import { View, TouchableOpacity, StyleSheet, SectionList, Image } from "react-native";
 import Text from "@/components/ui/Text";
 import MapView, { Region } from "react-native-maps";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
@@ -8,18 +8,22 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SubTop } from "@/components/kit";
+import Spinner from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
-import { cityRegion, DEFAULT_CITY } from "@/constants/cities";
+import { cityRegion, DEFAULT_CITY, CITY_META, nearestCity } from "@/constants/cities";
+import { useTrip } from "@/contexts/TripContext";
+import { koreanOnly } from "@/utils/korean";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
 
 
 export default function FavoritesScreen() {
   const navigation = useNavigation<Nav>();
-  const { favorites } = useFavorites();
+  const { favorites, loadState, reload } = useFavorites();
   const [view, setView] = useState<"list" | "map">("list");
   const [selectedFav, setSelectedFav] = useState<FavoritePlace | null>(null);
 
@@ -48,6 +52,27 @@ export default function FavoritesScreen() {
     [favorites, region]
   );
 
+  // 정보 구조(2026-12-03 ia-audit 즐겨찾기): 예전엔 도시·종류 구분 없이 한 줄이고, 애니 작품 하트 한 번에 성지 수십 곳이 들어와 목록을 덮었음.
+  // 1순위 = 내 여행 도시에 있는 저장한 곳 → 도시별 묶음(내 여행 도시 먼저, 많은 순), 애니성지는 맨 끝에 접힌 한 묶음.
+  const { activeTrip } = useTrip();
+  const [animeOpen, setAnimeOpen] = useState(false);
+  const sections = useMemo(() => {
+    const mine = activeTrip ? CITY_META[activeTrip.city]?.label.ko : undefined;
+    const m = new Map<string, FavoritePlace[]>();
+    const anime: FavoritePlace[] = [];
+    favorites.forEach((f) => {
+      if (f.category === "anime") return anime.push(f);
+      const c = f.latitude != null && f.longitude != null ? nearestCity(f.latitude, f.longitude) : null;
+      const k = c ? CITY_META[c].label.ko : "그 밖의 지역";
+      m.set(k, [...(m.get(k) ?? []), f]);
+    });
+    const out = [...m.entries()]
+      .sort((a, b) => (a[0] === mine ? -1 : b[0] === mine ? 1 : a[0] === "그 밖의 지역" ? 1 : b[0] === "그 밖의 지역" ? -1 : b[1].length - a[1].length))
+      .map(([title, data]) => ({ title: title === mine ? `${title} · 내 여행 도시` : title, count: data.length, data, anime: false }));
+    if (anime.length) out.push({ title: "애니성지", count: anime.length, data: animeOpen ? anime : [], anime: true });
+    return out;
+  }, [favorites, activeTrip, animeOpen]);
+
   const handlePressPlace = (placeId: number | string, source?: "youtuber") => {
     navigation.navigate("DetailScreen", { placeId, source });
   };
@@ -61,27 +86,45 @@ export default function FavoritesScreen() {
           {favorites.length > 0 ? `저장된 장소 ${favorites.length}곳` : "저장된 장소 없음"}
         </Text>
         <View style={styles.toggle}>
-          <TouchableOpacity style={[styles.toggleBtn, view === "list" && styles.toggleBtnActive]} onPress={() => setView("list")}>
+          <TouchableOpacity style={[styles.toggleBtn, view === "list" && styles.toggleBtnActive]} onPress={() => setView("list")} accessibilityRole="button" accessibilityLabel="목록으로 보기" accessibilityState={{ selected: view === "list" }}>
             <Ionicons name="list" size={20} color={view === "list" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")}>
+          <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")} accessibilityRole="button" accessibilityLabel="지도로 보기" accessibilityState={{ selected: view === "map" }}>
             <Ionicons name="map" size={20} color={view === "map" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
         </View>
       </View>
 
-      {favorites.length === 0 ? (
+      {favorites.length === 0 && loadState === "loading" ? (
+        <Spinner fullscreen />
+      ) : favorites.length === 0 && loadState === "error" ? (
+        <EmptyState title="즐겨찾기를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={reload} />
+      ) : favorites.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="heart-outline" size={48} color={colors.neutral300} />
           <Text style={styles.emptyText}>즐겨찾기한 장소가 없어요</Text>
           <Text style={styles.emptySubText}>장소 상세 아래 하트를 눌러 저장해 보세요</Text>
         </View>
       ) : view === "list" ? (
-        <FlatList
+        <SectionList
           style={styles.resultsList}
-          data={favorites}
+          sections={sections}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.listContent}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => (
+            <TouchableOpacity
+              style={styles.sectionHead}
+              disabled={!section.anime}
+              onPress={() => setAnimeOpen((v) => !v)}
+              activeOpacity={0.7}
+              accessibilityLabel={section.anime ? `애니성지 ${animeOpen ? "접기" : "펼치기"}` : undefined}
+            >
+              <Text style={styles.sectionTitle}>{section.title}</Text>
+              <Text style={styles.sectionCount}>{section.count}</Text>
+              {section.anime ? <Ionicons name={animeOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.neutral500} /> : null}
+            </TouchableOpacity>
+          )}
           renderItem={({ item }) => <FavoriteRow item={item} onPressPlace={handlePressPlace} />}
         />
       ) : (
@@ -124,7 +167,7 @@ export default function FavoritesScreen() {
                 <Text style={styles.mapCardAddr} numberOfLines={1}>{selectedFav.address}</Text>
                 <Text style={styles.mapCardLink}>상세보기 →</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setSelectedFav(null)} style={styles.mapCardClose}>
+              <TouchableOpacity onPress={() => setSelectedFav(null)} style={styles.mapCardClose} accessibilityRole="button" accessibilityLabel="장소 카드 닫기">
                 <Ionicons name="close" size={16} color={colors.neutral500} />
               </TouchableOpacity>
             </View>
@@ -153,13 +196,17 @@ function FavoriteRow({
       )}
       <View style={styles.rowInfo}>
         <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
-        <Text style={styles.rowAddr} numberOfLines={1}>{item.address}</Text>
+        {/* 주소가 일본어일 수 있음 — 상세·편의시설처럼 한국어만(없으면 줄을 비움) */}
+        {koreanOnly(item.address) ? <Text style={styles.rowAddr} numberOfLines={1}>{koreanOnly(item.address)}</Text> : null}
       </View>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 20, paddingBottom: 8 },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.textPrimary },
+  sectionCount: { fontSize: 14, fontWeight: "600", color: colors.textTertiary, flex: 1 },
   container: { flex: 1, backgroundColor: colors.surface },
   header: {
     flexDirection: "row",

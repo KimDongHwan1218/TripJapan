@@ -43,6 +43,8 @@ export default function ImageLightbox({ images, visible, initialIndex, onClose }
         <TouchableOpacity
           style={[styles.closeBtn, { top: insets.top + 12 }]}
           onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="사진 닫기"
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
           <Ionicons name="close" size={24} color={colors.textWhite} />

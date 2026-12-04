@@ -50,6 +50,8 @@ type TripContextType = {
   schedules: Schedule[];
 
   createTrip: (payload: { city: TripCity; start_date: string; end_date: string }) => Promise<Trip>;
+  // 지난 여행 일정을 그대로 새 여행으로(서버 POST /trips/:id/copy) — 같은 도시·일수, 시작일만 새로
+  copyTrip: (tripId: number, start_date: string) => Promise<Trip>;
   deleteTrip: (tripId: number) => Promise<void>;
   addSchedule: (tripdayid: number, payload: any) => Promise<void>;
   updateSchedule: (scheduleid: number, payload: any) => Promise<void>;
@@ -72,12 +74,27 @@ const API_BASE = ENV.API_BASE_URL;
 
 export function TripProvider({ children }: { children: React.ReactNode }) {
   const { accessToken, refreshAccessToken, user } = useAuth();
-  const authHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
   // 불러오기 함수는 토큰을 ref로 읽음 — 예전엔 accessToken이 의존성이라, 앱 시작 직후 백그라운드
   // 토큰 갱신(AuthContext)이 끝나 토큰이 바뀌면 여행 목록·상세를 처음부터 한 번 더 받았음(2026-10-29)
   const tokenRef = useRef(accessToken);
   tokenRef.current = accessToken;
   const headers = () => (tokenRef.current ? { Authorization: `Bearer ${tokenRef.current}` } : undefined);
+  // 쓰기 요청(일정 추가·수정·순서·삭제, 여행 삭제)이 401이면 토큰을 한 번 갱신해 다시 보냄 — 여행 만들기만 이렇게 하고
+  // 나머지는 그냥 실패해서, 며칠 안 켠 앱을 열자마자(백그라운드 갱신이 잠든 서버 때문에 늦을 때) 일정을 고치면
+  // '실패'만 뜨고 다시 해도 같았음(코드 리뷰 일정·타비톡 8, 2026-12-03 오토파일럿 23회차)
+  const withAuth = async <T,>(send: (h: { Authorization: string } | undefined) => Promise<T>): Promise<T> => {
+    const used = tokenRef.current;
+    try {
+      return await send(headers());
+    } catch (e: any) {
+      if (e?.response?.status !== 401) throw e;
+      // 앱 시작 때 백그라운드 갱신이 먼저 끝나 refreshToken이 바뀌면 이 갱신은 null을 돌려줌(옛 세션 응답 무시 규칙) →
+      // 그땐 이미 저장된 새 accessToken으로 다시 보냄. 안 그러면 로그인이 멀쩡한데 '만료'가 떴음(23회차 리뷰)
+      const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
+      if (!newToken || newToken === used) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
+      return send({ Authorization: `Bearer ${newToken}` });
+    }
+  };
   const userId = user?.id != null ? String(user.id) : null;
   // 마지막으로 본 여행·일정을 기기에 저장해 두고 앱을 켜자마자 보여줌(그 뒤 서버에서 새로 받아 덮어씀).
   // 무료 서버 슬립·순차 요청 때문에 "앱 껐다 켜면 일정이 한참 안 뜸"(사용자) — 사용자별 key
@@ -117,12 +134,21 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 백그라운드 갱신으로 새 토큰이 와도 다시 안 불러서 다른 기기에서 바꾼 일정이 안 보였음(2026-12-03 훅 규칙 점검)
   // → 401이었다고 표시해 두고, 토큰이 바뀌면 한 번 다시 받음(아래 effect)
   const authFailed = useRef(false);
-  const markAuth = (e: any) => {
-    if (e?.response?.status === 401) authFailed.current = true;
+  // 401인데 그사이 토큰이 이미 바뀌었으면(갱신 응답이 401보다 먼저 옴) 아래 effect는 이미 지나가서 다시 안 받았음
+  // → 옛 일정이 남거나 '로딩 실패'가 안 풀림(20회차 버그 찾기). 그 경우엔 새 토큰으로 바로 다시 요청
+  const markAuth = (e: any, used: string | null, retry: () => void) => {
+    if (e?.response?.status !== 401) return false;
+    if (tokenRef.current && tokenRef.current !== used) {
+      retry();
+      return true;
+    }
+    authFailed.current = true;
+    return false;
   };
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
     const my = ++loadSeq.current;
     if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
+    const used = tokenRef.current;
     try {
       const res = await axios.get(`${API_BASE}/trips/${tripId}/full`, { headers: headers() });
       if (my !== loadSeq.current) return;
@@ -134,7 +160,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
       setActiveTripState({ status: "success", data: trip });
     } catch (e) {
-      markAuth(e);
+      if (my === loadSeq.current && markAuth(e, used, () => loadTripFull(tripId, opts))) return;
       if (opts?.silent || my !== loadSeq.current) return;
       setActiveTripState({
         status: "error",
@@ -155,6 +181,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (!opts?.silent) setTripsState({ status: "loading", data: null });
+      const used = tokenRef.current;
       try {
         const res = await axios.get(`${API_BASE}/trips`, { headers: headers() });
         const list: Trip[] = res.data;
@@ -175,7 +202,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (e) {
-        markAuth(e);
+        if (markAuth(e, used, () => loadTrips(opts))) return;
         if (opts?.silent) return;
         setTripsState({
           status: "error",
@@ -195,29 +222,16 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     [loadTripFull]
   );
 
+  // 여행 만들기·복사 공용 — accessToken이 만료됐을 수 있음(장시간 미사용 등) — 401이면 한 번 갱신해서 재시도.
+  // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
+  const postTripWithRefresh = (path: string, payload: object) => {
+    if (!accessToken) throw new Error("로그인이 필요해요.");
+    // 401이면 갱신해 한 번 더(withAuth — 시작 때 갱신과 겹쳐도 새 토큰으로). 갱신도 안 되면 명확한 메시지로 던짐
+    return withAuth((h) => axios.post(`${API_BASE}${path}`, payload, { headers: h }));
+  };
+
   const createTrip = async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
-    if (!accessToken) {
-      throw new Error("로그인이 필요해요.");
-    }
-
-    const postTrip = (token: string) =>
-      axios.post(`${API_BASE}/trips`, payload, { headers: { Authorization: `Bearer ${token}` } });
-
-    let res;
-    try {
-      res = await postTrip(accessToken);
-    } catch (e: any) {
-      // accessToken이 만료됐을 수 있음(장시간 미사용 등) — 한 번 갱신해서 재시도.
-      // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
-      if (e?.response?.status === 401) {
-        const newToken = await refreshAccessToken();
-        if (!newToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
-        res = await postTrip(newToken);
-      } else {
-        throw e;
-      }
-    }
-
+    const res = await postTripWithRefresh("/trips", payload);
     // 서버가 { trip, trip_days } 반환
     const newTrip: Trip = res.data.trip;
     const newTripDays: TripDay[] = res.data.trip_days ?? [];
@@ -229,12 +243,21 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     return newTrip;
   };
 
+  const copyTrip = async (tripId: number, start_date: string): Promise<Trip> => {
+    const res = await postTripWithRefresh(`/trips/${tripId}/copy`, { start_date });
+    const newTrip: Trip = res.data.trip;
+    setTrips((prev) => [...prev, newTrip]);
+    // 복사된 일정까지 받아야 해서 full로 다시 읽음
+    await loadTripFull(newTrip.id);
+    return newTrip;
+  };
+
   const addSchedule = async (tripdayid: number, payload: any) => {//trip은 activeTrip
     try {
-      const res = await axios.post(`${API_BASE}/schedules`, {
+      const res = await withAuth((h) => axios.post(`${API_BASE}/schedules`, {
         trip_day_id: tripdayid,
         ...payload
-      }, { headers: authHeaders })
+      }, { headers: h }))
       setSchedules((prev) => [...prev, res.data]);
     }
     catch (e: any) {
@@ -245,7 +268,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const updateSchedule = async (scheduleid: number, payload: any) => {
     try {
-      const res = await axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: authHeaders });
+      const res = await withAuth((h) => axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: h }));
       // 서버는 { message, schedule }을 돌려줌 — res.data를 그대로 넣으면 일정 한 칸이 깨짐
       setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? res.data.schedule : sch));
     }
@@ -264,7 +287,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       return prev.map((s) => (rank.has(s.id) ? { ...s, sort_order: rank.get(s.id)! } : s));
     });
     try {
-      await axios.patch(`${API_BASE}/schedules/reorder`, { trip_day_id: tripDayId, ids }, { headers: authHeaders });
+      await withAuth((h) => axios.patch(`${API_BASE}/schedules/reorder`, { trip_day_id: tripDayId, ids }, { headers: h }));
     } catch (e: any) {
       console.error("순서 저장 실패", e?.response?.data ?? e?.message);
       setSchedules(before);
@@ -273,7 +296,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTrip = async (tripId: number) => {
-    await axios.delete(`${API_BASE}/trips/${tripId}`, { headers: authHeaders });
+    await withAuth((h) => axios.delete(`${API_BASE}/trips/${tripId}`, { headers: h }));
 
     // 지운 여행이 보던 여행인지는 setState 전에 판단 — updater 안에서 정하면 늦게 실행돼 늘 false였고,
     // 보던 여행을 지워도 다음 여행을 안 불렀음. 다른 여행(지난 여행)을 지울 때 보던 일정까지 비우던 것도 고침
@@ -295,7 +318,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSchedule = async (scheduleid: number) => {
     try {
-      await axios.delete(`${API_BASE}/schedules/${scheduleid}`, { headers: authHeaders });
+      await withAuth((h) => axios.delete(`${API_BASE}/schedules/${scheduleid}`, { headers: h }));
       setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
     }
     catch (e) {
@@ -414,6 +437,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         tripDays,
         schedules,
         createTrip,
+        copyTrip,
         deleteTrip,
         addSchedule,
         updateSchedule,

@@ -1,5 +1,5 @@
 import React from "react";
-import { BackButton } from "@/components/kit";
+import { SubTop, Button } from "@/components/kit";
 import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,9 +7,9 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { layout, colors, spacing, radius, typography } from "@/styles";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCommunity } from "@/contexts/CommunityContext";
-import { selectHotPosts, getCategoryLabel } from "./utils/postSelectors";
+import { useCachedQuery } from "@/hooks/useCachedQuery";
+import { ENV } from "@/config/env";
+import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
 
 type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
@@ -62,32 +62,40 @@ function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPres
   );
 }
 
+// 순위는 서버가 매김(GET /community/posts/hot — 최근 7일 글을 좋아요·댓글·조회로, 반응 없는 글은 뺌, 서버 #142).
+// 예전엔 앱이 이미 받아 둔 글 몇 페이지(getPosts('전체'))로만 순위를 매겨 오래된 글이 계속 1위였음(20회차)
+async function fetchHotPosts(): Promise<Post[]> {
+  const res = await fetch(`${ENV.API_BASE_URL}/community/posts/hot?days=7&limit=30`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data: any[] = await res.json();
+  return data.map((p) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));
+}
+
 export default function HotPostsScreen() {
   const navigation = useNavigation<NavProp>();
-  const insets = useSafeAreaInsets();
-  const { getPosts } = useCommunity();
-  const allPosts = getPosts("전체");
-  const hotPosts = selectHotPosts(allPosts, 100);
+  const { data, loading, error, refresh } = useCachedQuery("community-hot", fetchHotPosts);
+  const hotPosts = data ?? [];
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* 헤더 */}
-      <View style={styles.header}>
-        <BackButton />
-        <View style={styles.headerTextBox}>
-          <Text style={styles.headerTitle}>실시간 인기글</Text>
-          <Text style={styles.headerSub}>지금 가장 뜨거운 게시글</Text>
-        </View>
-      </View>
+    <View style={styles.container}>
+      <SubTop title="실시간 인기글" background={colors.surface} />
 
-      {/* 배너 */}
       <View style={styles.banner}>
         <Ionicons name="flame" size={20} color={colors.warning} />
-        <Text style={styles.bannerText}>
-          좋아요 · 댓글 · 조회수로 집계된 실시간 인기글입니다
-        </Text>
+        <Text style={styles.bannerText}>최근 7일 글을 좋아요 · 댓글 · 조회수로 매겼어요</Text>
       </View>
 
+      {loading && !data ? (
+        <View style={styles.empty}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      ) : error && !data ? (
+        <View style={styles.empty}>
+          <Ionicons name="cloud-offline-outline" size={44} color={colors.neutral300} />
+          <Text style={styles.emptyTitle}>인기글을 불러오지 못했어요</Text>
+          <Button label="다시 시도" onPress={refresh} />
+        </View>
+      ) : (
       <FlatList
         data={hotPosts}
         keyExtractor={(item) => item.id.toString()}
@@ -108,28 +116,13 @@ export default function HotPostsScreen() {
           />
         )}
       />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { ...layout.screen },
-
-  // 헤더
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    gap: spacing.sm,
-  },
-  backBtn: { padding: 4 },
-  headerTextBox: { gap: 2 },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-  headerSub: { fontSize: 12, color: colors.textTertiary },
 
   // 배너
   banner: {

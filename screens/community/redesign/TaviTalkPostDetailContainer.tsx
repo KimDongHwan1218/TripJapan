@@ -32,6 +32,7 @@ export default function TaviTalkPostDetailContainer() {
     post,
     images,
     comments,
+    commentsLoaded,
     likesCount,
     liked,
     loading,
@@ -126,6 +127,7 @@ export default function TaviTalkPostDetailContainer() {
       post={post}
       images={images}
       comments={comments}
+      commentsLoaded={commentsLoaded}
       likesCount={likesCount}
       liked={liked}
       loading={loading}
@@ -138,6 +140,7 @@ export default function TaviTalkPostDetailContainer() {
       onSubmitComment={handleSubmitComment}
       onToggleLike={toggleLike}
       onGoBack={() => navigation.goBack()}
+      onOpenAuthor={post?.user_id ? () => navigation.navigate("ProfileScreen", { userId: post.user_id }) : undefined}
       onEdit={handleEdit}
       onDelete={handleDelete}
       onDeleteComment={handleDeleteComment}

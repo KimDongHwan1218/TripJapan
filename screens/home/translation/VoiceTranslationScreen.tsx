@@ -109,7 +109,9 @@ export default function VoiceTranslationScreen() {
   };
 
   const stopAndProcess = async () => {
-    if (!recording) return;
+    // 정지를 빠르게 두 번 누르면(다시 그리기 전) 두 번째가 이미 멈춘 녹음을 또 멈추려다 "음성 인식에 실패했어요"가 떴음
+    // → 첫 번째가 recRef를 비우므로 비어 있으면 넘어감(20회차 버그 찾기)
+    if (!recording || !recRef.current) return;
     recRef.current = null;
     setIsRecording(false);
     setLoading(true);
@@ -185,6 +187,8 @@ export default function VoiceTranslationScreen() {
           <TouchableOpacity
             style={[styles.micButton, isRecording && styles.micButtonRecording]}
             onPress={handleMicPress}
+            accessibilityRole="button"
+            accessibilityLabel={isRecording ? "녹음 멈추기" : "녹음 시작"}
             activeOpacity={0.7}
             disabled={loading}
           >

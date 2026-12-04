@@ -1,14 +1,18 @@
-import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
+import React from "react";
+import { View, ScrollView, StyleSheet } from "react-native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
-import { SubTop } from "@/components/kit";
-import { layout, spacing, colors, radius, typography } from "@/styles";
+import { Card, ListRow, Asset, SubTop, kit, type } from "@/components/kit";
+import { tones } from "@/styles/tones";
+import type { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 
-const TABS = ["이용약관", "개인정보 처리방침"] as const;
-type Tab = typeof TABS[number];
+// 정보 구조(ia-audit 약관, 2026-12-03 오토파일럿 15회차): 탭 2개 + 한 덩어리 글 → 문서 목록 → 문서마다 한 화면.
+// 목록은 문서가 늘어도(위치기반서비스 약관·오픈소스 라이선스) 줄만 더하면 됨. 본문은 '제 n조'·'n.' 줄을 조항 제목으로 굵게 나눔.
+// 6조 2항 항공·숙박 중개 문구는 그 기능을 지워서 뺌(ia-audit '바로 해도 되는 것'). 시행일·위치·푸시 항목은 법적 내용이라 사용자 결정 전엔 그대로.
 
 const TERMS = `제 1조 (목적)
-본 약관은 타비(이하 "회사")가 제공하는 일본 여행 정보 서비스(이하 "서비스")의 이용 조건 및 절차, 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
+본 약관은 niru(이하 "회사")가 제공하는 일본 여행 정보 서비스(이하 "서비스")의 이용 조건 및 절차, 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
 
 제 2조 (정의)
 1. "서비스"란 회사가 제공하는 여행 정보, 커뮤니티, 일정 관리 등 모든 서비스를 의미합니다.
@@ -33,14 +37,13 @@ const TERMS = `제 1조 (목적)
 
 제 6조 (면책조항)
 1. 회사는 무료로 제공하는 서비스의 이용과 관련하여 이용자에게 발생한 손해에 대해 책임지지 않습니다.
-2. 외부 서비스(항공, 숙박 등)에 관한 정보는 해당 업체가 책임지며, 회사는 중개자 역할만 합니다.
 
 제 7조 (약관의 변경)
 회사는 필요한 경우 약관을 변경할 수 있으며, 변경 시 앱 내 공지사항을 통해 안내합니다.`;
 
 const PRIVACY = `개인정보 처리방침
 
-타비(이하 "회사")는 이용자의 개인정보를 중요하게 생각하며, 개인정보 보호법을 준수합니다.
+niru(이하 "회사")는 이용자의 개인정보를 중요하게 생각하며, 개인정보 보호법을 준수합니다.
 
 1. 수집하는 개인정보 항목
    - 필수: 소셜 로그인 정보(이름, 이메일, 프로필 이미지)
@@ -70,73 +73,76 @@ const PRIVACY = `개인정보 처리방침
 7. 문의처
    개인정보 관련 문의: support@tavi.app`;
 
+type Doc = "terms" | "privacy";
+const DOCS: { key: Doc; title: string; sub: string; icon: "document-text" | "shield-checkmark"; text: string }[] = [
+  { key: "terms", title: "이용약관", sub: "서비스 이용 조건과 커뮤니티 규칙", icon: "document-text", text: TERMS },
+  { key: "privacy", title: "개인정보 처리방침", sub: "모으는 정보와 쓰는 곳, 보관 기간", icon: "shield-checkmark", text: PRIVACY },
+];
+
+// 빈 줄로 나뉜 덩어리마다 첫 줄이 '제 n조 (…)' 또는 'n. …'이면 조항 제목, 나머지는 본문
+const HEADING = /^(제\s?\d+조|\d+\.)\s/;
+function splitSections(text: string) {
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => {
+      const [first, ...rest] = block.split("\n");
+      return HEADING.test(first) ? { heading: first.trim(), body: rest.join("\n") } : { heading: null, body: block };
+    })
+    .filter((sec) => sec.heading || sec.body.trim());
+}
+
+type Nav = NativeStackNavigationProp<SettingsStackParamList, "PolicyScreen">;
+
 export default function PolicyScreen() {
-  const [activeTab, setActiveTab] = useState<Tab>("이용약관");
+  const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteProp<SettingsStackParamList, "PolicyScreen">>();
+  const doc = DOCS.find((d) => d.key === route.params?.doc);
 
-  return (
-    <View style={layout.screen}>
-      <SubTop title="약관 및 개인정보 처리방침" background={colors.background} />
-
-      {/* 탭 */}
-      <View style={styles.tabRow}>
-        {TABS.map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            style={[styles.tab, activeTab === tab && styles.tabActive]}
-            onPress={() => setActiveTab(tab)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-              {tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
+  if (!doc) {
+    return (
+      <View style={styles.screen}>
+        <SubTop onBack={() => navigation.goBack()} title="약관·정책" />
+        <ScrollView contentContainerStyle={styles.listContent}>
+          <Card>
+            {DOCS.map((d) => (
+              <ListRow
+                key={d.key}
+                left={<Asset icon={d.icon} color={tones.purple.fg} />}
+                title={d.title}
+                sub={d.sub}
+                arrow
+                onPress={() => navigation.push("PolicyScreen", { doc: d.key })}
+              />
+            ))}
+          </Card>
+        </ScrollView>
       </View>
+    );
+  }
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.body}>
-          {activeTab === "이용약관" ? TERMS : PRIVACY}
-        </Text>
+  // 개인정보 처리방침 본문 첫 줄이 제목을 한 번 더 적고 있어서 화면 제목과 겹침 → 같은 줄은 뺌
+  const sections = splitSections(doc.text).filter((sec) => !(sec.heading === null && sec.body.trim() === doc.title));
+  return (
+    <View style={[styles.screen, { backgroundColor: kit.card }]}>
+      <SubTop onBack={() => navigation.goBack()} background={kit.card} />
+      <ScrollView contentContainerStyle={styles.docContent} showsVerticalScrollIndicator={false}>
+        <Text style={type.t2}>{doc.title}</Text>
+        {sections.map((sec, i) => (
+          <View key={i} style={styles.section}>
+            {sec.heading ? <Text style={[type.t5, styles.heading]}>{sec.heading}</Text> : null}
+            {sec.body.trim() ? <Text style={[type.t6, styles.body]}>{sec.body.replace(/^[ \t]+/gm, "")}</Text> : null}
+          </View>
+        ))}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabRow: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    alignItems: "center",
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
-  tabActive: {
-    borderBottomColor: colors.primary,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.textTertiary,
-  },
-  tabTextActive: {
-    color: colors.primary,
-  },
-  content: {
-    padding: spacing.lg,
-    paddingBottom: 48,
-  },
-  body: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
-  },
+  screen: { flex: 1, backgroundColor: kit.bg },
+  listContent: { padding: kit.gutter, paddingBottom: 48 },
+  docContent: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 64 },
+  section: { marginTop: 24 },
+  heading: { color: kit.text1 },
+  body: { marginTop: 6, color: kit.text2 },
 });

@@ -28,6 +28,8 @@ export default function SchedulingScreenContainer() {
   const route = useRoute<any>();
   // 여행 만들기는 이 화면 위에 바로 띄움. 예전엔 지난 여행 화면을 거쳐 열려서 닫으면 그 화면이 튀어나왔음(2026-11-07 사용자)
   const [createCity, setCreateCity] = useState<TripCity | null>(null);
+  // 사진 6개 밖의 도시 — 도시 고르기 단계부터 여는 여행 만들기
+  const [pickingCity, setPickingCity] = useState(false);
   const fromHome = useRef(false);
   useEffect(() => {
     const city = route.params?.createCity as TripCity | undefined;
@@ -36,7 +38,7 @@ export default function SchedulingScreenContainer() {
     setCreateCity(city);
     navigation.setParams({ createCity: undefined, from: undefined } as any);
   }, [route.params?.createCity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { activeTrip, tripDays, schedules, tripsState, trips, loadTrips } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips } = useTrip();
   const { user, accessToken } = useAuth();
 
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
@@ -147,6 +149,12 @@ export default function SchedulingScreenContainer() {
     navigation.navigate("TripEditScreen", { tripDayId, date });
   };
 
+  // 리뷰를 모아 타비톡 여행후기로 — 글쓰기 '여행후기'는 여행 고르기 → 리뷰 모으기 화면(TripReviewCompose)이 뜸.
+  // initial:false라 올린 뒤·뒤로 가면 타비톡 메인이 밑에 있음
+  const handlePublishTripReview = () => {
+    navigation.getParent()?.navigate("타비톡", { screen: "PostCreateScreen", params: { boardType: "review" }, initial: false } as any);
+  };
+
   const handlePressViewHistory = () => {
     navigation.navigate("TripHistoryScreen");
   };
@@ -156,8 +164,10 @@ export default function SchedulingScreenContainer() {
     <>
       <SchedulingScreenView
         activeTrip={activeTrip}
-        initialLoading={tripsState.status === "loading"}
-        onRetryLoad={loadTrips}
+        // 목록을 받은 뒤 상세를 받는 사이에도 로딩 — 예전엔 목록만 봐서 그 사이 '여행 없음'이 번쩍였음(21회차 점검표)
+        initialLoading={tripsState.status === "loading" || activeTripState.status === "loading"}
+        loadFailed={tripsState.status === "error" || activeTripState.status === "error"}
+        onRetryLoad={() => loadTrips()}
         schedulesByDay={schedulesByDay}
         currentDayIndex={currentDayIndex}
         onSelectDay={handleSelectDay}
@@ -167,6 +177,9 @@ export default function SchedulingScreenContainer() {
         onEditDay={handleEditDay}
         onPressViewHistory={handlePressViewHistory}
         onPressCity={setCreateCity}
+        onPressOtherCity={() => setPickingCity(true)}
+        hasTrips={trips.length > 0}
+        onPublishTripReview={handlePublishTripReview}
         recentlyEndedTrip={recentlyEndedTrip}
         visitedPlaces={visitedPlaces}
         visitedPlacesLoading={visitedPlacesLoading}
@@ -175,11 +188,14 @@ export default function SchedulingScreenContainer() {
         onWriteVisitedReview={handleWriteVisitedReview}
       />
       <AddTripModal
-        visible={!!createCity}
+        visible={!!createCity || pickingCity}
         initialCity={createCity}
-        onClose={() => {
+        onClose={(created) => {
           setCreateCity(null);
-          if (fromHome.current) navigation.getParent()?.navigate("홈");
+          setPickingCity(false);
+          // 홈으로 돌아가는 건 취소·뒤로일 때만 — 예전엔 홈에서 도시를 골라 여행을 만들어도 홈으로 튕겨서
+          // 방금 만든 여행 일정이 안 보였음(2026-12-04 25회차)
+          if (fromHome.current && !created) navigation.getParent()?.navigate("홈");
           fromHome.current = false;
         }}
       />

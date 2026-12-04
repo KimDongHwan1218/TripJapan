@@ -30,6 +30,9 @@ export type SearchStackParamList = {
   ReviewWrite: {
     placeId: number;
     placeName: string;
+    // 어느 장소 리뷰인지 카드로(정보 구조 15회차) — 없으면 카테고리 아이콘
+    placeThumb?: string | null;
+    placeCategory?: string | null;
     existingReview?: { id: number; rating: number; title: string | null; content: string; image_urls: string[] };
   };
   AnimePilgrimageDetail: { titleId: number; titleName: string };

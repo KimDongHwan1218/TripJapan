@@ -40,6 +40,9 @@ export default function HomeScreenContainer() {
       activeTrip={activeTrip}
       tripPhase={activeTrip ? getTripPhase(activeTrip) : null}
       todaySchedules={todaySchedules}
+      plannedCount={schedules.length}
+      filledDays={tripDays.filter((d) => schedules.some((s) => s.trip_day_id === d.id)).length}
+      dayDate={todayDay?.date ?? null}
       tripLoading={!activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading")}
       temperature={temperature}
       weatherCode={weatherCode}
@@ -53,7 +56,7 @@ export default function HomeScreenContainer() {
       }
       onPressWeather={() => stackNavigation.navigate("WeatherDetail", { city: CITY_META[city]?.label.ko ?? "도쿄" })}
       onPressExchange={() => stackNavigation.navigate("ExchangeRateDetail")}
-      onPressTranslation={() => stackNavigation.navigate("TranslationSelect")}
+      onPressTranslation={() => stackNavigation.navigate("TextTranslation")}
       onPressTravelAlert={() => stackNavigation.navigate("TravelAlertDetail")}
       onPressTaviTalk={() => tabNavigation.navigate("타비톡")}
       onPressTaviTalkPost={(postId) =>

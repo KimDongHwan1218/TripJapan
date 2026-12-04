@@ -32,6 +32,9 @@ type FavoritesContextType = {
   // 애니 성지 작품 전체처럼 여러 곳을 한 번에. 하나씩 보내면 100곳에 100번 요청이 나감
   addFavorites: (places: FavoritePlace[]) => Promise<void>;
   removeFavorites: (placeIds: number[]) => Promise<void>;
+  /** 서버 목록 받기 상태 — 예전엔 없어서 받는 중·실패도 '즐겨찾기한 장소가 없어요'로 보였음(21회차 점검표) */
+  loadState: "idle" | "loading" | "error" | "done";
+  reload: () => void;
 };
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
@@ -44,6 +47,14 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   // 백그라운드 갱신으로 새 토큰이 와도 effect가 user.id에만 걸려 있어 다시 안 불렀음(2026-12-03 훅 규칙 점검)
   // → 토큰이 바뀌면 다시 부르되, 이미 서버 목록을 받았으면 건너뜀(갱신마다 요청 두 번 안 하게)
   const serverLoadedFor = useRef<string | number | null>(null);
+  // 받는 동안 기기에서 누른 것(id → 넣은 장소 / null=뺌). 받는 중이 아니면 null
+  const pendingOps = useRef<Map<number, FavoritePlace | null> | null>(null);
+  const [loadState, setLoadState] = useState<FavoritesContextType["loadState"]>("idle");
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => {
+    serverLoadedFor.current = null;
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     // 로그아웃하면 이전 사용자 즐겨찾기가 기기에 남아 그대로 보였음(2026-12-02 코드 리뷰) → 로그인했던 사용자가 나가면 비움
@@ -58,8 +69,21 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     if (user && serverLoadedFor.current === user.id) return;
     // 만료 토큰 요청이 늦게 돌아와 새 토큰으로 받은 서버 목록을 기기 사본으로 덮지 않게
     let alive = true;
+    // 받는 동안 하트를 누르면 늦게 온 목록(누르기 전 서버 상태)이 통째로 덮어 하트가 꺼졌음(20회차 버그 찾기)
+    // → 받는 사이 누른 것을 기록해 두었다가 받은 목록 위에 다시 적용(21회차: 예전 '3초 뒤 한 번 더 받기'는
+    //    그 사이 또 누르면 영영 안 받고, 하트 요청보다 먼저 받으면 다시 꺼졌음)
+    const withPending = (list: FavoritePlace[]) => {
+      const ops = pendingOps.current;
+      pendingOps.current = null;
+      if (!ops || !ops.size) return list;
+      const rest = list.filter((f) => !ops.has(f.id));
+      const added = [...ops.values()].filter((v): v is FavoritePlace => v !== null);
+      return [...added, ...rest];
+    };
     const load = async () => {
+      pendingOps.current = new Map();
       if (user && accessToken) {
+        setLoadState("loading");
         try {
           const res = await fetch(`${API_BASE}/favorites`, {
             headers: { Authorization: `Bearer ${accessToken}` },
@@ -68,14 +92,21 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
             const data: FavoritePlace[] = await res.json();
             if (!alive) return;
             serverLoadedFor.current = user.id;
-            setFavorites(data);
-            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            const merged = withPending(data);
+            setFavorites(merged);
+            setLoadState("done");
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
             return;
           }
         } catch {}
-      }
+        // 못 받음 — 기기 사본은 아래에서 보여 주되, 화면이 '없어요' 대신 다시 시도를 띄울 수 있게
+        if (alive) setLoadState("error");
+      } else if (alive) setLoadState("idle");
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      if (raw && alive) {
+      // 기기 사본은 누를 때마다 이미 저장돼 있으니, 받는 사이 눌렀으면 지금 목록이 더 새것 → 덮지 않음
+      const ops = pendingOps.current;
+      if (alive) pendingOps.current = null;
+      if (raw && alive && !(ops && ops.size)) {
         try {
           setFavorites(JSON.parse(raw));
         } catch {}
@@ -86,7 +117,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, accessToken]);
+  }, [user?.id, accessToken, reloadKey]);
 
   // 바꾸기는 항상 '지금 목록' 기준(함수형). 예전엔 누를 때의 목록을 previous로 찍어 두고 실패하면 통째로 되돌려서,
   // A·B를 연달아 누르고 A만 실패하면 B까지 사라졌음(2026-12-02 코드 리뷰) → 실패하면 그 항목만 되돌림
@@ -97,12 +128,15 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
-  const addLocal = (places: FavoritePlace[]) =>
-    update((prev) => {
+  const addLocal = (places: FavoritePlace[]) => {
+    places.forEach((p) => pendingOps.current?.set(p.id, p));
+    return update((prev) => {
       const have = new Set(prev.map((f) => f.id));
       return [...places.filter((p) => !have.has(p.id)), ...prev];
     });
+  };
   const removeLocal = (ids: number[]) => {
+    ids.forEach((id) => pendingOps.current?.set(id, null));
     const set = new Set(ids);
     update((prev) => prev.filter((f) => !set.has(f.id)));
   };
@@ -190,8 +224,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites }),
-    [favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites]
+    () => ({ favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites, loadState, reload }),
+    [favorites, isFavorite, toggleFavorite, addFavorites, removeFavorites, loadState, reload]
   );
 
   return (

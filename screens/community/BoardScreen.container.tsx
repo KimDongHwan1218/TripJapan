@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useEffect } from "react";
-import { useRoute, useNavigation } from "@react-navigation/native";
+import React, { useState, useCallback, useRef } from "react";
+import { useRoute, useNavigation, useFocusEffect } from "@react-navigation/native";
 import { RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
@@ -21,10 +21,15 @@ export default function BoardScreenContainer() {
   const { getPosts, isLoading, isLoadingMore, refreshPosts, loadMorePosts, fetchPostsIfNeeded, getError } =
     useCommunity();
 
-  useEffect(() => {
-    fetchPostsIfNeeded(category);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+  // 화면에 돌아올 때마다 확인 — 예전엔 게시판이 처음 열릴 때만 받아서, 글 상세에서 수정·삭제하고 돌아와도
+  // 목록이 옛 제목 그대로였음(수정하면 stale 표시만 남음). fetchPostsIfNeeded는 stale이거나 비었을 때만 받으니 공짜(2026-12-04 25회차)
+  const fetchRef = useRef(fetchPostsIfNeeded);
+  fetchRef.current = fetchPostsIfNeeded;
+  useFocusEffect(
+    useCallback(() => {
+      fetchRef.current(category);
+    }, [category])
+  );
 
   const [refreshing, setRefreshing] = useState(false);
 

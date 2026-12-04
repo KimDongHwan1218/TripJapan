@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, Linking } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView, SectionList, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import MapView, { Region } from "react-native-maps";
@@ -15,7 +15,10 @@ import { SubTop } from "@/components/kit";
 import { colors, spacing, radius } from "@/styles";
 import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { JAPAN_REGION } from "@/constants/cities";
+import { CITY_META, JAPAN_REGION, nearestCity } from "@/constants/cities";
+import { useTrip } from "@/contexts/TripContext";
+import { ListRow, kit, type as kitType } from "@/components/kit";
+
 
 // 지도 준비 전/데이터 없음 상태의 fallback — 일본 전역이 보이는 정도(constants/cities)
 const JAPAN_FALLBACK_REGION = JAPAN_REGION;
@@ -44,6 +47,25 @@ export default function AnimePilgrimageDetailScreen() {
   }, [loading]);
 
   const clusters = useMemo(() => clusterPoints(spots, region), [spots, region]);
+
+  // 정보 구조(2026-12-03 ia-audit 애니성지 작품 상세): 예전엔 핀을 하나씩 눌러야만 정보가 보였고 아래 패널은 빈 안내.
+  // 1순위는 "어느 도시에 몇 곳" → 선택 전엔 도시별 목록(내 여행 도시 먼저, 그다음 많은 순)
+  const { activeTrip } = useTrip();
+  const groups = useMemo(() => {
+    const m = new Map<string, AnimeSpot[]>();
+    spots.forEach((sp) => {
+      const c = nearestCity(sp.latitude, sp.longitude);
+      const k = c ? CITY_META[c].label.ko : "그 밖의 지역";
+      m.set(k, [...(m.get(k) ?? []), sp]);
+    });
+    const mine = activeTrip ? CITY_META[activeTrip.city]?.label.ko : undefined;
+    return [...m.entries()].sort((a, b) => (a[0] === mine ? -1 : b[0] === mine ? 1 : a[0] === "그 밖의 지역" ? 1 : b[0] === "그 밖의 지역" ? -1 : b[1].length - a[1].length));
+  }, [spots, activeTrip]);
+  const cityCount = groups.filter(([k]) => k !== "그 밖의 지역").length;
+  const pickSpot = (sp: AnimeSpot) => {
+    setSelectedSpot(sp);
+    mapRef.current?.animateToRegion({ latitude: sp.latitude, longitude: sp.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 300);
+  };
   const toFavorite = (s: AnimeSpot): FavoritePlace => ({
     id: s.place_id!,
     name: s.name,
@@ -129,14 +151,30 @@ export default function AnimePilgrimageDetailScreen() {
             </TouchableOpacity>
           </View>
         ) : !selectedSpot ? (
-          <View style={styles.emptyDetail}>
-            <Ionicons name="location-outline" size={32} color={colors.neutral300} />
-            <Text style={styles.emptyDetailText}>
-              {loading ? "성지 정보를 불러오는 중..." : `핀을 눌러 성지 정보를 확인하세요 (${spots.length}곳)`}
-            </Text>
-          </View>
+          loading ? (
+            <View style={styles.emptyDetail}>
+              <Text style={styles.emptyDetailText}>성지 정보를 불러오는 중...</Text>
+            </View>
+          ) : (
+            // 성지가 많은 작품은 120곳 — ScrollView에 전부 그리면 열 때·'목록'으로 돌아올 때 버벅여서 SectionList(17회차)
+            <SectionList
+              sections={groups.map(([city, list]) => ({ key: city, title: `${city} ${list.length}`, data: list }))}
+              keyExtractor={(sp) => String(sp.id)}
+              stickySectionHeadersEnabled={false}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 24 }}
+              initialNumToRender={15}
+              ListHeaderComponent={<Text style={[kitType.t5, styles.listHead]}>{`성지 ${spots.length}곳${cityCount > 0 ? ` · ${cityCount}개 도시` : ""}`}</Text>}
+              renderSectionHeader={({ section }) => <Text style={[kitType.t7, styles.groupHead]}>{section.title}</Text>}
+              renderItem={({ item: sp }) => <ListRow title={sp.name} sub={sp.scene_reference} arrow onPress={() => pickSpot(sp)} />}
+            />
+          )
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
+            <TouchableOpacity onPress={() => setSelectedSpot(null)} hitSlop={8} style={styles.backToList} accessibilityLabel="성지 목록으로">
+              <Ionicons name="chevron-back" size={16} color={kit.text2} />
+              <Text style={[kitType.t7, { color: kit.text2, fontWeight: "600" }]}>목록</Text>
+            </TouchableOpacity>
             <View style={styles.nameRow}>
               <Text style={[styles.detailName, { flex: 1 }]} numberOfLines={2}>{selectedSpot.name}</Text>
               {selectedSpot.place_id !== null ? (
@@ -232,6 +270,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.borderSubtle,
     backgroundColor: colors.surface,
   },
+  listHead: { paddingHorizontal: kit.gutter, paddingTop: 16, paddingBottom: 4 },
+  groupHead: { paddingHorizontal: kit.gutter, paddingTop: 16, paddingBottom: 4, fontWeight: "600" },
+  backToList: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
   emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8, padding: spacing.lg },
   emptyDetailText: { fontSize: 12, color: colors.textTertiary, textAlign: "center" },
   retryText: { fontSize: 13, fontWeight: "600", color: colors.primary },

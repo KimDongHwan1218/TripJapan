@@ -43,6 +43,7 @@ export function Press({
   scaleTo = 0.97,
   pressedBg,
   accessibilityLabel,
+  hitSlop,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -52,10 +53,15 @@ export function Press({
   scaleTo?: number;
   pressedBg?: string;
   accessibilityLabel?: string;
+  /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상) */
+  hitSlop?: number;
 }) {
   const v = useRef(new Animated.Value(0)).current;
+  // 배경색 보간은 네이티브 드라이버가 못 해서 pressedBg가 있을 때만 JS에서 계산 — 나머지(대부분)는 축소만이라 네이티브로.
+  // 예전엔 전부 JS라 목록을 받는 중(JS 바쁨)엔 눌러도 반응이 늦었음(코드 리뷰 '공통 컴포넌트' 7번)
+  const native = useRef(!pressedBg).current; // 한 값에 두 드라이버를 섞으면 오류 → 처음 값으로 고정
   const to = (toValue: number) =>
-    Animated.spring(v, { toValue, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
+    Animated.spring(v, { toValue, useNativeDriver: native, speed: 40, bounciness: 0 }).start();
   return (
     <Pressable
       onPress={onPress}
@@ -64,6 +70,8 @@ export function Press({
       onPressOut={() => to(0)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      hitSlop={hitSlop}
+      accessibilityState={{ disabled: !!disabled }}
       style={outerStyle}
     >
       <Animated.View
@@ -113,15 +121,6 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-// 카드 제목
-export function ListHeader({ title, right }: { title: string; right?: React.ReactNode }) {
-  return (
-    <View style={s.header}>
-      <Text style={type.t4}>{title}</Text>
-      {right}
-    </View>
-  );
-}
 
 // 구역 하나 = 제목(선택) + 내용. 세로 간격은 foundation rhythm 세 칸만 쓴다(화면에서 margin 숫자를 쓰지 않게).
 // space: 위 구역과의 거리 — block(기본, 32) / chapter(성격이 바뀌는 큰 묶음, 56) / none(화면 첫 구역).
@@ -261,7 +260,7 @@ export function Button({
   const fill = variant === "fill";
   const line = variant === "line";
   const kakao = variant === "kakao";
-  const fg = fill ? "#FFFFFF" : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
+  const fg = fill ? colors.textInverse : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
   const bg = fill ? kit.red : kakao ? social.kakao.bg : line ? "transparent" : kit.weak;
   return (
     <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
@@ -375,7 +374,7 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   return (
     <Press onPress={onPress} style={[s.chip, on && s.chipOn]}>
-      <Text style={[type.t7, { color: on ? "#FFFFFF" : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
+      <Text style={[type.t7, { color: on ? colors.textInverse : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
   );
 }
@@ -385,7 +384,7 @@ export function Tip({ label }: { label: string }) {
   return (
     <View style={s.tipWrap} pointerEvents="none">
       <View style={s.tip}>
-        <Text style={[type.t8, { color: "#FFFFFF" }]}>{label}</Text>
+        <Text style={[type.t8, { color: colors.textInverse }]}>{label}</Text>
       </View>
       <View style={s.tipTail} />
     </View>
@@ -468,7 +467,6 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: kit.bg },
   pageBody: { gap: 12, paddingTop: 4 },
   card: { backgroundColor: kit.card, borderRadius: kit.radius, borderCurve: "continuous", overflow: "hidden", marginHorizontal: 12, paddingVertical: 8 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, marginBottom: rhythm.inner, minHeight: 32 },
   sectionTitle: { flexShrink: 1 },
   sectionLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 },

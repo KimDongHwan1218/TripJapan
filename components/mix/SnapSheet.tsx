@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { Animated, PanResponder, StyleSheet, View } from "react-native";
 import { radius } from "@/styles/radius";
 import { corner, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 
 // 지도 위로 끌어올리는 시트(일정·장소 상세·편의시설 공용). 손잡이와 header를 끌거나 눌러서 세 단계 전환:
 // 올림(high) / 중간(low) / 내림(min, 손잡이·header만 보이고 지도가 거의 전체).
@@ -49,6 +50,14 @@ export function SnapSheet({
     if (level != null && h) snapTo(level);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, h]);
+  // 부모 높이가 나중에 바뀌면(onLayout 두 번째 값, 키보드) 시트 높이는 새 값인데 이동량은 옛 값이라 끌기 전까지 어긋났음
+  // (level을 안 주는 화면 — 코드 리뷰 '공통 컴포넌트' 8번) → 지금 단계의 새 위치로 바로 옮김
+  const lastH = useRef(h);
+  useEffect(() => {
+    if (h && lastH.current && h !== lastH.current && level == null) y.setValue(stopsRef.current[at.current]);
+    lastH.current = h;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h]);
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -96,7 +105,7 @@ const s = StyleSheet.create({
     bottom: 0,
     borderTopLeftRadius: corner.sheet,
     borderTopRightRadius: corner.sheet,
-    shadowColor: "#000",
+    shadowColor: colors.shadow,
     shadowOpacity: 0.15,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: -2 },

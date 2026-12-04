@@ -4,8 +4,9 @@ import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import MapView from "react-native-maps";
 import { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
+import { useFavorites } from "@/contexts/FavoritesContext";
 import { useTrip } from "@/contexts/TripContext";
-import { CITY_META } from "@/constants/cities";
+import { CITY_META, nearestCity } from "@/constants/cities";
 import { usePlaceSearch, poiDetails, reverseGeocode, type Place } from "./hooks/usePlaceSearch";
 import { koreanOnly } from "@/utils/korean";
 import { useRouteInfo, type RouteSegment } from "@/hooks/useRouteInfo";
@@ -46,6 +47,15 @@ export default function TripEditScreenContainer() {
   const { tripDayId } = route.params;
 
   const { activeTrip, tripDays, schedules, addSchedule, updateSchedule, deleteSchedule, reorderSchedules } = useTrip();
+  // 검색 빈 화면의 '저장한 곳'(정보 구조 15회차): 둘러보기에서 하트로 모아 둔 곳을 이 도시 것만 바로 담기 — 지금까진 다시 검색해야 했음
+  const { favorites } = useFavorites();
+  const savedHere = useMemo<Place[]>(
+    () =>
+      favorites
+        .filter((f) => f.latitude != null && f.longitude != null && !f.title_id && nearestCity(f.latitude, f.longitude) === activeTrip?.city)
+        .map((f) => ({ id: f.id, name: f.name, latitude: f.latitude!, longitude: f.longitude!, address: f.address, category: f.category, thumbnail_url: f.thumbnail_url || null, source: "tabi" as const })),
+    [favorites, activeTrip?.city],
+  );
 
   // 이 화면은 메인 화면에서 넘겨받은 하루(tripDayId)만 편집한다
   const foundIndex = useMemo(() => tripDays.findIndex((d) => d.id === tripDayId), [tripDays, tripDayId]);
@@ -106,10 +116,13 @@ export default function TripEditScreenContainer() {
     }) as (RouteSegment | undefined)[];
   }, [routeInfo, currentDay, mapSchedules]);
 
-  // 지도 기본 region (도시 기준)
+  // 지도 기본 region (도시 기준). 지도에 region으로 넘겨서, 새 객체가 오면 지도가 그 자리로 다시 감 —
+  // activeTrip 전체에 걸면 앱 시작 직후 여행 정보가 새로 올 때(저장본 → 서버) 장소로 옮겨 둔 지도가 도시 가운데로 튀었음
+  // (코드 리뷰 'TripEdit' 6번, 2026-12-03 오토파일럿 22회차) → 도시가 바뀔 때만 새로 만듦
+  const tripCity = activeTrip?.city;
   const mapRegion = useMemo(() => {
-    if (!activeTrip) return null;
-    const meta = CITY_META[activeTrip.city];
+    if (!tripCity) return null;
+    const meta = CITY_META[tripCity];
     if (!meta) return null;
     return {
       latitude: meta.center.lat,
@@ -117,7 +130,7 @@ export default function TripEditScreenContainer() {
       latitudeDelta: meta.region.latDelta,
       longitudeDelta: meta.region.lngDelta,
     };
-  }, [activeTrip]);
+  }, [tripCity]);
 
   const handleChangeQuery = (text: string) => {
     setQuery(text);
@@ -302,6 +315,7 @@ export default function TripEditScreenContainer() {
     <TripEditSearchView
       {...viewProps}
       cityKey={activeTrip?.city ?? ""}
+      saved={savedHere}
       searching={searching}
       onPoiClick={handlePoiClick}
       onQuickAdd={async (p) => {

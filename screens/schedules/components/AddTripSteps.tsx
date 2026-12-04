@@ -31,18 +31,20 @@ export function CityStep({ onPick }: { onPick: (c: TripCity) => void }) {
 
 export function DateStep({
   title,
+  sub,
   marks,
   minDate,
   onDayPress,
 }: {
   title: string;
+  sub?: string | null;
   marks: any;
   minDate: string;
   onDayPress: (d: string) => void;
 }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: CTA_HEIGHT + 32 }}>
-      <Title title={title} />
+      <Title title={title} sub={sub} />
       <Calendar
         markingType="period"
         markedDates={marks}

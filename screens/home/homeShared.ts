@@ -9,6 +9,10 @@ export type HomeProps = {
   activeTrip: Trip | null;
   tripPhase: TripPhase | null;
   todaySchedules: Schedule[];
+  // 정보 구조 A(여행 중심): 여행 전체에 일정이 몇 곳·며칠 중 며칠 채웠는지(준비 진행도)
+  plannedCount: number;
+  filledDays: number;
+  dayDate: string | null; // todaySchedules가 어느 날 것인지(지난 곳·다음 곳 구분)
   // 저장해 둔 여행을 아직 못 읽었음 — 이때 "여행 없음" 화면을 그리면 앱을 켤 때 도시 카드가 잠깐 떴다 바뀜(2026-11-26)
   tripLoading: boolean;
   temperature: number | null;

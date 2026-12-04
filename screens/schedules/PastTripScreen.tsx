@@ -1,23 +1,36 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { SubTop } from "@/components/kit";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { BottomCTA, Button, kit, Press, SubTop, type } from "@/components/kit";
 import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { useRoute, useNavigation } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
-import { getScheduleSubtitle, groupSchedulesByDay, type DaySchedule } from "@/domain/schedule";
+import { getScheduleSubtitle, sortSchedules } from "@/domain/schedule";
+import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
+import ScheduleMap from "./components/ScheduleMap";
+import AddTripModal from "./components/AddTripModal";
+import type { TripCity } from "@/constants/cities";
 
 type RouteParams = { tripId: number; city: string; start_date: string; end_date: string };
 
+type DaySchedule = { day: TripDay; schedules: Schedule[] };
+
+// 지난 여행 보기 — 정보 구조(2026-12-03, docs/research/ia-audit.md 지난 여행 보기).
+// 예전: 자체 헤더에 ISO 날짜("2026-11-14 · 3박4일"), Day별 글자 목록뿐, 정렬이 서버 순서(메인 일정과 다를 수 있음).
+// 다녀온 여행에서 하고 싶은 건 ① 어디 갔었나 ② 내가 다녀온 곳 리뷰 → 요약 머리(기간·장소 수) + 장소마다 '리뷰 쓰기'.
+// 16회차: 요약 머리 아래 지도(일정 메인과 같은 ScheduleMap) — '전체'는 모든 장소, 일차를 고르면 그날 순서 번호가 목록과 같음.
+// 맨 아래 고정 "이 일정으로 새 여행"(장소가 있을 때) — 같은 도시·일수로 가는 날만 고르면 일정이 그대로 복사됨(서버 /trips/:id/copy).
 export default function PastTripScreen() {
   const navigation = useNavigation<any>();
   const { tripId, city, start_date, end_date } = useRoute<any>().params as RouteParams;
   const { accessToken } = useAuth();
 
+  const [trip, setTrip] = useState<Trip | null>(null);
   const [schedulesByDay, setSchedulesByDay] = useState<DaySchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -33,9 +46,12 @@ export default function PastTripScreen() {
       });
       if (!res.ok) throw new Error(`지난 여행 조회 실패: ${res.status}`);
       const data = await res.json();
-      // 하루 안 순서는 domain 정렬 하나로(끌어서 정한 순서) — 예전엔 여기서만 따로 묶고 정렬을 안 해서
-      // 서버 응답 순서에 기대고 있었음(2026-12-02 오토파일럿)
-      setSchedulesByDay(groupSchedulesByDay(data.trip_days ?? [], data.schedules ?? []));
+      setTrip(data.trip);
+      const days: DaySchedule[] = (data.trip_days ?? []).map((day: TripDay) => ({
+        day,
+        schedules: (data.schedules ?? []).filter((s: Schedule) => s.trip_day_id === day.id).sort(sortSchedules),
+      }));
+      setSchedulesByDay(days);
     } catch (e) {
       console.error("PastTripScreen 로딩 실패", e);
       setError(true);
@@ -57,11 +73,38 @@ export default function PastTripScreen() {
     } catch { return ""; }
   })();
 
+  // 지도: null = 여행 전체, 숫자 = 그 일차(목록 번호와 같은 순서)
+  const [mapDay, setMapDay] = useState<number | null>(null);
+  const mapSchedules = useMemo(
+    () => (mapDay === null ? schedulesByDay.flatMap((d) => d.schedules) : schedulesByDay[mapDay]?.schedules ?? []),
+    [schedulesByDay, mapDay]
+  );
+  // 일차 지도의 핀 번호 = 그날 목록 번호(좌표 없는 일정도 세는 목록과 같게)
+  const dayNumber = useMemo(() => {
+    if (mapDay === null) return undefined;
+    const order = new Map((schedulesByDay[mapDay]?.schedules ?? []).map((x, i) => [x.id, i + 1]));
+    return (x: Schedule, idx: number) => order.get(x.id) ?? idx + 1;
+  }, [schedulesByDay, mapDay]);
+  const hasCoords = schedulesByDay.some((d) => d.schedules.some((x) => x.latitude !== null && x.longitude !== null));
+
+  const [copying, setCopying] = useState(false);
+  const placeCount = schedulesByDay.reduce((n, d) => n + d.schedules.length, 0);
+  const writeReview = (s: Schedule) => {
+    const id = Number(s.place_id);
+    if (!s.place_id || !Number.isFinite(id)) return;
+    navigation.navigate("ReviewWrite", { placeId: id, placeName: s.place_name || s.activity });
+  };
+
   return (
     <View style={styles.container}>
-      {/* 옛 헤더(흰 바탕 + 밑줄 + 작은 두 줄)였던 것을 다른 화면과 같은 SubTop으로 — 날짜는 본문 첫 줄 */}
-      <SubTop onBack={() => navigation.goBack()} title={`${getCityLabel(city)} 여행`} background={colors.background} />
-      <Text style={styles.headerDate}>{start_date} · {nights}</Text>
+      <SubTop onBack={() => navigation.goBack()} background={colors.surface} />
+      <View style={styles.head}>
+        <Text style={type.t3}>{getCityLabel(city)} 여행</Text>
+        <Text style={[type.t6, { marginTop: 4 }]}>
+          {dotDate(start_date, true)} – {dotDate(end_date, false)} · {nights}
+          {!loading && !error ? ` · 장소 ${placeCount}곳` : ""}
+        </Text>
+      </View>
 
       {loading ? (
         <View style={styles.center}>
@@ -77,13 +120,28 @@ export default function PastTripScreen() {
         />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false}>
+          {hasCoords && (
+            <View style={styles.mapWrap}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+                {[null, ...schedulesByDay.map((_, i) => i)].map((d) => {
+                  const on = mapDay === d;
+                  return (
+                    <Press key={String(d)} onPress={() => setMapDay(d)} style={[styles.pill, on && styles.pillOn]} scaleTo={0.95}>
+                      <Text style={[type.t7, { fontWeight: "600", color: on ? colors.textWhite : kit.text1 }]}>{d === null ? "전체" : `${d + 1}일차`}</Text>
+                    </Press>
+                  );
+                })}
+              </ScrollView>
+              <ScheduleMap schedules={mapSchedules} city={city} height={200} numberOf={dayNumber} />
+            </View>
+          )}
           {schedulesByDay.map((ds, idx) => (
             <View key={ds.day.id} style={styles.daySection}>
               <Text style={styles.dayTitle}>
-                Day {idx + 1} | {formatDate(ds.day.date)}
+                {idx + 1}일차 · {formatDate(ds.day.date)}
               </Text>
               {ds.schedules.length === 0 ? (
-                <Text style={styles.empty}>일정이 없어요</Text>
+                <Text style={styles.empty}>이날은 일정이 없어요</Text>
               ) : (
                 ds.schedules.map((s, i) => (
                   <View key={s.id} style={styles.item}>
@@ -94,6 +152,11 @@ export default function PastTripScreen() {
                       <Text style={styles.activity}>{s.activity}</Text>
                       {getScheduleSubtitle(s) ? <Text style={styles.place}>{getScheduleSubtitle(s)}</Text> : null}
                     </View>
+                    {s.place_id && Number.isFinite(Number(s.place_id)) ? (
+                      <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
+                        <Text style={[type.t7, { color: kit.text1, fontWeight: "600" }]}>리뷰 쓰기</Text>
+                      </Press>
+                    ) : null}
                   </View>
                 ))
               )}
@@ -102,8 +165,28 @@ export default function PastTripScreen() {
           <View style={{ height: 32 }} />
         </ScrollView>
       )}
+      {/* 이 화면은 탭바가 보여서 safe(아래 여백)를 안 씀 — 탭바 위에 바로 */}
+      {!loading && !error && placeCount > 0 && (
+        <BottomCTA background={colors.surface}>
+          <View style={{ flex: 1 }}>
+            <Button label="이 일정으로 새 여행" onPress={() => setCopying(true)} />
+          </View>
+        </BottomCTA>
+      )}
+      <AddTripModal
+        visible={copying}
+        onClose={() => setCopying(false)}
+        copyFrom={{ id: tripId, city: (trip?.city ?? city) as TripCity, start_date, end_date, placeCount }}
+      />
     </View>
   );
+}
+
+// "2026.11.14" / 끝 날짜는 "11.17"(같은 해면 연도 생략)
+function dotDate(v: string, withYear: boolean) {
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v;
+  return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 function formatDate(dateStr: string) {
@@ -115,7 +198,12 @@ function formatDate(dateStr: string) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  headerDate: { fontSize: 12, color: colors.textTertiary, paddingHorizontal: spacing.md, paddingBottom: 8 },
+  head: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 20, backgroundColor: colors.surface },
+  mapWrap: { backgroundColor: colors.surface, paddingBottom: spacing.md },
+  pills: { gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12 },
+  pill: { height: 32, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: kit.weak, justifyContent: "center" },
+  pillOn: { backgroundColor: colors.textPrimary },
+  reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
 
   daySection: {
     backgroundColor: colors.surface,

@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { BottomCTA, Button, CTA_HEIGHT, kit, Press, SubTop, type } from "@/components/kit";
+import { BottomCTA, Button, CTA_HEIGHT, kit, Asset, ListRow, Press, SubTop, type } from "@/components/kit";
 import { mix, PhotoCard } from "@/components/mix";
 import { CITY_META } from "@/constants/cities";
 import { useTrip, type Trip } from "@/contexts/TripContext";
@@ -13,23 +13,34 @@ import { getTripPhase } from "@/domain/tripPhase";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import AddTripModal from "./components/AddTripModal";
 
-// 여행기록 — 도시 사진이 주인공인 카드, 앞으로 갈 여행과 다녀온 여행을 나눔
+// 여행기록 — 정보 구조(2026-12-03, docs/research/ia-audit.md 여행기록).
+// 예전: 서버 순서 그대로, 예정 여행을 눌러도 읽기 전용 지난 여행 화면으로 감(편집 대상인데 막힘), 카드마다 사진 위 휴지통이
+// 가장 눈에 띄는 동작, 다녀온 여행도 큰 사진 카드라 3~4개만 보임, 날짜에 연도 없음.
+// 지금: 앞으로 갈 여행(가까운 순, 사진 카드, 누르면 그 여행으로 바꿔 일정 화면) → 다녀온 여행(최근 순, 작은 줄, 누르면 지난 여행 보기).
+// 지우기는 ⋯ 안으로.
 function dateRange(trip: Trip) {
-  const f = (v: string) => {
+  const thisYear = new Date().getFullYear();
+  const f = (v: string, withYear: boolean) => {
     const d = new Date(v);
-    return `${d.getMonth() + 1}.${d.getDate()}`;
+    return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
   };
+  const y = new Date(trip.start_date).getFullYear() !== thisYear;
   const diff = Math.round((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / 86400000);
-  return `${f(trip.start_date)} - ${f(trip.end_date)} · ${diff > 0 ? `${diff}박${diff + 1}일` : "당일치기"}`;
+  return `${f(trip.start_date, y)} - ${f(trip.end_date, false)} · ${diff > 0 ? `${diff}박${diff + 1}일` : "당일치기"}`;
 }
 
 export default function TripHistoryScreen() {
   const navigation = useNavigation<any>();
   const [creating, setCreating] = useState(false);
-  const { trips, tripsState, activeTrip, deleteTrip, loadTrips } = useTrip();
+  const { trips, tripsState, deleteTrip, loadTrips, setActiveTripById } = useTrip();
 
   const open = (trip: Trip) =>
     navigation.navigate("PastTripScreen", { tripId: trip.id, city: trip.city, start_date: trip.start_date, end_date: trip.end_date });
+  // 예정·진행 중 여행은 고칠 대상 → 그 여행으로 바꾸고 일정 화면으로
+  const openUpcoming = (trip: Trip) => {
+    setActiveTripById(trip.id).catch(() => {});
+    navigation.navigate("SchedulingScreen");
+  };
 
   const confirmDelete = (trip: Trip) =>
     Alert.alert("여행을 지울까요?", `${CITY_META[trip.city]?.label.ko ?? trip.city} 여행의 일정도 함께 지워져요.`, [
@@ -43,22 +54,44 @@ export default function TripHistoryScreen() {
       },
     ]);
 
-  const upcoming = trips.filter((x) => getTripPhase(x).status !== "POST");
-  const past = trips.filter((x) => getTripPhase(x).status === "POST");
+  const byStart = (a: Trip, b: Trip) => Date.parse(a.start_date) - Date.parse(b.start_date);
+  const upcoming = trips.filter((x) => getTripPhase(x).status !== "POST").sort(byStart);
+  const past = trips.filter((x) => getTripPhase(x).status === "POST").sort((a, b) => Date.parse(b.end_date) - Date.parse(a.end_date));
+
+  const badge = (trip: Trip) => {
+    const ph = getTripPhase(trip);
+    if (ph.status === "ONGOING") return ` · 여행 중 ${ph.dayNumber}일차`;
+    const d = Math.round((new Date(trip.start_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+    return ` · D-${d}`;
+  };
+
+  // 이름 "여행 지우기"는 CI(maestro ci_trip)가 찾는 글자 — 바꾸면 흐름도 같이
+  const moreBtn = (trip: Trip, onPhoto: boolean) => (
+    <Press onPress={() => confirmDelete(trip)} style={onPhoto ? s.more : s.moreRow} scaleTo={0.9} accessibilityLabel="여행 지우기">
+      <Ionicons name="ellipsis-horizontal" size={iconSize.s} color={onPhoto ? ui.ink : kit.text3} />
+    </Press>
+  );
 
   const card = (trip: Trip) => (
     <PhotoCard
       key={trip.id}
       ratio={2.2}
       image={CITY_META[trip.city]?.image}
-      title={`${CITY_META[trip.city]?.label.ko ?? trip.city}${activeTrip?.id === trip.id ? " · 진행 중" : ""}`}
+      title={`${CITY_META[trip.city]?.label.ko ?? trip.city}${badge(trip)}`}
       sub={dateRange(trip)}
+      onPress={() => openUpcoming(trip)}
+      overlay={moreBtn(trip, true)}
+    />
+  );
+
+  const row = (trip: Trip) => (
+    <ListRow
+      key={trip.id}
+      left={<Asset image={CITY_META[trip.city]?.image} icon="airplane" size={48} />}
+      title={CITY_META[trip.city]?.label.ko ?? trip.city}
+      sub={dateRange(trip)}
+      right={moreBtn(trip, false)}
       onPress={() => open(trip)}
-      overlay={
-        <Press onPress={() => confirmDelete(trip)} style={s.more} scaleTo={0.9} accessibilityLabel="여행 지우기">
-          <Ionicons name="trash-outline" size={iconSize.s} color={ui.ink} />
-        </Press>
-      }
     />
   );
 
@@ -93,9 +126,9 @@ export default function TripHistoryScreen() {
             </View>
           )}
           {past.length > 0 && (
-            <View style={s.section}>
-              <Text style={s.label}>다녀온 여행</Text>
-              {past.map(card)}
+            <View style={s.pastSection}>
+              <Text style={[s.label, { paddingHorizontal: kit.gutter }]}>다녀온 여행 {past.length}</Text>
+              {past.map(row)}
             </View>
           )}
         </ScrollView>
@@ -113,6 +146,8 @@ export default function TripHistoryScreen() {
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   section: { paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 12, gap: 20 },
+  pastSection: { paddingTop: 12, paddingBottom: 12, gap: 4 },
   label: { ...type.t7, fontWeight: "600" },
+  moreRow: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   more: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
 });

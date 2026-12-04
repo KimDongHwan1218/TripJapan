@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 
@@ -51,7 +51,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   
   // refreshToken으로 accessToken을 조용히 재발급 — 실패해도 기존 세션은 그대로 둠 (네트워크 오류 등과 구분 안 함)
-  const refreshAccessToken = async (): Promise<string | null> => {
+  // 갱신이 동시에 두 번 돌면(시작할 때 갱신 + 401 난 여행 만들기의 갱신) 먼저 끝난 쪽이 refreshToken을 바꿔
+  // 뒤의 것이 "옛 세션 응답"으로 버려져 null → 멀쩡한데 "로그인이 만료됐어요"가 떴음(20회차 버그 찾기).
+  // 진행 중인 갱신이 있으면 그 결과를 같이 씀
+  const refreshing = useRef<Promise<string | null> | null>(null);
+  const refreshAccessToken = (): Promise<string | null> => {
+    if (!refreshing.current) {
+      const p: Promise<string | null> = refreshOnce().finally(() => {
+        if (refreshing.current === p) refreshing.current = null; // 로그인·로그아웃으로 이미 비웠으면 새 것을 지우지 않음
+      });
+      refreshing.current = p;
+    }
+    return refreshing.current;
+  };
+  const refreshOnce = async (): Promise<string | null> => {
     try {
       const savedRefresh = await AsyncStorage.getItem("refreshToken");
       if (!savedRefresh) return null;
@@ -128,6 +141,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그인
   const login = async (data: AuthData) => {
+    refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(data.user);
     setAccessToken(data.accessToken);
 
@@ -138,6 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그아웃
   const logout = async () => {
+    refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(null);
     setAccessToken(null);
 
@@ -152,27 +167,13 @@ const deleteAccount = async () => {
       throw new Error("로그인 정보를 찾지 못했어요.");
     }
 
-    try {
-      const response = await fetch(`${API_BASE}/users/${user.id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`user delete api error details: [code ${response.status}] ${errorText}`);
-        //api 연결 후 주석해제
-        // throw new Error(`server error (code: ${response.status})`); 
-      }
-
-      //await logout();
-    } catch (error) {
-      console.error("user delete API call error:", error);
-      //throw error;
-    }
+    // 예전엔 서버 오류를 삼키고 무조건 로그아웃해서, 탈퇴가 안 됐는데(서버에 경로도 없었음) 된 것처럼 보였음(2026-12-04)
+    // → 서버가 성공했을 때만 로그아웃. 실패는 던져서 설정 화면이 "탈퇴하지 못했어요"를 띄움
+    const response = await fetch(`${API_BASE}/users/${user.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) throw new Error(`탈퇴 실패 (code: ${response.status})`);
 
     await logout();
   };

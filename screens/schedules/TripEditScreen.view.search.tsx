@@ -4,7 +4,7 @@ import type { Schedule } from "@/contexts/TripContext";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import MapView, { Marker } from "react-native-maps";
+import MapView from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, radius, spacing } from "@/styles";
 import { tones, type ToneKey } from "@/styles/tones";
@@ -16,6 +16,7 @@ import TimeSheet from "./components/TimeSheet";
 import { SearchField } from "@/components/mix/SearchField";
 import { BackButton } from "@/components/kit";
 import NumberMarker from "@/components/NumberMarker";
+import SelectedPin from "@/components/SelectedPin";
 
 // 일정 편집 시안 E "검색 중심"(2026-10-29, 사용자: "일정 편집 자체랑 내부 검색 가시성이 안 좋다").
 // A의 문제: 회색 작은 검색창, 결과가 검색창을 덮음, 고르기 → 지도 이동 → "일정 추가" 3단계,
@@ -30,6 +31,8 @@ const hhmm = (t?: string | null) => (t && !t.startsWith("00:00") ? t.slice(0, 5)
 type BaseProps = React.ComponentProps<typeof TripEditScreenView>;
 type Props = BaseProps & {
   cityKey: string;
+  /** 이 도시에서 저장한 곳(즐겨찾기) — 검색 빈 화면에서 바로 담기 */
+  saved?: Place[];
   searching: boolean;
   onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
   onQuickAdd: (place: Place) => Promise<void> | void;
@@ -195,6 +198,15 @@ export default function TripEditSearchView(p: Props) {
       {searchMode ? (
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
           {q.length < 2 ? (
+            <>
+            {p.saved?.length ? (
+              <View style={styles.section}>
+                <Text style={[styles.sectionLabel, styles.pad]}>저장한 곳 · {cityKo}</Text>
+                {p.saved.slice(0, 20).map((r) => (
+                  renderRow(r)
+                ))}
+              </View>
+            ) : null}
             <View style={styles.pad}>
               <Text style={styles.sectionLabel}>이런 걸 찾아보세요</Text>
               <View style={styles.chips}>
@@ -206,6 +218,7 @@ export default function TripEditSearchView(p: Props) {
               </View>
               <Text style={styles.tip}>찾는 곳이 없으면 지도에서 장소 아이콘을 누르거나 원하는 위치를 눌러 추가할 수 있어요.</Text>
             </View>
+            </>
           ) : p.searching && p.searchResults.length === 0 ? (
             <View style={styles.state}>
               <ActivityIndicator color={colors.neutral500} />
@@ -225,7 +238,7 @@ export default function TripEditSearchView(p: Props) {
               )}
               {tabi.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={[styles.sectionLabel, styles.pad]}>타비에 있는 장소</Text>
+                  <Text style={[styles.sectionLabel, styles.pad]}>niru에 있는 장소</Text>
                   {tabi.map(renderRow)}
                 </View>
               )}
@@ -254,7 +267,7 @@ export default function TripEditSearchView(p: Props) {
                   <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={i + 1} />
                 ))}
               {p.selectedPlace && Number.isFinite(p.selectedPlace.latitude) && (
-                <Marker coordinate={{ latitude: p.selectedPlace.latitude, longitude: p.selectedPlace.longitude }} pinColor={colors.primary} />
+                <SelectedPin latitude={p.selectedPlace.latitude} longitude={p.selectedPlace.longitude} name={p.selectedPlace.name} />
               )}
             </MapView>
             {p.selectedPlace && (

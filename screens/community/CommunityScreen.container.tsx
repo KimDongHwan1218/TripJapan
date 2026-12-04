@@ -5,6 +5,8 @@ import { FlatList } from "react-native";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { useCommunity, type Post } from "@/contexts/CommunityContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTrip } from "@/contexts/TripContext";
+import { getCityLabel } from "@/constants/cities";
 import CommunityScreenView, { type TalkTab } from "./CommunityScreen.view";
 import { useEventBoards } from "./hooks/useEventBoards";
 
@@ -36,6 +38,10 @@ export default function CommunityScreenContainer() {
         refreshPosts(ALL);
         if (category !== ALL) refreshPosts(category);
         navigation.setParams({ fromCreate: undefined, fromEdit: undefined } as any);
+      } else if (getPosts(category).length) {
+        // 글을 고치면 goBack으로 상세에 돌아가 fromEdit이 안 옴 → 받아 둔 게시판이 옛것 표시(markAllStale)면
+        // 돌아올 때 새로 받음. 안 그러면 보던 탭에 옛 제목이 남았음(20회차 버그 찾기). 첫 진입은 위 effect가 받음
+        fetchPostsIfNeeded(category);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [route.params, category])
@@ -57,6 +63,10 @@ export default function CommunityScreenContainer() {
   };
 
   const events = useEventBoards();
+  // A 여행 중심: 내 여행 도시의 후기를 맨 위로 + 그 여행에 대해 묻기. 일반 글엔 도시 칸이 없어 후기(post.trip.city)만 고를 수 있음
+  const { activeTrip } = useTrip();
+  const tripCity = activeTrip ? getCityLabel(activeTrip.city) : null;
+  const cityReviews = activeTrip ? getPosts(ALL).filter((x) => x.trip?.city === activeTrip.city).slice(0, 3) : [];
   const myId = user?.id != null ? Number(user.id) : null;
 
   // 사진 탭 덩어리(memo)가 다시 만들어지지 않게 같은 함수 유지
@@ -75,11 +85,15 @@ export default function CommunityScreenContainer() {
       userAvatar={user?.profile_image ?? null}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
+      onPressPlaces={() => (navigation as any).navigate("검색", { screen: "SearchHomeScreen" })}
       onPressPost={openPost}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
       onPressMe={() => myId != null && navigation.navigate("ProfileScreen", { userId: myId })}
+      tripCity={tripCity}
+      cityReviews={cityReviews}
+      onPressAsk={() => navigation.navigate("PostCreateScreen", { boardType: "question" })}
       onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
     />
   );

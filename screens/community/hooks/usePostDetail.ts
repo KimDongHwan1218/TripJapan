@@ -5,6 +5,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 
 const API_BASE = ENV.API_BASE_URL;
+const viewedPosts = new Set<number>(); // 앱을 켠 동안 조회수를 이미 올린 글
 
 type PostType = {
   id: number;
@@ -41,6 +42,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   const [post, setPost] = useState<PostType | null>((seed as unknown as PostType) ?? null);
   const [images, setImages] = useState<string[]>(seed?.image_urls ?? []);
   const [comments, setComments] = useState<CommentType[]>([]);
+  // 댓글을 실제로 받았는지 — 목록에서 받은 글로 바로 그리면 댓글이 []로 시작해서 서버가 깨는 동안(30~60초)
+  // "댓글 0 · 첫 번째 댓글을 남겨보세요!"가 보였음(2026-12-04 25회차)
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
   const [likesCount, setLikesCount] = useState<number | null>(seed?.likesCount ?? null);
   const [liked, setLiked] = useState(false);
   const [loading, setLoading] = useState(!seed);
@@ -48,7 +52,19 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 누르는 중 다시 누르기 막기 — 좋아요를 빠르게 두 번 누르면 요청 두 개가 엇갈려 하트와 숫자가 서버와 달라졌고,
   // 댓글 등록을 두 번 누르면 같은 댓글이 두 개 생겼음(2026-12-02 오토파일럿)
   const likeBusy = useRef(false);
+  // 내가 눌렀는지(liked)를 서버에서 받기 전엔 하트를 막음 — 목록에서 받은 글로 바로 그려서 liked=false로 시작하는데,
+  // 서버가 잠에서 깨는 30~60초 동안 이미 좋아요한 글을 누르면 서버는 '취소'하고, 늦게 온 응답이 하트를 다시 덮어
+  // 화면과 서버가 어긋났음(2026-12-03 24회차 점검)
+  const likeKnown = useRef(false);
   const commentBusy = useRef(false);
+
+  // 조회수 — 서버 POST /posts/:id/view가 있는데 앱이 한 번도 안 불러서 모든 글이 조회 0('내가 쓴 글' 눈 아이콘),
+  // 인기글 순위도 조회수를 못 썼음(23회차 서버·앱 API 대조). 앱을 켠 동안 같은 글은 한 번만 셈
+  useEffect(() => {
+    if (!postId || Number.isNaN(postId) || viewedPosts.has(postId)) return;
+    viewedPosts.add(postId);
+    fetch(`${API_BASE}/community/posts/${postId}/view`, { method: "POST" }).catch(() => viewedPosts.delete(postId));
+  }, [postId]);
 
   useEffect(() => {
     if (!postId || Number.isNaN(postId)) {
@@ -82,11 +98,13 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       }
       setPost(pJson);
       setImages(imgs);
+      setCommentsLoaded(cRes.ok);
 
       // 댓글만 실패하면 글은 보여 주고 댓글만 비움 — 예전엔 글이 떠 있는데도 "게시글을 불러오는 중 오류" 창이 떴음
       if (cRes.ok) setComments(await cRes.json());
       else console.error("comments fetch failed", cRes.status);
 
+      likeKnown.current = true;
       if (lRes.ok) {
         const lJson = await lRes.json();
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);
@@ -127,7 +145,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   }
 
   async function toggleLike() {
-    if (likeBusy.current) return;
+    if (likeBusy.current || !likeKnown.current) return;
     likeBusy.current = true;
     // optimistic update: 즉시 UI 반영 (좋아요/취소 토글이므로 현재 liked 상태 기준으로 증감)
     const prevCount = likesCount ?? 0;
@@ -164,5 +182,5 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 댓글 삭제가 성공해도 목록에서 안 빠졌음(토스트만 뜨고 그대로 남아 다시 누르면 404) — 2026-12-02 코드 리뷰
   const removeComment = (commentId: number) => setComments((prev) => prev.filter((c) => c.id !== commentId));
 
-  return { post, images, comments, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
+  return { post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
 }

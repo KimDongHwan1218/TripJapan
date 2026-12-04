@@ -1,6 +1,6 @@
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Alert } from "react-native";
 import { RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -14,6 +14,10 @@ import DetailView from "./DetailScreen.view";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import { distanceKm } from "@/domain/geo";
+import { useTrip } from "@/contexts/TripContext";
+import { getTripPhase } from "@/domain/tripPhase";
+import { addRecentPlace } from "@/hooks/useRecentPlaces";
+import { errorText } from "@/utils/korean";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
 // 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
@@ -45,6 +49,18 @@ export default function DetailScreenContainer() {
       refetch();
     }, [refetch])
   );
+  // 최근 본 곳(둘러보기 첫 화면) — 장소를 다 받은 뒤 한 번 기록
+  useEffect(() => {
+    if (!place) return;
+    addRecentPlace({
+      placeId,
+      source,
+      name: place.name_ko || place.name,
+      category: place.category,
+      thumbnail_url: place.thumbnail_url,
+    });
+  }, [place?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
   const { user, accessToken } = useAuth();
@@ -67,6 +83,8 @@ export default function DetailScreenContainer() {
     navigation.navigate("ReviewWrite", {
       placeId,
       placeName: place?.name_ko || place?.name || "",
+      placeThumb: place?.images?.[0] ?? place?.thumbnail_url ?? null,
+      placeCategory: place?.category ?? null,
       existingReview: {
         id: review.id,
         rating: review.rating,
@@ -117,7 +135,7 @@ export default function DetailScreenContainer() {
             showToast("리뷰가 삭제됐어요.", "success");
             refetch();
           } catch (err: any) {
-            showToast(err.message || "리뷰 삭제에 실패했어요. 다시 시도해주세요.", "error");
+            showToast(errorText(err, "리뷰 삭제에 실패했어요. 다시 시도해주세요."), "error");
           }
         },
       },
@@ -138,7 +156,7 @@ export default function DetailScreenContainer() {
         }
         showToast("신고가 접수됐어요.", "success");
       } catch (err: any) {
-        showToast(err.message || "신고 접수에 실패했어요. 다시 시도해주세요.", "error");
+        showToast(errorText(err, "신고 접수에 실패했어요. 다시 시도해주세요."), "error");
       }
     };
 
@@ -151,8 +169,40 @@ export default function DetailScreenContainer() {
     ]);
   };
 
+  // 일정에 담기(정보 구조 공통, 2026-12-03 사용자 #50·#51): 둘러보는 쪽 어디에도 "내 여행으로" 출구가 없었음.
+  // 다녀오기 전 여행(PRE·ONGOING)이 있고 좌표가 있는 장소면 주 버튼이 담기, 리뷰 쓰기는 리뷰 구역 글자 버튼으로
+  const { activeTrip, tripDays, schedules, addSchedule } = useTrip();
+  const canPlan = !!activeTrip && getTripPhase(activeTrip).status !== "POST" && !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
+  const placeName = place?.name_ko || place?.name || "";
+  const inDay = canPlan ? tripDays.findIndex((d) => schedules.some((x) => x.trip_day_id === d.id && ((typeof place?.id === "number" && x.place_id === (place.id as any)) || x.place_name === placeName))) : -1;
+  // 이미 담긴 날을 다시 누르거나 요청 중 연타하면 같은 일정이 두 번 들어갔음(17회차 버그 찾기) → 담긴 날·요청 중엔 무시
+  const adding = useRef(false);
+  const addToDay = async (i: number) => {
+    const day = tripDays[i];
+    if (!day || !place || i === inDay || adding.current) return;
+    adding.current = true;
+    try {
+      await addSchedule(day.id, {
+        activity: placeName,
+        notes: place.address || null,
+        place_name: placeName,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        place_id: typeof place.id === "number" ? place.id : null,
+      });
+      showToast(`${i + 1}일차에 담았어요`, "success");
+    } catch {
+      showToast("일정에 담지 못했어요. 다시 시도해 주세요.", "error");
+    } finally {
+      adding.current = false;
+    }
+  };
+
   return (
     <DetailView
+      planDays={canPlan ? tripDays.map((d, i) => { const x = new Date(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
+      plannedDay={inDay}
+      onAddToDay={canPlan ? addToDay : undefined}
       walk={walk}
       me={km !== null && km <= 300 ? me : null}
       // 300km 넘으면(일본 밖, 여행 준비 중) 거리는 의미가 없어 숨김
@@ -169,7 +219,13 @@ export default function DetailScreenContainer() {
         isInfoPlace ? undefined :
         isYoutuberPlace || typeof placeId !== "number"
           ? undefined
-          : () => navigation.navigate("ReviewWrite", { placeId, placeName: place?.name_ko || place?.name || "" })
+          : () =>
+              navigation.navigate("ReviewWrite", {
+                placeId,
+                placeName: place?.name_ko || place?.name || "",
+                placeThumb: place?.images?.[0] ?? place?.thumbnail_url ?? null,
+                placeCategory: place?.category ?? null,
+              })
       }
       hasMyReview={!!myReview}
       currentUserId={user?.id}
