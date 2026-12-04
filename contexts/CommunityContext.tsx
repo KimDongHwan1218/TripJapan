@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 
 const API_BASE = ENV.API_BASE_URL;
@@ -82,6 +83,19 @@ type CommunityContextType = {
 
 const CommunityContext = createContext<CommunityContextType | null>(null);
 
+// '전체' 첫 페이지 기기 저장본 — 앱을 새로 켜면 잠든 서버(30~60초) 동안 홈 '타비톡 미리보기'·타비톡 탭이 비어 있었음
+// (코드 리뷰 11회차 '앱 용량·시작 속도' 5번). 목록은 로그인 없이 받는 공개 글이라 로그아웃 때 지우지 않음
+const SAVED_ALL_KEY = "@community_all_v1";
+async function readSavedAll(): Promise<Post[]> {
+  try {
+    const raw = await AsyncStorage.getItem(SAVED_ALL_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
 export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const [stateByCategory, setStateByCategory] = useState<Record<string, CategoryState>>({});
 
@@ -124,6 +138,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       const data: any[] = await res.json();
       if (my !== listSeq.current[category]) return;
       const posts = mapPosts(data);
+      if (category === "전체") AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(posts)).catch(() => {});
       patchState(category, {
         posts,
         offset: posts.length,
@@ -156,13 +171,21 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
+    // 기기 저장본에서도 뺌 — 안 빼면 다음 앱 시작 때 서버가 잠든 동안 지운 글이 다시 보이고 누르면 오류(23회차 리뷰)
+    readSavedAll()
+      .then((saved) => {
+        const left = saved.filter((p) => p.id !== postId);
+        if (left.length !== saved.length) return AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(left));
+      })
+      .catch(() => {});
   }, []);
 
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
     if (stale.current.delete(category)) return fetchPosts(category);
     if (stateByCategory[category]?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
-    const seed = (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
+    // '전체' 첫 진입(앱 시작)은 기기 저장본을 먼저 보여 줌
+    const seed = category === "전체" ? await readSavedAll() : (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
     await fetchPosts(category, seed);
   }, [stateByCategory, fetchPosts]);
 
