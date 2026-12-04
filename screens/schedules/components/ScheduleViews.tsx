@@ -7,6 +7,7 @@ import Spinner from "@/components/ui/Spinner";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { mix, PhotoCard, t } from "@/components/mix";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
@@ -239,7 +240,7 @@ const s = StyleSheet.create({
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
   dayTop: t.cap,
   dayNum: { ...t.name, fontWeight: "700" },
-  dayTextOn: { color: "#FFFFFF" },
+  dayTextOn: { color: colors.textWhite },
   item: { flexDirection: "row", gap: 12, paddingHorizontal: mix.gutter },
   rail: { width: 26, alignItems: "center" },
   // 핀: 기본 잉크, 다음 갈 곳만 빨강, 지난 곳은 연회색(예전엔 전부 빨강이라 지금 어디인지 안 보였음)

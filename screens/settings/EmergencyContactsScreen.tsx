@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
 import { colors, radius } from "@/styles";
+import { iconSize } from "@/styles/foundation";
 
 // 긴급 연락처 — 정보 구조(2026-12-03, docs/research/ia-audit.md 긴급 연락처).
 // 예전: 같은 크기의 6줄(110·119·118·대사관·영사콜센터·"여행자보험 긴급출동 1588-1688"). 위급할 때 누를 것과
@@ -47,12 +48,12 @@ export default function EmergencyContactsScreen() {
         </View>
         <View style={styles.bigRow}>
           <Press outerStyle={{ flex: 1 }} style={[styles.big, { backgroundColor: kit.red }]} onPress={() => call("119")} accessibilityLabel="119 구급·화재 전화">
-            <Ionicons name="medkit" size={24} color="#FFFFFF" />
+            <Ionicons name="medkit" size={iconSize.l} color="#FFFFFF" />
             <Text style={styles.bigNum}>119</Text>
             <Text style={styles.bigLabel}>구급 · 화재</Text>
           </Press>
           <Press outerStyle={{ flex: 1 }} style={[styles.big, { backgroundColor: kit.text1 }]} onPress={() => call("110")} accessibilityLabel="110 경찰 전화">
-            <Ionicons name="shield" size={24} color="#FFFFFF" />
+            <Ionicons name="shield" size={iconSize.l} color="#FFFFFF" />
             <Text style={styles.bigNum}>110</Text>
             <Text style={styles.bigLabel}>경찰</Text>
           </Press>

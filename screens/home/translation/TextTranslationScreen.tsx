@@ -4,6 +4,7 @@ import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
+import { iconSize } from "@/styles/foundation";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@react-navigation/native";
@@ -97,11 +98,11 @@ export default function TextTranslationScreen() {
         {/* 다른 입력 방식 — 예전엔 앞 화면에서 골랐음. 글자 입력이 가장 흔해서 기본, 나머지는 버튼 하나씩 */}
         <View style={styles.modes}>
           <Press outerStyle={styles.modeOuter} style={styles.mode} onPress={() => navigation.navigate("ImageTranslation")} accessibilityLabel="사진으로 번역">
-            <Ionicons name="camera-outline" size={20} color={kit.text1} />
+            <Ionicons name="camera-outline" size={iconSize.m} color={kit.text1} />
             <Text style={styles.modeText}>사진으로</Text>
           </Press>
           <Press outerStyle={styles.modeOuter} style={styles.mode} onPress={() => navigation.navigate("VoiceTranslation")} accessibilityLabel="말로 번역">
-            <Ionicons name="mic-outline" size={20} color={kit.text1} />
+            <Ionicons name="mic-outline" size={iconSize.m} color={kit.text1} />
             <Text style={styles.modeText}>말로</Text>
           </Press>
         </View>
@@ -138,7 +139,7 @@ export default function TextTranslationScreen() {
           <View style={styles.resultWrap}>
             <Text style={styles.resultText}>{result}</Text>
             <TouchableOpacity style={styles.copyBtn} onPress={copyResult} activeOpacity={0.7}>
-              <Ionicons name="copy-outline" size={16} color={colors.primary} />
+              <Ionicons name="copy-outline" size={iconSize.s} color={colors.primary} />
               <Text style={styles.copyText}>복사</Text>
             </TouchableOpacity>
           </View>

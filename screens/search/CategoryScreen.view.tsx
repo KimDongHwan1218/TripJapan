@@ -15,6 +15,7 @@ import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
@@ -170,8 +171,8 @@ export default function CategoryScreenView(p: Props) {
         </ScrollView>
         {p.showRedo ? (
           <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} accessibilityLabel="이 지역 다시 찾기">
-            <Ionicons name="refresh" size={iconSize.s} color="#FFFFFF" />
-            <Text style={[text.t7, { color: "#FFFFFF", fontWeight: "600" }]}>이 지역 다시 찾기</Text>
+            <Ionicons name="refresh" size={iconSize.s} color={colors.textWhite} />
+            <Text style={[text.t7, { color: colors.textWhite, fontWeight: "600" }]}>이 지역 다시 찾기</Text>
           </Press>
         ) : null}
       </View>
@@ -215,8 +216,8 @@ const s = StyleSheet.create({
   chips: { gap: 6, paddingHorizontal: 16 },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
-  plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#FFFFFF" },
+  plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.textWhite },
   pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: ui.red, borderWidth: 2, borderColor: "#FFFFFF" },
   pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.ink },
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 12 },

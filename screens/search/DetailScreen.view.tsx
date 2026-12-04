@@ -14,6 +14,7 @@ import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { corner, float, iconSize, social, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
@@ -357,7 +358,7 @@ const s = StyleSheet.create({
   head: { paddingHorizontal: mix.gutter, paddingBottom: 12 },
   secPlain: { paddingHorizontal: mix.gutter },
   counter: { paddingHorizontal: 12, height: 40, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
-  counterText: { ...t.cap, color: "#FFFFFF" },
+  counterText: { ...t.cap, color: colors.textWhite },
   floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
   photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
