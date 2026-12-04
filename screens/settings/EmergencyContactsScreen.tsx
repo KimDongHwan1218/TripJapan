@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, StyleSheet, ScrollView, Linking, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { iconSize } from "@/styles/foundation";
 import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
@@ -48,12 +49,12 @@ export default function EmergencyContactsScreen() {
         </View>
         <View style={styles.bigRow}>
           <Press outerStyle={{ flex: 1 }} style={[styles.big, { backgroundColor: kit.red }]} onPress={() => call("119")} accessibilityLabel="119 구급·화재 전화">
-            <Ionicons name="medkit" size={24} color="#FFFFFF" />
+            <Ionicons name="medkit" size={iconSize.l} color={colors.textWhite} />
             <Text style={styles.bigNum}>119</Text>
             <Text style={styles.bigLabel}>구급 · 화재</Text>
           </Press>
           <Press outerStyle={{ flex: 1 }} style={[styles.big, { backgroundColor: kit.text1 }]} onPress={() => call("110")} accessibilityLabel="110 경찰 전화">
-            <Ionicons name="shield" size={24} color="#FFFFFF" />
+            <Ionicons name="shield" size={iconSize.l} color={colors.textWhite} />
             <Text style={styles.bigNum}>110</Text>
             <Text style={styles.bigLabel}>경찰</Text>
           </Press>
@@ -62,7 +63,7 @@ export default function EmergencyContactsScreen() {
         {/* ② 한국어로 도움받기 */}
         <Section title="한국어로 도움받기" space="block">
           {KOREAN_HELP.map((c) => (
-            <ListRow key={c.label} title={c.label} sub={`${c.sub} · ${c.number}`} right={<Ionicons name="call" size={20} color={kit.text1} />} onPress={() => call(c.number)} />
+            <ListRow key={c.label} title={c.label} sub={`${c.sub} · ${c.number}`} right={<Ionicons name="call" size={iconSize.m} color={kit.text1} />} onPress={() => call(c.number)} />
           ))}
         </Section>
 
@@ -79,7 +80,7 @@ export default function EmergencyContactsScreen() {
         {/* ④ 그 밖에 */}
         <Section title="그 밖에" space="block">
           {OTHERS.map((c) => (
-            <ListRow key={c.label} title={c.label} sub={`${c.sub} · ${c.number}`} right={<Ionicons name="call-outline" size={20} color={kit.text2} />} onPress={() => call(c.number)} />
+            <ListRow key={c.label} title={c.label} sub={`${c.sub} · ${c.number}`} right={<Ionicons name="call-outline" size={iconSize.m} color={kit.text2} />} onPress={() => call(c.number)} />
           ))}
         </Section>
       </ScrollView>
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: kit.gutter, paddingTop: 20 },
   bigRow: { flexDirection: "row", gap: 12, paddingHorizontal: kit.gutter, paddingTop: 16 },
   big: { height: 120, borderRadius: radius.md, alignItems: "flex-start", justifyContent: "flex-end", padding: 16, gap: 2 },
-  bigNum: { fontSize: 28, lineHeight: 34, fontWeight: "800", color: "#FFFFFF" },
-  bigLabel: { ...type.t6, color: "#FFFFFF", fontWeight: "600" },
+  bigNum: { fontSize: 28, lineHeight: 34, fontWeight: "800", color: colors.textWhite },
+  bigLabel: { ...type.t6, color: colors.textWhite, fontWeight: "600" },
   ja: { fontSize: 24, lineHeight: 34, fontWeight: "700", color: kit.text1, paddingHorizontal: kit.gutter, paddingBottom: 16 },
 });
