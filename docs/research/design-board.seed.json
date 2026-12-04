@@ -1,0 +1,1271 @@
+{
+ "variants": [
+  {
+   "key": "a",
+   "title": "시안 A — 여행 단계 중심(5탭)",
+   "branch": "autopilot/ia-a",
+   "description": "홈 맨 위 한 장이 여행 단계(없음·전·중·후)에 따라 바뀜. 일정은 단계별 머리줄+지도, 둘러보기는 내 도시 → 종류 → 저장한 곳, 타비톡은 내 도시 글 먼저, 내 정보는 목록형.",
+   "sort": 0,
+   "final_images": [
+    {
+     "flow": "홈 위",
+     "label": "홈 위",
+     "path": "runs/47108071845/ci_01_home.png"
+    },
+    {
+     "flow": "홈 아래",
+     "label": "홈 아래",
+     "path": "runs/47108071845/ci_02_home_scroll.png"
+    },
+    {
+     "flow": "일정",
+     "label": "일정",
+     "path": "runs/47108071845/ci_03_schedule.png"
+    },
+    {
+     "flow": "타비톡",
+     "label": "타비톡",
+     "path": "runs/47108071845/ci_04_talk.png"
+    },
+    {
+     "flow": "둘러보기",
+     "label": "둘러보기",
+     "path": "runs/47108071845/ci_05_search.png"
+    },
+    {
+     "flow": "내 정보",
+     "label": "내 정보",
+     "path": "runs/47108071845/ci_06_settings.png"
+    },
+    {
+     "flow": "장소 상세",
+     "label": "장소 상세",
+     "path": "runs/47108071845/ci_d06_detail.png"
+    },
+    {
+     "flow": "글 상세",
+     "label": "글 상세",
+     "path": "runs/47108071845/ci_d10_post_detail.png"
+    }
+   ],
+   "applied_selections": {}
+  },
+  {
+   "key": "b",
+   "title": "시안 B — 사진·피드 중심(5탭)",
+   "branch": "autopilot/ia-b",
+   "description": "여행자·도시 사진이 맨 위, 내 여행은 얇은 띠. 일정 빈 날엔 추천 사진 줄, 둘러보기는 도시 사진 가로 줄, 타비톡은 사진 격자, 내 정보는 프로필형(설정은 톱니).",
+   "sort": 1,
+   "final_images": [
+    {
+     "flow": "홈 위",
+     "label": "홈 위",
+     "path": "runs/47108076836/ci_01_home.png"
+    },
+    {
+     "flow": "홈 아래",
+     "label": "홈 아래",
+     "path": "runs/47108076836/ci_02_home_scroll.png"
+    },
+    {
+     "flow": "일정",
+     "label": "일정",
+     "path": "runs/47108076836/ci_03_schedule.png"
+    },
+    {
+     "flow": "타비톡",
+     "label": "타비톡",
+     "path": "runs/47108076836/ci_04_talk.png"
+    },
+    {
+     "flow": "둘러보기",
+     "label": "둘러보기",
+     "path": "runs/47108076836/ci_05_search.png"
+    },
+    {
+     "flow": "내 정보",
+     "label": "내 정보",
+     "path": "runs/47108076836/ci_06_settings.png"
+    },
+    {
+     "flow": "장소 상세",
+     "label": "장소 상세",
+     "path": "runs/47108076836/ci_d06_detail.png"
+    },
+    {
+     "flow": "글 상세",
+     "label": "글 상세",
+     "path": "runs/47108076836/ci_d10_post_detail.png"
+    }
+   ],
+   "applied_selections": {}
+  },
+  {
+   "key": "c",
+   "title": "시안 C — 도구 중심(5탭)",
+   "branch": "autopilot/ia-c",
+   "description": "홈은 환율·날씨·번역·코인락커·긴급 전화를 한 화면 격자로. 일정은 목록 먼저(지도는 버튼), 둘러보기는 지도가 첫 화면, 타비톡은 질문(게시판) 먼저.",
+   "sort": 2,
+   "final_images": [
+    {
+     "flow": "홈 위",
+     "label": "홈 위",
+     "path": "runs/47123895678/ci_01_home.png"
+    },
+    {
+     "flow": "홈 아래",
+     "label": "홈 아래",
+     "path": "runs/47123895678/ci_02_home_scroll.png"
+    },
+    {
+     "flow": "일정",
+     "label": "일정",
+     "path": "runs/47123895678/ci_03_schedule.png"
+    },
+    {
+     "flow": "타비톡",
+     "label": "타비톡",
+     "path": "runs/47123895678/ci_04_talk.png"
+    },
+    {
+     "flow": "둘러보기",
+     "label": "둘러보기",
+     "path": "runs/47123895678/ci_05_search.png"
+    },
+    {
+     "flow": "내 정보",
+     "label": "내 정보",
+     "path": "runs/47123895678/ci_06_settings.png"
+    },
+    {
+     "flow": "장소 상세",
+     "label": "장소 상세",
+     "path": "runs/47123895678/ci_d06_detail.png"
+    },
+    {
+     "flow": "글 상세",
+     "label": "글 상세",
+     "path": "runs/47123895678/ci_d10_post_detail.png"
+    }
+   ],
+   "applied_selections": {}
+  },
+  {
+   "key": "d",
+   "title": "시안 D — 장소와 이야기를 한곳에(4탭)",
+   "branch": "autopilot/ia-d",
+   "description": "타비톡 탭을 없애고 둘러보기 안 [장소 | 여행자 이야기]로 — 글을 장소·도시에 붙여 보여 줌. 홈은 단계 카드+사진 한 줄, 내 정보는 다녀온 여행 큰 카드가 맨 위.",
+   "sort": 3,
+   "final_images": [
+    {
+     "flow": "홈 위",
+     "label": "홈 위",
+     "path": "runs/47123900447/ci_01_home.png"
+    },
+    {
+     "flow": "홈 아래",
+     "label": "홈 아래",
+     "path": "runs/47123900447/ci_02_home_scroll.png"
+    },
+    {
+     "flow": "일정",
+     "label": "일정",
+     "path": "runs/47123900447/ci_03_schedule.png"
+    },
+    {
+     "flow": "둘러보기",
+     "label": "둘러보기",
+     "path": "runs/47123900447/ci_05_search.png"
+    },
+    {
+     "flow": "내 정보",
+     "label": "내 정보",
+     "path": "runs/47123900447/ci_06_settings.png"
+    },
+    {
+     "flow": "장소 상세",
+     "label": "장소 상세",
+     "path": "runs/47123900447/ci_d06_detail.png"
+    },
+    {
+     "flow": "글 상세",
+     "label": "글 상세",
+     "path": "runs/47123900447/ci_d10_post_detail.png"
+    }
+   ],
+   "applied_selections": {}
+  }
+ ],
+ "decisions": [
+  {
+   "variant_key": null,
+   "screen": "홈",
+   "question": "홈 화면을 어떤 모양으로?",
+   "options": [
+    {
+     "key": "0",
+     "label": "지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_01_home.png",
+       "cap": "지금"
+      }
+     ]
+    },
+    {
+     "key": "1",
+     "label": "단계 카드 — 맨 위 한 장이 여행 단계에 따라 바뀜",
+     "images": [
+      {
+       "url": "runs/47108071845/ci_01_home.png",
+       "cap": "시안 A"
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "피드형 — 사진이 맨 위, 내 여행은 얇은 띠",
+     "images": [
+      {
+       "url": "runs/47108076836/ci_01_home.png",
+       "cap": "시안 B"
+      }
+     ]
+    },
+    {
+     "key": "3",
+     "label": "도구 격자 — 환율·날씨·번역·코인락커·긴급 전화",
+     "images": [
+      {
+       "url": "runs/47123895678/ci_01_home.png",
+       "cap": "시안 C"
+      }
+     ]
+    },
+    {
+     "key": "4",
+     "label": "단계 카드 + 사진 한 줄",
+     "images": [
+      {
+       "url": "runs/47123900447/ci_01_home.png",
+       "cap": "시안 D"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    163,
+    46,
+    162
+   ],
+   "sort": 0,
+   "default": {
+    "a": "1",
+    "b": "2",
+    "c": "3",
+    "d": "4"
+   }
+  },
+  {
+   "variant_key": null,
+   "screen": "일정",
+   "question": "일정 화면을 어떤 모양으로?",
+   "options": [
+    {
+     "key": "0",
+     "label": "지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_03_schedule.png",
+       "cap": "지금"
+      }
+     ]
+    },
+    {
+     "key": "1",
+     "label": "단계별 머리줄 + 지도",
+     "images": [
+      {
+       "url": "runs/47108071845/ci_03_schedule.png",
+       "cap": "시안 A"
+      }
+     ]
+    },
+    {
+     "key": "3",
+     "label": "빈 날에 추천 사진 줄",
+     "images": [
+      {
+       "url": "runs/47108076836/ci_03_schedule.png",
+       "cap": "시안 B"
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "목록 먼저(지도는 버튼)",
+     "images": [
+      {
+       "url": "runs/47123895678/ci_03_schedule.png",
+       "cap": "시안 C"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    164
+   ],
+   "sort": 1,
+   "default": {
+    "a": "1",
+    "b": "3",
+    "c": "2",
+    "d": "1"
+   }
+  },
+  {
+   "variant_key": null,
+   "screen": "둘러보기",
+   "question": "둘러보기 화면을 어떤 모양으로?",
+   "options": [
+    {
+     "key": "0",
+     "label": "지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_05_search.png",
+       "cap": "지금"
+      }
+     ]
+    },
+    {
+     "key": "1",
+     "label": "허브 정리 — 내 도시 큰 사진 → 종류 → 저장한 곳",
+     "images": [
+      {
+       "url": "runs/47108071845/ci_05_search.png",
+       "cap": "시안 A"
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "사진 먼저 — 도시 사진 가로 줄",
+     "images": [
+      {
+       "url": "runs/47108076836/ci_05_search.png",
+       "cap": "시안 B"
+      }
+     ]
+    },
+    {
+     "key": "3",
+     "label": "지도가 첫 화면",
+     "images": [
+      {
+       "url": "runs/47123895678/ci_05_search.png",
+       "cap": "시안 C"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    165
+   ],
+   "sort": 2,
+   "default": {
+    "a": "1",
+    "b": "2",
+    "c": "3",
+    "d": "1"
+   }
+  },
+  {
+   "variant_key": null,
+   "screen": "타비톡",
+   "question": "타비톡 화면을 어떤 모양으로?(시안 D는 탭이 없어 고르지 않아요)",
+   "options": [
+    {
+     "key": "0",
+     "label": "지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_04_talk.png",
+       "cap": "지금"
+      }
+     ]
+    },
+    {
+     "key": "1",
+     "label": "내 도시 글 먼저",
+     "images": [
+      {
+       "url": "runs/47108071845/ci_04_talk.png",
+       "cap": "시안 A"
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "사진 격자 강화",
+     "images": [
+      {
+       "url": "runs/47108076836/ci_04_talk.png",
+       "cap": "시안 B"
+      }
+     ]
+    },
+    {
+     "key": "3",
+     "label": "질문 먼저(게시판 목록)",
+     "images": [
+      {
+       "url": "runs/47123895678/ci_04_talk.png",
+       "cap": "시안 C"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    166
+   ],
+   "sort": 3,
+   "default": {
+    "a": "1",
+    "b": "2",
+    "c": "3"
+   }
+  },
+  {
+   "variant_key": null,
+   "screen": "내 정보",
+   "question": "내 정보 화면을 어떤 모양으로?",
+   "options": [
+    {
+     "key": "1",
+     "label": "목록형 — 프로필 줄 → 지난 여행·저장한 곳·내 글 → 설정",
+     "images": [
+      {
+       "url": "runs/47108071845/ci_06_settings.png",
+       "cap": ""
+      }
+     ]
+    },
+    {
+     "key": "2",
+     "label": "프로필형 — 프로필(뱃지·글 격자)이 첫 화면, 설정은 톱니",
+     "images": [
+      {
+       "url": "runs/47108076836/ci_06_settings.png",
+       "cap": ""
+      }
+     ]
+    },
+    {
+     "key": "3",
+     "label": "여행 기록형 — 다녀온 여행 큰 카드가 맨 위",
+     "images": [
+      {
+       "url": "runs/47123900447/ci_06_settings.png",
+       "cap": ""
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    167
+   ],
+   "sort": 4,
+   "default": {
+    "a": "1",
+    "b": "2",
+    "c": "1",
+    "d": "3"
+   }
+  },
+  {
+   "variant_key": null,
+   "screen": "전체",
+   "question": "다크 모드(폰이 어두운 모드일 때)",
+   "options": [
+    {
+     "key": "light",
+     "label": "밝게 고정 — 다크 모드는 나중에",
+     "task_id": 152,
+     "images": [
+      {
+       "url": "shots/2026-12-03/1796309163394-dark-L.png",
+       "cap": "라이트"
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "label": "A 먹색(추천) — 아주 짙은 회색",
+     "images": [
+      {
+       "url": "shots/2026-12-03/1796309165085-dark-A.png",
+       "cap": "A"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "label": "B 완전 검정 — OLED 배터리 절약",
+     "images": [
+      {
+       "url": "shots/2026-12-03/1796309166415-dark-B.png",
+       "cap": "B"
+      }
+     ]
+    },
+    {
+     "key": "C",
+     "label": "C 따뜻한 밤 — 갈색 기운",
+     "images": [
+      {
+       "url": "shots/2026-12-03/1796309167600-dark-C.png",
+       "cap": "C"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    158,
+    152,
+    154
+   ],
+   "sort": 5,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "장소 상세·일정 편집",
+   "question": "지도 '선택한 장소' 핀 모양",
+   "options": [
+    {
+     "key": "0",
+     "label": "지금 — 구글 빨간 물방울",
+     "images": [
+      {
+       "url": "runs/47164691872/ci_d06_detail.png",
+       "cap": "지금"
+      }
+     ]
+    },
+    {
+     "key": "A",
+     "label": "A 진한 원 + 아래 이름표(다른 지도와 같은 문법)",
+     "task_id": 182,
+     "images": [
+      {
+       "url": "runs/47176352968/ci_d06_detail.png",
+       "cap": "A"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "label": "B 타비 레드 물방울 + 위 이름표",
+     "images": [
+      {
+       "url": "runs/47176426106/ci_d06_detail.png",
+       "cap": "B"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    189,
+    182
+   ],
+   "sort": 6,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "전체",
+   "question": "글자 정의를 하나로(t단계) — 9화면",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영 — 글자 크기·굵기가 단계표대로",
+     "task_id": 173,
+     "images": [
+      {
+       "url": "runs/47166011249/ci_d12_notification_settings.png",
+       "cap": "알림 설정"
+      },
+      {
+       "url": "runs/47166011249/ci_07_notice.png",
+       "cap": "공지사항"
+      },
+      {
+       "url": "runs/47166011249/ci_d15_support.png",
+       "cap": "고객센터"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47164691872/ci_d12_notification_settings.png",
+       "cap": "알림 설정(지금)"
+      },
+      {
+       "url": "runs/47164470616/ci_07_notice.png",
+       "cap": "공지사항(지금)"
+      },
+      {
+       "url": "runs/47164691872/ci_d15_support.png",
+       "cap": "고객센터(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    173
+   ],
+   "sort": 7,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "환율·애니성지·글쓰기·사진 번역",
+   "question": "4화면 글자 크기 숫자 → 글자 단계",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 159,
+     "images": [
+      {
+       "url": "runs/47130842123/ci_d02_exchange.png",
+       "cap": "환율 상세"
+      },
+      {
+       "url": "runs/47130842123/ci_d07_anime.png",
+       "cap": "애니성지 상세"
+      },
+      {
+       "url": "runs/47130842123/ci_d17_post_create.png",
+       "cap": "글쓰기"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47131718813/ci_d02_exchange.png",
+       "cap": "환율 상세(지금)"
+      },
+      {
+       "url": "runs/47131718813/ci_d07_anime.png",
+       "cap": "애니성지 상세(지금)"
+      },
+      {
+       "url": "runs/47131718813/ci_d17_post_create.png",
+       "cap": "글쓰기(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    159
+   ],
+   "sort": 8,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "전체",
+   "question": "폰 '글자 크기' 설정을 앱에 적용 안 함(1.6배에서 깨짐 막기)",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영 — 앱 글자는 고정",
+     "task_id": 160,
+     "images": [
+      {
+       "url": "runs/47131104465/ci_01_home.png",
+       "cap": "홈(폰 글자 1.6배)"
+      },
+      {
+       "url": "runs/47131104465/ci_06_settings.png",
+       "cap": "설정(폰 글자 1.6배)"
+      },
+      {
+       "url": "runs/47131104465/ci_03_schedule.png",
+       "cap": "일정(폰 글자 1.6배)"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47131099063/ci_01_home.png",
+       "cap": "홈(폰 글자 1.6배)(지금)"
+      },
+      {
+       "url": "runs/47131099063/ci_06_settings.png",
+       "cap": "설정(폰 글자 1.6배)(지금)"
+      },
+      {
+       "url": "runs/47131099063/ci_03_schedule.png",
+       "cap": "일정(폰 글자 1.6배)(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    160
+   ],
+   "sort": 9,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "전체",
+   "question": "아이콘 — 기본은 선, 켜진 것만 채움",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 179,
+     "images": [
+      {
+       "url": "runs/47167226285/ci_05_search.png",
+       "cap": "둘러보기 검색창"
+      },
+      {
+       "url": "runs/47167226285/ci_d10_post_detail.png",
+       "cap": "글 상세(댓글 수)"
+      },
+      {
+       "url": "runs/47167226285/ci_t4_trip_edit.png",
+       "cap": "일정 편집"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47164691872/ci_05_search.png",
+       "cap": "둘러보기 검색창(지금)"
+      },
+      {
+       "url": "runs/47164691872/ci_d10_post_detail.png",
+       "cap": "글 상세(댓글 수)(지금)"
+      },
+      {
+       "url": "runs/47164691872/ci_t4_trip_edit.png",
+       "cap": "일정 편집(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    179
+   ],
+   "sort": 10,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "빈 화면·오류 8화면",
+   "question": "빈 화면·오류 표시를 하나로(EmptyState)",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 181,
+     "images": [
+      {
+       "url": "runs/47179394048/ci_d03_travel_alert.png",
+       "cap": "여행 경보(경보 없음)"
+      },
+      {
+       "url": "runs/47179394048/ci_07_notice.png",
+       "cap": "공지사항"
+      },
+      {
+       "url": "runs/47179394048/ci_d05_category.png",
+       "cap": "카테고리 지도"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47164691872/ci_d03_travel_alert.png",
+       "cap": "여행 경보(경보 없음)(지금)"
+      },
+      {
+       "url": "runs/47164691872/ci_07_notice.png",
+       "cap": "공지사항(지금)"
+      },
+      {
+       "url": "runs/47164691872/ci_d05_category.png",
+       "cap": "카테고리 지도(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    181
+   ],
+   "sort": 11,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "타비톡",
+   "question": "타비톡 글 검색 — 위 프로필 사진 빼고 검색 아이콘",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 161,
+     "images": [
+      {
+       "url": "runs/47131220625/ci_04_talk.png",
+       "cap": "타비톡 첫 화면"
+      },
+      {
+       "url": "runs/47131220625/ci_d11_post_search.png",
+       "cap": "글 검색 화면(새로)"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47164691872/ci_04_talk.png",
+       "cap": "타비톡 첫 화면(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    161
+   ],
+   "sort": 12,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "번역",
+   "question": "번역 — 고르는 화면 빼고 한 화면에(사진·말하기 + 자주 쓰는 문장)",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 127,
+     "images": [
+      {
+       "url": "runs/47123895678/ci_d04_translation.png",
+       "cap": "번역"
+      },
+      {
+       "url": "runs/47123895678/ci_d04b_phrase.png",
+       "cap": "자주 쓰는 문장"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_d04_translation.png",
+       "cap": "번역(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d04b_phrase.png",
+       "cap": "자주 쓰는 문장(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    127
+   ],
+   "sort": 13,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "날씨·환율·여행 경보",
+   "question": "도구 화면 3개 — 날씨(여행 날짜 축)·환율(계산기 먼저)·여행 경보(한 화면)",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 129,
+     "images": [
+      {
+       "url": "runs/47123895678/ci_d01_weather.png",
+       "cap": "날씨"
+      },
+      {
+       "url": "runs/47123895678/ci_d02_exchange.png",
+       "cap": "환율"
+      },
+      {
+       "url": "runs/47123895678/ci_d03_travel_alert.png",
+       "cap": "여행 경보"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_d01_weather.png",
+       "cap": "날씨(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d02_exchange.png",
+       "cap": "환율(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d03_travel_alert.png",
+       "cap": "여행 경보(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    129
+   ],
+   "sort": 14,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "하위 화면",
+   "question": "긴급 연락처·고객센터·글 상세 등 하위 화면 6개",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 130,
+     "images": [
+      {
+       "url": "runs/47123895678/ci_d14_emergency.png",
+       "cap": "긴급 연락처"
+      },
+      {
+       "url": "runs/47123895678/ci_d15_support.png",
+       "cap": "고객센터"
+      },
+      {
+       "url": "runs/47123895678/ci_d10_post_detail.png",
+       "cap": "글 상세"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_d14_emergency.png",
+       "cap": "긴급 연락처(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d15_support.png",
+       "cap": "고객센터(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d10_post_detail.png",
+       "cap": "글 상세(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    130
+   ],
+   "sort": 15,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "하위 화면",
+   "question": "알림 설정·내가 쓴 글·애니성지·카테고리 카드",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 131,
+     "images": [
+      {
+       "url": "runs/47123895678/ci_d12_notification_settings.png",
+       "cap": "알림 설정"
+      },
+      {
+       "url": "runs/47123895678/ci_d20_my_posts.png",
+       "cap": "내가 쓴 글"
+      },
+      {
+       "url": "runs/47123895678/ci_12_anime_list.png",
+       "cap": "애니성지"
+      },
+      {
+       "url": "runs/47123895678/ci_d05_category.png",
+       "cap": "카테고리"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_d12_notification_settings.png",
+       "cap": "알림 설정(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d20_my_posts.png",
+       "cap": "내가 쓴 글(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_12_anime_list.png",
+       "cap": "애니성지(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d05_category.png",
+       "cap": "카테고리(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    131
+   ],
+   "sort": 16,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "하위 화면",
+   "question": "글쓰기(사진 먼저)·편의시설(가장 가까운 곳)·장소 상세(유튜버 영상·일정에 담기)·약관",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 132,
+     "images": [
+      {
+       "url": "runs/47123895678/ci_d17_post_create.png",
+       "cap": "글쓰기"
+      },
+      {
+       "url": "runs/47123895678/ci_d08_facility.png",
+       "cap": "편의시설"
+      },
+      {
+       "url": "runs/47123895678/ci_d06_detail.png",
+       "cap": "장소 상세"
+      },
+      {
+       "url": "runs/47123895678/ci_d16_policy.png",
+       "cap": "약관"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_d17_post_create.png",
+       "cap": "글쓰기(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d08_facility.png",
+       "cap": "편의시설(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d06_detail.png",
+       "cap": "장소 상세(지금)"
+      },
+      {
+       "url": "runs/47262023484/ci_d16_policy.png",
+       "cap": "약관(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    132,
+    38
+   ],
+   "sort": 17,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "리뷰·여행 만들기",
+   "question": "리뷰 쓰기·여행 만들기 날짜·일정 편집 '저장한 곳'",
+   "options": [
+    {
+     "key": "on",
+     "label": "반영",
+     "task_id": 135,
+     "images": [
+      {
+       "url": "runs/47123895678/ci_d21_review_write.png",
+       "cap": "리뷰 쓰기"
+      }
+     ]
+    },
+    {
+     "key": "off",
+     "label": "안 함 — 지금 그대로",
+     "images": [
+      {
+       "url": "runs/47262023484/ci_d21_review_write.png",
+       "cap": "리뷰 쓰기(지금)"
+      }
+     ]
+    }
+   ],
+   "source_task_ids": [
+    135
+   ],
+   "sort": 18,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "홈·일정",
+   "question": "여행 준비 체크리스트 자리(시안 페이지 https://claude.ai/artifact/S14MLYzBckrEXaUk6qNXS6)",
+   "options": [
+    {
+     "key": "A",
+     "label": "A 홈 내 여행 카드에 진행 막대 + 다음 할 일",
+     "images": []
+    },
+    {
+     "key": "B",
+     "label": "B 일정 탭 한 줄",
+     "images": []
+    },
+    {
+     "key": "AC",
+     "label": "A + C 시기별 준비 화면(추천)",
+     "images": []
+    },
+    {
+     "key": "none",
+     "label": "지금은 안 만듦",
+     "images": []
+    }
+   ],
+   "source_task_ids": [
+    106
+   ],
+   "sort": 19,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "일정",
+   "question": "여행을 만든 뒤 날짜·도시 바꾸기",
+   "options": [
+    {
+     "key": "a",
+     "label": "날짜·도시 바꾸기 추가(추천)",
+     "images": []
+    },
+    {
+     "key": "b",
+     "label": "시작일만 미루기·당기기",
+     "images": []
+    },
+    {
+     "key": "c",
+     "label": "지금은 두기",
+     "images": []
+    }
+   ],
+   "source_task_ids": [
+    214
+   ],
+   "sort": 20,
+   "default": {}
+  },
+  {
+   "variant_key": null,
+   "screen": "홈",
+   "question": "관리자 사이트 배너(히어로·광고)를 홈에",
+   "options": [
+    {
+     "key": "a",
+     "label": "홈에 다시 연결(0개면 자리 숨김, 추천)",
+     "images": []
+    },
+    {
+     "key": "b",
+     "label": "관리자 탭·서버 경로 지우기",
+     "images": []
+    },
+    {
+     "key": "c",
+     "label": "그대로 두기",
+     "images": []
+    }
+   ],
+   "source_task_ids": [
+    206
+   ],
+   "sort": 21,
+   "default": {}
+  }
+ ],
+ "moved_task_ids": [
+  38,
+  46,
+  106,
+  127,
+  129,
+  130,
+  131,
+  132,
+  135,
+  152,
+  154,
+  158,
+  159,
+  160,
+  161,
+  162,
+  163,
+  164,
+  165,
+  166,
+  167,
+  173,
+  179,
+  181,
+  182,
+  189,
+  206,
+  214
+ ]
+}
