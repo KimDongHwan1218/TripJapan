@@ -80,7 +80,11 @@ export default function NotificationSettingsScreen() {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-      if (raw) setSettings(JSON.parse(raw));
+      // 저장값이 깨져 있으면 처리 안 된 예외 → 기본값으로(20회차 버그 찾기)
+      if (!raw) return;
+      try {
+        setSettings({ ...DEFAULT, ...JSON.parse(raw) });
+      } catch {}
     });
   }, []);
 
