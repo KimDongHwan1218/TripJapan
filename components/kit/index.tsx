@@ -117,15 +117,6 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-// 카드 제목
-export function ListHeader({ title, right }: { title: string; right?: React.ReactNode }) {
-  return (
-    <View style={s.header}>
-      <Text style={type.t4}>{title}</Text>
-      {right}
-    </View>
-  );
-}
 
 // 구역 하나 = 제목(선택) + 내용. 세로 간격은 foundation rhythm 세 칸만 쓴다(화면에서 margin 숫자를 쓰지 않게).
 // space: 위 구역과의 거리 — block(기본, 32) / chapter(성격이 바뀌는 큰 묶음, 56) / none(화면 첫 구역).
@@ -472,7 +463,6 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: kit.bg },
   pageBody: { gap: 12, paddingTop: 4 },
   card: { backgroundColor: kit.card, borderRadius: kit.radius, borderCurve: "continuous", overflow: "hidden", marginHorizontal: 12, paddingVertical: 8 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, marginBottom: rhythm.inner, minHeight: 32 },
   sectionTitle: { flexShrink: 1 },
   sectionLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 },
