@@ -1,27 +1,22 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import MapView, { Polyline } from "react-native-maps";
+import React, { useState } from "react";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import MapView from "react-native-maps";
 import { formatKm } from "@/domain/geo";
-import GoogleMapsIcon from "@/components/GoogleMapsIcon";
 import SelectedPin from "@/components/SelectedPin";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Asset, BackButton, BottomCTA, Button, ListRow, Press, SquareButton, Stars, TextLink, type } from "@/components/kit";
+import { Asset, Button, ListRow, Press, Stars, TextLink, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
-import { colors } from "@/styles/colors";
-import { tones } from "@/styles/tones";
-import { SnapSheet } from "@/components/mix/SnapSheet";
-import { corner, float, iconSize, social, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, tabular, text, ui } from "@/styles/foundation";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
 import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
-
 
 type DetailProps = {
   // 내 위치 → 장소 도보 경로(5km 이내일 때만). 없으면 거리만 또는 아무것도 없음
@@ -48,39 +43,19 @@ type DetailProps = {
   onAddToDay?: (dayIndex: number) => void;
 };
 
-function Sec({ children }: { children: React.ReactNode }) {
-  return (
-    <View style={s.secPlain}>
-      <View style={{ height: 28 }} />
-      {children}
-    </View>
-  );
-}
+// 와이어프레임 v1「④ 장소 상세(L3)」(2026-12-17): 사진 머리 220 → 1 이름·평점·거리 / 2 저장·길찾기·공유 + 사진 줄 / 3 주소·시간·리뷰 → 아래 고정 "일정에 담기".
+// 예전엔 지도가 화면 전체에 깔리고 시트를 끌어올리는 구조라 이름·동작이 시트 손잡이 밑에 숨고, 저장·공유가 아래 줄 네모 버튼에 섞여 위계가 흐렸음.
+const HERO_H = 220;
 
-// 지도가 화면 전체에 깔리고 그 위로 시트를 끌어올림. 지도는 직접 움직일 수 있음
-// (예전엔 스크롤 안에 넣고 터치를 막아 둬서 지도가 안 움직이고 시트도 고정이었음 — 2026-11-05 사용자)
-// 사진은 시트 맨 위 가로 줄. 예전엔 사진이 있으면 사진이 지도 자리를 차지해 지도가 시트 속 작은 칸으로 밀렸음
-// (2026-11-14 사용자 "이미지가 지도 위를 덮더라"). 좌표가 없는 장소만 사진을 위에 깐다.
+// 영업시간 칸 — places에 구조화된 영업시간이 없어 편의시설 CSV의 정보 줄(extra.info)에서 이름으로 찾음.
+// "영업 중 · 21:00 종료" 같은 지금 상태는 실시간 자료가 없어 만들지 않음(틀린 영업 정보가 없는 것보다 나쁨)
+const HOURS_LABEL = /영업|운영|이용 ?시간/;
+
 export default function DetailView(p: DetailProps) {
   const [picking, setPicking] = useState(false);
-  const insetsBottom = useSafeAreaInsets().bottom;
   const insets = useSafeAreaInsets();
   const { place } = p;
   const [broken, setBroken] = useState<Record<string, true>>({});
-  const [index, setIndex] = useState(0);
-  const [h, setH] = useState(0);
-  const [w, setW] = useState(0);
-  const [allPhotos, setAllPhotos] = useState(false);
-  const mapRef = useRef<MapView>(null);
-  // 경로가 오면 내 위치와 장소가 다 보이게 맞춤. 시트 자리는 MapView mapPadding이 이미 빼 줘서 여기선 더하지 않음(더했더니 경로가 위로 잘렸음)
-  // 경로가 지도보다 먼저 오면(캐시) 맞춤이 무시돼서 지도 준비(onMapReady) 때도 한 번 더
-  const fit = () => {
-    if (!h || !p.me || !place) return;
-    const pts = p.walk ? [p.walk.me, ...p.walk.points] : p.distanceKm !== null && hasCoords(place) ? [p.me, { latitude: place.latitude!, longitude: place.longitude! }] : null;
-    // 지도가 처음 위치(initialRegion)를 잡는 것보다 늦게 맞춰야 덮이지 않음
-    if (pts) setTimeout(() => mapRef.current?.fitToCoordinates(pts, { edgePadding: { top: 140, right: 60, bottom: 60, left: 60 }, animated: true }), 350);
-  };
-  useEffect(fit, [p.walk, p.me, p.distanceKm, h, place]);
 
   if (p.error) {
     return (
@@ -105,267 +80,198 @@ export default function DetailView(p: DetailProps) {
   const description = koreanOnly(place.description);
   const ytNote = koreanOnly(p.youtuberMeta?.ratingNote); // 일본어 한줄평은 숨김(DESIGN.md 일본어 금지)
   const videoUrl = p.youtuberMeta?.sourceVideoUrl && /^https?:\/\//.test(p.youtuberMeta.sourceVideoUrl) ? p.youtuberMeta.sourceVideoUrl : null;
-  const meta = [avg !== null ? `${avg.toFixed(1)} · 리뷰 ${place.reviews.length}` : null, extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null), p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null]
-    .filter(Boolean)
-    .join(" · ");
+  const kind = extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null);
+  // 가까우면 도보 시간, 멀면 거리 — 예전 이름 옆 '거리·구글 지도' 묶음을 메타 줄 끝으로
+  const reach = p.walk ? `도보 ${p.walk.duration}` : p.distanceKm !== null ? formatKm(p.distanceKm) : null;
+  const metaRest = [avg !== null ? `(${place.reviews.length})` : null, kind, reach, p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null].filter(Boolean);
+  const hoursRow = extra?.info?.find((r) => HOURS_LABEL.test(r.label));
+  const otherInfo = extra?.info?.filter((r) => r !== hoursRow) ?? [];
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
-  const pin = region ? <SelectedPin latitude={region.latitude} longitude={region.longitude} name={title} /> : null;
-  // 사진은 4장까지 보이고 넷째 칸에 남은 수(+N), 누르면 전부(영상: 몇 장인지 보여야 함)
-  const PHOTO_MAX = 4;
-  const shownPhotos = allPhotos || photos.length <= PHOTO_MAX ? photos : photos.slice(0, PHOTO_MAX);
-  const morePhotos = photos.length - PHOTO_MAX + 1;
-  const heroH = h * 0.6;
+  const hero = photos[0];
+  const morePhotos = photos.slice(1);
+  const barH = 12 + 52 + 16 + insets.bottom;
+
+  // 저장·길찾기·공유 — 같은 무게의 테두리 버튼 셋(와이어프레임 2순위). 좌표가 없으면 길찾기는 빠짐
+  const actions: { icon: keyof typeof Ionicons.glyphMap; label: string; color?: string; onPress: () => void }[] = [];
+  if (p.onToggleFavorite) actions.push({ icon: p.favorited ? "heart" : "heart-outline", label: p.favorited ? "저장됨" : "저장", color: p.favorited ? ui.red : ui.ink, onPress: p.onToggleFavorite });
+  if (hasCoords(place)) actions.push({ icon: "navigate-outline", label: "길찾기", onPress: () => openDirections(place) });
+  actions.push({ icon: "share-outline", label: "공유", onPress: () => sharePlace(place) });
 
   return (
-    <View
-      style={{ flex: 1, backgroundColor: mix.bg }}
-      onLayout={(e) => {
-        setH(e.nativeEvent.layout.height);
-        setW(e.nativeEvent.layout.width);
-      }}
-    >
-      {h > 0 && photos.length > 0 && !region && (
-        <View style={{ height: heroH, backgroundColor: ui.tint }}>
-          <FlatList
-            data={photos}
-            horizontal
-            pagingEnabled
-            keyExtractor={(u, i) => `${u}-${i}`}
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setIndex(Math.round(e.nativeEvent.contentOffset.x / w))}
-            renderItem={({ item }) => (
-              <Image source={{ uri: item }} style={{ width: w, height: heroH }} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />
-            )}
-          />
-        </View>
-      )}
-      {h > 0 && region && (
-        <MapView ref={mapRef} customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }} toolbarEnabled={false} showsUserLocation showsMyLocationButton={false} onMapReady={() => {
-            // 장소를 다시 불러올 때(리뷰 쓰고 돌아옴 등) 지도가 크기를 재기 전에 initialRegion을 받아 도시 전체로 멀어졌음 → 준비되면 한 번 더 맞춤
-            if (region) mapRef.current?.animateToRegion(region, 0);
-            fit();
-          }}>
-          {/* 현위치에서 잇는 선(일정 지도처럼): 가까우면 도보 경로, 멀면 직선 점선 */}
-          {p.walk ? <Polyline coordinates={p.walk.points} strokeColor={mix.red} strokeWidth={4} /> : null}
-          {!p.walk && p.me && p.distanceKm !== null && region ? (
-            <Polyline coordinates={[p.me, { latitude: region.latitude, longitude: region.longitude }]} strokeColor={mix.red} strokeWidth={3} lineDashPattern={[10, 8]} geodesic />
-          ) : null}
-          {pin}
-        </MapView>
-      )}
-      <View style={[s.floatRow, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <BackButton floating onPress={p.onBack} />
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {photos.length > 1 && !region && (
-            <View style={s.counter}>
-              <Text style={s.counterText}>{index + 1} / {photos.length}</Text>
+    <View style={{ flex: 1, backgroundColor: ui.page }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: barH + rhythm.block }}>
+        {/* 사진 머리 — 사진이 없으면 지도(움직이지 않는 그림), 좌표도 없으면 회색 칸 */}
+        <View style={[s.hero, { height: HERO_H + insets.top }]}>
+          {hero ? (
+            <Image source={{ uri: hero }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [hero]: true }))} />
+          ) : region ? (
+            <MapView customMapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} initialRegion={region} liteMode scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} toolbarEnabled={false} pointerEvents="none">
+              <SelectedPin latitude={region.latitude} longitude={region.longitude} name={title} />
+            </MapView>
+          ) : (
+            <View style={s.heroEmpty}>
+              <Ionicons name="image-outline" size={iconSize.xl} color={ui.sub} />
             </View>
           )}
         </View>
+
+        <View style={s.body}>
+          {/* 1순위: 이름 · 메타 */}
+          <Text style={text.t3}>{title}</Text>
+          {avg !== null || metaRest.length ? (
+            <View style={s.metaRow}>
+              {avg !== null ? <Stars value={avg} size={iconSize.s} /> : null}
+              <Text style={[text.t7, tabular, { flexShrink: 1 }]} numberOfLines={1}>
+                {avg !== null ? <Text style={[text.t7, tabular, s.metaStrong]}>{avg.toFixed(1)} </Text> : null}
+                {metaRest.join(" · ")}
+              </Text>
+            </View>
+          ) : null}
+
+          {/* 2순위: 동작 셋 + 사진 줄 */}
+          <View style={s.actions}>
+            {actions.map((a) => (
+              <Press key={a.label} onPress={a.onPress} style={s.action} scaleTo={0.97} accessibilityLabel={a.label}>
+                <Ionicons name={a.icon} size={iconSize.s} color={a.color ?? ui.ink} />
+                <Text style={[text.t6, s.actionLabel]}>{a.label}</Text>
+              </Press>
+            ))}
+          </View>
+        </View>
+        {morePhotos.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photoRow}>
+            {morePhotos.map((u, i) => (
+              <Image key={`${u}-${i}`} source={{ uri: u }} style={s.photo} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [u]: true }))} />
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {/* 3순위: 정보 줄(주소·시간) → 설명·추천 → 리뷰 */}
+        <View style={[s.body, { marginTop: rhythm.block, gap: rhythm.inner }]}>
+          {address ? (
+            <Press onPress={() => copyAddress(place)} style={s.infoRow} accessibilityLabel="주소 복사">
+              <Ionicons name="location-outline" size={iconSize.m} color={ui.sub} />
+              <Text style={[text.t6, { flex: 1 }]}>{address}</Text>
+              <Ionicons name="copy-outline" size={iconSize.s} color={ui.sub} />
+            </Press>
+          ) : null}
+          {hoursRow ? (
+            <View style={s.infoRow}>
+              <Ionicons name="time-outline" size={iconSize.m} color={ui.sub} />
+              <Text style={[text.t6, tabular, { flex: 1 }]}>{hoursRow.value}</Text>
+            </View>
+          ) : null}
+          {otherInfo.map((row) => (
+            <View key={row.label} style={s.infoRow}>
+              <Ionicons name="information-circle-outline" size={iconSize.m} color={ui.sub} />
+              <Text style={[text.t6, { flex: 1 }]}>
+                <Text style={[text.t6, { color: ui.sub }]}>{row.label} </Text>
+                {row.value}
+              </Text>
+            </View>
+          ))}
+          {description ? <Text style={[text.t6, { marginTop: rhythm.inner }]}>{description}</Text> : null}
+        </View>
+
+        {/* 유튜버 추천 — 한줄평이 설명에 섞여 누구 말인지 안 보였고, 받아 둔 원본 영상 주소(sourceVideoUrl)는 화면에 없었음
+            (ia-audit 장소 상세 '더할 것', 2026-12-03 15회차). 영상은 유튜브 앱/브라우저로 열기 */}
+        {p.youtuberMeta && (ytNote || videoUrl) ? (
+          <View style={[s.body, { marginTop: rhythm.block }]}>
+            <View style={s.ytHead}>
+              <Asset icon="logo-youtube" color={ui.red} />
+              <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{p.youtuberMeta.youtuber} 추천</Text>
+            </View>
+            {ytNote ? <Text style={[text.t6, { marginTop: rhythm.inner }]}>“{ytNote}”</Text> : null}
+            {videoUrl ? (
+              <Press onPress={() => openLink(videoUrl)} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
+                <Ionicons name="play-circle" size={iconSize.m} color={ui.ink} />
+                <Text style={[text.t6, s.actionLabel, { flex: 1 }]}>추천한 영상 보기</Text>
+                <Ionicons name="open-outline" size={iconSize.s} color={ui.sub} />
+              </Press>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* 공개 자료로 모은 정보라 실시간 상태가 아님 — 좌표 기준·확인일·출처를 숨기지 않음 */}
+        {extra && (extra.coordinate_note || extra.status || extra.checked_on || extra.sources?.[0]) ? (
+          <View style={[s.body, { marginTop: rhythm.block, gap: 4 }]}>
+            {extra.coordinate_note ? <Text style={text.t7}>지도 위치: {extra.coordinate_note}</Text> : null}
+            {extra.status ? <Text style={text.t7}>{extra.status}</Text> : null}
+            {extra.checked_on ? <Text style={text.t7}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
+            {extra.sources?.[0] ? (
+              <Press onPress={() => openLink(extra.sources![0])} style={s.infoRow} accessibilityLabel="출처 보기">
+                <Text style={[text.t7, { color: ui.ink }]}>출처 보기</Text>
+                <Ionicons name="open-outline" size={iconSize.s} color={ui.ink} />
+              </Press>
+            ) : null}
+          </View>
+        ) : null}
+
+        {p.onPressWriteReview && (
+          <View style={[s.body, { marginTop: rhythm.block }]}>
+            <View style={s.reviewHead}>
+              <Text style={[text.t4, tabular, { flex: 1 }]}>{avg !== null ? `리뷰 ${place.reviews.length}` : "리뷰"}</Text>
+              {!p.hasMyReview ? <TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /> : null}
+            </View>
+            <View style={{ gap: rhythm.inner }}>
+              {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
+              {place.reviews.length === 0 ? <Text style={text.t7}>아직 리뷰가 없어요.</Text> : null}
+              {place.reviews.map((r) => (
+                <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* 사진 위 뒤로 — 흰 원 36 + 테두리(사진이 밝아도 경계가 보이게) */}
+      <Press onPress={p.onBack} style={[s.back, { top: insets.top + 12 }]} scaleTo={0.9} hitSlop={8} accessibilityLabel="뒤로">
+        <Ionicons name="chevron-back" size={iconSize.m} color={ui.ink} />
+      </Press>
+
+      {/* 아래 고정 버튼 하나 — 일정에 담기. 다녀오기 전 여행이 없으면 예전처럼 리뷰 쓰기, 그것도 못 하면 길찾기 */}
+      <View style={[s.bar, { paddingBottom: 16 + insets.bottom }]}>
+        {p.onAddToDay ? (
+          <Button label={p.plannedDay >= 0 ? `${p.plannedDay + 1}일차에 담겨 있어요` : "일정에 담기"} variant={p.plannedDay >= 0 ? "weak" : "fill"} onPress={() => setPicking(true)} />
+        ) : p.onPressWriteReview && !p.hasMyReview ? (
+          <Button label="리뷰 쓰기" onPress={p.onPressWriteReview} />
+        ) : hasCoords(place) ? (
+          <Button label="길찾기" onPress={() => openDirections(place)} />
+        ) : null}
       </View>
 
-      {h > 0 && (
-        <SnapSheet
-          h={h}
-          // 내림 단계에서도 이름이 아래 고정 줄에 가리지 않게 줄 높이만큼 더 보이게
-          min={0.16 + BAR_H / h}
-          header={
-            <View style={s.head}>
-              <View style={s.titleRow}>
-                <Text style={[type.t2, { flex: 1 }]}>{title}</Text>
-                {/* 거리·길찾기는 이름 옆에 작게(2026-11-16 사용자). 가까우면 도보 시간, 멀면 거리. 구글 지도는 아이콘 하나 */}
-                <View style={s.reach}>
-                  {p.walk ? (
-                    <>
-                      <Ionicons name="walk" size={iconSize.s} color={mix.ink} />
-                      <Text style={[t.sub, { color: mix.ink, fontWeight: "600" }]}>{p.walk.duration}</Text>
-                    </>
-                  ) : p.distanceKm !== null ? (
-                    <Text style={t.sub}>{formatKm(p.distanceKm)}</Text>
-                  ) : null}
-                  <Press onPress={() => openDirections(place)} style={s.gmaps} scaleTo={0.9} hitSlop={8} accessibilityLabel="구글 지도로 길찾기">
-                    <GoogleMapsIcon size={iconSize.m} />
-                  </Press>
-                </View>
-              </View>
-              {meta ? (
-                <View style={s.metaRow}>
-                  {avg !== null ? <Stars value={avg} /> : null}
-                  <Text style={[t.sub, { flexShrink: 1 }]} numberOfLines={1}>{meta}</Text>
-                </View>
-              ) : null}
-            </View>
-          }
-        >
-          {/* 내려간 시트의 아랫부분은 화면 밖이라, 그만큼 더 스크롤되게 여백을 둠 */}
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: h * 0.4 + 96 + BAR_H }}>
-            {region && photos.length > 0 ? (
-              <FlatList
-                data={shownPhotos}
-                horizontal
-                keyExtractor={(u, i) => `${u}-${i}`}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={s.photoRow}
-                renderItem={({ item, index: i }) => {
-                  const img = <Image source={{ uri: item }} style={[s.photo, photos.length === 1 && { width: w - mix.gutter * 2 }]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [item]: true }))} />;
-                  if (allPhotos || photos.length <= PHOTO_MAX || i < PHOTO_MAX - 1) return img;
-                  return (
-                    <Press onPress={() => setAllPhotos(true)} scaleTo={0.97} accessibilityLabel={`사진 ${morePhotos}장 더 보기`}>
-                      {img}
-                      <View style={s.moreCover}>
-                        <Text style={[type.t3, { color: colors.textWhite }]}>+{morePhotos}</Text>
-                      </View>
-                    </Press>
-                  );
-                }}
-              />
-            ) : null}
-            {description ? (
-              <Sec>
-                <Text style={t.body}>{description}</Text>
-              </Sec>
-            ) : null}
-
-            {/* 유튜버 추천 — 한줄평이 설명에 섞여 누구 말인지 안 보였고, 받아 둔 원본 영상 주소(sourceVideoUrl)는 화면에 없었음
-                (ia-audit 장소 상세 '더할 것', 2026-12-03 15회차). 영상은 유튜브 앱/브라우저로 열기 */}
-            {p.youtuberMeta && (ytNote || videoUrl) ? (
-              <Sec>
-                <View style={s.ytHead}>
-                  <Asset icon="logo-youtube" color={ui.red} />
-                  <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{p.youtuberMeta.youtuber} 추천</Text>
-                </View>
-                {ytNote ? <Text style={[t.body, { marginTop: 8 }]}>“{ytNote}”</Text> : null}
-                {videoUrl ? (
-                  <Press onPress={() => openLink(videoUrl)} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
-                    <Ionicons name="play-circle" size={iconSize.m} color={mix.ink} />
-                    <Text style={[t.body, { flex: 1, color: mix.ink, fontWeight: "600" }]}>추천한 영상 보기</Text>
-                    <Ionicons name="open-outline" size={iconSize.s} color={mix.sub} />
-                  </Press>
-                ) : null}
-              </Sec>
-            ) : null}
-
-            {address ? (
-              <Sec>
-                {address ? (
-                  <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
-                    <Asset icon="location" color={tones.blue.fg} />
-                    <Text style={[t.sub, { flex: 1, color: mix.ink }]}>{address}</Text>
-                    <Ionicons name="copy-outline" size={iconSize.s} color={mix.sub} />
-                  </Press>
-                ) : null}
-              </Sec>
-            ) : null}
-
-            {extra?.info?.length ? (
-              <Sec>
-                <View style={{ gap: 14 }}>
-                  {extra.info.map((row) => (
-                    <View key={row.label} style={{ gap: 2 }}>
-                      <Text style={t.sub}>{row.label}</Text>
-                      <Text style={t.body}>{row.value}</Text>
-                    </View>
-                  ))}
-                </View>
-              </Sec>
-            ) : null}
-
-            {/* 공개 자료로 모은 정보라 실시간 상태가 아님 — 좌표 기준·확인일·출처를 숨기지 않음 */}
-            {extra ? (
-              <Sec>
-                <View style={{ gap: 4 }}>
-                  {extra.coordinate_note ? <Text style={t.sub}>지도 위치: {extra.coordinate_note}</Text> : null}
-                  {extra.status ? <Text style={t.sub}>{extra.status}</Text> : null}
-                  {extra.checked_on ? <Text style={t.sub}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
-                  {extra.sources?.[0] ? (
-                    <Press onPress={() => openLink(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
-                      <Text style={[t.sub, { color: mix.ink }]}>출처 보기</Text>
-                      <Ionicons name="open-outline" size={iconSize.s} color={mix.ink} />
-                    </Press>
-                  ) : null}
-                </View>
-              </Sec>
-            ) : null}
-
-            {p.onPressWriteReview && (
-              <Sec>
-                {avg !== null ? (
-                  <View style={[s.metaRow, { marginBottom: 12 }]}>
-                    <Stars value={avg} size={18} />
-                    <Text style={t.section}>{`${avg.toFixed(1)} · 리뷰 ${place.reviews.length}`}</Text>
-                  </View>
-                ) : (
-                  <Text style={[t.section, { marginBottom: 12 }]}>리뷰</Text>
-                )}
-                {p.onAddToDay && !p.hasMyReview ? <View style={{ alignSelf: "flex-start", marginBottom: 8 }}><TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View> : null}
-                <View style={{ gap: 8 }}>
-                  {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
-                  {place.reviews.length === 0 ? <Text style={t.sub}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
-                  {place.reviews.map((r) => (
-                    <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
-                  ))}
-                </View>
-              </Sec>
-            )}
-          </ScrollView>
-        </SnapSheet>
-      )}
-      {/* 아래 고정 줄 [저장][공유][리뷰 쓰기] — 지도 위에 떠 있던 공유·저장을 옮김(2026-11-26 사용자 A안, 캔버스 4차).
-          지도 오른쪽 위는 지도 조작 자리라 "이 장소" 동작으로 안 읽혔음. 리뷰를 이미 썼거나 못 쓰는 곳(시설)은 큰 버튼이 길찾기 */}
-      {h > 0 && (
-        <BottomCTA background={ui.page}>
-          {p.onToggleFavorite && (
-            <SquareButton icon={p.favorited ? "heart" : "heart-outline"} color={p.favorited ? mix.red : mix.ink} label={p.favorited ? "저장 취소" : "저장"} onPress={p.onToggleFavorite} />
-          )}
-          <SquareButton icon="share-outline" label="공유" onPress={() => sharePlace(place)} />
-          {p.onAddToDay ? (
-            <View style={{ flex: 1 }}>
-              <Button label={p.plannedDay >= 0 ? `${p.plannedDay + 1}일차에 담겨 있어요` : "일정에 담기"} variant={p.plannedDay >= 0 ? "weak" : "fill"} onPress={() => setPicking(true)} />
-            </View>
-          ) : p.onPressWriteReview && !p.hasMyReview ? (
-            <View style={{ flex: 1 }}><Button label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View>
-          ) : hasCoords(place) ? (
-            <View style={{ flex: 1 }}><Button label="길찾기" onPress={() => openDirections(place)} /></View>
-          ) : null}
-        </BottomCTA>
-      )}
       {/* 며칠차에 담을지 — 아래에서 올라오는 목록 하나 */}
       <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
         <Pressable style={s.dim} onPress={() => setPicking(false)} accessibilityLabel="닫기" />
-        <View style={[s.pick, { paddingBottom: insetsBottom + 16 }]}>
-          <Text style={[type.t4, { paddingHorizontal: 20, paddingBottom: 8 }]}>며칠차에 담을까요?</Text>
+        <View style={[s.pick, { paddingBottom: insets.bottom + 16 }]}>
+          <Text style={[type.t4, { paddingHorizontal: ui.gutter, paddingBottom: rhythm.inner }]}>며칠차에 담을까요?</Text>
           {(p.planDays ?? []).map((label, i) => (
             <ListRow key={label} title={label} right={i === p.plannedDay ? <Text style={t.sub}>담겨 있음</Text> : undefined} onPress={i === p.plannedDay ? undefined : () => { setPicking(false); p.onAddToDay?.(i); }} />
           ))}
         </View>
       </Modal>
-
     </View>
   );
 }
 
-
-// 아래 고정 줄 높이(버튼 52 + 위아래 12)
-const BAR_H = 76;
-
 const s = StyleSheet.create({
-  dim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
-  pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 20 },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
+  hero: { width: "100%", backgroundColor: ui.tint, overflow: "hidden" },
+  heroEmpty: { flex: 1, alignItems: "center", justifyContent: "center" },
+  back: { position: "absolute", left: 16, width: 36, height: 36, borderRadius: corner.full, backgroundColor: ui.page, borderWidth: 1, borderColor: ui.line, alignItems: "center", justifyContent: "center" },
+  body: { paddingHorizontal: ui.gutter },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  metaStrong: { color: ui.ink, fontWeight: text.t5.fontWeight },
+  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
+  action: { flex: 1, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: ui.lineStrong, borderRadius: corner.control },
+  actionLabel: { color: ui.ink, fontWeight: text.t5.fontWeight },
+  photoRow: { paddingHorizontal: ui.gutter, gap: 8, marginTop: 12 },
+  photo: { width: 96, height: 80, borderRadius: corner.small, backgroundColor: ui.tint },
+  infoRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 },
   ytHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   ytLink: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: corner.control, backgroundColor: ui.tint },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  moreCover: { ...StyleSheet.absoluteFillObject, borderRadius: corner.control, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
-  head: { paddingHorizontal: mix.gutter, paddingBottom: 12 },
-  secPlain: { paddingHorizontal: mix.gutter },
-  counter: { paddingHorizontal: 12, height: 40, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
-  counterText: { ...t.cap, color: colors.textWhite },
-  floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
-  round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
-  photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
-  photo: { width: 240, height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
-  addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
-  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  reach: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  gmaps: { width: 32, height: 32, marginLeft: 4, borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, alignItems: "center", justifyContent: "center" },
+  reviewHead: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
+  bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: ui.gutter, borderTopWidth: 1, borderTopColor: ui.line, backgroundColor: ui.page },
+  dim: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
+  pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 20 },
 });

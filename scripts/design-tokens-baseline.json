@@ -36,7 +36,6 @@
   "screens/search/CategoryScreen.view.tsx": 4,
   "screens/search/components/ReviewCard.tsx": 16,
   "screens/search/ConbiniScreen.tsx": 4,
-  "screens/search/DetailScreen.view.tsx": 2,
   "screens/search/FacilityScreen.view.tsx": 3,
   "screens/search/FavoritesScreen.tsx": 20,
   "screens/settings/EmergencyContactsScreen.tsx": 5,
