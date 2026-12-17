@@ -78,6 +78,51 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_t4_trip_edit
+# 2026-12-17: ci_t3_schedule은 장소 0개라 Day 화면(시간 열 + 장소명 + 이동 구간)을 못 봤음 → 편집 화면에서 장소 2개를 넣고
+# 일정 탭 첫 화면을 ci_t3b_schedule_items로 찍음. 검색 결과는 서버(Render 콜드스타트) 응답이라 최대 30초 기다림.
+# 빈 목록 줄을 누르면 검색창 포커스 → 추천 칩 '라멘'(한글 inputText는 안드로이드에서 불안정) → 결과 줄 [추가](testID place-add-btn).
+# 첫 줄을 추가하면 '추가됨'으로 바뀌어 다음 index 0이 두 번째 줄. 실패해도 흐름이 멈추지 않게 optional.
+- runFlow:
+    optional: true
+    when:
+      visible: "첫 장소를 검색해서 추가해보세요"
+    commands:
+      - tapOn: "첫 장소를 검색해서 추가해보세요"
+      - tapOn: "라멘"
+      - extendedWaitUntil:
+          visible:
+            id: "place-add-btn"
+          timeout: 30000
+      - tapOn:
+          id: "place-add-btn"
+          index: 0
+      - extendedWaitUntil:
+          visible: "추가됨"
+          timeout: 15000
+      - tapOn:
+          id: "place-add-btn"
+          index: 0
+      - waitForAnimationToEnd:
+          timeout: 5000
+      # 검색 화면의 '완료'는 검색만 닫음 → 한 번 더 눌러 편집 화면을 나감
+      - tapOn: "완료"
+      - tapOn: "완료"
+      - tapOn:
+          id: "tab-schedule"
+      - tapOn:
+          id: "tab-schedule"
+      - extendedWaitUntil:
+          visible: "여행기록"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - takeScreenshot: ci_t3b_schedule_items
+# 위 단계가 중간에 멈췄으면 아직 편집(검색) 화면일 수 있음 → '완료'를 최대 두 번(검색 닫기 + 편집 나가기)
+- tapOn:
+    text: "완료"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 # 일정 편집 화면은 탭 바를 숨김(MainTabNavigator HIDE_TABBAR) → '완료'로 먼저 나옴(9회차 실행 46999801799에서 여기서 멈춤)
 - tapOn:
     text: "완료"

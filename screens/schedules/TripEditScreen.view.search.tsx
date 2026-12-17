@@ -153,7 +153,7 @@ export default function TripEditSearchView(p: Props) {
             <Text style={styles.addedText}>추가됨</Text>
           </View>
         ) : (
-          <TouchableOpacity style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
+          <TouchableOpacity testID="place-add-btn" style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
             {addingId === key ? (
               <ActivityIndicator size="small" color={colors.textPrimary} />
             ) : (
