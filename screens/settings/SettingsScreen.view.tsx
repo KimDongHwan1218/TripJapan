@@ -2,7 +2,7 @@ import React from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { FadeUp, IconBtn, kit, Press, Top, type } from "@/components/kit";
+import { FadeUp, kit, Press, Top, type } from "@/components/kit";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import profilePlaceholder from "@/assets/images/profile-placeholder.png";
@@ -31,12 +31,13 @@ type Props = {
 
 // 내 정보 첫 화면 — 와이어프레임 v1「⑧ 내 정보(L1, 목록형)」. 카드·테두리 없이 흰 바탕 위 줄 목록.
 // 예전엔 회색 바탕에 흰 카드 다섯 + 줄마다 색 아이콘 칸·설명 줄("대사관·경찰·병원")이라 무엇이 먼저인지 안 보였음.
-// 구역 사이는 rhythm.block(32)만, 1 프로필 → 2 내가 남긴 것(개수) → 3 설정(작은 글자) → 계정(조용한 글자).
+// 여백은 4(글자 사이)·12(줄 안·줄 세로)·32(구역 사이) 세 층만(설정 머리 아래 8은 와이어프레임 지정), 1 프로필 → 2 내가 남긴 것(개수) → 3 설정(작은 글자) → 계정(조용한 글자).
 export default function SettingsScreenView(p: Props) {
   const status = [p.tripCount !== null ? `여행 ${p.tripCount}번` : null, `저장 ${p.savedCount}`].filter(Boolean).join(" · ");
   return (
     <View style={s.screen}>
-      <Top background={ui.page} right={<IconBtn icon="notifications-outline" label="알림 설정" onPress={p.onNotification} />} />
+      {/* 로고 줄만 — 오른쪽 알림 아이콘은 아래 설정 "알림" 줄과 같은 곳으로 가서 뺌(와이어프레임 ⑧) */}
+      <Top background={ui.page} />
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {/* 1순위: 프로필 줄 — 누르면 프로필 편집. CI(maestro)가 "프로필 편집"으로 찾으므로 접근성 라벨로 남김 */}
         {p.name !== null ? (
@@ -88,7 +89,7 @@ export default function SettingsScreenView(p: Props) {
 function MainRow({ icon, label, count, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; count: number | null; onPress: () => void }) {
   return (
     <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.row} accessibilityLabel={label}>
-      <Ionicons name={icon} size={iconSize.l} color={ui.body} />
+      <Ionicons name={icon} size={iconSize.m} color={ui.body} />
       <Text style={[type.t5, s.rowLabel]} numberOfLines={1}>{label}</Text>
       {count !== null ? <Text style={[type.t7, tabular]}>{count}</Text> : null}
       <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
@@ -107,9 +108,9 @@ function SubRow({ label, onPress }: { label: string; onPress: () => void }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
-  scroll: { paddingTop: spacing.sm, paddingBottom: rhythm.block },
+  scroll: { paddingTop: spacing.xs, paddingBottom: rhythm.block },
   block: { marginTop: rhythm.block },
-  profile: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: corner.full, backgroundColor: ui.tint },
   profileText: { flex: 1, gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
@@ -117,5 +118,5 @@ const s = StyleSheet.create({
   subLabel: { flex: 1, color: ui.ink },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginHorizontal: kit.gutter },
   header: { paddingHorizontal: kit.gutter, marginBottom: spacing.sm },
-  quiet: { paddingHorizontal: kit.gutter, paddingVertical: spacing.sm },
+  quiet: { paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
 });
