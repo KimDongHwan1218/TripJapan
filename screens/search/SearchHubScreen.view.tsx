@@ -143,5 +143,5 @@ const s = StyleSheet.create({
   favRow: { gap: spacing.md, paddingHorizontal: kit.gutter }, // 제목과의 8은 Section이 넣음
   favPhoto: { width: FAV_W, height: FAV_PHOTO_H, borderRadius: corner.thumb, backgroundColor: ui.tint },
   favEmpty: { alignItems: "center", justifyContent: "center" },
-  favName: { color: ui.ink, fontWeight: "600", marginTop: spacing.xs },
+  favName: { color: ui.ink, marginTop: spacing.xs },
 });
