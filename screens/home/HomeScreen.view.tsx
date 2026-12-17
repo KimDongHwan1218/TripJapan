@@ -116,7 +116,9 @@ export default function HomeScreenView(p: HomeProps) {
     card = <FocusCard line="아직 만든 여행이 없어요" meta="도시와 날짜만 고르면 시작돼요" action="새 여행 만들기" onPress={p.onPressMyTrip} />;
   }
 
-  const showPlan = !!trip && phase !== "POST";
+  // 담은 곳이 없으면 일정 구역은 숨김 — 위 카드가 이미 "오늘 남은 일정이 없어요"·버튼으로 말해서, 아래 빈 구역에
+  // "담은 곳이 순서대로 보여요" 설명만 한 번 더 나왔음(38회차 CI ci_t3c_home_trip, ux-diagnosis H절 '설명은 구조가 대신')
+  const showPlan = !!trip && phase !== "POST" && p.todaySchedules.length > 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -139,8 +141,7 @@ export default function HomeScreenView(p: HomeProps) {
           <FadeUp index={1}>
             <Section title={phase === "PRE" ? "첫날 일정" : "오늘 일정"} onPress={p.onPressMyTrip}>
               <View style={s.plans}>
-                {p.todaySchedules.length ? (
-                  p.todaySchedules.slice(0, 4).map((it, i) => {
+                {p.todaySchedules.slice(0, 4).map((it, i) => {
                     const st = states[i] ?? "later";
                     const now = st === "now";
                     return (
@@ -152,10 +153,7 @@ export default function HomeScreenView(p: HomeProps) {
                         {now ? <Text style={[type.t7, s.red]}>다음</Text> : null}
                       </View>
                     );
-                  })
-                ) : (
-                  <Text style={type.t7}>담은 곳이 순서대로 보여요</Text>
-                )}
+                })}
                 {p.todaySchedules.length > 4 ? <Text style={type.t7}>외 {p.todaySchedules.length - 4}곳</Text> : null}
               </View>
             </Section>
