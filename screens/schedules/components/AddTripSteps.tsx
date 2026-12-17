@@ -2,7 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Calendar } from "react-native-calendars";
 import Text from "@/components/ui/Text";
-import { Asset, CTA_HEIGHT, kit, ListRow, Press, TextLink, type } from "@/components/kit";
+import { Asset, kit, ListRow, Press, TextLink, type } from "@/components/kit";
 import { CITY_AREAS, CITY_META, type TripCity } from "@/constants/cities";
 import { corner, rhythm, tabular, ui } from "@/styles/foundation";
 
@@ -83,7 +83,7 @@ export function DateStep({
   onDayPress: (d: string) => void;
 }) {
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: CTA_HEIGHT + 40 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
       <Question title={title} sub={sub} />
       {/* 고른 도시를 한 줄로 보여 줌 — 날짜 화면에서 어느 도시 여행인지 잊지 않게, '변경'으로 앞 단계로 */}
       <View style={s.cityField}>
@@ -104,6 +104,9 @@ export function DateStep({
         monthFormat="yyyy년 M월"
         onDayPress={(day: { dateString: string }) => onDayPress(day.dateString)}
         theme={{
+          // 와이어프레임 ⑥은 칸이 촘촘함. 기본 줄 간격(7)이면 낮은 화면(CI 에뮬레이터)에서 6줄짜리 달의 마지막 줄이
+          // 아래 고정 영역에 가려졌음(CI 50140793287) → 줄 사이를 줄여 한 화면에 들어오게
+          weekVerticalMargin: 2,
           arrowColor: kit.text1,
           todayTextColor: kit.red,
           textDayFontWeight: "500",

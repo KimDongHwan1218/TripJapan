@@ -8,7 +8,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { colors } from "@/styles";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
-import { BottomCTA, Button } from "@/components/kit";
+import { Button, kit } from "@/components/kit";
 import { CityStep, DateStep, DateSummary, FlowHeader } from "./AddTripSteps";
 import { ymd } from "@/domain/scheduleStatus";
 import { errorText } from "@/utils/korean";
@@ -201,13 +201,13 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
                   onDayPress={handleDayPress}
                 />
               </View>
-              {/* 탭 바 없는 모달이라 safe. 요약 줄 → 6 → 주 버튼. CI(ci_trip.yaml)는 글자 대신 testID로 누름 */}
-              <BottomCTA safe background={colors.surface}>
-                <View style={{ flex: 1 }}>
-                  <DateSummary label={summary} />
-                  <Button label="완료" testID="trip-create-submit" onPress={handleSubmit} disabled={!start || !end} loading={loading} />
-                </View>
-              </BottomCTA>
+              {/* 요약 줄 → 6 → 주 버튼. CI(ci_trip.yaml)는 글자 대신 testID로 누름.
+                  kit BottomCTA(absolute)를 쓰면 요약 줄만큼 높아진 아래 영역이 달력 마지막 줄을 덮었음(CI 50140793287, 낮은 화면) →
+                  흐름 안에 두어 위 스크롤 영역이 그만큼 줄게 함(탭 바 없는 모달이라 아래 안전 영역까지 직접 띄움) */}
+              <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+                <DateSummary label={summary} />
+                <Button label="완료" testID="trip-create-submit" onPress={handleSubmit} disabled={!start || !end} loading={loading} />
+              </View>
             </>
           )}
         </View>
@@ -218,4 +218,5 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
+  footer: { paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: colors.surface },
 });
