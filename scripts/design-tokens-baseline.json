@@ -1,5 +1,5 @@
 {
-  "components/express/index.tsx": 5,
+  "components/express/index.tsx": 4,
   "components/GoogleMapsIcon.tsx": 5,
   "components/kit/index.tsx": 5,
   "components/mix/index.tsx": 1,
@@ -10,7 +10,6 @@
   "components/ui/Spinner.tsx": 3,
   "navigation/MainTabNavigator.tsx": 3,
   "screens/auth/PermissionNoticeScreen.view.tsx": 1,
-  "screens/community/CommunityScreen.view.tsx": 1,
   "screens/community/HotPostsScreen.tsx": 14,
   "screens/community/PostCreateScreen.view.tsx": 5,
   "screens/community/ProfileScreen.view.tsx": 1,

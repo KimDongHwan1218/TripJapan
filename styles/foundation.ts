@@ -94,6 +94,7 @@ export const express = {
   stamp: { s: 18, l: 68 }, // 뱃지: 이름 옆 / 프로필
   explore: { cols: 3, gap: 2 },
   thumb: 64, // 글 목록 오른쪽 사진
+  fab: 52, // 떠 있는 글쓰기 버튼(빨간 원 +) — 큰 버튼·네모 버튼 높이 52와 같게
   strip: { size: 104, gap: 4 }, // 홈 사진 가로 한 줄(정사각) // 사진만 격자(인스타 탐색식) — 화면 끝까지, 칸 사이 2
 } as const;
 

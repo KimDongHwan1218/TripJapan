@@ -1,17 +1,19 @@
 import React, { useCallback, useMemo } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, IconBtn, Press, Top } from "@/components/kit";
+import { Asset, Chip, IconBtn, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreBlock, chunkExplore, PostRow, type ExploreItem } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
-import { corner, express, float, iconSize, text, ui } from "@/styles/foundation";
+import { corner, express, float, iconSize, rhythm, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { tones } from "@/styles/tones";
-import { BOARDS, getCategoryLabel } from "./utils/postSelectors";
+import { colors } from "@/styles/colors";
+import { BOARDS } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
 import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
 
@@ -36,12 +38,8 @@ type Props = {
   onPressAuthor: (userId: number) => void;
   onPressBoard: (board: { key: string; label: string; notice?: string; event?: { description: string | null; endsAt: string | null; requireImage: boolean } }) => void;
   events: EventBoard[];
-  onPressMe: () => void;
   onPressSearch: () => void;
   onPressWrite: () => void;
-  tripCity: string | null;
-  cityReviews: Post[];
-  onPressAsk: () => void;
 };
 
 // 게시판 글 한 줄 — BoardScreen·내 글 등에서도 같이 씀
@@ -55,18 +53,19 @@ export function FeedRow({ post, onPress, onPressAuthor }: { post: Post; onPress:
     <PostRow
       title={title}
       body={body}
-      meta={[post.nickname ?? "사용자", timeAgo(post.created_at), `댓글 ${post.commentsCount}`, `좋아요 ${post.likesCount}`].join(" · ")}
+      meta={[post.nickname ?? "사용자", timeAgo(post.created_at), `댓글 ${post.commentsCount}`, `♡ ${post.likesCount}`].join(" · ")}
       image={img}
       onPress={onPress}
     />
   );
 }
 
+// 와이어프레임 v1 ⑦: 오른쪽 아래 빨간 원 + (52). 게시판 소개 문구·"궁금한 게 있나요?" 배너가 하던 "쓰기로 이끌기"를 이 버튼 하나가 맡음
 export function WriteButton({ onPress }: { onPress: () => void }) {
   return (
     <View style={s.fabWrap} pointerEvents="box-none">
       <Press onPress={onPress} style={s.fab} scaleTo={0.92} accessibilityLabel="글쓰기">
-        <Ionicons name="pencil-outline" size={iconSize.m} color={ui.red} />
+        <Ionicons name="add" size={iconSize.l} color={colors.textInverse} />
       </Press>
     </View>
   );
@@ -74,21 +73,18 @@ export function WriteButton({ onPress }: { onPress: () => void }) {
 
 // 질문 먼저(시안 C, 2026-12-17 사용자 선택): 질문 → 후기 → 맛집 → 쇼핑 → 애니 → 자유 → 사진(아이콘) 순. 쓸모 있는 답이 있는 곳부터
 const ORDER_C = ["question", "review", "food", "shopping", "info", "free"] as const;
+// 와이어프레임 v1 ⑦: 밑줄 탭 → 알약 칩 한 줄(선택 = 잉크로 채움, kit Chip). 칸이 늘어도 가로로 넘김
 function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void }) {
   const boards = ORDER_C.map((k) => BOARDS.find((b) => b.key === k)!).filter(Boolean);
   return (
-    <View style={s.tabs}>
-      {boards.map((b) => {
-        const on = tab === b.key;
-        return (
-          <Press key={b.key} onPress={() => onChange(b.key)} outerStyle={{ flex: 1 }} style={[s.tab, on && s.tabOn]} accessibilityLabel={b.label}>
-            <Text style={[text.t6, { color: on ? ui.ink : ui.sub, fontWeight: on ? "700" : "500" }]}>{b.short}</Text>
-          </Press>
-        );
-      })}
-      <Press onPress={() => onChange("photo")} outerStyle={{ flex: 1 }} style={[s.tab, tab === "photo" && s.tabOn]} accessibilityLabel="사진">
-        <Ionicons name={tab === "photo" ? "image" : "image-outline"} size={iconSize.l} color={tab === "photo" ? ui.ink : ui.sub} />
-      </Press>
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
+        {boards.map((b) => (
+          <Chip key={b.key} label={b.short} on={tab === b.key} onPress={() => onChange(b.key)} />
+        ))}
+        {/* 사진 피드(ExploreGrid)는 여기서만 들어갈 수 있어 맨 끝 칩으로 남김 */}
+        <Chip label="사진" on={tab === "photo"} onPress={() => onChange("photo")} />
+      </ScrollView>
     </View>
   );
 }
@@ -97,23 +93,10 @@ export default function CommunityScreenView(p: Props) {
   const photo = p.tab === "photo";
 
   // 사진 탭: 이벤트(열린 동안만) + 사진만 격자(인스타 탐색식, 아이디·제목·뱃지 없음 — 2026-11-15 사용자)
-  // A 여행 중심(2026-12-03 사용자 #50): 들어온 사람의 1순위는 "내가 갈 도시의 생생한 정보", 2순위 "묻기" — 맥락 없는 사진 격자는 그 아래
-  const photoHeader = (
-    <View style={{ paddingTop: 12, gap: 12 }}>
-      <Press onPress={p.onPressAsk} style={s.event} accessibilityLabel="질문하기">
-        <Asset icon="help-circle" color={tones.blue.fg} />
-        <View style={{ flex: 1 }}>
-          <Text style={t.name} numberOfLines={1}>{p.tripCity ? `${p.tripCity} 여행, 궁금한 게 있나요?` : "여행 준비, 궁금한 게 있나요?"}</Text>
-          <Text style={t.sub} numberOfLines={1}>다녀온 사람들이 답해 줘요</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={iconSize.s} color={ui.sub} />
-      </Press>
-      {p.cityReviews.length ? (
-        <View>
-          <Text style={[text.t5, { fontWeight: "700", paddingHorizontal: mix.gutter, paddingTop: 12 }]}>{p.tripCity} 다녀온 사람들</Text>
-          {p.cityReviews.map((post) => <FeedRow key={post.id} post={post} onPress={() => p.onPressPost(post.id)} />)}
-        </View>
-      ) : null}
+  // "궁금한 게 있나요?" 배너·"○○ 다녀온 사람들"은 뺌(와이어프레임 v1 ⑦) — 질문은 첫 칩 + 글쓰기 버튼, 도시 후기는 '후기' 칩에 있음.
+  // 이벤트 게시판은 들어갈 곳이 여기뿐이라 남김
+  const photoHeader = p.events.length ? (
+    <View style={s.events}>
       {p.events.map((ev) => {
         const until = eventUntil(ev);
         return (
@@ -137,7 +120,7 @@ export default function CommunityScreenView(p: Props) {
         );
       })}
     </View>
-  );
+  ) : null;
   // 사진 탭은 6장 덩어리를 FlatList 한 줄씩 — 보이는 덩어리만 그림(예전엔 머리에 격자 통째, 2026-12-02 코드 리뷰)
   const { posts, onPressPost } = p;
   const photoBlocks = useMemo(
@@ -159,17 +142,8 @@ export default function CommunityScreenView(p: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <Top
-        background={mix.bg}
-        suffix="톡"
-        right={
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <IconBtn icon="search" label="글 검색" onPress={p.onPressSearch} />
-            {/* 프로필 사진 대신 선 아이콘(2026-12-03 사용자 #82: 타비톡 화면에 프로필 이미지를 띄우지 않기) */}
-            <IconBtn icon="person-circle-outline" label="내 프로필" onPress={p.onPressMe} />
-          </View>
-        }
-      />
+      {/* 와이어프레임 v1 ⑦: 다른 탭 첫 화면과 같은 Top(로고 + 오른쪽 아이콘 하나). 내 프로필은 내 정보 탭에서 들어감 */}
+      <Top background={mix.bg} right={<IconBtn icon="search-outline" label="글 검색" onPress={p.onPressSearch} />} />
       <Tabs tab={p.tab} onChange={p.onChangeTab} />
       <FlatList<any>
         ref={p.flatListRef}
@@ -179,8 +153,8 @@ export default function CommunityScreenView(p: Props) {
         ItemSeparatorComponent={photo ? PhotoGap : null}
         ListHeaderComponent={photo ? photoHeader : null}
         ListEmptyComponent={photo && p.posts.length ? null : empty}
-        ListFooterComponent={p.loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
-        contentContainerStyle={{ paddingBottom: 96 }}
+        ListFooterComponent={p.loadingMore ? <Spinner size="small" style={s.more} /> : null}
+        contentContainerStyle={s.list}
         showsVerticalScrollIndicator={false}
         onEndReached={p.onLoadMore}
         onEndReachedThreshold={0.4}
@@ -192,13 +166,15 @@ export default function CommunityScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
-  tabs: { flexDirection: "row", paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: ui.line },
-  tab: { height: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent" },
-  tabOn: { borderBottomColor: ui.ink },
-  event: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: mix.gutter, paddingVertical: 4 },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
-  fabWrap: { position: "absolute", right: mix.gutter, bottom: 16 },
-  fab: { width: 48, height: 48, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center", ...float },
+  // 칩 줄 위아래 8, 목록까지 8(와이어프레임 v1 ⑦)
+  tabs: { gap: spacing.sm, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm },
+  list: { paddingTop: spacing.sm, paddingBottom: rhythm.chapter + express.fab },
+  more: { marginVertical: spacing.lg },
+  events: { paddingVertical: spacing.md, gap: spacing.md },
+  event: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: mix.gutter, paddingVertical: spacing.xs },
+  empty: { ...t.body, textAlign: "center", paddingVertical: rhythm.block, color: ui.sub },
+  fabWrap: { position: "absolute", right: mix.gutter, bottom: spacing.lg },
+  fab: { width: express.fab, height: express.fab, borderRadius: corner.full, backgroundColor: ui.red, alignItems: "center", justifyContent: "center", ...float },
 });
 
 // 사진 덩어리 사이 간격(덩어리 안 간격과 같게)

@@ -4,7 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { PlaceAsset, Press, Tip } from "@/components/kit";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
-import { corner, express, iconSize, text, ui } from "@/styles/foundation";
+import { corner, express, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 
 // 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
@@ -203,12 +204,14 @@ export function ExploreGrid({ items }: { items: ExploreItem[] }) {
 // 제목 t6 굵게 / 미리보기 t7 한 줄 / 메타 t8 한 줄(닉네임·시간·댓글·좋아요), 사진은 오른쪽 작은 썸네일.
 // 아바타·뱃지는 줄마다 붙이지 않음 — 정보형 커뮤니티에서 "누가"는 2순위(docs/research/community-designs.md, 2026-11-16 사용자)
 export function PostRow({ title, body, meta, image, onPress }: { title?: string | null; body?: string | null; meta: string; image?: string | null; onPress: () => void }) {
+  // 와이어프레임 v1 ⑦(2026-12-17): 제목 14/600 두 줄까지 · 4 · 미리보기 13 한 줄 · 4 · 메타 12/600 tabular(댓글·하트 숫자 폭 고정).
+  // 제목이 한 줄 말줄임이면 질문 글은 무엇을 묻는지 안 보였음
   return (
     <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
-      <View style={{ flex: 1, gap: 2 }}>
-        {title ? <Text style={[text.t6, { color: ui.ink, fontWeight: "700" }]} numberOfLines={1}>{title}</Text> : null}
+      <View style={s.rowText}>
+        {title ? <Text style={[text.t6, s.rowTitle]} numberOfLines={2}>{title}</Text> : null}
         {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
-        <Text style={[text.t8, { fontWeight: "400", marginTop: 2 }]} numberOfLines={1}>{meta}</Text>
+        <Text style={[text.t8, tabular]} numberOfLines={1}>{meta}</Text>
       </View>
       {image ? <Image source={{ uri: image }} style={s.rowThumb} resizeMode="cover" /> : null}
     </Press>
@@ -239,7 +242,9 @@ const s = StyleSheet.create({
   tileImg: { width: express.tile.w, height: express.tile.h, borderRadius: corner.control, overflow: "hidden", backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", gap: express.gap, paddingHorizontal: ui.gutter },
   byline: { flexDirection: "row", alignItems: "center", gap: 6 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: ui.gutter, paddingVertical: 14, backgroundColor: ui.page, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: ui.gutter, paddingVertical: spacing.md, backgroundColor: ui.page, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  rowText: { flex: 1, gap: spacing.xs },
+  rowTitle: { color: ui.ink, fontWeight: "600" },
   rowThumb: { width: express.thumb, height: express.thumb, borderRadius: corner.small, backgroundColor: ui.tint },
   stripImg: { width: express.strip.size, height: express.strip.size, borderRadius: corner.small, backgroundColor: ui.tint },
 });
