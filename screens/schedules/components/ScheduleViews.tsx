@@ -109,6 +109,8 @@ export function TripMap(p: TripMapProps) {
                   ) : null}
                   <View style={s.rowText}>
                     <Text style={[type.t5, st === "done" && s.timeDone]} numberOfLines={2}>{item.activity}</Text>
+                    {/* 시간 열이 없는 날(시간 미정만)엔 '다음' 표시가 사라졌음 → 이름 아래에 대신 표시 */}
+                    {!hasTimeCol && st === "now" ? <Text style={[type.t7, s.timeNow]}>다음</Text> : null}
                     {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
                   </View>
                 </Press>

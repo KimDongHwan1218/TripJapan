@@ -17,6 +17,7 @@ type Props = {
   pastCount: number | null;
   savedCount: number;
   onProfileEdit: () => void;
+  onMyProfile: (() => void) | null; // 내 공개 프로필(니루톡) — 로그인 안 했으면 null
   onPastTrips: () => void;
   onSaved: () => void;
   onMyPosts: () => void;
@@ -60,6 +61,12 @@ export default function SettingsScreenView(p: Props) {
           <MainRow icon="heart-outline" label="저장한 곳" count={p.savedCount} onPress={p.onSaved} />
           <View style={s.divider} />
           <MainRow icon="document-text-outline" label="내 글" count={null} onPress={p.onMyPosts} />
+          {p.onMyProfile ? (
+            <>
+              <View style={s.divider} />
+              <MainRow icon="person-circle-outline" label="내 프로필" count={null} onPress={p.onMyProfile} />
+            </>
+          ) : null}
         </FadeUp>
 
         {/* 3순위: 설정 — 작은 머리글 + 14 글자 줄, 아이콘·설명 줄 없음 */}

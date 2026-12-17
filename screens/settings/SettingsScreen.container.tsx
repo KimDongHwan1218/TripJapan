@@ -52,6 +52,9 @@ export default function SettingsScreenContainer() {
       pastCount={pastCount}
       savedCount={favorites.length}
       onProfileEdit={() => navigation.navigate("ProfileEditScreen")}
+      // 내 공개 프로필: 예전엔 이 화면 프로필 줄과 니루톡 오른쪽 위 아이콘 두 곳에서 들어갔는데, 디자인 루프에서 둘 다 빠져(서로 상대가 맡는다고 봄)
+      // 내 글의 작성자 이름을 누르는 것 말고는 길이 없었음 → 줄 하나로 되살림
+      onMyProfile={user?.id != null ? () => navigation.navigate("타비톡", { screen: "ProfileScreen", params: { userId: Number(user.id) }, initial: false }) : null}
       onPastTrips={() => navigation.navigate("일정", { screen: "TripHistoryScreen", initial: false })}
       onSaved={() => navigation.navigate("검색", { screen: "FavoritesScreen", initial: false })}
       onMyPosts={() => navigation.navigate("타비톡", { screen: "MyPostsScreen", initial: false })}

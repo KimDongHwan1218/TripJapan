@@ -8,6 +8,7 @@ import { colors } from "@/styles/colors";
 import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { photoUrl } from "@/utils/photoUrl";
 
 export type HubCategory = { key: string; label: string };
 export type HubLink = { key: "anime" | "facility" | "conbini"; label: string };
@@ -112,8 +113,10 @@ export default function SearchHubScreenView(p: Props) {
 // 저장한 곳 사진 — 사진이 없거나 깨지면 회색 칸 + 종류 색 아이콘(kit PlaceAsset과 같은 규칙인데 정사각이 아니라 120×90이라 따로)
 function FavPhoto({ uri, category }: { uri?: string | null; category?: string | null }) {
   const [broken, setBroken] = React.useState(false);
-  if (uri && !broken) {
-    return <Image source={{ uri }} style={s.favPhoto} resizeMode="cover" onError={() => setBroken(true)} />;
+  // 더미 주소(dummy.image)·http는 사진 없음으로 — 에뮬레이터에선 onError가 늦어 회색 칸으로 남았음(홈 PhotoTile과 같은 처리)
+  const src = photoUrl(uri);
+  if (src && !broken) {
+    return <Image source={{ uri: src }} style={s.favPhoto} resizeMode="cover" onError={() => setBroken(true)} />;
   }
   return (
     <View style={[s.favPhoto, s.favEmpty]}>
