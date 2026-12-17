@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { BackButton, Chip, FloatButton, PlaceAsset, Press } from "@/components/kit";
+import { BackButton, Chip, IconBtn, PlaceAsset, Press, SubTop } from "@/components/kit";
 import { mix } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { SearchField } from "@/components/mix/SearchField";
@@ -15,6 +15,7 @@ import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { corner, float, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
@@ -86,7 +87,7 @@ type Props = {
 // 시트 목록 한 칸 — 사진이 있으면 사진이 주인공, 없으면 작은 줄. 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
 // memo: 지도를 끌 때마다(onRegionChangeComplete → region state) 화면이 다시 그려지는데, 예전엔 시트 카드 전부가
 // 같이 다시 그려져 저사양 폰에서 지도 끌기가 버벅였음(2026-12-02 코드 리뷰 검색 5번) → 장소·내 위치·onOpen이 같으면 건너뜀
-// 와이어프레임 ③(2026-12-17): 사진 150 → 8 → 이름 t5 한 줄 + 저장 하트 → 4 → 메타 t7
+// 와이어프레임 ③(2026-12-17): 사진 150 → 8 → 이름 t5 한 줄(말줄임) + 저장 하트 → 4 → 메타 t7. 사진 없는 줄은 이름 2줄까지 그대로
 const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
   const onPress = () => onOpen(p);
@@ -96,7 +97,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
         <Image source={{ uri: p.thumbnail_url }} style={s.cardImg} resizeMode="cover" />
         <View style={{ gap: 4 }}>
           <View style={s.cardRow}>
-            <Text style={[text.t5, { flex: 1 }]} numberOfLines={2}>{name}</Text>
+            <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{name}</Text>
             {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
           </View>
           <Meta p={p} me={me} />
@@ -106,11 +107,8 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
   }
   return (
     <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
-      <PlaceAsset category={p.category} size={48} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={text.t5} numberOfLines={2}>{name}</Text>
-        <Meta p={p} me={me} />
-      </View>
+      <Text style={text.t5} numberOfLines={2}>{name}</Text>
+      <Meta p={p} me={me} />
     </Press>
   );
 });
@@ -142,7 +140,7 @@ export default function CategoryScreenView(p: Props) {
           customMapStyle={MAP_STYLE}
           style={StyleSheet.absoluteFill}
           initialRegion={p.initialRegion}
-          mapPadding={{ top: 0, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
+          mapPadding={{ top: insets.top + 56, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
           toolbarEnabled={false}
           showsUserLocation
           showsMyLocationButton={false}
@@ -171,21 +169,17 @@ export default function CategoryScreenView(p: Props) {
         </MapView>
       )}
 
-      {/* 위: 떠 있는 SubTop(뒤로 + 타일 이름 + 돋보기), 종류 칩 */}
-      <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={s.searchRow}>
-          <BackButton floating onPress={p.onBack} />
-          {searching ? (
+      {/* 위: 다른 하위 화면과 같은 SubTop(뒤로 + 타일 이름 + 돋보기), 그 아래 종류 칩.
+          예전엔 흰 알약 안에 제목이 있어 검색창처럼 보였음(와이어프레임 ③, 2026-12-17) → 페이지 색 바 위에 평범한 제목 */}
+      <View style={s.top} pointerEvents="box-none">
+        {searching ? (
+          <View style={[s.searchBar, { paddingTop: insets.top, height: 56 + insets.top }]}>
+            <BackButton onPress={p.onBack} />
             <SearchField style={s.search} autoFocus={p.autoFocus || !p.input} placeholder="이 지역에서 찾기" value={p.input} onChangeText={p.onChangeInput} onSubmit={p.onSubmit} />
-          ) : (
-            <>
-              <View style={s.titleBox}>
-                <Text style={text.t4} numberOfLines={1}>{p.title}</Text>
-              </View>
-              <FloatButton icon="search" label="이 지역에서 찾기" onPress={() => setSearching(true)} />
-            </>
-          )}
-        </View>
+          </View>
+        ) : (
+          <SubTop onBack={p.onBack} title={p.title} background={ui.page} right={<IconBtn icon="search" label="이 지역에서 찾기" onPress={() => setSearching(true)} />} />
+        )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
           {CATS.map((c) => (
             <View key={c.key} style={s.chipBg}>
@@ -234,11 +228,10 @@ export default function CategoryScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
-  top: { position: "absolute", left: 0, right: 0, gap: 8 },
-  searchRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
-  search: { flex: 1, ...float },
-  // 지도 위 제목은 대비가 필요해 흰 알약 안에(뒤로 floating 버튼과 같은 이유)
-  titleBox: { flex: 1, height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: ui.page, ...float },
+  top: { position: "absolute", top: 0, left: 0, right: 0, gap: 12 },
+  // 검색을 펼쳤을 때도 SubTop과 같은 높이·색(제목 자리에 검색창만 들어옴)
+  searchBar: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 16, backgroundColor: ui.page },
+  search: { flex: 1 },
   chips: { gap: 6, paddingHorizontal: 16 },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
@@ -249,9 +242,11 @@ const s = StyleSheet.create({
   pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.red },
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
   star: { color: ui.ink, fontWeight: text.t5.fontWeight },
-  cardImg: { width: "100%", height: 150, borderRadius: corner.control, backgroundColor: ui.tint },
+  // 와이어프레임 ③ 사진 150, 모서리 ~14 → 토큰 중 가까운 radius.md(12)
+  cardImg: { width: "100%", height: 150, borderRadius: radius.md, backgroundColor: ui.tint },
   cardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  rowItem: { flexDirection: "row", alignItems: "center", gap: 14 },
+  // 사진 없는 곳(13만 곳 대부분)은 회색 네모 자리표시 없이 글자만 — 이름 t5 → 4 → 메타 t7, 카드와 같은 순서
+  rowItem: { gap: 4, paddingVertical: 4 },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
   previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
