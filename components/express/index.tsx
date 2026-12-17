@@ -7,6 +7,7 @@ import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { corner, express, iconSize, tabular, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
+import { photoUrl } from "@/utils/photoUrl";
 
 // 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
 // 사람·사진이 보이는 곳(홈 아래, 타비톡, 프로필)에만 쓴다. 정보 화면은 kit.
@@ -69,7 +70,7 @@ export function PhotoTile({ uri, category, title, sub, onPress }: { uri?: string
   return (
     <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 8 }} scaleTo={0.97} accessibilityLabel={title}>
       <View style={s.tileImg}>
-        {uri && !broken ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
+        {photoUrl(uri) && !broken ? <Image source={{ uri: photoUrl(uri)! }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
       </View>
       <View style={{ gap: 2 }}>
         <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={2}>{title}</Text>

@@ -15,6 +15,7 @@ import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange, scheduleTime } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
 import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
+import { photoUrl } from "@/utils/photoUrl";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
@@ -61,7 +62,7 @@ export default function HomeScreenView(p: HomeProps) {
   const photos = posts.filter((x) => x.image_urls?.length);
   const tiles = places
     .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
-    .sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url))
+    .sort((a, b) => Number(!!photoUrl(b.thumbnail_url)) - Number(!!photoUrl(a.thumbnail_url))) // 더미 주소(dummy.image)는 사진 없음으로
     .slice(0, 8);
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
