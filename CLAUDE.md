@@ -42,7 +42,7 @@
 - **DB/스토리지**: Supabase `wwmdmngncknalzfcpejn`. 마이그레이션은 양쪽 `supabase/migrations/`에 있음(대부분 서버 쪽).
 - **Android 패키지/번들 ID**: `com.hwan1218.tripjapan`, EAS projectId `0c7d183b-...`.
 
-### 탭 구성 (MainTabNavigator, 탭 이름이 한글)
+### 탭 구성 (MainTabNavigator, 라우트 이름이 한글 — 보이는 이름은 오늘·일정·둘러보기·니루톡·내 정보, master는 시안 D라 니루톡 탭 숨김. 정답은 코드의 TABS)
 | 탭 | 스택 | 주요 내용 |
 |---|---|---|
 | 홈 | HomeStack | 히어로배너, 내 여행 카드(TomyTrip), 퀵액션(번역/날씨/환율/여행경보/타비톡), 타비PICK, 특가배너, 타비톡 미리보기, 여행지 슬라이드. 하위: 번역(텍스트/이미지/음성), 날씨·환율·여행경보 상세 |

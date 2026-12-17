@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-17: (오토파일럿 32회차) #121 시안 B 수정(#248) autopilot/ia-b-sync 053c9a0(master 합침+선택 22개, CI 50086883332). 사용자 #130~#135 UX 전체 진단 → docs/research/ux-diagnosis.md(9996a3d, 코드 수정 없음, F 와이어프레임 틀), 와이어프레임 시안은 다음 회차. DESIGN.md에 장소 상세 '아래 고정 버튼 줄' vs '하단 고정 버튼 없음' 모순 있음(진단 중 발견).
 - 2026-12-17: (오토파일럿 32회차, #125 다시 시작) 승인 #242 니루톡 글자 → 앱 master(5464e1c)·baseline 갱신, #244 배너·광고 지우기 → 서버 main 배포(a1af950, 테스트 56 통과). #243 탈퇴 '글 남기기'는 main의 협업자 탈퇴 커밋 f94bd79(전부 삭제)와 같은 경로라 보류 → 고르기 카드. #124 비밀 브랜치 7개 삭제는 클라우드 권한 막힘 → PC 할 일 카드(키 교체는 사용자가 안 하기로). #121 시안 B 수정(#248)은 하위 에이전트.
 - 2026-12-18: (사용자 지시 #247) 서버 autopilot/merge-approved-server-31(#180 서버 버그·#183 푸시 대상) main 배포. main에 협업자 bhmin의 회원탈퇴 커밋 f94bd79가 먼저 있어 빨리 감기 대신 합치기(충돌 없음), 서버 테스트 56개 통과. 회원탈퇴는 f94bd79가 구현해서 Claude의 fix/delete-account는 배포 안 함.
 - 2026-12-04: (사용자 지시, APK 준비) 앱 이름 niru·아이콘 전부 교체(niru.png → scripts/gen-brand-assets.js, 헤더 로고 그림). 시안은 Claude 추천대로 정보 구조 **ia-d**(A 여행 중심 + 홈 선택지 4 + 내 정보)로 master — 사용자가 나중에 다시 고를 수 있음. 결재 대기 앱 브랜치 34개 합침(버그 수정·지도 핀 A 등). 뺀 것: ds-text-one·empty-state-one·tokens-4screens·press-batch1-28(큰 리팩터링, ia와 충돌 많음), post-search-app-2, push-token-app(서버 SQL #149 전), linking-catch-26, my-posts-paging-25(my-posts-all로 대신), icon-outline, CI 전용(ci-flow-fixes·ci-offline). 버그 점검: 서버에 회원 탈퇴 경로가 아예 없어 앱이 404를 삼키고 로그아웃만 하던 것 발견 → 서버 fix/delete-account(로컬 검증, **배포는 사용자 승인 대기**)·앱은 실패를 띄우게. 오토파일럿이 멈춘 원인: 하위 에이전트 14개 번역으로 5시간 한도 소진(08:54~13:30 UTC) → 프롬프트에 사용자 메시지 우선(5분마다 inbox)·하위 에이전트 최대 3개·대량 번역 회차당 2,000개·사소한 버그 5분 규칙 추가.
