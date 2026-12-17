@@ -48,7 +48,8 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일정: "schedule", 타비톡: "talk", 검색: "search", 설정: "settings" };
 
 // 작성·편집 화면은 입력에 집중하도록 탭바를 숨김
-const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen"]);
+// 장소 상세는 와이어프레임 ④대로 탭 바 자리에 "일정에 담기" 고정 버튼(L3 상세)
+const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen", "DetailScreen"]);
 
 export default function MainTabs() {
   const insets = useSafeAreaInsets();
