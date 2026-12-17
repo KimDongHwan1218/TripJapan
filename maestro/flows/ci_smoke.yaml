@@ -106,7 +106,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    text: "애니성지"
+    text: "애니 ?성지" # 2026-12-17 허브 와이어프레임: 타일 → 칩 '애니 성지'
     optional: true
 - takeScreenshot: ci_12_anime_list
 - back

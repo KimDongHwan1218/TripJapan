@@ -51,6 +51,7 @@ export const colors = {
   fall: "#1D4ED8",            // 하락(환율 등) — 한국 금융 관례: 상승 빨강 / 하락 파랑 (6.7:1)
   shadow: "#000000",          // shadowColor 전용
   black: "#000000",           // 사진 뷰어 등 검은 배경
+  scrim: "rgba(0,0,0,0.32)",  // 사진 위 흰 글자 받침(둘러보기 도시 카드) — 밝은 하늘 사진에서 흰 제목이 안 읽혔음
 
   // ── Interactive ────────────────────────────────────────
   strongbutton: "#E30003",    // 주요 CTA 버튼 (Figma: Brand Primary)
