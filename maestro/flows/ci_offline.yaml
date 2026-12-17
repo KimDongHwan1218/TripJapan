@@ -1,0 +1,50 @@
+# CI 네 번째 바퀴: 인터넷을 끊은 채(와이파이·데이터 끔 — emulator.yml에서) 앱을 다시 켜서 5개 탭·카테고리·날씨를 찍음.
+# 점검표 A '오프라인(비행기 모드)에서 앱이 멈추지 않음' ? 칸을 실행 근거로 채우려고(2026-12-03 오토파일럿 22회차).
+# 앞 바퀴에서 로그인한 상태(clearState 안 함) — 저장된 토큰으로 바로 들어가는지, 화면마다 오류·저장본이 어떻게 보이는지 확인.
+# 사진 이름 ci_off_*. 실패해도 앞 바퀴 결과로 판정(emulator.yml).
+appId: com.hwan1218.tripjapan
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_off_01_home
+- tapOn:
+    id: "tab-schedule"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_off_02_schedule
+- tapOn:
+    id: "tab-talk"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_off_03_talk
+- tapOn:
+    id: "tab-search"
+    optional: true
+- takeScreenshot: ci_off_04_search
+- tapOn:
+    text: "관광.*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_off_05_category
+- tapOn:
+    id: "tab-settings"
+    optional: true
+- takeScreenshot: ci_off_06_settings
+- tapOn:
+    id: "tab-home"
+    optional: true
+- tapOn:
+    text: "날씨"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_off_07_weather

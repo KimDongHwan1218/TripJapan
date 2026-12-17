@@ -1,4 +1,5 @@
-import { Linking, Share, Clipboard } from "react-native";
+import { Share, Clipboard } from "react-native";
+import { openLink } from "@/utils/openLink";
 import type { PlaceDetail } from "../hooks/usePlaceDetail";
 
 // 장소 상세 시안 B·C의 길찾기·공유·주소 복사 — 두 시안이 같이 씀
@@ -8,7 +9,7 @@ export function openDirections(place: PlaceDetail) {
     place.latitude != null && place.longitude != null
       ? `${place.latitude},${place.longitude}`
       : encodeURIComponent(`${place.name} ${place.address ?? ""}`.trim());
-  Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${dest}`);
+  openLink(`https://www.google.com/maps/dir/?api=1&destination=${dest}`);
 }
 
 export function sharePlace(place: PlaceDetail) {

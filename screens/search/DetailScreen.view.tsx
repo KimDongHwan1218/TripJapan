@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View, FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import MapView, { Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import GoogleMapsIcon from "@/components/GoogleMapsIcon";
+import SelectedPin from "@/components/SelectedPin";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
@@ -18,6 +19,7 @@ import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
+import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
 
 
@@ -107,7 +109,7 @@ export default function DetailView(p: DetailProps) {
     .filter(Boolean)
     .join(" · ");
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
-  const pin = region ? <Marker coordinate={{ latitude: region.latitude, longitude: region.longitude }} pinColor={mix.red} /> : null;
+  const pin = region ? <SelectedPin latitude={region.latitude} longitude={region.longitude} name={title} /> : null;
   // 사진은 4장까지 보이고 넷째 칸에 남은 수(+N), 누르면 전부(영상: 몇 장인지 보여야 함)
   const PHOTO_MAX = 4;
   const shownPhotos = allPhotos || photos.length <= PHOTO_MAX ? photos : photos.slice(0, PHOTO_MAX);
@@ -234,7 +236,7 @@ export default function DetailView(p: DetailProps) {
                 </View>
                 {ytNote ? <Text style={[t.body, { marginTop: 8 }]}>“{ytNote}”</Text> : null}
                 {videoUrl ? (
-                  <Press onPress={() => Linking.openURL(videoUrl).catch(() => {})} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
+                  <Press onPress={() => openLink(videoUrl)} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
                     <Ionicons name="play-circle" size={iconSize.m} color={mix.ink} />
                     <Text style={[t.body, { flex: 1, color: mix.ink, fontWeight: "600" }]}>추천한 영상 보기</Text>
                     <Ionicons name="open-outline" size={iconSize.s} color={mix.sub} />
@@ -276,7 +278,7 @@ export default function DetailView(p: DetailProps) {
                   {extra.status ? <Text style={t.sub}>{extra.status}</Text> : null}
                   {extra.checked_on ? <Text style={t.sub}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
                   {extra.sources?.[0] ? (
-                    <Press onPress={() => Linking.openURL(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
+                    <Press onPress={() => openLink(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
                       <Text style={[t.sub, { color: mix.ink }]}>출처 보기</Text>
                       <Ionicons name="open-outline" size={iconSize.s} color={mix.ink} />
                     </Press>

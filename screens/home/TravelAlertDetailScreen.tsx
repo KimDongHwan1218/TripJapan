@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { openLink } from "@/utils/openLink";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
@@ -47,7 +48,7 @@ export default function TravelAlertDetailScreen() {
     load();
   }, [load]);
 
-  const call = () => Linking.openURL(`tel:${CONSULAR.number}`).catch(() => {});
+  const call = () => openLink(`tel:${CONSULAR.number}`, `이 기기에서는 전화를 걸 수 없어요. ${CONSULAR.number} 로 걸어 주세요.`);
 
   return (
     <View style={styles.screen}>

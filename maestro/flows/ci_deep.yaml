@@ -71,7 +71,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    text: "관광지"
+    text: "관광.*" # #24에서 타일 이름이 '관광'으로 바뀜 — '관광지'는 못 찾아 허브가 찍혔음(19회차)
     optional: true
 - extendedWaitUntil:
     notVisible: "불러오는 중"
@@ -119,7 +119,11 @@ appId: com.hwan1218.tripjapan
           id: "tab-search"
 # 타비톡: 첫 글 상세
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:
@@ -129,7 +133,11 @@ appId: com.hwan1218.tripjapan
     timeout: 8000
 - takeScreenshot: ci_d10_post_detail
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 # 타비톡 글 검색(#85가 합쳐진 뒤부터 보임 — 없으면 건너뜀)
 - runFlow:
     when:
@@ -142,7 +150,11 @@ appId: com.hwan1218.tripjapan
       - takeScreenshot: ci_d11_post_search
       - hideKeyboard
       - tapOn:
-          id: "tab-talk"
+          id: "tab-search"
+      - tapOn:
+          id: "tab-search"
+      - tapOn:
+          id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 # 설정 하위 화면·글쓰기(2026-12-03 오토파일럿 11회차) — 결재 대기 중 설정 고침·글쓰기 헤더(#98)는 CI가 안 지나가서 스크린샷이 없었음.
 # 각 화면은 찍고 설정 탭을 두 번 눌러 첫 화면으로(back 금지). 글쓰기는 아무것도 올리지 않고 탭으로 빠져나옴 — 마지막에 둬서 실패해도 앞 장들은 남음.
 - tapOn:
@@ -192,6 +204,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      text: "고객센터"
+    timeout: 8000
+    optional: true
 - tapOn:
     id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 - scrollUntilVisible:
@@ -209,6 +226,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      text: "약관"
+    timeout: 8000
+    optional: true
 - tapOn:
     id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 - scrollUntilVisible:
@@ -252,9 +274,11 @@ appId: com.hwan1218.tripjapan
     timeout: 20000
     optional: true
 - takeScreenshot: ci_d20_my_posts
-# 내가 쓴 글은 타비톡 스택 위에 열림 → 타비톡 탭을 두 번 눌러 맨 앞으로 돌려 둠(아래 '내 프로필' 찾기가 타비톡 첫 화면에서 시작하게)
+# 내가 쓴 글은 타비톡 스택 위에 열림 → 그 탭을 두 번 눌러 맨 앞으로 돌려 둠.
+# 시안 D(master)에선 타비톡이 둘러보기(tab-search) 안이고 tab-talk은 둘러보기 첫 화면의 칸이라 여기선 없음 → 흐름이 멈춰
+# 뒤쪽 사진(프로필·글쓰기·후기)이 빠졌음(30회차) → tab-search 두 번
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
 - tapOn:
     id: "tab-talk"
 - tapOn:
@@ -265,7 +289,11 @@ appId: com.hwan1218.tripjapan
     id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 # 내 프로필(타비톡 위 아바타) — 프로필 실패 표시·사진 칸 결재(profile-error·profile-photos-error)용
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 - tapOn:
     text: "내 프로필"
     optional: true
@@ -275,9 +303,17 @@ appId: com.hwan1218.tripjapan
     optional: true
 - takeScreenshot: ci_d18_profile
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
 - tapOn:
-    id: "tab-talk"
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-search"
+- tapOn:
+    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
 - tapOn:
     text: "글쓰기"
     optional: true

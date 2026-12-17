@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Image, InteractionManager, StyleProp, ViewStyle, ImageStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
 import { usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
@@ -64,10 +64,17 @@ export function useTaviPick(region = "") {
 
 export function useLatestTalk(limit: number) {
   const { getPosts, fetchPostsIfNeeded, isLoading } = useCommunity();
-  useEffect(() => {
-    fetchPostsIfNeeded("전체");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // 마운트 때 한 번만 받아서, 타비톡에서 글을 고치면(옛것 표시) 홈 미리보기에 옛 제목이 남았음(20회차 버그 찾기)
+  // → 홈에 돌아올 때마다 확인(받아 둔 게 멀쩡하면 요청 안 함)
+  // 의존성 []로 첫 렌더 함수를 붙잡으면 그 안의 받은 상태가 늘 빈 값 → 돌아올 때마다 다시 받아 '더 보기'로 받은 쪽이 잘렸음(30회차)
+  // → ref로 최신 함수를 부름
+  const fetchRef = useRef(fetchPostsIfNeeded);
+  fetchRef.current = fetchPostsIfNeeded;
+  useFocusEffect(
+    useCallback(() => {
+      fetchRef.current("전체");
+    }, [])
+  );
   return { posts: selectLatestPosts(getPosts("전체"), limit), loading: isLoading("전체") };
 }
 

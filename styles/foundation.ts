@@ -72,7 +72,7 @@ export const motion = {
 // 브랜드: 네이티브 스플래시(app.config imageWidth)·인트로·로그인이 같은 로고 크기·자리를 써서 전환이 끊기지 않게
 export const brand = {
   splashSize: 200,
-  tagline: "일본 여행, 타비 하나로",
+  tagline: "일본 여행, niru 하나로",
   loginLift: 88, // 로그인에서 로고가 스플래시 자리(정중앙)에서 위로 올라가는 거리 — 정중앙이면 위가 비고 버튼과 붙어 보임
 } as const;
 

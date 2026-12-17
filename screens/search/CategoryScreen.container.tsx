@@ -18,7 +18,15 @@ type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
 export default function CategoryScreenContainer() {
   const navigation = useNavigation<Nav>();
   const { categoryKey, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
-  const { activeTrip } = useTrip();
+  const { activeTrip, tripDays, schedules } = useTrip();
+  // 내 일정 장소를 지도에 'N일' 딱지로 — 일차는 여행 날짜 순서
+  const myPlan = useMemo(() => {
+    const order = [...tripDays].sort((a, b) => a.date.localeCompare(b.date)).map((d) => d.id);
+    return schedules
+      .filter((x) => x.latitude != null && x.longitude != null)
+      .map((x) => ({ id: x.id, latitude: x.latitude as number, longitude: x.longitude as number, day: order.indexOf(x.trip_day_id) + 1 }))
+      .filter((x) => x.day > 0);
+  }, [tripDays, schedules]);
   const me = useMyLocation();
   const city = (regionParam ?? activeTrip?.city ?? "Tokyo") as TripCity;
   const meta = CITY_META[city] ?? CITY_META.Tokyo;
@@ -73,6 +81,7 @@ export default function CategoryScreenContainer() {
       showRedo={moved}
       selected={selected}
       onBack={() => navigation.goBack()}
+      myPlan={myPlan}
       onChangeInput={setInput}
       onSubmit={() => setQuery(input.trim())}
       onSelectCat={(k) => {

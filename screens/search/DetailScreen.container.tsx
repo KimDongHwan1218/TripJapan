@@ -17,6 +17,7 @@ import { distanceKm } from "@/domain/geo";
 import { useTrip } from "@/contexts/TripContext";
 import { getTripPhase } from "@/domain/tripPhase";
 import { addRecentPlace } from "@/hooks/useRecentPlaces";
+import { errorText } from "@/utils/korean";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
 // 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
@@ -134,7 +135,7 @@ export default function DetailScreenContainer() {
             showToast("리뷰가 삭제됐어요.", "success");
             refetch();
           } catch (err: any) {
-            showToast(err.message || "리뷰 삭제에 실패했어요. 다시 시도해주세요.", "error");
+            showToast(errorText(err, "리뷰 삭제에 실패했어요. 다시 시도해주세요."), "error");
           }
         },
       },
@@ -155,7 +156,7 @@ export default function DetailScreenContainer() {
         }
         showToast("신고가 접수됐어요.", "success");
       } catch (err: any) {
-        showToast(err.message || "신고 접수에 실패했어요. 다시 시도해주세요.", "error");
+        showToast(errorText(err, "신고 접수에 실패했어요. 다시 시도해주세요."), "error");
       }
     };
 

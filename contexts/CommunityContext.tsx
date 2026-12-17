@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 
 const API_BASE = ENV.API_BASE_URL;
@@ -82,6 +83,19 @@ type CommunityContextType = {
 
 const CommunityContext = createContext<CommunityContextType | null>(null);
 
+// '전체' 첫 페이지 기기 저장본 — 앱을 새로 켜면 잠든 서버(30~60초) 동안 홈 '타비톡 미리보기'·타비톡 탭이 비어 있었음
+// (코드 리뷰 11회차 '앱 용량·시작 속도' 5번). 목록은 로그인 없이 받는 공개 글이라 로그아웃 때 지우지 않음
+const SAVED_ALL_KEY = "@community_all_v1";
+async function readSavedAll(): Promise<Post[]> {
+  try {
+    const raw = await AsyncStorage.getItem(SAVED_ALL_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
 export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const [stateByCategory, setStateByCategory] = useState<Record<string, CategoryState>>({});
 
@@ -124,6 +138,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       const data: any[] = await res.json();
       if (my !== listSeq.current[category]) return;
       const posts = mapPosts(data);
+      if (category === "전체") AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(posts)).catch(() => {});
       patchState(category, {
         posts,
         offset: posts.length,
@@ -140,6 +155,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 글을 쓰거나 고친 뒤엔 이미 받아 둔 게시판도 옛것 — 예전엔 '전체'만 새로 받아서 다른 게시판 탭에
   // 새 글·고친 제목이 안 보였음(2026-12-02 8회차). 다음에 그 게시판을 열 때 새로 받음(받는 동안은 지금 목록을 보여 줌)
   const stale = useRef(new Set<string>());
+  const moreBusy = useRef(new Set<string>());
   const markAllStale = useCallback(() => {
     Object.keys(stateByCategory).forEach((c) => stale.current.add(c));
   }, [stateByCategory]);
@@ -148,16 +164,29 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const removePost = useCallback((postId: number) => {
     setStateByCategory((prev) => {
       const next: Record<string, CategoryState> = {};
-      for (const [c, s] of Object.entries(prev)) next[c] = { ...s, posts: s.posts.filter((p) => p.id !== postId) };
+      // 목록에 있던 글이면 offset도 하나 줄임 — 서버 목록이 한 칸 당겨져서 안 줄이면 다음 '더 보기'에서
+      // 경계에 있던 글 1개를 건너뛰었음(20회차 버그 찾기)
+      for (const [c, s] of Object.entries(prev)) {
+        const had = s.posts.some((p) => p.id === postId);
+        next[c] = had ? { ...s, posts: s.posts.filter((p) => p.id !== postId), offset: Math.max(0, s.offset - 1) } : s;
+      }
       return next;
     });
+    // 기기 저장본에서도 뺌 — 안 빼면 다음 앱 시작 때 서버가 잠든 동안 지운 글이 다시 보이고 누르면 오류(23회차 리뷰)
+    readSavedAll()
+      .then((saved) => {
+        const left = saved.filter((p) => p.id !== postId);
+        if (left.length !== saved.length) return AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(left));
+      })
+      .catch(() => {});
   }, []);
 
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
     if (stale.current.delete(category)) return fetchPosts(category);
     if (stateByCategory[category]?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
-    const seed = (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
+    // '전체' 첫 진입(앱 시작)은 기기 저장본을 먼저 보여 줌
+    const seed = category === "전체" ? await readSavedAll() : (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
     await fetchPosts(category, seed);
   }, [stateByCategory, fetchPosts]);
 
@@ -169,7 +198,10 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 다음 페이지 로드
   const loadMorePosts = useCallback(async (category: string) => {
     const s = stateByCategory[category] ?? DEFAULT_STATE;
-    if (s.loadingMore || !s.hasMore || s.loading) return;
+    // s는 만들 때의 상태라 다시 그려지기 전 onEndReached가 두 번 오면 둘 다 통과해 같은 쪽을 두 번 받고
+    // offset이 두 번 늘어 글 20개를 건너뛰었음(2026-12-03 24회차) → 진행 중 표시는 ref로
+    if (moreBusy.current.has(category) || s.loadingMore || !s.hasMore || s.loading) return;
+    moreBusy.current.add(category);
 
     const my = listSeq.current[category] ?? 0;
     patchState(category, { loadingMore: true });
@@ -190,6 +222,8 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       if (my !== (listSeq.current[category] ?? 0)) return;
       // 실패해도 hasMore가 그대로면 목록 끝에 닿을 때마다 계속 다시 요청했음 → 멈추고, 당겨서 새로고침하면 다시 열림
       patchState(category, { loadingMore: false, hasMore: false });
+    } finally {
+      moreBusy.current.delete(category);
     }
   }, [stateByCategory, patchState]);
 

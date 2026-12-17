@@ -6,12 +6,12 @@ import { iconSize } from "@/styles/foundation";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
+import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import { Press, Chip, Section, ListRow, kit, type as kitType, SubTop } from "@/components/kit";
 import { PHRASES, PHRASE_GROUPS, PhraseGroup, Phrase } from "@/constants/phrases";
-import { useAuth } from "@/contexts/AuthContext";
 
 type Lang = "ko" | "ja";
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
@@ -19,12 +19,12 @@ const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
 // 2026-12-03 정보 구조(ia-pages.md): 홈 → "어떤 방식으로 번역할까요?" 고르기 → 번역 — 급할 때 한 번 더 고르던 단계를 뺌.
 // 이 화면이 번역의 첫 화면: 글자 입력이 바로 되고, 사진·말하기는 위 버튼으로, 자주 쓰는 문장은 아래에서 한 번에.
 export default function TextTranslationScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
-  const scrollRef = useRef<ScrollView>(null);
-  const [group, setGroup] = useState<PhraseGroup>(PHRASE_GROUPS[0]);
   // 번역 서버는 로그인한 사람 단위로 요청을 셈(사용자 #62, 서버 autopilot/translate-login) — 옛 앱처럼 토큰 없이 보내면 나중엔 막힘
   const { accessToken } = useAuth();
   const authHeader: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  const scrollRef = useRef<ScrollView>(null);
+  const [group, setGroup] = useState<PhraseGroup>(PHRASE_GROUPS[0]);
   const [sourceLang, setSourceLang] = useState<Lang>("ja");
   const [inputText, setInputText] = useState("");
   const [result, setResult] = useState("");
@@ -57,7 +57,7 @@ export default function TextTranslationScreen() {
         body: JSON.stringify({ text: inputText, source: sourceLang, target: targetLang }),
       });
       const data = await res.json().catch(() => ({}));
-      if (my !== seq.current) return; // 늦게 온 옛 응답은 버림(17회차)
+      if (my !== seq.current) return; // 늦게 온 옛 응답이 새 결과를 덮지 않게
       // 서버 오류(요청 제한 429 등)도 "번역 결과가 없어요"로 보이던 것 — 다시 하라고 알려 줌
       if (!res.ok) {
         setResult(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");

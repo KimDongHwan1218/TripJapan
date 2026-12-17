@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
+import { errorText } from "@/utils/korean";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAX_IMAGES = 10;
@@ -12,6 +13,7 @@ export function usePostCreate(initialImages: string[] = []) {
   const { accessToken } = useAuth();
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<string[]>(initialImages);
+  const busy = useRef(false);
 
   // 고른 사진은 뒤에 붙임(10장까지). 예전엔 통째로 바꿔서 다시 고르면 앞서 고른 사진이, 수정 모드에선 원래 글 사진까지
   // 사라졌음(2026-12-02 오토파일럿)
@@ -76,11 +78,20 @@ export function usePostCreate(initialImages: string[] = []) {
       return;
     }
 
+    // 등록 연타 막기 — loading은 다시 그려진 뒤에야 버튼을 막아서, 그 전의 두 번째 탭으로 같은 글이 두 개 생길 수 있었음(2026-12-03 24회차)
+    if (busy.current) return;
+    busy.current = true;
     try {
       setLoading(true);
 
       // 이미 업로드된 이미지(수정 모드의 기존 URL)는 다시 올리지 않음. 한 장씩 차례로 올리던 것을 동시에(순서는 유지)
-      const uploadedUrls = await Promise.all(images.map((uri) => (uri.startsWith("http") ? uri : uploadSingleImage(uri))));
+      // 일부만 실패하면 올라간 사진은 주소로 바꿔 둠 — 예전엔 Promise.all이라 성공한 것도 버려져 다시 누르면 전부 다시 올렸음
+      const settled = await Promise.allSettled(images.map((uri) => (uri.startsWith("http") ? Promise.resolve(uri) : uploadSingleImage(uri))));
+      const uploadedUrls = settled.map((r, i) => (r.status === "fulfilled" ? r.value : images[i]));
+      if (settled.some((r) => r.status === "rejected")) {
+        setImages(uploadedUrls);
+        throw new Error("사진 일부를 올리지 못했어요. 다시 눌러 주세요.");
+      }
 
       const payload = { category: boardType, title: title.trim(), content: body.trim(), image_urls: uploadedUrls };
       // 수정이면 PATCH — 예전엔 글 상세의 "수정"이 빈 작성 화면을 열어서 저장하면 새 글이 하나 더 생겼음
@@ -100,8 +111,9 @@ export function usePostCreate(initialImages: string[] = []) {
       if (!res.ok) throw new Error(newPost?.message ?? "게시글 저장 실패");
       onSuccess(newPost);
     } catch (err: any) {
-      Alert.alert("에러", err.message ?? "게시글 등록 실패");
+      Alert.alert("글을 올리지 못했어요", errorText(err, "잠시 후 다시 시도해 주세요."));
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   }

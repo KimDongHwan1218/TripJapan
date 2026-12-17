@@ -7,6 +7,7 @@ import Spinner from "@/components/ui/Spinner";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { mix, PhotoCard, t } from "@/components/mix";
 import { corner, float, iconSize, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 import { Ionicons } from "@expo/vector-icons";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
@@ -71,6 +72,14 @@ export function TripMap(p: TripMapProps) {
   // B 발견 중심: 일정 아래에 그 도시에서 가볼 곳 사진 줄 — 둘러보다가 이 날에 담는 흐름(빈 날일수록 중요)
   const { places, openPlace } = useTaviPick(p.activeTrip.city);
   const ideas = places.filter((pl) => !hasJapanese(pl.name_ko || pl.name)).sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url)).slice(0, 8);
+  const nextIdx = states.indexOf("now");
+  // 구간 시간: routeInfo.segments는 좌표 있는 일정(mapSchedules) 사이 — 목록 칸을 지도 순서로 바꿔 찾음
+  const seg = (i: number) => {
+    const m = p.mapSchedules.findIndex((x) => x.id === list[i]?.id);
+    const sg = m >= 0 ? p.routeInfo?.segments?.[m] : undefined;
+    return sg && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? `${sg.duration} · ${sg.distance}` : null;
+  };
+  const segTo = (i: number) => (i > 0 ? seg(i - 1) : null);
   const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
   const phaseLabel = phase.status === "PRE"
     ? `D-${Math.max(1, Math.ceil((new Date(p.activeTrip.start_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000))}`
@@ -106,6 +115,14 @@ export function TripMap(p: TripMapProps) {
             })}
           </ScrollView>
           <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+            {/* A 여행 중심: 여행 중 1순위 = 다음 갈 곳과 가는 데 걸리는 시간. 예전엔 핀 색·작은 "다음" 글자에 묻혀 있었음 */}
+            {nextIdx >= 0 ? (
+              <View style={s.next}>
+                <Text style={[t.sub, { color: mix.red, fontWeight: "700" }]}>다음 갈 곳{time(list[nextIdx]) ? ` · ${time(list[nextIdx])}` : ""}</Text>
+                <Text style={type.t4} numberOfLines={2}>{list[nextIdx].activity}</Text>
+                {segTo(nextIdx) ? <Text style={t.sub}>앞 장소에서 {segTo(nextIdx)}</Text> : null}
+              </View>
+            ) : null}
             {list.map((item, i) => {
               const st = states[i];
               return (
@@ -125,6 +142,7 @@ export function TripMap(p: TripMapProps) {
                         {time(item)}
                       </Text>
                     ) : null}
+                    {i < list.length - 1 && seg(i) ? <Text style={[t.cap, { marginTop: 6 }]}>↓ 도보 {seg(i)}</Text> : null}
                   </View>
                 </View>
               );
@@ -231,13 +249,14 @@ export function EmptyTrip({
 const s = StyleSheet.create({
   top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
   record: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: "rgba(255,255,255,0.85)", ...float },
+  next: { marginHorizontal: mix.gutter, marginBottom: 16, padding: 16, gap: 4, borderRadius: corner.card, backgroundColor: ui.tint },
   head: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 2 },
   days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
   day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
   dayTop: t.cap,
   dayNum: { ...t.name, fontWeight: "700" },
-  dayTextOn: { color: "#FFFFFF" },
+  dayTextOn: { color: colors.textWhite },
   item: { flexDirection: "row", gap: 12, paddingHorizontal: mix.gutter },
   rail: { width: 26, alignItems: "center" },
   // 핀: 기본 잉크, 다음 갈 곳만 빨강, 지난 곳은 연회색(예전엔 전부 빨강이라 지금 어디인지 안 보였음)

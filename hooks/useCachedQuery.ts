@@ -31,26 +31,36 @@ export function useCachedQuery<T>(
 
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
+  // 요청 번호 — key가 바뀐 뒤(애니성지 작품 A → B) 늦게 온 A 응답이 B 화면을 덮거나, 화면을 떠난 뒤 setState 하던 것을 막음
+  // (코드 리뷰 '공통 Context·훅' 8번, 2026-12-03 오토파일럿 22회차). 캐시에는 원래 key로 그대로 넣음
+  const seq = useRef(0);
+  useEffect(() => () => {
+    seq.current++;
+  }, []);
 
   const run = useCallback(
     async (force = false) => {
       if (!active) return;
+      const my = ++seq.current; // 캐시로 바로 끝나는 경우도 번호를 올려 진행 중인 옛 응답을 무효로
       if (!force && cache.has(key!)) {
         setData(cache.get(key!) as T);
         setLoading(false);
         setError(null);
         return;
       }
+      const k = key!;
       setLoading(true);
       setError(null);
       try {
         const result = await fetcherRef.current();
-        cache.set(key!, result);
+        cache.set(k, result);
+        if (my !== seq.current) return;
         setData(result);
       } catch (e: any) {
+        if (my !== seq.current) return;
         setError(e?.message ?? "요청에 실패했어요");
       } finally {
-        setLoading(false);
+        if (my === seq.current) setLoading(false);
       }
     },
     [key, active]
@@ -58,6 +68,7 @@ export function useCachedQuery<T>(
 
   useEffect(() => {
     if (!active) {
+      seq.current++; // 진행 중 응답이 꺼진 화면에 들어오지 않게
       setData(null);
       setLoading(false);
       return;

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollView, Alert, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import * as ImagePicker from "expo-image-picker";
@@ -20,6 +20,8 @@ export default function ImageTranslationScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [originalText, setOriginalText] = useState("");
   const [result, setResult] = useState("");
+  // 번역 중에 사진·언어를 바꾸면 늦게 온 이전 사진 결과가 새 사진 아래에 떴음 → 요청 번호가 바뀐 응답은 버림(20회차 버그 찾기)
+  const reqNo = useRef(0);
   const [loading, setLoading] = useState(false);
 
   const targetLang: Lang = sourceLang === "ja" ? "ko" : "ja";
@@ -51,6 +53,8 @@ export default function ImageTranslationScreen() {
     if (picked.canceled) return;
 
     const uri = picked.assets[0].uri;
+    reqNo.current++;
+    setLoading(false);
     setImageUri(uri);
     setOriginalText("");
     setResult("");
@@ -58,6 +62,7 @@ export default function ImageTranslationScreen() {
 
   const translate = async () => {
     if (!imageUri) return;
+    const my = ++reqNo.current;
     setLoading(true);
     setResult("");
     setOriginalText("");
@@ -77,6 +82,7 @@ export default function ImageTranslationScreen() {
         body: formData,
       });
       const data = await res.json().catch(() => ({}));
+      if (my !== reqNo.current) return;
       // 예전엔 서버 오류(글자 없음 400, 크기 초과 413, 500)도 전부 "번역 결과가 없어요"로 보여 원인을 몰랐음
       if (!res.ok) {
         setResult(
@@ -93,9 +99,9 @@ export default function ImageTranslationScreen() {
       setOriginalText(data.originalText ?? "");
       setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch {
-      setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
+      if (my === reqNo.current) setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
-      setLoading(false);
+      if (my === reqNo.current) setLoading(false);
     }
   };
 
@@ -106,7 +112,7 @@ export default function ImageTranslationScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* 홈_번역 스타일: 두줄 제목 */}
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        <LanguageBar source={sourceLang} onSwap={() => { setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
+        <LanguageBar source={sourceLang} onSwap={() => { reqNo.current++; setLoading(false); setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
 
         {/* 이미지 선택 영역 — 320×164 맞춤 */}
         <TouchableOpacity style={styles.imageArea} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="앨범에서 사진 고르기">

@@ -3,9 +3,9 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Press, Top } from "@/components/kit";
+import { Asset, IconBtn, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
-import { Avatar, CoverGrid, ExploreBlock, chunkExplore, PostRow, type ExploreItem } from "@/components/express";
+import { Avatar, ExploreBlock, chunkExplore, PostRow, type ExploreItem } from "@/components/express";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -30,7 +30,6 @@ type Props = {
   error: string | null;
   loadingMore: boolean;
   refreshing: boolean;
-  userAvatar: string | null;
   onRefresh: () => void;
   onLoadMore: () => void;
   onPressPost: (id: number) => void;
@@ -38,8 +37,11 @@ type Props = {
   onPressBoard: (board: { key: string; label: string; notice?: string; event?: { description: string | null; endsAt: string | null; requireImage: boolean } }) => void;
   events: EventBoard[];
   onPressMe: () => void;
+  onPressSearch: () => void;
   onPressWrite: () => void;
-  hot: Post[];
+  tripCity: string | null;
+  cityReviews: Post[];
+  onPressAsk: () => void;
 };
 
 // 게시판 글 한 줄 — BoardScreen·내 글 등에서도 같이 씀
@@ -70,13 +72,13 @@ export function WriteButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+// 질문 먼저(시안 C, 2026-12-17 사용자 선택): 질문 → 후기 → 맛집 → 쇼핑 → 애니 → 자유 → 사진(아이콘) 순. 쓸모 있는 답이 있는 곳부터
+const ORDER_C = ["question", "review", "food", "shopping", "info", "free"] as const;
 function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void }) {
+  const boards = ORDER_C.map((k) => BOARDS.find((b) => b.key === k)!).filter(Boolean);
   return (
     <View style={s.tabs}>
-      <Press onPress={() => onChange("photo")} outerStyle={{ flex: 1 }} style={[s.tab, tab === "photo" && s.tabOn]} accessibilityLabel="사진">
-        <Ionicons name={tab === "photo" ? "image" : "image-outline"} size={iconSize.l} color={tab === "photo" ? ui.ink : ui.sub} />
-      </Press>
-      {BOARDS.map((b) => {
+      {boards.map((b) => {
         const on = tab === b.key;
         return (
           <Press key={b.key} onPress={() => onChange(b.key)} outerStyle={{ flex: 1 }} style={[s.tab, on && s.tabOn]} accessibilityLabel={b.label}>
@@ -84,6 +86,9 @@ function Tabs({ tab, onChange }: { tab: TalkTab; onChange: (t: TalkTab) => void 
           </Press>
         );
       })}
+      <Press onPress={() => onChange("photo")} outerStyle={{ flex: 1 }} style={[s.tab, tab === "photo" && s.tabOn]} accessibilityLabel="사진">
+        <Ionicons name={tab === "photo" ? "image" : "image-outline"} size={iconSize.l} color={tab === "photo" ? ui.ink : ui.sub} />
+      </Press>
     </View>
   );
 }
@@ -92,24 +97,21 @@ export default function CommunityScreenView(p: Props) {
   const photo = p.tab === "photo";
 
   // 사진 탭: 이벤트(열린 동안만) + 사진만 격자(인스타 탐색식, 아이디·제목·뱃지 없음 — 2026-11-15 사용자)
-  // B 발견 중심(2026-12-03 사용자 #50): 격자는 사진만이라 누가·무엇을 올렸는지 안 보였음 → 반응 많은 사진 글을 표지(제목·닉네임)로 먼저,
-  // 그 아래 전체 사진 격자. 이벤트는 격자 위 한 줄 그대로
+  // A 여행 중심(2026-12-03 사용자 #50): 들어온 사람의 1순위는 "내가 갈 도시의 생생한 정보", 2순위 "묻기" — 맥락 없는 사진 격자는 그 아래
   const photoHeader = (
-    <View style={{ paddingTop: 12, paddingBottom: p.events.length ? 12 : 0, gap: 12 }}>
-      {p.hot.length >= 2 ? (
-        <View style={{ gap: 12, paddingBottom: 12 }}>
-          <Text style={[text.t5, { fontWeight: "700", paddingHorizontal: mix.gutter }]}>지금 많이 보는 이야기</Text>
-          <CoverGrid
-            items={p.hot.slice(0, p.hot.length >= 4 ? 4 : 2).map((post) => ({
-              key: `hot-${post.id}`,
-              uri: post.image_urls![0],
-              title: post.title,
-              nickname: post.nickname,
-              avatar: post.profile_image_url,
-              badge: post.author_badge ?? null,
-              onPress: () => p.onPressPost(post.id),
-            }))}
-          />
+    <View style={{ paddingTop: 12, gap: 12 }}>
+      <Press onPress={p.onPressAsk} style={s.event} accessibilityLabel="질문하기">
+        <Asset icon="help-circle" color={tones.blue.fg} />
+        <View style={{ flex: 1 }}>
+          <Text style={t.name} numberOfLines={1}>{p.tripCity ? `${p.tripCity} 여행, 궁금한 게 있나요?` : "여행 준비, 궁금한 게 있나요?"}</Text>
+          <Text style={t.sub} numberOfLines={1}>다녀온 사람들이 답해 줘요</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={iconSize.s} color={ui.sub} />
+      </Press>
+      {p.cityReviews.length ? (
+        <View>
+          <Text style={[text.t5, { fontWeight: "700", paddingHorizontal: mix.gutter, paddingTop: 12 }]}>{p.tripCity} 다녀온 사람들</Text>
+          {p.cityReviews.map((post) => <FeedRow key={post.id} post={post} onPress={() => p.onPressPost(post.id)} />)}
         </View>
       ) : null}
       {p.events.map((ev) => {
@@ -161,9 +163,11 @@ export default function CommunityScreenView(p: Props) {
         background={mix.bg}
         suffix="톡"
         right={
-          <Press onPress={p.onPressMe} scaleTo={0.9} style={s.me} accessibilityLabel="내 프로필">
-            <Avatar uri={p.userAvatar} size={32} />
-          </Press>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <IconBtn icon="search" label="글 검색" onPress={p.onPressSearch} />
+            {/* 프로필 사진 대신 선 아이콘(2026-12-03 사용자 #82: 타비톡 화면에 프로필 이미지를 띄우지 않기) */}
+            <IconBtn icon="person-circle-outline" label="내 프로필" onPress={p.onPressMe} />
+          </View>
         }
       />
       <Tabs tab={p.tab} onChange={p.onChangeTab} />
@@ -188,7 +192,6 @@ export default function CommunityScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
-  me: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   tabs: { flexDirection: "row", paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: ui.line },
   tab: { height: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: "transparent" },
   tabOn: { borderBottomColor: ui.ink },

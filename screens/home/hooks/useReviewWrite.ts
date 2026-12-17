@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
+import { errorText } from "@/utils/korean";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAX_IMAGES = 10;
@@ -102,7 +103,7 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
 
       onSuccess();
     } catch (err: any) {
-      Alert.alert("오류", err.message ?? `리뷰를 ${isEditMode ? "고치지" : "올리지"} 못했어요.`);
+      Alert.alert("오류", errorText(err, `리뷰를 ${isEditMode ? "고치지" : "올리지"} 못했어요.`));
     } finally {
       setLoading(false);
     }

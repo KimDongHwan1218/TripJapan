@@ -21,7 +21,7 @@ export default function ProfileEditScreenContainer() {
   const handlePickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("사진 권한이 필요해요", "휴대폰 설정에서 타비의 사진 접근을 허용해 주세요.");
+      Alert.alert("사진 권한이 필요해요", "휴대폰 설정에서 niru의 사진 접근을 허용해 주세요.");
       return;
     }
 

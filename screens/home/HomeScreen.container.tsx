@@ -40,6 +40,9 @@ export default function HomeScreenContainer() {
       activeTrip={activeTrip}
       tripPhase={activeTrip ? getTripPhase(activeTrip) : null}
       todaySchedules={todaySchedules}
+      plannedCount={schedules.length}
+      filledDays={tripDays.filter((d) => schedules.some((s) => s.trip_day_id === d.id)).length}
+      dayDate={todayDay?.date ?? null}
       tripLoading={!activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading")}
       temperature={temperature}
       weatherCode={weatherCode}

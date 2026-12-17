@@ -1,5 +1,6 @@
 import React from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
+import { Press, kit } from "@/components/kit";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { colors, radius, spacing } from "@/styles";
@@ -12,14 +13,15 @@ export default function LanguageBar({ source, onSwap }: { source: "ja" | "ko"; o
   return (
     <View style={styles.bar}>
       <Text style={styles.lang}>{NAME[source]}</Text>
-      <TouchableOpacity
+      <Press
         onPress={onSwap}
         style={styles.swap}
-        activeOpacity={0.7}
+        scaleTo={1}
+        pressedBg={kit.press}
         accessibilityLabel={`${NAME[target]}에서 ${NAME[source]}로 번역 방향 바꾸기`}
       >
         <Ionicons name="swap-horizontal" size={20} color={colors.textPrimary} />
-      </TouchableOpacity>
+      </Press>
       <Text style={styles.lang}>{NAME[target]}</Text>
     </View>
   );

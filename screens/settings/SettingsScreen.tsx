@@ -5,6 +5,7 @@ import { Asset, Card, FadeUp, kit, ListRow, Page, SubTop } from "@/components/ki
 import { tones } from "@/styles/tones";
 import { colors } from "@/styles/colors";
 import { useAuth } from "@/contexts/AuthContext";
+import TripAlbum from "./components/TripAlbum";
 import profilePlaceholder from "@/assets/images/profile-placeholder.png";
 
 // 내 정보(옛 설정 탭) — 정보 구조 공통(2026-12-03 사용자 #50, docs/research/ia-audit.md 앱 전체 구조 4).
@@ -56,6 +57,10 @@ export default function SettingsToss() {
             </Card>
           </FadeUp>
         )}
+        {/* 선택지 3 여행 기록형(시안 D): 다녀온·갈 여행을 앨범처럼 맨 위 — '지난 여행' 줄을 대신함 */}
+        <FadeUp index={1} style={{ marginVertical: 12 }}>
+          <TripAlbum />
+        </FadeUp>
         <FadeUp index={1}>
           <Card>
             <ListRow left={<Asset icon="airplane" color={tones.blue.fg} />} title="지난 여행" arrow onPress={() => navigation.navigate("일정", { screen: "TripHistoryScreen", initial: false })} />

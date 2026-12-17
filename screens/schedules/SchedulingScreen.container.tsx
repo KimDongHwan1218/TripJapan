@@ -38,7 +38,7 @@ export default function SchedulingScreenContainer() {
     setCreateCity(city);
     navigation.setParams({ createCity: undefined, from: undefined } as any);
   }, [route.params?.createCity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { activeTrip, tripDays, schedules, tripsState, trips, loadTrips } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips } = useTrip();
   const { user, accessToken } = useAuth();
 
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
@@ -164,8 +164,10 @@ export default function SchedulingScreenContainer() {
     <>
       <SchedulingScreenView
         activeTrip={activeTrip}
-        initialLoading={tripsState.status === "loading"}
-        onRetryLoad={loadTrips}
+        // 목록을 받은 뒤 상세를 받는 사이에도 로딩 — 예전엔 목록만 봐서 그 사이 '여행 없음'이 번쩍였음(21회차 점검표)
+        initialLoading={tripsState.status === "loading" || activeTripState.status === "loading"}
+        loadFailed={tripsState.status === "error" || activeTripState.status === "error"}
+        onRetryLoad={() => loadTrips()}
         schedulesByDay={schedulesByDay}
         currentDayIndex={currentDayIndex}
         onSelectDay={handleSelectDay}
@@ -188,10 +190,12 @@ export default function SchedulingScreenContainer() {
       <AddTripModal
         visible={!!createCity || pickingCity}
         initialCity={createCity}
-        onClose={() => {
+        onClose={(created) => {
           setCreateCity(null);
           setPickingCity(false);
-          if (fromHome.current) navigation.getParent()?.navigate("홈");
+          // 홈으로 돌아가는 건 취소·뒤로일 때만 — 예전엔 홈에서 도시를 골라 여행을 만들어도 홈으로 튕겨서
+          // 방금 만든 여행 일정이 안 보였음(2026-12-04 25회차)
+          if (fromHome.current && !created) navigation.getParent()?.navigate("홈");
           fromHome.current = false;
         }}
       />

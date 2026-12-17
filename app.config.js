@@ -2,7 +2,7 @@ import "dotenv/config";
 
 export default {
   expo: {
-    name: "TripJapan",
+    name: "niru", // 2026-12-04 타비 → niru(slug·패키지는 EAS 프로젝트·설치 앱과 이어지게 그대로)
     slug: "TripJapan",
     version: "1.0.0",
     orientation: "portrait",
@@ -28,7 +28,7 @@ export default {
       },
       adaptiveIcon: {
         foregroundImage: "./assets/brand/adaptive-foreground.png",
-        backgroundColor: "#E30003",
+        backgroundColor: "#FFFFFF", // niru 아이콘은 흰 판 + 진한 글자
       },
       package: "com.hwan1218.tripjapan",
     },
@@ -49,7 +49,7 @@ export default {
       ],
       "expo-web-browser",
       [
-        // 시작 화면: 흰 바탕 + 진한 "tabi" + 빨간 점. JS 인트로(IntroScreen)가 같은 이미지·크기(200)로 이어받아 끊김 없이
+        // 시작 화면: 흰 바탕 + 진한 "niru" + 빨간 점. JS 인트로(IntroScreen)가 같은 이미지·크기(200)로 이어받아 끊김 없이
         "expo-splash-screen",
         {
           image: "./assets/brand/splash.png",

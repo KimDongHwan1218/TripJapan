@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
+import { syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
 
 
 
@@ -51,7 +52,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   
   // refreshToken으로 accessToken을 조용히 재발급 — 실패해도 기존 세션은 그대로 둠 (네트워크 오류 등과 구분 안 함)
-  const refreshAccessToken = async (): Promise<string | null> => {
+  // 갱신이 동시에 두 번 돌면(시작할 때 갱신 + 401 난 여행 만들기의 갱신) 먼저 끝난 쪽이 refreshToken을 바꿔
+  // 뒤의 것이 "옛 세션 응답"으로 버려져 null → 멀쩡한데 "로그인이 만료됐어요"가 떴음(20회차 버그 찾기).
+  // 진행 중인 갱신이 있으면 그 결과를 같이 씀
+  const refreshing = useRef<Promise<string | null> | null>(null);
+  const refreshAccessToken = (): Promise<string | null> => {
+    if (!refreshing.current) {
+      const p: Promise<string | null> = refreshOnce().finally(() => {
+        if (refreshing.current === p) refreshing.current = null; // 로그인·로그아웃으로 이미 비웠으면 새 것을 지우지 않음
+      });
+      refreshing.current = p;
+    }
+    return refreshing.current;
+  };
+  const refreshOnce = async (): Promise<string | null> => {
     try {
       const savedRefresh = await AsyncStorage.getItem("refreshToken");
       if (!savedRefresh) return null;
@@ -99,6 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (savedUser && savedAccess) {
           setUser(JSON.parse(savedUser));
           setAccessToken(savedAccess);
+          void syncPushTokenSilently(savedAccess); // 권한이 이미 있을 때만, 창 없이(#147)
           // 저장된 토큰으로 일단 화면부터 띄우고, 갱신은 백그라운드에서 조용히 진행.
           // 예전엔 이 갱신이 끝날 때까지 스플래시에서 기다렸는데, 백엔드가 콜드스타트
           // 상태(무료 서버 슬립)면 이 요청 하나 때문에 앱이 30~60초씩 안 뜨는 문제가 있었음.
@@ -128,8 +143,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그인
   const login = async (data: AuthData) => {
+    refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(data.user);
     setAccessToken(data.accessToken);
+    void syncPushTokenSilently(data.accessToken); // 로그아웃 때 지운 토큰을 다시 등록(권한 있을 때만)
 
     await AsyncStorage.setItem("user", JSON.stringify(data.user));
     await AsyncStorage.setItem("accessToken", data.accessToken);
@@ -138,6 +155,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그아웃
   const logout = async () => {
+    refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
+    // 로그아웃한 폰으로 알림이 계속 가지 않게 서버에서 이 폰 토큰을 먼저 지움(토큰이 있어야 지울 수 있음, #147)
+    // 기다리지 않음 — 잠든 서버(30~60초) 때문에 로그아웃이 늦어지면 안 됨
+    // 상태의 accessToken은 시작 때 갱신 실패로 불린 logout(첫 렌더 클로저)에선 null이라 서버에서 못 지웠음 → 저장된 값을 먼저 읽음
+    const savedAccess = (await AsyncStorage.getItem("accessToken")) ?? accessToken;
+    void unregisterPushToken(savedAccess);
     setUser(null);
     setAccessToken(null);
 
@@ -152,27 +175,13 @@ const deleteAccount = async () => {
       throw new Error("로그인 정보를 찾지 못했어요.");
     }
 
-    try {
-      const response = await fetch(`${API_BASE}/users/${user.id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`user delete api error details: [code ${response.status}] ${errorText}`);
-        //api 연결 후 주석해제
-        // throw new Error(`server error (code: ${response.status})`); 
-      }
-
-      //await logout();
-    } catch (error) {
-      console.error("user delete API call error:", error);
-      //throw error;
-    }
+    // 예전엔 서버 오류를 삼키고 무조건 로그아웃해서, 탈퇴가 안 됐는데(서버에 경로도 없었음) 된 것처럼 보였음(2026-12-04)
+    // → 서버가 성공했을 때만 로그아웃. 실패는 던져서 설정 화면이 "탈퇴하지 못했어요"를 띄움
+    const response = await fetch(`${API_BASE}/users/${user.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) throw new Error(`탈퇴 실패 (code: ${response.status})`);
 
     await logout();
   };

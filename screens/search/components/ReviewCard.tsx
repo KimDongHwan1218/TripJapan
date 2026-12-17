@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { View, Image, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Image, StyleSheet } from "react-native";
+import { Press } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "@/styles";
@@ -61,9 +62,9 @@ export function ReviewCard({
       {review.title ? <Text style={styles.reviewTitle}>{review.title}</Text> : null}
       <Text style={styles.reviewContent}>{displayContent}</Text>
       {isLong && (
-        <TouchableOpacity onPress={() => setExpanded((prev) => !prev)}>
+        <Press onPress={() => setExpanded((prev) => !prev)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
           <Text style={styles.reviewMoreText}>{expanded ? "접기" : "더보기"}</Text>
-        </TouchableOpacity>
+        </Press>
       )}
       {review.image_urls.length > 0 && (
         <View style={styles.reviewImageWrap}>
@@ -75,18 +76,18 @@ export function ReviewCard({
         {isMine ? (
           withinEditWindow ? (
             <>
-              <TouchableOpacity onPress={() => onEdit?.(review)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Press onPress={() => onEdit?.(review)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
                 <Text style={styles.reviewEditText}>수정</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => onDelete?.(review.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              </Press>
+              <Press onPress={() => onDelete?.(review.id)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
                 <Text style={styles.reviewDeleteText}>삭제</Text>
-              </TouchableOpacity>
+              </Press>
             </>
           ) : null
         ) : (
-          <TouchableOpacity onPress={() => onReport?.(review.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Press onPress={() => onReport?.(review.id)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
             <Text style={styles.reviewReportText}>신고</Text>
-          </TouchableOpacity>
+          </Press>
         )}
       </View>
     </View>
@@ -124,6 +125,7 @@ const styles = StyleSheet.create({
   reviewContent: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
   reviewMoreText: { fontSize: 12, color: colors.textTertiary, fontWeight: "600", marginTop: 2 },
   reviewImageWrap: { marginTop: 4 },
+  textLink: { alignSelf: "flex-start" }, // 줄어듦이 글자 가운데서 일어나게(Press 안쪽 박스가 줄 폭으로 늘어나지 않게)
   reviewActionsRow: {
     flexDirection: "row",
     justifyContent: "flex-end",

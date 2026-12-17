@@ -44,12 +44,15 @@ function withPretendard(style: TextProps["style"]) {
   return [style, extra];
 }
 
-const Text = forwardRef<RNText, TextProps>(function Text({ style, ...rest }, ref) {
-  return <RNText ref={ref} style={withPretendard(style)} {...rest} />;
+// 폰 설정 '글자 크기'를 따르지 않는다(2026-12-03 사용자 #83, #71 반려: "폰 글자 크기에 영향을 안 받게 — 디자인이 다 뒤틀린다").
+// 높이가 정해진 칸(탭 바, 칩, 검색창 44, 날씨·환율 숫자)이 큰 글씨에서 잘리거나 밀렸음. 앱 글자는 모두 이 컴포넌트를 거치므로 여기 한 곳에서 끈다.
+// 화면에서 꼭 키워야 하는 글자가 있으면 allowFontScaling을 직접 넘기면 그 값을 씀.
+const Text = forwardRef<RNText, TextProps>(function Text({ style, allowFontScaling = false, ...rest }, ref) {
+  return <RNText ref={ref} style={withPretendard(style)} allowFontScaling={allowFontScaling} {...rest} />;
 });
 
-export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput({ style, ...rest }, ref) {
-  return <RNTextInput ref={ref} style={withPretendard(style) as TextInputProps["style"]} {...rest} />;
+export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput({ style, allowFontScaling = false, ...rest }, ref) {
+  return <RNTextInput ref={ref} style={withPretendard(style) as TextInputProps["style"]} allowFontScaling={allowFontScaling} {...rest} />;
 });
 
 export default Text;

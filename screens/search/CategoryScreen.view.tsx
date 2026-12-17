@@ -15,6 +15,7 @@ import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { corner, float, iconSize, text, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
@@ -58,6 +59,8 @@ type Props = {
   showRedo: boolean;
   selected: string | null;
   onBack: () => void;
+  // 내 여행 일정 장소(좌표 있는 것) — 둘러보기 지도에서 "내 일정 근처"를 보게(정보 구조 A, docs/research/ia-pages.md '둘러보기+일정')
+  myPlan?: { id: number; latitude: number; longitude: number; day: number }[];
   onChangeInput: (v: string) => void;
   onSubmit: () => void;
   onSelectCat: (key: string) => void;
@@ -134,6 +137,14 @@ export default function CategoryScreenView(p: Props) {
             if (e.nativeEvent.action !== "marker-press") p.onSelect(null);
           }}
         >
+          {/* 내 일정 장소: 'N일' 검은 딱지 — 찾는 장소(빨간 점)와 구분, 눌러도 아무것도 안 함(구글 흰 말풍선은 2026-11-26 사용자가 뺌) */}
+          {(p.myPlan ?? []).map((m) => (
+            <SettledMarker key={`plan-${m.id}`} changeKey={m.day} coordinate={{ latitude: m.latitude, longitude: m.longitude }} anchor={ANCHOR} tappable={false} zIndex={-1}>
+              <View style={s.plan}>
+                <Text style={s.planText}>{m.day}일</Text>
+              </View>
+            </SettledMarker>
+          ))}
           {clusters.map((c) => {
             const on = !!sel && c.items.some((x) => key(x) === key(sel));
             return (
@@ -160,8 +171,8 @@ export default function CategoryScreenView(p: Props) {
         </ScrollView>
         {p.showRedo ? (
           <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} accessibilityLabel="이 지역 다시 찾기">
-            <Ionicons name="refresh" size={iconSize.s} color="#FFFFFF" />
-            <Text style={[text.t7, { color: "#FFFFFF", fontWeight: "600" }]}>이 지역 다시 찾기</Text>
+            <Ionicons name="refresh" size={iconSize.s} color={colors.textWhite} />
+            <Text style={[text.t7, { color: colors.textWhite, fontWeight: "600" }]}>이 지역 다시 찾기</Text>
           </Press>
         ) : null}
       </View>
@@ -205,6 +216,8 @@ const s = StyleSheet.create({
   chips: { gap: 6, paddingHorizontal: 16 },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
+  plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.textWhite },
   pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: ui.red, borderWidth: 2, borderColor: "#FFFFFF" },
   pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.ink },
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 12 },

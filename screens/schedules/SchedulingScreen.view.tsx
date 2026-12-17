@@ -1,6 +1,8 @@
 import React from "react";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Spinner from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import type { TripCity } from "@/constants/cities";
 import type { RouteInfo } from "@/hooks/useRouteInfo";
@@ -11,6 +13,8 @@ export type { VisitedPlace };
 type Props = {
   activeTrip: Trip | null;
   initialLoading: boolean;
+  /** 여행 목록·상세를 못 받음 — '여행 없음'과 구별해 다시 시도를 보여 줌 */
+  loadFailed: boolean;
   onRetryLoad: () => void;
   schedulesByDay: { day: TripDay; schedules: Schedule[] }[];
   currentDayIndex: number;
@@ -36,6 +40,13 @@ type Props = {
 export default function SchedulingScreenView(p: Props) {
   const insets = useSafeAreaInsets();
   if (p.initialLoading && !p.activeTrip) return <Spinner fullscreen style={{ paddingTop: insets.top }} onRetry={p.onRetryLoad} />;
+  // 실패하면 예전엔 '여행 없음'(새 여행 만들기) 화면이 떠서 여행이 사라진 것처럼 보였음(21회차 점검표)
+  if (p.loadFailed && !p.activeTrip)
+    return (
+      <View style={{ flex: 1, paddingTop: insets.top }}>
+        <EmptyState title="여행을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={p.onRetryLoad} />
+      </View>
+    );
   if (!p.activeTrip) {
     return (
       <EmptyTrip

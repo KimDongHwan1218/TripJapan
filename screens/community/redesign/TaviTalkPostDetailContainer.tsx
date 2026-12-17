@@ -32,6 +32,7 @@ export default function TaviTalkPostDetailContainer() {
     post,
     images,
     comments,
+    commentsLoaded,
     likesCount,
     liked,
     loading,
@@ -126,6 +127,7 @@ export default function TaviTalkPostDetailContainer() {
       post={post}
       images={images}
       comments={comments}
+      commentsLoaded={commentsLoaded}
       likesCount={likesCount}
       liked={liked}
       loading={loading}

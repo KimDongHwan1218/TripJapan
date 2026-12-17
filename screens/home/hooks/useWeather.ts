@@ -21,6 +21,10 @@ export function useWeather(city: string) {
     let alive = true;
     const coords = resolveCoords(city);
     setFailed(false);
+    // 도시가 바뀌면 이전 도시 값을 지움 — 시작 땐 여행이 안 불러와져 도쿄로 받았다가 오사카로 바뀌는데,
+    // 오사카 응답 전(실패하면 계속) 도쿄 기온·날씨가 오사카 옆에 남았음(2026-12-04 오토파일럿)
+    setTemperature(null);
+    setWeatherCode(null);
     fetchWeather({ lat: coords.lat, lon: coords.lon, current: "temperature_2m,weather_code" })
       .then((data) => {
         if (!alive) return;

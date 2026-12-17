@@ -12,10 +12,12 @@ import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator
 import { BottomCTA, Button, BackButton } from "@/components/kit";
 import { CityStep, DateStep } from "./AddTripSteps";
 import { ymd } from "@/domain/scheduleStatus";
+import { errorText } from "@/utils/korean";
 
 export interface AddTripModalProps {
   visible: boolean;
-  onClose: () => void;
+  /** created=true면 여행을 만들고 닫힘(취소·뒤로가 아님) */
+  onClose: (created?: boolean) => void;
   initialCity?: TripCity | null;
   // 지난 여행 보기의 "이 일정으로 새 여행" — 도시·일수는 그대로, 가는 날 하나만 고름(서버 /trips/:id/copy)
   copyFrom?: { id: number; city: TripCity; start_date: string; end_date: string; placeCount: number } | null;
@@ -97,12 +99,12 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
   }, [visible, initialCity, copyFrom]);
   const copyDays = copyFrom ? dayCount(copyFrom.start_date, copyFrom.end_date) : 0;
 
-  const resetAndClose = () => {
+  const resetAndClose = (created = false) => {
     setStep(1);
     setSelectedCity(null);
     setStart("");
     setEnd("");
-    onClose();
+    onClose(created);
   };
 
   // 앞 화면에서 도시를 골라 왔다면 뒤로는 그 화면으로. 도시 목록을 끼워 넣으면 온 적 없는 화면이 나옴(2026-11-07 사용자)
@@ -116,7 +118,7 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
     setLoading(true);
     try {
       const trip = copyFrom ? await copyTrip(copyFrom.id, start) : await createTrip({ city: selectedCity, start_date: start, end_date: end });
-      resetAndClose();
+      resetAndClose(true);
       navigation.navigate("SchedulingScreen", {
         id: trip.id,
         title: trip.city,
@@ -125,8 +127,10 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
       });
     } catch (e: any) {
       console.error("여행 생성 오류:", e);
-      const message = e?.response?.data?.message || e?.message || "여행 생성에 실패했어요. 잠시 후 다시 시도해주세요.";
-      showToast(message, "error");
+      // axios는 서버가 message 없이 실패하면 'Request failed with status code 404'(영어)를 던짐 → 한글 메시지만 보여 줌(30회차)
+      const fallback = "여행 생성에 실패했어요. 잠시 후 다시 시도해주세요.";
+      const serverMsg = e?.response?.data?.message;
+      showToast(errorText(typeof serverMsg === "string" ? { message: serverMsg } : e, fallback), "error");
     } finally {
       setLoading(false);
     }

@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SubTop } from "@/components/kit";
 import { layout, colors, spacing, typography, radius } from "@/styles";
 import { useAuth } from "@/contexts/AuthContext";
-import { requestNotificationPermission, registerPushToken } from "@/services/notifications";
+import { requestNotificationPermission, registerPushToken, unregisterPushToken } from "@/services/notifications";
 
 const STORAGE_KEY = "notification_settings";
 
@@ -80,7 +80,11 @@ export default function NotificationSettingsScreen() {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-      if (raw) setSettings(JSON.parse(raw));
+      // 저장값이 깨져 있으면 처리 안 된 예외 → 기본값으로(20회차 버그 찾기)
+      if (!raw) return;
+      try {
+        setSettings({ ...DEFAULT, ...JSON.parse(raw) });
+      } catch {}
     });
   }, []);
 
@@ -89,10 +93,14 @@ export default function NotificationSettingsScreen() {
     setSettings(next);
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 
+    // 푸시를 끄면 서버에서 이 폰 토큰도 지움(안 지우면 꺼 둔 폰으로 알림이 계속 감, 20회차 #147)
+    if (key === "push" && !value) {
+      void unregisterPushToken(accessToken); // 기다리지 않음(잠든 서버)
+    }
     if (key === "push" && value && user && accessToken) {
       const granted = await requestNotificationPermission();
       if (granted) {
-        await registerPushToken(user.id, accessToken);
+        await registerPushToken(accessToken);
       } else {
         const denied = { ...next, push: false };
         setSettings(denied);

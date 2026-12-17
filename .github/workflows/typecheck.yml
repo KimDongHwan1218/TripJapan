@@ -1,0 +1,31 @@
+# 타입 검사(tsc --noEmit) — 에뮬레이터 빌드(Metro)는 타입을 안 보고, unit은 domain/·utils/가 바뀔 때만 돌아서
+# 화면 코드의 타입 오류를 아무 단계도 못 잡았음(2026-12-03 오토파일럿 23회차: 클라우드 세션에 node_modules가 없어 로컬 tsc도 못 함).
+# 1분 안팎. 비밀값을 쓰지 않음.
+name: typecheck
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["autopilot/**", "claude/**"]
+    paths: ["**/*.ts", "**/*.tsx", "tsconfig.json", "package.json", "package-lock.json", ".github/workflows/typecheck.yml"]
+
+# 공개 저장소 — 코드를 읽기만 하므로 GITHUB_TOKEN 권한도 읽기만
+permissions:
+  contents: read
+
+concurrency:
+  group: typecheck-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tsc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx tsc --noEmit -p .

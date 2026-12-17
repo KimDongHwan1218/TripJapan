@@ -4,13 +4,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { AuthProvider } from '@/contexts/AuthContext';
+// 알림 표시 방식(setNotificationHandler)을 앱 시작 때 정해 두는 부수 효과 import
+import './services/notifications';
 import RootStackNavigator from './navigation/RootStackNavigator';
 import { TripProvider } from './contexts/TripContext';
 import { CommunityProvider } from './contexts/CommunityContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { FavoritesProvider } from './contexts/FavoritesContext';
-import { registerPushToken } from './services/notifications';
 import ErrorBoundary from './components/ErrorBoundary';
 import './config/calendarLocale'; // 달력 한국어(전역)
 import { ENV } from './config/env';
@@ -23,15 +24,11 @@ fetch(`${ENV.API_BASE_URL}/health`).catch(() => {});
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function AppInner() {
-  const { user, accessToken } = useAuth();
   const navigationRef = useRef<NavigationContainerRef<any>>(null);
 
-  // Register push token when user logs in
-  useEffect(() => {
-    if (user && accessToken) {
-      registerPushToken(user.id, accessToken);
-    }
-  }, [user?.id]);
+  // 로그인 때 자동으로 알림 권한 창 + 푸시 토큰 등록을 하던 것을 뺌(2026-12-02 코드 리뷰):
+  // 서버에 받는 경로(/users/:id/push-token)가 없어 매번 404였고, 설명 없이 권한 창이 떠서 접근 권한 안내 화면의
+  // "기능을 처음 쓸 때 물어요"와 어긋났음. 알림 설정 화면에서 푸시를 켤 때만 권한을 물음(서버 경로가 생기면 거기서 등록).
 
   // Handle notification tap
   useEffect(() => {

@@ -12,7 +12,7 @@ import type { SettingsStackParamList } from "@/navigation/SettingsStackNavigator
 // 6조 2항 항공·숙박 중개 문구는 그 기능을 지워서 뺌(ia-audit '바로 해도 되는 것'). 시행일·위치·푸시 항목은 법적 내용이라 사용자 결정 전엔 그대로.
 
 const TERMS = `제 1조 (목적)
-본 약관은 타비(이하 "회사")가 제공하는 일본 여행 정보 서비스(이하 "서비스")의 이용 조건 및 절차, 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
+본 약관은 niru(이하 "회사")가 제공하는 일본 여행 정보 서비스(이하 "서비스")의 이용 조건 및 절차, 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
 
 제 2조 (정의)
 1. "서비스"란 회사가 제공하는 여행 정보, 커뮤니티, 일정 관리 등 모든 서비스를 의미합니다.
@@ -43,7 +43,7 @@ const TERMS = `제 1조 (목적)
 
 const PRIVACY = `개인정보 처리방침
 
-타비(이하 "회사")는 이용자의 개인정보를 중요하게 생각하며, 개인정보 보호법을 준수합니다.
+niru(이하 "회사")는 이용자의 개인정보를 중요하게 생각하며, 개인정보 보호법을 준수합니다.
 
 1. 수집하는 개인정보 항목
    - 필수: 소셜 로그인 정보(이름, 이메일, 프로필 이미지)
@@ -111,7 +111,9 @@ export default function PolicyScreen() {
                 title={d.title}
                 sub={d.sub}
                 arrow
-                onPress={() => navigation.push("PolicyScreen", { doc: d.key })}
+                // 로그인 전 RootStack에선 이 화면 이름이 "Policy"라 "PolicyScreen"으로 push하면 받을 곳이 없어 무반응이었음(30회차)
+                // → 지금 라우트 이름 그대로 push
+                onPress={() => (navigation as any).push(route.name, { doc: d.key })}
               />
             ))}
           </Card>

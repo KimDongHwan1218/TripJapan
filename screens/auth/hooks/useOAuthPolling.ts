@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, Linking } from "react-native";
 import { ENV } from "@/config/env";
+import { errorText } from "@/utils/korean";
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -80,7 +81,7 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
     } catch (err: any) {
       giveUp(run);
       onError?.(err);
-      Alert.alert(`${label} 로그인 실패`, err.message);
+      Alert.alert(`${label} 로그인 실패`, errorText(err, "인터넷 연결을 확인하고 다시 시도해 주세요."));
     }
   };
 
