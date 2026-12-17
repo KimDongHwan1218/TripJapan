@@ -39,7 +39,10 @@ export function fmtTripRange(trip: Trip) {
     const w = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
     return `${d.getMonth() + 1}.${d.getDate()}(${w})`;
   };
-  return `${f(trip.start_date)} – ${f(trip.end_date)}`;
+  // 당일치기는 "12.17(목) – 12.17(목)"처럼 두 번 나왔음(38회차 CI ci_t3c_home_trip) → 한 번만
+  const a = f(trip.start_date);
+  const b = trip.end_date ? f(trip.end_date) : a;
+  return a === b ? a : `${a} – ${b}`;
 }
 
 export function daysUntil(dateStr: string) {
