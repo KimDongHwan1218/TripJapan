@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-17: (와이어프레임 v1 ① 오늘) autopilot/dl-today — 홈을 제목 t2 → 레드 테두리 강조 카드 하나(단계별 D-N/N일차/후기/만들기) → 첫날 일정 → 환율·날씨 2열 칸 → (56) 여행자 사진 → 가볼 곳 순으로. foundation에 `tabular`·`figure.hero`(44) 추가. 실기기 미확인.
 - 2026-12-17: (사용자 시안 보드 '시안 B 수정하기') autopilot/ia-b-sync에 master 114커밋 합침(충돌 36파일) + 홈 단계 카드(ia-a)·둘러보기 허브 정리(ia-a)·타비톡 질문 먼저(C 탭 순서를 master판에)·내 정보 목록형, dark-mode-light·ds-text-one·tokens-4screens·icon-outline·empty-state-one 합침. 일정은 B 그대로.
 - 2026-12-18: (사용자 지시 #247) 서버 autopilot/merge-approved-server-31(#180 서버 버그·#183 푸시 대상) main 배포. main에 협업자 bhmin의 회원탈퇴 커밋 f94bd79가 먼저 있어 빨리 감기 대신 합치기(충돌 없음), 서버 테스트 56개 통과. 회원탈퇴는 f94bd79가 구현해서 Claude의 fix/delete-account는 배포 안 함.
 - 2026-12-04: (사용자 지시, APK 준비) 앱 이름 niru·아이콘 전부 교체(niru.png → scripts/gen-brand-assets.js, 헤더 로고 그림). 시안은 Claude 추천대로 정보 구조 **ia-d**(A 여행 중심 + 홈 선택지 4 + 내 정보)로 master — 사용자가 나중에 다시 고를 수 있음. 결재 대기 앱 브랜치 34개 합침(버그 수정·지도 핀 A 등). 뺀 것: ds-text-one·empty-state-one·tokens-4screens·press-batch1-28(큰 리팩터링, ia와 충돌 많음), post-search-app-2, push-token-app(서버 SQL #149 전), linking-catch-26, my-posts-paging-25(my-posts-all로 대신), icon-outline, CI 전용(ci-flow-fixes·ci-offline). 버그 점검: 서버에 회원 탈퇴 경로가 아예 없어 앱이 404를 삼키고 로그아웃만 하던 것 발견 → 서버 fix/delete-account(로컬 검증, **배포는 사용자 승인 대기**)·앱은 실패를 띄우게. 오토파일럿이 멈춘 원인: 하위 에이전트 14개 번역으로 5시간 한도 소진(08:54~13:30 UTC) → 프롬프트에 사용자 메시지 우선(5분마다 inbox)·하위 에이전트 최대 3개·대량 번역 회차당 2,000개·사소한 버그 5분 규칙 추가.

@@ -51,6 +51,16 @@ export default function HomeScreenContainer() {
       exchangeRateFailed={exchangeRateFailed}
       exchangeRateDiff={exchangeRateDiff}
       onPressMyTrip={() => tabNavigation.navigate("일정")}
+      onPressSearch={() => tabNavigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any)}
+      onPressReview={() =>
+        activeTrip
+          ? tabNavigation.navigate("일정", {
+              screen: "PastTripScreen",
+              params: { tripId: activeTrip.id, city: activeTrip.city, start_date: activeTrip.start_date, end_date: activeTrip.end_date },
+              initial: false,
+            } as any)
+          : tabNavigation.navigate("일정")
+      }
       onPressCity={(createCity) =>
         tabNavigation.navigate("일정", { screen: "SchedulingScreen", params: { createCity, from: "home" } } as any)
       }

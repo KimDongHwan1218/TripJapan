@@ -2,186 +2,253 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Asset, Button, FadeUp, kit, Press, Top, type } from "@/components/kit";
-import { mix, PhotoCard, t } from "@/components/mix";
-import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
-import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
+import { Button, FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
+import { mix, PhotoCard } from "@/components/mix";
+import { CITY_META, getCityLabel } from "@/constants/cities";
+import { getWeatherInfo } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
-import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
+import { corner, figure, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
-import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
-import { useTaviPick } from "./components/sections/shared";
-import { LinkTitle, PhotoTile, PhotoTileRow } from "@/components/express";
+import { HomeProps, daysUntil, fmtTripRange, scheduleTime } from "./homeShared";
+import { useLatestTalk, useTaviPick } from "./components/sections/shared";
+import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
-// 홈 — 정보 구조 A「여행 중심」(2026-12-03 사용자 #50: 화면마다 무엇을 먼저 보여야 하나부터).
-// 홈의 질문은 하나: "내 여행, 지금 뭘 하면 되지?" → 위계 1. 내 여행(언제·어디·얼마나 준비됐나) 2. 오늘(첫날) 일정 3. 그 도시의 날씨·환율.
-// - 여행이 없으면 1순위는 "여행 만들기" 하나 — 도시 사진은 만들기의 첫 단계(누르면 그 도시로 만들기)로만.
-// - 뺀 것: 여행자들의 사진(타비톡 탭이 따로 있음), 타비톡 바로가기 칸(탭 바와 중복).
-
-function SmallTool({ icon, color, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void }) {
-  return (
-    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.small} scaleTo={0.96} accessibilityLabel={label}>
-      <Ionicons name={icon} size={iconSize.m} color={color} />
-      <Text style={s.smallLabel} numberOfLines={1}>{label}</Text>
-    </Press>
-  );
-}
+// 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17).
+// 위에서 아래로: 큰 제목 → 강조 카드 하나 → 첫날(오늘) 일정 → 환율·날씨 2칸 → (56) 표현 층(여행자 사진 → 가볼 곳).
+// - 여행 단계(없음/떠나기 전/여행 중/끝남)에 따라 바뀌는 건 강조 카드 한 칸뿐 — 예전엔 단계마다 제목·카드·버튼이 따로 바뀌어
+//   화면 뼈대가 흔들렸음. 단계 판정은 domain/tripPhase 그대로.
+// - "어디로 떠나볼까요?" 같은 인사·설명 문구는 뺌 — 카드의 숫자(D-12)와 버튼이 할 말을 대신함.
+// - 간격은 세 층만: 2~4(한 덩어리 안) / 8~16(제목–내용, 카드 안) / 32·56(구역 사이, rhythm).
 
 function hhmm(time?: string | null) {
   if (!time || time.startsWith("00:00")) return "";
   return time.slice(0, 5);
 }
 
+// 강조 카드 — 단계별 내용만 받아 모양은 하나
+function FocusCard({ big, line, meta, action, onPress }: { big?: string; line?: string; meta?: string; action: string; onPress: () => void }) {
+  return (
+    <View style={s.focus}>
+      {big ? <Text style={figure.hero} numberOfLines={1} adjustsFontSizeToFit>{big}</Text> : null}
+      {line ? <Text style={[type.t5, tabular, big ? s.focusLine : null]} numberOfLines={1}>{line}</Text> : null}
+      {meta ? <Text style={[type.t7, s.focusMeta]} numberOfLines={1}>{meta}</Text> : null}
+      <Button label={action} onPress={onPress} style={s.focusBtn} />
+    </View>
+  );
+}
+
+// 2열 작은 칸 — 라벨(12) + 값(18). 누르면 상세
+function StatCell({ label, value, icon, iconColor, onPress }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; iconColor: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.cell} scaleTo={0.97} accessibilityLabel={label}>
+      <View style={s.cellHead}>
+        <Text style={type.t8} numberOfLines={1}>{label}</Text>
+        <Ionicons name={icon} size={iconSize.s} color={iconColor} />
+      </View>
+      <Text style={[type.t4, tabular]} numberOfLines={1}>{value}</Text>
+    </Press>
+  );
+}
+
 export default function HomeScreenView(p: HomeProps) {
   const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
+  const { posts } = useLatestTalk(40);
+  const photos = posts.filter((x) => x.image_urls?.length);
   const tiles = places
     .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
     .sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url))
     .slice(0, 8);
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
-  const pre = p.tripPhase?.status === "PRE";
-  const diff = p.exchangeRateDiff;
-  const up = diff !== null && diff > 0;
-  const season = seasonalCities(new Date().getMonth() + 1);
+  const phase = p.tripPhase?.status ?? null;
+  const cityLabel = trip ? getCityLabel(trip.city) : "";
   const totalDays = p.tripPhase?.totalDays ?? 0;
   const states = p.dayDate ? scheduleItemStates(p.dayDate, p.todaySchedules) : [];
-  const headline = trip
-    ? pre
-      ? `${getCityLabel(trip.city)} 여행까지\n${daysUntil(trip.start_date)}일 남았어요`
-      : `${getCityLabel(trip.city)} 여행\n${p.tripPhase?.dayNumber ?? 1}일차예요`
-    : p.tripLoading
-      ? `${p.nickname ? `${p.nickname}님, ` : ""}\n `
-      : `${p.nickname ? `${p.nickname}님, ` : ""}\n어디로 떠나볼까요?`;
+  const nextIdx = states.findIndex((st) => st === "now" || st === "later");
+  const next = nextIdx >= 0 ? p.todaySchedules[nextIdx] : undefined;
+  const season = seasonalCities(new Date().getMonth() + 1);
+
+  // 단계별 제목 + 카드 내용(모양은 FocusCard 하나)
+  let title = "";
+  let card: React.ReactNode = null;
+  if (trip && phase === "PRE") {
+    const d = daysUntil(trip.start_date);
+    title = `${cityLabel} 여행까지`;
+    card = (
+      <FocusCard
+        big={d > 0 ? `D-${d}` : "D-DAY"}
+        line={`${cityLabel} · ${fmtTripRange(trip)}`}
+        meta={`${totalDays}일 중 ${p.filledDays}일 채움`}
+        action="일정 채우기"
+        onPress={p.onPressMyTrip}
+      />
+    );
+  } else if (trip && phase === "ONGOING") {
+    title = `${cityLabel} 여행 중`;
+    card = (
+      <FocusCard
+        big={`${p.tripPhase?.dayNumber ?? 1}일차`}
+        line={next ? `다음 · ${next.activity || next.place_name}` : `${cityLabel} · ${fmtTripRange(trip)}`}
+        meta={next ? `${scheduleTime(next) ?? "시간 미정"} · 오늘 ${p.todaySchedules.length}곳 중 ${nextIdx + 1}번째` : "오늘 남은 일정이 없어요"}
+        action="오늘 일정 보기"
+        onPress={p.onPressMyTrip}
+      />
+    );
+  } else if (trip && phase === "POST") {
+    title = `${cityLabel} 여행 끝`;
+    card = (
+      <FocusCard
+        big={`${totalDays}일`}
+        line={`${cityLabel} · ${fmtTripRange(trip)}`}
+        meta={p.plannedCount ? `${p.plannedCount}곳을 다녀왔어요` : undefined}
+        action="후기 남기기"
+        onPress={p.onPressReview}
+      />
+    );
+  } else if (!p.tripLoading) {
+    // 여행이 없을 때도 같은 자리·같은 모양 — 할 일은 "만들기" 하나
+    title = "다음 여행";
+    card = <FocusCard line="아직 만든 여행이 없어요" meta="도시와 날짜만 고르면 시작돼요" action="새 여행 만들기" onPress={p.onPressMyTrip} />;
+  }
+
+  const showPlan = !!trip && phase !== "POST";
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <Top background={mix.bg} />
+      <Top background={mix.bg} right={<IconBtn icon="search-outline" label="둘러보기" onPress={p.onPressSearch} />} />
       <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
-        <FadeUp index={0}>
-          <Text style={[type.t2, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
-
-          {trip ? (
-            <>
-              {/* 1순위: 내 여행 — 언제·얼마나 채웠나. 준비 진행도가 다음 할 일을 알려 줌 */}
-              <Press onPress={p.onPressMyTrip} style={s.trip} scaleTo={0.98} accessibilityLabel="내 여행 보기">
-                <Asset image={(CITY_META[trip.city as TripCity] ?? CITY_META.Tokyo).image} size={56} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={type.t5}>{fmtTripRange(trip)}</Text>
-                  <Text style={t.sub}>
-                    {p.plannedCount ? `${totalDays}일 중 ${p.filledDays}일 계획 · 장소 ${p.plannedCount}곳` : "아직 일정이 비어 있어요"}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
-              </Press>
-
-              {/* 2순위: 오늘(떠나기 전엔 첫날) 할 일 — 지난 곳은 흐리게, 다음 갈 곳만 빨강 */}
-              <View style={s.block}>
-                <Text style={s.blockTitle}>{pre ? "첫날 일정" : "오늘 일정"}</Text>
-                {p.todaySchedules.length ? (
-                  p.todaySchedules.slice(0, 4).map((it, i) => {
-                    const st = states[i] ?? "later";
-                    return (
-                      <View key={it.id} style={s.plan}>
-                        <Text style={[s.planTime, st === "now" ? { color: colors.primary } : null]}>{hhmm(it.time) || `${i + 1}`}</Text>
-                        <Text
-                          style={[type.t5, { flex: 1 }, st === "done" ? { color: kit.text3 } : st === "now" ? { color: colors.primary, fontWeight: "700" } : null]}
-                          numberOfLines={1}
-                        >
-                          {it.activity || it.place_name}
-                        </Text>
-                      </View>
-                    );
-                  })
-                ) : (
-                  <Text style={t.sub}>가고 싶은 곳을 담으면 여기에 순서대로 보여요</Text>
-                )}
-                {p.todaySchedules.length > 4 ? <Text style={t.sub}>외 {p.todaySchedules.length - 4}곳</Text> : null}
-                <Button label={p.todaySchedules.length ? "일정 전체 보기" : "일정 채우기"} variant="weak" onPress={p.onPressMyTrip} style={{ marginTop: 12 }} />
-              </View>
-            </>
-          ) : p.tripLoading ? (
-            <View style={{ height: 160, marginTop: 12 }} />
+        <FadeUp index={0} style={s.gutter}>
+          {p.tripLoading && !trip ? (
+            // 저장한 여행을 읽는 중 — 카드 자리만 비워 둬서 뜬 뒤에 아래가 밀리지 않게
+            <View style={s.focusSkeleton} />
           ) : (
             <>
-              {/* 여행이 없을 땐 할 일이 하나뿐 — 만들기. 도시 사진은 그 첫 단계 */}
-              <View style={{ paddingHorizontal: kit.gutter, marginTop: 16 }}>
-                <Button label="새 여행 만들기" onPress={p.onPressMyTrip} />
-              </View>
-              <Text style={[s.blockTitle, { paddingHorizontal: kit.gutter, marginTop: 32 }]}>이맘때 가기 좋은 도시</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 12 }}>
-                {season.map(({ city, title }) => (
-                  <PhotoCard key={city} style={{ width: 200 }} ratio={4 / 5} image={CITY_META[city].image} title={title} onPress={() => p.onPressCity(city)} />
-                ))}
-              </ScrollView>
+              <Text style={type.t2}>{title}</Text>
+              {card}
             </>
           )}
         </FadeUp>
 
-        {/* 3순위: 그 도시의 날씨·환율(여행 도시 기준). 도구는 여행 준비에 쓰는 둘만 */}
-        <FadeUp index={1} style={s.board}>
-          <Text style={s.blockTitle}>{trip ? `${getCityLabel(p.city)} 여행 준비` : "떠나기 전에"}</Text>
+        {/* 첫날(여행 중엔 오늘) 일정 — 시간 칸 폭 고정, 지난 곳은 흐리게, 다음 갈 곳만 빨강 */}
+        {showPlan ? (
+          <FadeUp index={1}>
+            <Section title={phase === "PRE" ? "첫날 일정" : "오늘 일정"} onPress={p.onPressMyTrip}>
+              <View style={s.plans}>
+                {p.todaySchedules.length ? (
+                  p.todaySchedules.slice(0, 4).map((it, i) => {
+                    const st = states[i] ?? "later";
+                    const now = st === "now";
+                    return (
+                      <View key={it.id} style={s.plan}>
+                        <Text style={[type.t7, tabular, s.planTime, now ? s.red : null]}>{hhmm(it.time) || `${i + 1}`}</Text>
+                        <Text style={[type.t5, s.planName, st === "done" ? s.done : now ? s.red : null]} numberOfLines={1}>
+                          {it.activity || it.place_name}
+                        </Text>
+                        {now ? <Text style={[type.t7, s.red]}>다음</Text> : null}
+                      </View>
+                    );
+                  })
+                ) : (
+                  <Text style={type.t7}>담은 곳이 순서대로 보여요</Text>
+                )}
+                {p.todaySchedules.length > 4 ? <Text style={type.t7}>외 {p.todaySchedules.length - 4}곳</Text> : null}
+              </View>
+            </Section>
+          </FadeUp>
+        ) : null}
+
+        {/* 환율·날씨 2칸(여행 도시 기준) + 번역·여행 경보 */}
+        <FadeUp index={2} style={[s.gutter, s.tools]}>
           <View style={s.row}>
-            <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
-              <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
-                <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
-              </View>
-              <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
-              <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
-            </Press>
-            <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
-              <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>100엔</Text>
-                <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
-              </View>
-              <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
-              <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
-                {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : p.exchangeRate === null && p.exchangeRateFailed ? "불러오지 못했어요" : "오늘 환율"}
-              </Text>
-            </Press>
+            <StatCell
+              label="환율 100엔"
+              value={p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : p.exchangeRateFailed ? "불러오지 못함" : "—"}
+              icon="cash-outline"
+              iconColor={tones.green.fg}
+              onPress={p.onPressExchange}
+            />
+            <StatCell
+              label={`${getCityLabel(p.city)} 날씨`}
+              value={p.temperature !== null ? `${Math.round(p.temperature)}°` : p.weatherFailed ? "불러오지 못함" : "—"}
+              icon={weather.icon}
+              iconColor={kit.text3}
+              onPress={p.onPressWeather}
+            />
           </View>
           <View style={s.row}>
-            <SmallTool icon="language" color={ui.body} label="번역" onPress={p.onPressTranslation} />
-            <SmallTool icon="shield-checkmark" color={tones.orange.fg} label="여행 경보" onPress={p.onPressTravelAlert} />
+            <StatCell label="번역" value="말·글·사진" icon="language-outline" iconColor={ui.body} onPress={p.onPressTranslation} />
+            <StatCell label="여행 경보" value="확인하기" icon="shield-checkmark-outline" iconColor={tones.orange.fg} onPress={p.onPressTravelAlert} />
           </View>
         </FadeUp>
 
-        {/* 4순위: 일정에 담을 후보 — 여행 도시가 있으면 그 도시 */}
-        <FadeUp index={2} style={{ marginTop: 36, gap: 12 }}>
-          <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "요즘 많이 찾는 곳"} onPress={openMore} />
-          <PhotoTileRow>
-            {tiles.map((pl) => (
-              <PhotoTile
-                key={pl.id}
-                uri={pl.thumbnail_url}
-                category={pl.category}
-                title={pl.name_ko || pl.name}
-                sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
-                onPress={() => openPlace(pl)}
+        {/* 여기부터 표현 층(56) — 여행자 사진 → 가볼 곳 */}
+        {photos.length ? (
+          <FadeUp index={3}>
+            <Section space="chapter" large title="여행자들의 사진" onPress={p.onPressTaviTalk}>
+              <PhotoStrip
+                items={photos.slice(0, 12).map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))}
               />
-            ))}
-          </PhotoTileRow>
-        </FadeUp>
+            </Section>
+          </FadeUp>
+        ) : null}
+
+        {trip ? (
+          <FadeUp index={4}>
+            <Section space={photos.length ? "block" : "chapter"} large title={`${cityLabel}에서 가볼 곳`} onPress={openMore}>
+              <PhotoTileRow>
+                {tiles.map((pl) => (
+                  <PhotoTile
+                    key={pl.id}
+                    uri={pl.thumbnail_url}
+                    category={pl.category}
+                    title={pl.name_ko || pl.name}
+                    sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
+                    onPress={() => openPlace(pl)}
+                  />
+                ))}
+              </PhotoTileRow>
+            </Section>
+          </FadeUp>
+        ) : !p.tripLoading ? (
+          // 여행이 없으면 가볼 곳 대신 도시 사진 — 누르면 그 도시로 여행 만들기
+          <FadeUp index={4}>
+            <Section space={photos.length ? "block" : "chapter"} large title="이맘때 가기 좋은 도시">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
+                {season.map(({ city, title: cityTitle }) => (
+                  <PhotoCard key={city} style={s.cityCard} ratio={4 / 5} image={CITY_META[city].image} title={cityTitle} onPress={() => p.onPressCity(city)} />
+                ))}
+              </ScrollView>
+            </Section>
+          </FadeUp>
+        ) : null}
       </ScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  trip: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: kit.gutter, marginTop: 16, padding: 16, borderRadius: corner.card, backgroundColor: ui.tint },
-  block: { paddingHorizontal: kit.gutter, marginTop: 28, gap: 10 },
-  blockTitle: { ...type.t5, fontWeight: "700" },
-  plan: { flexDirection: "row", alignItems: "center", gap: 12 },
-  planTime: { ...t.sub, width: 44, fontVariant: ["tabular-nums"] },
-  board: { paddingHorizontal: kit.gutter, paddingTop: 36, gap: 8 },
-  row: { flexDirection: "row", gap: 8 },
-  half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
-  halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  small: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, borderRadius: corner.card, backgroundColor: ui.tint },
-  smallLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
+  gutter: { paddingHorizontal: kit.gutter },
+  // 강조 카드: 2px 레드 테두리 — 화면에서 단 하나뿐인 테두리 칸이라 다른 칸(회색 면)과 섞이지 않음
+  focus: { marginTop: spacing.sm, padding: spacing.lg, borderWidth: 2, borderColor: colors.primary, borderRadius: corner.card },
+  focusLine: { marginTop: spacing.xs },
+  focusMeta: { marginTop: spacing.xs },
+  focusBtn: { marginTop: spacing.md },
+  focusSkeleton: { height: 220, borderRadius: corner.card, backgroundColor: ui.tint },
+  plans: { paddingHorizontal: kit.gutter, gap: spacing.md },
+  plan: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  planTime: { width: 48 },
+  planName: { flex: 1 },
+  red: { color: colors.primary },
+  done: { color: kit.text3 },
+  tools: { marginTop: rhythm.block, gap: spacing.sm },
+  row: { flexDirection: "row", gap: spacing.sm },
+  cell: { padding: spacing.md, gap: spacing.xs, borderWidth: 1, borderColor: ui.line, borderRadius: corner.card },
+  cellHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cityCard: { width: 200 }, // 예전 홈과 같은 폭(4:5 도시 사진)
+  cities: { gap: spacing.md, paddingHorizontal: kit.gutter },
 });

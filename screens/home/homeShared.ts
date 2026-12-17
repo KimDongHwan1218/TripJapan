@@ -22,6 +22,8 @@ export type HomeProps = {
   exchangeRate: number | null;
   exchangeRateDiff: number | null;
   onPressMyTrip: () => void;
+  onPressSearch: () => void; // 상단 오른쪽 아이콘 → 둘러보기
+  onPressReview: () => void; // 여행이 끝났을 때 강조 카드 → 지난 여행(장소별 후기 쓰기)
   onPressCity: (city: TripCity) => void;
   onPressWeather: () => void;
   onPressExchange: () => void;
