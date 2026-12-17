@@ -75,6 +75,8 @@
    **의견이 필요한 건 결재와 분리**(2026-12-03 사용자 #75·#79): 시안 고르기·의견은 `kind=user_choice`(detail JSON: question·options[key,label,desc,images,branch]·text·step, 단계는 같은 grp). 사용자가 '최종 선택'하면 메시지 "[최종 선택] …"로 옴. 대시보드 칸(서버 autopilot/user-choice)이 배포되기 전엔 user_todo에 "[고르기 — '#번호 선택: 가']" 형식으로. 결재 메시지에 '반려'와 '승인'이 섞이면 해석하지 말고 고르기로 다시 묻는다.
    **SQL 할 일엔 SQL 전문을 explain에 그대로**(사용자 #73) — 파일 경로만 주지 않는다.
    **결재 이미지는 바뀐 화면만 골라서**(사용자 #82): 실행 스크린샷 전부를 맡기지 말고, 변경이 보이는 화면 1~3장만 `images`(before/after 버킷 경로 — `/runs/:id`의 path)로 붙인다. 전부 보기는 카드 아래 접힌 칸.
+   ⚠️ `images`는 꼭 객체 배열 `[{label, before, after}]`(버킷 경로) — 글자 경로 배열(`["shots/…"]`)은 대시보드에 안 보임(#256이 '그림 없음'으로 반려된 원인, 34회차 발견). 와이어프레임↔에뮬레이터 비교는 before=와이어프레임 PNG, after=`runs/<실행>/ci_….png`.
+   **시안·스크린샷 탭엔 그림으로**(사용자 #149·#159): 아티팩트는 Playwright로 PNG를 찍어(화면마다 한 장) `POST /shots` → `POST /assets {kind:"screenshot", screen:묶음 이름, version, title, url:아티팩트 링크, storage_path}`. 링크만 올리면 탭에서 그림이 안 보임(탭 맨 위 그림 칸은 서버 autopilot/assets-tab-34, 결재 #260).
    사용자가 해야 할 일(SQL 실행·비밀값·실기기 확인)은 `kind=user_todo` 작업으로 — `explain`에 왜·어디서·어떻게·끝나면 무엇이 되는지. (칸은 서버 마이그레이션 20261202020000 이후)
    서버·대시보드처럼 에뮬레이터가 없는 변경은 Playwright로 그린 전후 그림을 `POST /autopilot/shots`(PNG)로 올리고 받은 경로를 `images`에.
    **지금 하는 일 한 줄**(사용자 #18): 일을 바꿀 때마다 `PUT /state {activity: "무엇을 하는 중", activity_at: 지금}` — 대시보드 위 '지금: …' 줄(10초마다 읽음). 칸은 SQL 실행 후에만 보낼 것(전엔 500).
@@ -86,7 +88,7 @@
 5. 끝나면 `PATCH /tasks/:id`(result = 원인 → 변경 → 검증, commit_sha), `POST /logs`, docs/HISTORY.md 한 줄.
 6. 한도가 가까우면 하던 일을 커밋하고 `PUT /state` → limited, next_resume_at. 일이 없으면 idle.
 
-클라우드 세션의 한계(2026-12-02 4회차 확인): Supabase에 직접 못 붙음(프록시 차단 — 스크린샷 서명 주소도 못 열어서 그림은 대시보드에서만 보임), DB 키 없음(→ 장소 이름 재번역은 서버 `/autopilot/place-names` 경유, 결재 #26), 브랜치 삭제는 권한 거부(반려 브랜치는 남겨 두고 작업을 done 처리). 서브에이전트로 코드 리뷰를 돌릴 땐 작업 폴더 브랜치를 바꾸지 말고 git worktree로 따로 작업.
+클라우드 세션의 한계(2026-12-02 4회차 확인): Supabase에 직접 못 붙음(프록시 차단 — 스크린샷 서명 주소도 못 열어서 그림은 대시보드에서만 보임), DB 키 없음(→ 장소 이름 재번역은 서버 `/autopilot/place-names` 경유, 결재 #26), 브랜치 삭제는 권한 거부(반려 브랜치는 남겨 두고 작업을 done 처리). 34회차: 서버 main·앱 master push가 auto mode에서 막힘 → 승인된 서버 작업은 합친 브랜치(autopilot/deploy-<회차>)로 올리고 사용자에게 PC 배포를 부탁. 스크린샷을 직접 보려면 서버 `GET /autopilot/shot-file?path=runs/…png`(결재 #259, 배포 뒤). 서브에이전트로 코드 리뷰를 돌릴 땐 작업 폴더 브랜치를 바꾸지 말고 git worktree로 따로 작업.
 23회차 확인: npm 저장소는 열려 있어서 `npm ci --ignore-scripts`(앱 12초·서버 3초)로 node_modules를 깔고 tsc·jest·서버 테스트(node --test)를 직접 돌릴 수 있음
 (가짜 환경값으로 서버도 켜서 경로 확인 가능). `npx -y`로 새 도구를 받아 실행하는 건 권한에서 막힘. 서버 main 직접 push도 막혀서 장소 이름 사전도 브랜치 + 결재로.
 
