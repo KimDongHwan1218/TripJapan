@@ -44,6 +44,7 @@ export function Press({
   pressedBg,
   accessibilityLabel,
   hitSlop,
+  testID,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -55,6 +56,8 @@ export function Press({
   accessibilityLabel?: string;
   /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상) */
   hitSlop?: number;
+  /** maestro CI가 찾는 이름(글자가 매번 다른 목록 칸 등) — 화면엔 영향 없음 */
+  testID?: string;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   // 배경색 보간은 네이티브 드라이버가 못 해서 pressedBg가 있을 때만 JS에서 계산 — 나머지(대부분)는 축소만이라 네이티브로.
@@ -71,6 +74,7 @@ export function Press({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
+      testID={testID}
       accessibilityState={{ disabled: !!disabled }}
       style={outerStyle}
     >

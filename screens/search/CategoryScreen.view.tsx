@@ -81,7 +81,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: { l
   const onPress = () => onOpen(p);
   if (p.thumbnail_url) {
     return (
-      <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name}>
+      <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
         <Image source={{ uri: p.thumbnail_url }} style={s.cardImg} resizeMode="cover" />
         <View style={s.cardRow}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -94,7 +94,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: { l
     );
   }
   return (
-    <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name}>
+    <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
       <PlaceAsset category={p.category} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={text.t5} numberOfLines={2}>{name}</Text>

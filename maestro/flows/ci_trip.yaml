@@ -18,21 +18,39 @@ appId: com.hwan1218.tripjapan
     timeout: 90000
 - tapOn:
     id: "tab-schedule"
-# 여행이 있으면 로고 줄 오른쪽 아이콘(접근성 이름 '여행기록'), 없으면 빈 화면의 '여행기록' 줄
-- tapOn: "여행기록"
-# 지난 실행이 남긴 여행 정리(휴지통 → 확인 창 '지우기'), 많아야 5개
-- repeat:
-    times: 5
-    while:
-      visible: "여행 지우기"
+# design-loop(실행 50117677687)에서 여기서 멈춤: 여행이 하나도 없으면 빈 화면("어디로 떠날까요?" + 도시 사진)에
+# '여행기록' 줄이 없음(hasTrips일 때만) → 무조건 누르던 tapOn "여행기록"이 실패해 일정 Day 화면을 못 찍었음.
+# 이제: 일정 첫 화면이 그려질 때까지 기다리고(여행 있으면 로고 줄 '여행기록' 아이콘, 없으면 도시 사진 '오사카'),
+# 남은 여행이 있을 때만 여행기록에서 지운 뒤, 빈 화면의 '오사카' 사진으로 바로 날짜 고르기(도시 단계 건너뜀).
+- extendedWaitUntil:
+    visible: "(여행기록|오사카)"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "여행기록"
     commands:
+      - tapOn: "여행기록"
+      # 지난 실행이 남긴 여행 정리(휴지통 → 확인 창 '지우기'), 많아야 5개
+      - repeat:
+          times: 5
+          while:
+            visible: "여행 지우기"
+          commands:
+            - tapOn:
+                text: "여행 지우기"
+                index: 0
+            - tapOn: "지우기"
+            - waitForAnimationToEnd:
+                timeout: 5000
+      # 첫 화면(이제 여행 없음 → 빈 화면)으로
       - tapOn:
-          text: "여행 지우기"
-          index: 0
-      - tapOn: "지우기"
-      - waitForAnimationToEnd:
-          timeout: 5000
-- tapOn: "새 여행 만들기"
+          id: "tab-schedule"
+      - tapOn:
+          id: "tab-schedule"
+- extendedWaitUntil:
+    visible: "오사카"
+    timeout: 30000
 - tapOn: "오사카"
 - takeScreenshot: ci_t1_trip_dates
 # 날짜: '오늘'을 두 번 눌러 당일치기. 숫자("29")로 찾으면 달력 앞줄에 보이는 지난달 29일(선택 불가)을 눌러서
