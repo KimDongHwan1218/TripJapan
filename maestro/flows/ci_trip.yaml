@@ -74,6 +74,19 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_t3_schedule
+# 38회차: 여행이 있을 때의 '오늘' 탭(와이어프레임 ① 여행 카드)을 한 번도 못 찍었음(ci_smoke 홈은 여행 없음, 끝에 여행을 지움)
+# → 여행을 만든 직후 오늘 탭을 찍고 일정 탭으로 돌아옴. 실패해도 흐름이 안 멈추게 optional
+- tapOn:
+    id: "tab-home"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t3c_home_trip
+- tapOn:
+    id: "tab-schedule"
+- extendedWaitUntil:
+    visible: "여행기록"
+    timeout: 15000
+    optional: true
 - tapOn:
     text: ".*장소 추가.*" # "+ 장소 추가" — Maestro 글자 찾기는 전체 일치라 앞뒤 .*
     optional: true
