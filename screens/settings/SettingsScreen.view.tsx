@@ -56,17 +56,12 @@ export default function SettingsScreenView(p: Props) {
 
         {/* 2순위: 내가 남긴 것 — 오른쪽 개수. 내 글은 개수를 따로 불러와야 해서(목록 API) 화살표만 */}
         <FadeUp index={1} style={s.block}>
+          {/* 줄 사이 구분선 없음(와이어프레임 ⑧ — 줄 세로 여백 12가 경계, 구분선은 니루톡 글 목록처럼 촘촘한 목록에서만) */}
           <MainRow icon="airplane-outline" label="지난 여행" count={p.pastCount} onPress={p.onPastTrips} />
-          <View style={s.divider} />
           <MainRow icon="heart-outline" label="저장한 곳" count={p.savedCount} onPress={p.onSaved} />
-          <View style={s.divider} />
           <MainRow icon="document-text-outline" label="내 글" count={null} onPress={p.onMyPosts} />
-          {p.onMyProfile ? (
-            <>
-              <View style={s.divider} />
-              <MainRow icon="person-circle-outline" label="내 프로필" count={null} onPress={p.onMyProfile} />
-            </>
-          ) : null}
+          {/* 내 공개 프로필 길(39회차에 되살림) — 프로필 줄은 프로필 편집으로 가서 따로 줄로 둠 */}
+          {p.onMyProfile ? <MainRow icon="person-circle-outline" label="내 프로필" count={null} onPress={p.onMyProfile} /> : null}
         </FadeUp>
 
         {/* 3순위: 설정 — 작은 머리글 + 14 글자 줄, 아이콘·설명 줄 없음 */}
@@ -75,8 +70,16 @@ export default function SettingsScreenView(p: Props) {
           <SubRow label="알림" onPress={p.onNotification} />
           <SubRow label="긴급 연락처" onPress={p.onEmergency} />
           <SubRow label="공지사항" onPress={p.onNotice} />
-          <SubRow label="고객센터" onPress={p.onSupport} />
-          <SubRow label="약관" onPress={p.onPolicy} />
+          {/* 와이어프레임 ⑧: "고객센터 · 약관" 한 줄 — 둘 다 드물게 찾는 곳이라 줄 하나에 두 글자 버튼(CI는 글자 "고객센터"·"약관"으로 누름) */}
+          <View style={s.pairRow}>
+            <Press onPress={p.onSupport} scaleTo={0.97} style={s.pairItem} accessibilityLabel="고객센터">
+              <Text style={[type.t6, s.subText]}>고객센터</Text>
+            </Press>
+            <Text style={type.t6}>·</Text>
+            <Press onPress={p.onPolicy} scaleTo={0.97} style={s.pairItem} accessibilityLabel="약관">
+              <Text style={[type.t6, s.subText]}>약관</Text>
+            </Press>
+          </View>
         </FadeUp>
 
         {/* 계정: 드물게, 실수로 누르면 안 되는 것 — 화살표 없는 조용한 글자(확인창은 container) */}
@@ -123,7 +126,10 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
   rowLabel: { flex: 1 },
   subLabel: { flex: 1, color: ui.ink },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginHorizontal: kit.gutter },
+  subText: { color: ui.ink },
+  // 두 글자 버튼 줄 — 다른 줄과 같은 세로 12(글자 버튼 자체가 위아래 12를 가져 누를 자리 44 이상)
+  pairRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: kit.gutter },
+  pairItem: { paddingVertical: spacing.md },
   header: { paddingHorizontal: kit.gutter, marginBottom: spacing.sm },
   quiet: { paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
 });
