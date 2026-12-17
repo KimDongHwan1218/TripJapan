@@ -245,7 +245,7 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
-# 프로필 편집·내가 쓴 글(15회차). 시안마다 설정 첫 화면이 달라서 글자로 찾고, 없으면 지나감
+# 프로필 편집·내 글(15회차, 2026-12-17 와이어프레임 v1에서 줄 이름 "내가 쓴 글" → "내 글"). 시안마다 설정 첫 화면이 달라서 글자로 찾고, 없으면 지나감
 - tapOn:
     text: "프로필 편집"
     optional: true
@@ -257,7 +257,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-settings"
 - tapOn:
-    text: "내가 쓴 글"
+    text: "내 글"
     optional: true
 - extendedWaitUntil:
     notVisible: "불러오는 중"
