@@ -96,7 +96,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
         <Image source={{ uri: p.thumbnail_url }} style={s.cardImg} resizeMode="cover" />
         <View style={{ gap: 4 }}>
           <View style={s.cardRow}>
-            <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{name}</Text>
+            <Text style={[text.t5, { flex: 1 }]} numberOfLines={2}>{name}</Text>
             {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
           </View>
           <Meta p={p} me={me} />
@@ -108,7 +108,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
     <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
       <PlaceAsset category={p.category} size={48} />
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={text.t5} numberOfLines={1}>{name}</Text>
+        <Text style={text.t5} numberOfLines={2}>{name}</Text>
         <Meta p={p} me={me} />
       </View>
     </Press>
