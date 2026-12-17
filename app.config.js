@@ -9,7 +9,9 @@ export default {
     // 브랜드 이미지는 scripts/gen-brand-assets.js로 로고 SVG에서 생성(예전엔 60×27px PNG를 늘려 써서 흐릿했음)
     icon: "./assets/brand/icon.png",
     scheme: "tripjapan",
-    userInterfaceStyle: "automatic",
+    // 앱은 밝은 화면만 디자인돼 있음(다크 색 토큰 없음). "automatic"이면 폰이 다크 모드일 때 안드로이드가
+    // 색을 안 준 글자·입력칸 글자를 흰색으로, 알림창·날짜 선택을 어둡게 그려 흰 바탕에서 글자가 안 보임 → 밝게 고정(2026-12-02 오토파일럿)
+    userInterfaceStyle: "light",
     newArchEnabled: true,
 
     ios: {
