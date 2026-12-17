@@ -1,0 +1,44 @@
+import React, { useState } from "react";
+import { useExchangeRate } from "./hooks/useExchangeRate";
+import ExchangeRateDetailView from "./ExchangeRateDetailScreen.view";
+
+// 환율 상세 — 데이터·계산은 여기, 배치는 view(와이어프레임 ⑩ 「환율 L2 · 계산기 먼저」, 2026-12-17).
+// 예전 위계: "1일본 엔 당 N원 입니다"(가장 큼, 홈은 100엔 기준인데 여기만 1엔) → 전일 대비 → 계산기(기본값 1엔, 결과 소수 둘째 자리).
+// 사람이 이 화면에 오는 이유는 "가격표 숫자를 원화로" → 계산기를 맨 위·크게, 자주 쓰는 금액 버튼, 원 → 엔(환전할 때)도.
+
+// 와이어프레임 ⑩ 칩은 네 개(1,000/3,000/5,000/10,000) — 예전 500엔은 계산이 필요 없을 만큼 작아 뺌
+const YEN_PRESETS = [1000, 3000, 5000, 10000];
+const WON_PRESETS = [10000, 50000, 100000, 300000];
+
+export default function ExchangeRateDetailContainer() {
+  const { exchangeRate, exchangeRateDiff: diff, history, failed } = useExchangeRate(); // 100엔 기준 원화
+  const [dir, setDir] = useState<0 | 1>(0); // 0: 엔 → 원, 1: 원 → 엔
+  const [input, setInput] = useState("3000");
+
+  const amount = Number(input.replace(/[^0-9]/g, "")) || 0;
+  const perYen = exchangeRate !== null ? exchangeRate / 100 : null;
+  const out = perYen === null ? null : dir === 0 ? amount * perYen : amount / perYen;
+
+  // 바꿀 때 지금 결과를 새 입력으로 — "3,000엔이면 몇 원" 다음에 바로 반대로 확인
+  const swap = () => {
+    if (out !== null && amount > 0) setInput(String(Math.round(out)));
+    setDir(dir === 0 ? 1 : 0);
+  };
+
+  return (
+    <ExchangeRateDetailView
+      rate={exchangeRate}
+      diff={diff}
+      history={history}
+      failed={failed}
+      fromUnit={dir === 0 ? "엔" : "원"}
+      toUnit={dir === 0 ? "원" : "엔"}
+      amount={amount}
+      result={out}
+      presets={dir === 0 ? YEN_PRESETS : WON_PRESETS}
+      onChangeAmount={setInput}
+      onPreset={(v) => setInput(String(v))}
+      onSwap={swap}
+    />
+  );
+}
