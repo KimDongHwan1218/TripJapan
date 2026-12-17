@@ -1,18 +1,14 @@
-import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import React from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
-import { Button, FadeUp, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
+import { Button, Chip, FadeUp, IconBtn, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
 import Spinner from "@/components/ui/Spinner";
-import { SnapSheet } from "@/components/mix/SnapSheet";
 import { mix, PhotoCard, t } from "@/components/mix";
-import { corner, float, iconSize, ui } from "@/styles/foundation";
-import { colors } from "@/styles/colors";
-import { Ionicons } from "@expo/vector-icons";
+import { corner, rhythm, tabular, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
-import { getTripPhase } from "@/domain/tripPhase";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { RouteInfo } from "@/hooks/useRouteInfo";
 import { koreanOnly } from "@/utils/korean";
@@ -21,22 +17,16 @@ import { useTaviPick } from "@/screens/home/components/sections/shared";
 import { PhotoTile, PhotoTileRow } from "@/components/express";
 import { hasJapanese } from "@/utils/korean";
 
-// 일정 — 지도가 화면 전체, 일정은 끌어올리는 시트.
-// 시트는 두 단계(45% / 85%). 손잡이를 끌거나 눌러서 전환. 일정 번호 = 지도 핀 번호.
-const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+// 일정 Day 화면 — 와이어프레임 v1 「⑤ 일정 Day(L1)」(2026-12-17):
+// 로고 줄 → 큰 제목 "도시 날짜범위" → Day 칩 한 줄 → 작은 지도(120) → 시간 열 + 장소명 줄, 줄 사이 이동 구간 → 점선 "+ 장소 추가".
+// 예전엔 지도가 화면 전체 + 끌어올리는 시트라 어느 여행·며칠인지가 시트 안 작은 글자에 묻혔고, 다른 탭 첫 화면(로고 + 큰 제목)과도 달랐음.
+// "길게 눌러 순서를 바꾸세요" 같은 상시 안내는 두지 않는다 — 순서 바꾸기는 편집 화면(SortableScheduleList)에서 그대로.
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
-
-// 여행기록 버튼: 반투명 흰 알약 + 글자, 항상 그대로 둔다.
-// 2026-11-07엔 2초 뒤 점으로 접었는데 지난 여행을 찾기 어렵다는 피드백으로 취소, 글자만 두니 티가 안 나서
-// 반투명 배경을 다시 깔았음(2026-11-14 사용자).
-function RecordButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} hitSlop={16} accessibilityRole="button" accessibilityLabel="여행기록" style={({ pressed }) => [s.record, pressed && { opacity: 0.5 }]}>
-      <Ionicons name="time-outline" size={iconSize.s} color={mix.ink} />
-      <Text style={t.name}>여행기록</Text>
-    </Pressable>
-  );
-}
+const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
+// 시간 열 폭 48(와이어프레임 .time) — 시간이 없는 줄도 같은 폭을 비워 장소명이 한 줄로 세로 정렬됨
+const TIME_W = spacing.xxxl;
+// 작은 지도 높이 — 목록이 첫 화면에 4줄은 보이게(와이어프레임 120)
+const MAP_H = 120;
 
 export type VisitedPlace = {
   id: number;
@@ -60,109 +50,75 @@ type TripMapProps = {
 };
 
 export function TripMap(p: TripMapProps) {
-  const insets = useSafeAreaInsets();
-  const [h, setH] = useState(0);
   const cur = p.schedulesByDay[p.currentDayIndex];
   const list = cur?.schedules ?? [];
-  // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus)
+  // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus) — 핀이 빠진 대신 시간 글자 색으로
   const states = cur ? scheduleItemStates(cur.day.date, list) : [];
-  const today = new Date().toDateString();
-  // 정보 구조 공통(2026-12-03 사용자 #50): 이 화면엔 어느 여행인지·며칠차인지가 어디에도 없었음 → 시트 맨 위 여행 머리줄
-  const phase = getTripPhase(p.activeTrip);
-  // B 발견 중심: 일정 아래에 그 도시에서 가볼 곳 사진 줄 — 둘러보다가 이 날에 담는 흐름(빈 날일수록 중요)
+  // 가볼 곳 사진 줄: 일정 아래에서 둘러보다 이 날에 담는 흐름(빈 날일수록 중요) — 와이어프레임 밖(첫 화면 아래)이라 그대로 둠
   const { places, openPlace } = useTaviPick(p.activeTrip.city);
   const ideas = places.filter((pl) => !hasJapanese(pl.name_ko || pl.name)).sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url)).slice(0, 8);
-  const nextIdx = states.indexOf("now");
   // 구간 시간: routeInfo.segments는 좌표 있는 일정(mapSchedules) 사이 — 목록 칸을 지도 순서로 바꿔 찾음
   const seg = (i: number) => {
     const m = p.mapSchedules.findIndex((x) => x.id === list[i]?.id);
     const sg = m >= 0 ? p.routeInfo?.segments?.[m] : undefined;
     return sg && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? `${sg.duration} · ${sg.distance}` : null;
   };
-  const segTo = (i: number) => (i > 0 ? seg(i - 1) : null);
-  const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
-  const phaseLabel = phase.status === "PRE"
-    ? `D-${Math.max(1, Math.ceil((new Date(p.activeTrip.start_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000))}`
-    : phase.status === "ONGOING" ? `${phase.dayNumber}일차 / ${phase.totalDays}일` : "다녀온 여행";
+  const edit = () => cur && p.onEditDay(cur.day.id, cur.day.date);
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-      {h > 0 && (
-        <View style={StyleSheet.absoluteFill}>
-          <ScheduleMap ref={p.mapRef} schedules={p.mapSchedules} routePoints={p.routeInfo?.polylinePoints} city={p.activeTrip.city} height={h} fitPadding={{ top: 110, right: 50, bottom: Math.round(h * 0.45) + 30, left: 50 }} />
-        </View>
-      )}
-      <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <RecordButton onPress={p.onPressViewHistory} />
-      </View>
-
-      {h > 0 && (
-        <SnapSheet h={h}>
-          <View style={s.head}>
-            <Text style={type.t4}>{getCityLabel(p.activeTrip.city)} 여행 · {phaseLabel}</Text>
-            <Text style={t.sub}>{md(p.activeTrip.start_date)} – {md(p.activeTrip.end_date)} · {phase.totalDays}일</Text>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+      {/* 여행기록은 로고 줄 오른쪽 아이콘(와이어프레임 .top .ic). 접근성 이름 "여행기록"은 maestro ci_trip이 찾는 글자 */}
+      <Top background={mix.bg} right={<IconBtn icon="time-outline" label="여행기록" onPress={p.onPressViewHistory} />} />
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
+        <Text style={[type.t2, s.pad]} numberOfLines={1}>
+          {getCityLabel(p.activeTrip.city)} <Text style={[type.t2, tabular]}>{md(p.activeTrip.start_date)} – {md(p.activeTrip.end_date)}</Text>
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipsWrap} contentContainerStyle={s.chips}>
+          {p.schedulesByDay.map((ds, i) => (
+            <Chip key={ds.day.id} label={`${i + 1}일 ${md(ds.day.date)}`} on={i === p.currentDayIndex} onPress={() => p.onSelectDay(i)} />
+          ))}
+        </ScrollView>
+        {/* 작은 지도: 스크롤 안이라 지도를 끌면 목록 스크롤과 다툼 → 손은 막고, 누르면 그날 편집 화면(큰 지도)으로 */}
+        <Press onPress={edit} scaleTo={1} outerStyle={s.mapWrap} accessibilityLabel="지도 크게 보기">
+          <View pointerEvents="none" style={s.map}>
+            <ScheduleMap ref={p.mapRef} schedules={p.mapSchedules} routePoints={p.routeInfo?.polylinePoints} city={p.activeTrip.city} height={MAP_H} fitPadding={FIT} />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.days}>
-            {p.schedulesByDay.map((ds, i) => {
-              const d = new Date(ds.day.date);
-              const on = i === p.currentDayIndex;
-              return (
-                <Press key={ds.day.id} onPress={() => p.onSelectDay(i)} style={[s.day, on && s.dayOn]}>
-                  <Text style={[s.dayTop, on && s.dayTextOn]}>{d.toDateString() === today ? "오늘" : `${i + 1}일차`}</Text>
-                  <Text style={[s.dayNum, on && s.dayTextOn]}>{d.getDate()}<Text style={[t.cap, on && s.dayTextOn]}>{WEEK[d.getDay()]}</Text></Text>
+        </Press>
+        <View>
+          {list.map((item, i) => {
+            const st = states[i];
+            const sub = getScheduleSubtitle(item);
+            const move = i < list.length - 1 ? seg(i) : null;
+            return (
+              <React.Fragment key={item.id}>
+                <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
+                  <Text style={[s.time, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? (st === "now" ? "다음" : "")}</Text>
+                  <View style={s.rowText}>
+                    <Text style={[type.t5, st === "done" && s.timeDone]} numberOfLines={2}>{item.activity}</Text>
+                    {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
+                  </View>
                 </Press>
-              );
-            })}
-          </ScrollView>
-          <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-            {/* A 여행 중심: 여행 중 1순위 = 다음 갈 곳과 가는 데 걸리는 시간. 예전엔 핀 색·작은 "다음" 글자에 묻혀 있었음 */}
-            {nextIdx >= 0 ? (
-              <View style={s.next}>
-                <Text style={[t.sub, { color: mix.red, fontWeight: "700" }]}>다음 갈 곳{time(list[nextIdx]) ? ` · ${time(list[nextIdx])}` : ""}</Text>
-                <Text style={type.t4} numberOfLines={2}>{list[nextIdx].activity}</Text>
-                {segTo(nextIdx) ? <Text style={t.sub}>앞 장소에서 {segTo(nextIdx)}</Text> : null}
-              </View>
-            ) : null}
-            {list.map((item, i) => {
-              const st = states[i];
-              return (
-                <View key={item.id} style={s.item}>
-                  <View style={s.rail}>
-                    <View style={[s.pin, st === "now" ? s.pinNow : st === "done" ? s.pinDone : null]}>
-                      <Text style={s.pinText}>{i + 1}</Text>
-                    </View>
-                    {i < list.length - 1 && <View style={s.line} />}
-                  </View>
-                  <View style={s.itemBody}>
-                    <Text style={[t.name, st === "done" && { color: ui.sub }]} numberOfLines={2}>{item.activity}</Text>
-                    {/* 이름 아래엔 시간만 — 오른쪽 끝 시간은 어색했고, 주소는 필요 없다(2026-11-14 사용자) */}
-                    {time(item) || st === "now" ? (
-                      <Text style={t.sub}>
-                        {st === "now" ? <Text style={[t.sub, { color: mix.red, fontWeight: "700" }]}>{time(item) ? "다음 " : "다음"}</Text> : null}
-                        {time(item)}
-                      </Text>
-                    ) : null}
-                    {i < list.length - 1 && seg(i) ? <Text style={[t.cap, { marginTop: 6 }]}>↓ 도보 {seg(i)}</Text> : null}
-                  </View>
-                </View>
-              );
-            })}
-            {cur && (
-              <Button variant="line" label={list.length ? "장소 추가·고치기" : "이 날 장소 추가"} onPress={() => p.onEditDay(cur.day.id, cur.day.date)} style={s.add} />
-            )}
-            {ideas.length ? (
-              <View style={{ marginTop: 32, gap: 12 }}>
-                <Text style={[type.t5, { paddingHorizontal: mix.gutter, fontWeight: "700" }]}>{getCityLabel(p.activeTrip.city)}에서 가볼 곳</Text>
-                <PhotoTileRow>
-                  {ideas.map((pl) => (
-                    <PhotoTile key={pl.id} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} onPress={() => openPlace(pl)} />
-                  ))}
-                </PhotoTileRow>
-              </View>
-            ) : null}
-          </ScrollView>
-        </SnapSheet>
-      )}
+                {move ? <Text style={[type.t7, tabular, s.move]}>도보 {move}</Text> : null}
+              </React.Fragment>
+            );
+          })}
+        </View>
+        {cur && (
+          <Press onPress={edit} style={[s.addDashed, !list.length && s.addAlone]}>
+            <Text style={[type.t6, s.addLabel]}>+ 장소 추가</Text>
+          </Press>
+        )}
+        {ideas.length ? (
+          <View style={s.ideas}>
+            <Text style={[type.t4, s.pad]}>{getCityLabel(p.activeTrip.city)}에서 가볼 곳</Text>
+            <PhotoTileRow>
+              {ideas.map((pl) => (
+                <PhotoTile key={pl.id} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} onPress={() => openPlace(pl)} />
+              ))}
+            </PhotoTileRow>
+          </View>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }
@@ -246,26 +202,29 @@ export function EmptyTrip({
   );
 }
 
+// 지도 안 핀 여백 — 120 높이라 예전 시트용(아래 45%) 여백이면 핀이 한 점으로 몰림
+const FIT = { top: spacing.xl, right: spacing.xl, bottom: spacing.xl, left: spacing.xl };
+
 const s = StyleSheet.create({
-  top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", justifyContent: "flex-end" },
-  record: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: "rgba(255,255,255,0.85)", ...float },
-  next: { marginHorizontal: mix.gutter, marginBottom: 16, padding: 16, gap: 4, borderRadius: corner.card, backgroundColor: ui.tint },
-  head: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 2 },
-  days: { gap: 8, paddingHorizontal: mix.gutter, paddingBottom: 12 },
-  day: { width: 52, height: 60, borderRadius: corner.control, borderWidth: 1, borderColor: mix.line, alignItems: "center", justifyContent: "center" },
-  dayOn: { backgroundColor: mix.ink, borderColor: mix.ink },
-  dayTop: t.cap,
-  dayNum: { ...t.name, fontWeight: "700" },
-  dayTextOn: { color: colors.textWhite },
-  item: { flexDirection: "row", gap: 12, paddingHorizontal: mix.gutter },
-  rail: { width: 26, alignItems: "center" },
-  // 핀: 기본 잉크, 다음 갈 곳만 빨강, 지난 곳은 연회색(예전엔 전부 빨강이라 지금 어디인지 안 보였음)
-  pin: { width: 26, height: 26, borderRadius: corner.full, backgroundColor: mix.ink, alignItems: "center", justifyContent: "center" },
-  pinNow: { backgroundColor: mix.red },
-  pinDone: { backgroundColor: ui.lineStrong },
-  pinText: { ...t.sub, fontWeight: "700", color: colors.textWhite },
-  line: { flex: 1, width: 2, backgroundColor: mix.line, marginVertical: 4 },
-  itemBody: { flex: 1, paddingBottom: 20 },
+  pad: { paddingHorizontal: mix.gutter },
+  // 와이어프레임 .g12: 제목·칩·지도·목록·버튼 사이 12
+  chipsWrap: { flexGrow: 0, marginTop: spacing.md },
+  chips: { gap: spacing.sm, paddingHorizontal: mix.gutter },
+  mapWrap: { marginTop: spacing.md, marginHorizontal: mix.gutter },
+  map: { height: MAP_H, borderRadius: corner.card, borderCurve: "continuous", overflow: "hidden", backgroundColor: ui.tint },
+  // 줄: 시간 열(48, 숫자 폭 고정) + 12 + 장소명. 구분선 없이(와이어프레임 border:0) 세로 12
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: mix.gutter },
+  rowText: { flex: 1, minWidth: 0 },
+  time: { ...type.t6, ...tabular, width: TIME_W, color: ui.ink },
+  timeNow: { color: ui.red },
+  timeDone: { color: ui.sub },
+  // 이동 구간: 장소명 시작선(48 + 12)에 맞추고 위아래 줄에 2로 붙여 두 장소를 잇는 묶음으로 읽히게
+  move: { paddingLeft: mix.gutter + TIME_W + spacing.md, paddingRight: mix.gutter, marginTop: -spacing.md + spacing.xxs, marginBottom: -spacing.md + spacing.xxs },
+  // 위 줄의 세로 패딩 12가 곧 와이어프레임의 g12 — 줄이 없는 날만 지도와 12 띄움
+  addDashed: { marginHorizontal: mix.gutter, paddingVertical: spacing.md - spacing.xxs, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: ui.lineStrong, alignItems: "center" },
+  addAlone: { marginTop: spacing.md },
+  addLabel: { color: ui.ink, fontWeight: type.t5.fontWeight },
+  ideas: { marginTop: rhythm.block, gap: spacing.md },
   add: { marginHorizontal: mix.gutter, marginTop: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
   gridItem: { width: "47%", flexGrow: 1 },
