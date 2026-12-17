@@ -21,6 +21,7 @@ import { hasJapanese } from "@/utils/korean";
 // 예전엔 지도가 화면 전체 + 끌어올리는 시트라 어느 여행·며칠인지가 시트 안 작은 글자에 묻혔고, 다른 탭 첫 화면(로고 + 큰 제목)과도 달랐음.
 // "길게 눌러 순서를 바꾸세요" 같은 상시 안내는 두지 않는다 — 순서 바꾸기는 편집 화면(SortableScheduleList)에서 그대로.
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
+// 당일치기는 "12.17 – 12.17"처럼 같은 날짜가 두 번 나와서(38회차 CI 437) 끝 날짜가 같으면 한 번만 보임
 const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
 // 시간 열 폭 48(와이어프레임 .time). 그날 시간이 하나라도 있으면 열을 두고 시간 없는 줄엔 '–'를 넣어 세로 정렬을 지킴.
 // 그날 시간이 하나도 없으면 열을 통째로 뺌 — 예전엔 빈 48 칸이 남아 장소명이 이유 없이 오른쪽으로 밀려 보였음(2026-12-17 에뮬레이터).
@@ -74,7 +75,7 @@ export function TripMap(p: TripMapProps) {
       <Top background={mix.bg} right={<IconBtn icon="time-outline" label="여행기록" onPress={p.onPressViewHistory} />} />
       <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         <Text style={[type.t2, s.pad]} numberOfLines={1}>
-          {getCityLabel(p.activeTrip.city)} <Text style={[type.t2, tabular]}>{md(p.activeTrip.start_date)} – {md(p.activeTrip.end_date)}</Text>
+          {getCityLabel(p.activeTrip.city)} <Text style={[type.t2, tabular]}>{md(p.activeTrip.start_date)}{p.activeTrip.end_date && md(p.activeTrip.end_date) !== md(p.activeTrip.start_date) ? ` – ${md(p.activeTrip.end_date)}` : ""}</Text>
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipsWrap} contentContainerStyle={s.chips}>
           {p.schedulesByDay.map((ds, i) => (

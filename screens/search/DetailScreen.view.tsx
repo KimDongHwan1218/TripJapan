@@ -282,15 +282,18 @@ export default function DetailView(p: DetailProps) {
 
         {p.onPressWriteReview ? (
           <View style={[s.section, s.block]}>
-            {avg !== null ? (
-              <View style={[s.metaRow, { marginBottom: spacing.md }]}>
-                <Stars value={avg} size={iconSize.s} />
-                <Text style={[type.t4, tabular]}>{`${avg.toFixed(1)} · 리뷰 ${place.reviews.length}`}</Text>
-              </View>
-            ) : (
-              <Text style={[type.t4, { marginBottom: spacing.md }]}>리뷰</Text>
-            )}
-            {reviewLink ? <View style={s.reviewLink}><TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View> : null}
+            {/* 제목 줄 오른쪽에 '리뷰 쓰기' — 전엔 제목 아래 왼쪽에 따로 떠서 버튼인지 안 보였음(38회차 CI 437, 와이어프레임 '저장한 곳 24 ›' 줄과 같은 꼴) */}
+            <View style={s.reviewHead}>
+              {avg !== null ? (
+                <View style={[s.metaRow, s.shrink, { marginTop: 0 }]}>
+                  <Stars value={avg} size={iconSize.s} />
+                  <Text style={[type.t4, tabular]}>{`${avg.toFixed(1)} · 리뷰 ${place.reviews.length}`}</Text>
+                </View>
+              ) : (
+                <Text style={type.t4}>리뷰</Text>
+              )}
+              {reviewLink ? <TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /> : null}
+            </View>
             <View style={{ gap: spacing.sm }}>
               {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
               {place.reviews.length === 0 ? <Text style={type.t7}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
@@ -358,7 +361,7 @@ const s = StyleSheet.create({
   ytHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   ytLink: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: corner.control, backgroundColor: ui.tint },
   // TextLink 안쪽 여백 4만큼 왼쪽으로 당겨 '리뷰' 제목과 글자 줄을 맞춤(CI 50128792054에서 4px 들여써 보였음)
-  reviewLink: { alignSelf: "flex-start", marginBottom: spacing.sm, marginLeft: -4 },
+  reviewHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: spacing.md },
   dim: { flex: 1, backgroundColor: colors.scrim },
   pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: ui.gutter },
   pickTitle: { paddingHorizontal: ui.gutter, paddingBottom: spacing.sm },
