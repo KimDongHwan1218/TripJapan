@@ -59,7 +59,9 @@ export function TripMap(p: TripMapProps) {
   const states = cur ? scheduleItemStates(cur.day.date, list) : [];
   // 가볼 곳 사진 줄: 일정 아래에서 둘러보다 이 날에 담는 흐름(빈 날일수록 중요) — 와이어프레임 밖(첫 화면 아래)이라 그대로 둠
   const { places, openPlace } = useTaviPick(p.activeTrip.city);
-  const ideas = places.filter((pl) => !hasJapanese(pl.name_ko || pl.name)).sort((a, b) => Number(!!b.thumbnail_url) - Number(!!a.thumbnail_url)).slice(0, 8);
+  // 사진 있는 곳만 — 사진 없는 곳까지 넣으면 큰 회색 칸에 아이콘만 줄지어 나왔음(38회차 CI ci_t3b_schedule_items).
+  // 하나도 없으면 아래에서 구역째 숨김(장소 사진은 사용자가 구하는 중)
+  const ideas = places.filter((pl) => !!pl.thumbnail_url && !hasJapanese(pl.name_ko || pl.name)).slice(0, 8);
   // 구간 시간: routeInfo.segments는 좌표 있는 일정(mapSchedules) 사이 — 목록 칸을 지도 순서로 바꿔 찾음
   const seg = (i: number) => {
     const m = p.mapSchedules.findIndex((x) => x.id === list[i]?.id);
