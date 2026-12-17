@@ -21,7 +21,6 @@
   "screens/home/translation/TextTranslationScreen.tsx": 13,
   "screens/home/translation/VoiceTranslationScreen.tsx": 12,
   "screens/home/TravelAlertDetailScreen.tsx": 3,
-  "screens/home/WeatherDetailScreen.tsx": 4,
   "screens/schedules/components/ScheduleMap.tsx": 2,
   "screens/schedules/components/SortableScheduleList.tsx": 14,
   "screens/schedules/components/TimeWheelPicker.tsx": 4,
