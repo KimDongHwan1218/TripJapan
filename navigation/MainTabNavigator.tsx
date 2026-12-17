@@ -34,9 +34,10 @@ type TabConfig = {
 };
 
 // 탭 — 정보 구조 B 발견 중심: 둘러보기·타비톡을 앞으로, 일정은 담은 뒤에 보는 곳(2026-12-03 사용자 #50).
+// 홈 → 오늘: 와이어프레임 v1·master와 같게(디자인 루프 35회차 — 첫 화면이 오늘 할 일·여행 카드라 '홈'보다 내용 이름).
 // 라우트 이름(홈·검색·설정…)은 navigate 호출이 많아 그대로 두고 보이는 이름만 label로. 공통: 설정 → 내 정보, 검색 → 동작이 아니라 내용 이름
 const TABS: TabConfig[] = [
-  { name: "홈", label: "홈", component: HomeStackNavigator, iconActive: "home", iconInactive: "home-outline" },
+  { name: "홈", label: "오늘", component: HomeStackNavigator, iconActive: "today", iconInactive: "today-outline" },
   { name: "검색", label: "둘러보기", component: SearchStackNavigator, iconActive: "compass", iconInactive: "compass-outline" },
   { name: "타비톡", label: "타비톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
   { name: "일정", label: "일정", component: ScheduleStackNavigator, iconActive: "calendar", iconInactive: "calendar-outline" },
