@@ -63,7 +63,9 @@ export default function CategoryScreenContainer() {
   const openDetail = useCallback((p: Place) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source }), [navigation]);
 
   const area = searchedAt === initialRegion ? meta.label.ko : "이 지역";
-  const catLabel = CATS.find((c) => c.key === cat)?.label ?? "장소";
+  // 제목은 들어온 타일 이름 그대로(칩을 바꿔도 제목은 그대로 — 와이어프레임 ③ SubTop)
+  const title = CATS.find((c) => c.key === categoryKey)?.label ?? "둘러보기";
+  const count = places.length >= 100 ? "100곳+" : `${places.length}곳`;
 
   return (
     <CategoryScreenView
@@ -78,7 +80,8 @@ export default function CategoryScreenContainer() {
       cat={cat}
       input={input}
       autoFocus={!!autoFocusSearch}
-      headline={`${area} ${query ? `'${query}'` : catLabel} ${places.length >= 100 ? "100곳+" : `${places.length}곳`}`}
+      headline={query ? `'${query}' ${count}` : `${area} ${count}`}
+      title={title}
       showRedo={moved}
       selected={selected}
       onBack={() => navigation.goBack()}

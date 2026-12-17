@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { BackButton, Chip, PlaceAsset, Press } from "@/components/kit";
+import { BackButton, Chip, FloatButton, PlaceAsset, Press } from "@/components/kit";
 import { mix } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { SearchField } from "@/components/mix/SearchField";
@@ -14,7 +14,7 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
-import { corner, float, iconSize, text, ui } from "@/styles/foundation";
+import { corner, float, iconSize, tabular, text, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
@@ -31,18 +31,27 @@ export const CATS = [
 const ANCHOR = { x: 0.5, y: 0.5 };
 type Pt = Place & { latitude: number; longitude: number };
 
-// "도보 12분"(3km 이내, 시속 4.8km) / "54km"
-function reach(me: { latitude: number; longitude: number } | null, p: Place) {
+type Me = { latitude: number; longitude: number } | null;
+// 거리 "350m" / "54km"(300km 넘으면 생략) — 와이어프레임 ③ 메타 끝자리
+function reach(me: Me, p: Place) {
   if (!me || p.latitude == null || p.longitude == null) return null;
   const km = distanceKm(me, { latitude: p.latitude, longitude: p.longitude });
-  if (km > 300) return null;
-  return km <= 3 ? `도보 ${Math.max(1, Math.round((km / 4.8) * 60))}분` : formatKm(km);
+  return km > 300 ? null : formatKm(km);
 }
-function metaOf(p: Place, me: { latitude: number; longitude: number } | null) {
-  // 평판: 별점이 있으면 별점(리뷰 수), 없고 리뷰만 있으면 '리뷰 N' — 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음
+// 메타 한 줄 "★4.5 · 리뷰 128 · 맛집 · 350m"(와이어프레임 ③, 2026-12-17) — 없는 값은 빼고, ★값만 진하게.
+// 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음
+function Meta({ p, me }: { p: Place; me: Me }) {
   const n = p.review_count ?? 0;
-  const rep = p.avg_rating != null ? `★ ${p.avg_rating.toFixed(1)}${n ? ` (${n})` : ""}` : n > 0 ? `리뷰 ${n}` : null;
-  return [PLACE_CATEGORY_LABEL[p.category ?? ""], rep, reach(me, p)].filter(Boolean).join(" · ");
+  const rest = [n > 0 ? `리뷰 ${n}` : null, PLACE_CATEGORY_LABEL[p.category ?? ""], reach(me, p)].filter(Boolean).join(" · ");
+  const star = p.avg_rating != null ? `★${p.avg_rating.toFixed(1)}` : null;
+  if (!star && !rest) return null;
+  return (
+    <Text style={[text.t7, tabular]} numberOfLines={1}>
+      {star ? <Text style={s.star}>{star}</Text> : null}
+      {star && rest ? " · " : ""}
+      {rest}
+    </Text>
+  );
 }
 
 type Props = {
@@ -58,6 +67,8 @@ type Props = {
   input: string;
   autoFocus: boolean;
   headline: string;
+  // 들어온 타일 이름("맛집") — 위 SubTop 제목
+  title: string;
   showRedo: boolean;
   selected: string | null;
   onBack: () => void;
@@ -75,20 +86,20 @@ type Props = {
 // 시트 목록 한 칸 — 사진이 있으면 사진이 주인공, 없으면 작은 줄. 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
 // memo: 지도를 끌 때마다(onRegionChangeComplete → region state) 화면이 다시 그려지는데, 예전엔 시트 카드 전부가
 // 같이 다시 그려져 저사양 폰에서 지도 끌기가 버벅였음(2026-12-02 코드 리뷰 검색 5번) → 장소·내 위치·onOpen이 같으면 건너뜀
-const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: { latitude: number; longitude: number } | null; onOpen: (p: Place) => void }) {
+// 와이어프레임 ③(2026-12-17): 사진 150 → 8 → 이름 t5 한 줄 + 저장 하트 → 4 → 메타 t7
+const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
-  const meta = metaOf(p, me);
   const onPress = () => onOpen(p);
   if (p.thumbnail_url) {
     return (
       <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
         <Image source={{ uri: p.thumbnail_url }} style={s.cardImg} resizeMode="cover" />
-        <View style={s.cardRow}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={text.t5} numberOfLines={2}>{name}</Text>
-            {meta ? <Text style={text.t7} numberOfLines={1}>{meta}</Text> : null}
+        <View style={{ gap: 4 }}>
+          <View style={s.cardRow}>
+            <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{name}</Text>
+            {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
           </View>
-          {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
+          <Meta p={p} me={me} />
         </View>
       </Press>
     );
@@ -96,9 +107,9 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: { l
   return (
     <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
       <PlaceAsset category={p.category} size={48} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={text.t5} numberOfLines={2}>{name}</Text>
-        {meta ? <Text style={text.t7} numberOfLines={1}>{meta}</Text> : null}
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={text.t5} numberOfLines={1}>{name}</Text>
+        <Meta p={p} me={me} />
       </View>
     </Press>
   );
@@ -107,10 +118,12 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: { l
 export default function CategoryScreenView(p: Props) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
+  // 검색은 제목 줄 오른쪽 돋보기로 펼침(와이어프레임 ③ 위 줄은 뒤로 + 제목). 검색어를 들고 왔거나 검색으로 들어오면 처음부터 펼침
+  const [searching, setSearching] = useState(p.autoFocus || !!p.input);
   const key = useCallback((x: Place) => String(x.id), []);
   const { me, onOpen } = p;
   const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);
-  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: 20 }), [h]);
+  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: 12 }), [h]);
   const pts = useMemo(() => p.places.filter((x): x is Pt => x.latitude != null && x.longitude != null), [p.places]);
   const clusters = useMemo(() => clusterPoints(pts, p.region), [pts, p.region]);
   const sel = p.selected ? p.places.find((x) => key(x) === p.selected) ?? null : null;
@@ -139,7 +152,7 @@ export default function CategoryScreenView(p: Props) {
             if (e.nativeEvent.action !== "marker-press") p.onSelect(null);
           }}
         >
-          {/* 내 일정 장소: 'N일' 검은 딱지 — 찾는 장소(빨간 점)와 구분, 눌러도 아무것도 안 함(구글 흰 말풍선은 2026-11-26 사용자가 뺌) */}
+          {/* 내 일정 장소: 'N일' 검은 딱지 — 찾는 장소(회색 점, 고른 것만 빨강)와 구분, 눌러도 아무것도 안 함(구글 흰 말풍선은 2026-11-26 사용자가 뺌) */}
           {(p.myPlan ?? []).map((m) => (
             <SettledMarker key={`plan-${m.id}`} changeKey={m.day} coordinate={{ latitude: m.latitude, longitude: m.longitude }} anchor={ANCHOR} tappable={false} zIndex={-1}>
               <View style={s.plan}>
@@ -151,18 +164,27 @@ export default function CategoryScreenView(p: Props) {
             const on = !!sel && c.items.some((x) => key(x) === key(sel));
             return (
               <SettledMarker key={c.key} changeKey={`${c.items.length}:${on}`} coordinate={{ latitude: c.latitude, longitude: c.longitude }} anchor={ANCHOR} onPress={() => pressCluster(c)}>
-                {c.items.length > 1 ? <CountPin count={c.items.length} color={on ? ui.ink : ui.red} /> : <View style={[s.pin, on && s.pinOn]} />}
+                {c.items.length > 1 ? <CountPin count={c.items.length} color={on ? ui.red : colors.neutral500} /> : <View style={[s.pin, on && s.pinOn]} />}
               </SettledMarker>
             );
           })}
         </MapView>
       )}
 
-      {/* 위: 뒤로 + 검색, 카테고리 칩 */}
+      {/* 위: 떠 있는 SubTop(뒤로 + 타일 이름 + 돋보기), 종류 칩 */}
       <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <View style={s.searchRow}>
           <BackButton floating onPress={p.onBack} />
-          <SearchField style={s.search} autoFocus={p.autoFocus} placeholder="이 지역에서 찾기" value={p.input} onChangeText={p.onChangeInput} onSubmit={p.onSubmit} />
+          {searching ? (
+            <SearchField style={s.search} autoFocus={p.autoFocus || !p.input} placeholder="이 지역에서 찾기" value={p.input} onChangeText={p.onChangeInput} onSubmit={p.onSubmit} />
+          ) : (
+            <>
+              <View style={s.titleBox}>
+                <Text style={text.t4} numberOfLines={1}>{p.title}</Text>
+              </View>
+              <FloatButton icon="search" label="이 지역에서 찾기" onPress={() => setSearching(true)} />
+            </>
+          )}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
           {CATS.map((c) => (
@@ -180,7 +202,7 @@ export default function CategoryScreenView(p: Props) {
       </View>
 
       {h > 0 && (
-        <SnapSheet h={h} level={sel ? 2 : 1} header={<Text style={[text.t4, s.headline]} numberOfLines={1}>{p.headline}</Text>}>
+        <SnapSheet h={h} level={sel ? 2 : 1} header={<Text style={[text.t8, tabular, s.headline]} numberOfLines={1}>{p.headline}</Text>}>
           {p.loading && !p.places.length ? (
             <Spinner />
           ) : (
@@ -202,7 +224,7 @@ export default function CategoryScreenView(p: Props) {
           {sel.thumbnail_url ? <Image source={{ uri: sel.thumbnail_url }} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
           <View style={{ flex: 1, gap: 4, padding: 14 }}>
             <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
-            <Text style={text.t7} numberOfLines={1}>{metaOf(sel, p.me)}</Text>
+            <Meta p={sel} me={p.me} />
           </View>
         </Press>
       ) : null}
@@ -215,15 +237,19 @@ const s = StyleSheet.create({
   top: { position: "absolute", left: 0, right: 0, gap: 8 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
   search: { flex: 1, ...float },
+  // 지도 위 제목은 대비가 필요해 흰 알약 안에(뒤로 floating 버튼과 같은 이유)
+  titleBox: { flex: 1, height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: ui.page, ...float },
   chips: { gap: 6, paddingHorizontal: 16 },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
   plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.textWhite },
-  pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: ui.red, borderWidth: 2, borderColor: "#FFFFFF" },
-  pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.ink },
-  headline: { paddingHorizontal: ui.gutter, paddingBottom: 12 },
-  cardImg: { width: "100%", height: 168, borderRadius: corner.control, backgroundColor: ui.tint },
+  // 핀은 기본 회색, 고른 것만 빨강(와이어프레임 ③ — 빨강은 선택된 핀·현재 위치에만)
+  pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
+  pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.red },
+  headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
+  star: { color: ui.ink, fontWeight: text.t5.fontWeight },
+  cardImg: { width: "100%", height: 150, borderRadius: corner.control, backgroundColor: ui.tint },
   cardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowItem: { flexDirection: "row", alignItems: "center", gap: 14 },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감

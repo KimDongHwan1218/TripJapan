@@ -32,7 +32,7 @@
   "screens/schedules/TripEditScreen.view.tsx": 23,
   "screens/schedules/TripHistoryScreen.tsx": 1,
   "screens/search/AnimePilgrimageDetailScreen.tsx": 7,
-  "screens/search/CategoryScreen.view.tsx": 4,
+  "screens/search/CategoryScreen.view.tsx": 3,
   "screens/search/components/ReviewCard.tsx": 16,
   "screens/search/ConbiniScreen.tsx": 4,
   "screens/search/FacilityScreen.view.tsx": 3,
