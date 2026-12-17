@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-17: (오토파일럿 34회차, 디자인 루프 1바퀴 #155) 와이어프레임 v1의 오늘·둘러보기 허브·니루톡 목록·내 정보 4화면을 autopilot/design-loop에 코딩(하위 에이전트 4개, 3247f96·8fc5585, tsc 0·jest 40·토큰 점검 통과, 에뮬레이터 50103844181 외). 와이어프레임과 다른 곳(모서리 16 단계 없음→20, 위젯 테두리 vs 회색 면, 둘러보기 다른 도시 길·편의점 칩, 니루톡 '톡' 접미사·글쓰기 버튼 모양, 내 정보 회색 바탕 규칙)은 사용자 질문. 관리자가 스크린샷을 못 봐서(Supabase 403) 서버 GET /autopilot/shot-file → 결재 #259(autopilot/shot-file-34). 시안 B 에뮬레이터 실패는 이미지 내려받기 오류라 재실행.
 - 2026-12-17: (와이어프레임 v1 ① 오늘) autopilot/dl-today — 홈을 제목 t2 → 레드 테두리 강조 카드 하나(단계별 D-N/N일차/후기/만들기) → 첫날 일정 → 환율·날씨 2열 칸 → (56) 여행자 사진 → 가볼 곳 순으로. foundation에 `tabular`·`figure.hero`(44) 추가. 실기기 미확인.
 - 2026-12-17: (사용자 시안 보드 '시안 B 수정하기') autopilot/ia-b-sync에 master 114커밋 합침(충돌 36파일) + 홈 단계 카드(ia-a)·둘러보기 허브 정리(ia-a)·타비톡 질문 먼저(C 탭 순서를 master판에)·내 정보 목록형, dark-mode-light·ds-text-one·tokens-4screens·icon-outline·empty-state-one 합침. 일정은 B 그대로.
 - 2026-12-18: (사용자 지시 #247) 서버 autopilot/merge-approved-server-31(#180 서버 버그·#183 푸시 대상) main 배포. main에 협업자 bhmin의 회원탈퇴 커밋 f94bd79가 먼저 있어 빨리 감기 대신 합치기(충돌 없음), 서버 테스트 56개 통과. 회원탈퇴는 f94bd79가 구현해서 Claude의 fix/delete-account는 배포 안 함.
