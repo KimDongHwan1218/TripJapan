@@ -11,6 +11,7 @@ import { useCachedQuery } from "@/hooks/useCachedQuery";
 import { ENV } from "@/config/env";
 import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
+import EmptyState from "@/components/ui/EmptyState";
 
 type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 
@@ -86,15 +87,11 @@ export default function HotPostsScreen() {
       </View>
 
       {loading && !data ? (
-        <View style={styles.empty}>
+        <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : error && !data ? (
-        <View style={styles.empty}>
-          <Ionicons name="cloud-offline-outline" size={44} color={colors.neutral300} />
-          <Text style={styles.emptyTitle}>인기글을 불러오지 못했어요</Text>
-          <Button label="다시 시도" onPress={refresh} />
-        </View>
+        <EmptyState icon="cloud-offline-outline" title="인기글을 불러오지 못했어요" description="네트워크를 확인하고 다시 시도해 주세요" actionLabel="다시 시도" onAction={refresh} />
       ) : (
       <FlatList
         data={hotPosts}
@@ -102,11 +99,7 @@ export default function HotPostsScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="flame-outline" size={44} color={colors.neutral300} />
-            <Text style={styles.emptyTitle}>아직 인기글이 없어요</Text>
-            <Text style={styles.emptyDesc}>게시글에 좋아요와 댓글을 남겨보세요!</Text>
-          </View>
+          <EmptyState icon="flame-outline" title="아직 인기글이 없어요" description="좋아요와 댓글이 많은 글이 여기에 모여요" />
         }
         renderItem={({ item, index }) => (
           <HotPostItem
@@ -122,6 +115,7 @@ export default function HotPostsScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { alignItems: "center", marginTop: 80 },
   container: { ...layout.screen },
 
   // 배너
@@ -196,12 +190,4 @@ const styles = StyleSheet.create({
   },
   metaNum: { fontSize: 12, fontWeight: "600", color: colors.textTertiary, marginRight: spacing.xs },
 
-  // 빈 상태
-  empty: {
-    alignItems: "center",
-    marginTop: 80,
-    gap: spacing.sm,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: colors.textSecondary },
-  emptyDesc: { fontSize: 12, color: colors.textTertiary },
 });

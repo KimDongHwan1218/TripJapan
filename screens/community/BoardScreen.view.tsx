@@ -88,7 +88,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
               ) : null}
             </>
           }
-          ListEmptyComponent={photoGrid || ev ? null : <Text style={s.empty}>아직 글이 없어요. 첫 글을 남겨 보세요</Text>}
+          ListEmptyComponent={photoGrid || ev ? null : <EmptyState icon="chatbubbles-outline" title="아직 글이 없어요" description="첫 글을 남겨 보세요" actionLabel="글쓰기" onAction={onPressCreate} />}
         />
       )}
       {ev ? (
@@ -106,7 +106,6 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   notice: { ...t.body, color: ui.body, marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, overflow: "hidden" },
   eventHead: { marginHorizontal: mix.gutter, marginBottom: 12, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, gap: 6 },
   ddayRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },

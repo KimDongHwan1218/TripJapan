@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { kit, Press, SubTop, type } from "@/components/kit";
+import { kit, Press, SubTop } from "@/components/kit";
 import { mix, PhotoCard } from "@/components/mix";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -14,6 +14,7 @@ import { corner, iconSize, ui } from "@/styles/foundation";
 import { useAnimeTitles } from "./hooks/useAnimeTitles";
 import { SearchField } from "@/components/mix/SearchField";
 import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
+import EmptyState from "@/components/ui/EmptyState";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
 
@@ -89,11 +90,9 @@ export default function AnimePilgrimageListScreen() {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             error ? (
-              <Text style={s.empty} onPress={refresh} accessibilityRole="button">
-                작품 목록을 불러오지 못했어요{"\n"}눌러서 다시 시도
-              </Text>
+              <EmptyState compact title="작품 목록을 불러오지 못했어요" actionLabel="다시 시도" onAction={refresh} />
             ) : (
-              <Text style={s.empty}>{q.trim() ? `'${q.trim()}' 작품이 없어요` : "등록된 애니 성지가 없어요"}</Text>
+              <EmptyState compact icon="film-outline" title={q.trim() ? `'${q.trim()}' 작품이 없어요` : "아직 등록된 애니 성지가 없어요"} />
             )
           }
           renderItem={({ item }) => {
@@ -134,6 +133,5 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   search: { paddingHorizontal: kit.gutter, paddingBottom: 16 },
   gridRow: { gap: 12, paddingHorizontal: kit.gutter, marginBottom: 20 },
-  empty: { ...type.t6, textAlign: "center", paddingVertical: 48 },
   save: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
 });

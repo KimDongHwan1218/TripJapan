@@ -224,7 +224,7 @@ export default function FacilityScreenView({
               error ? (
                 <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description="네트워크를 확인하고 다시 시도해주세요." actionLabel="다시 시도" onAction={onRetry} />
               ) : loading || nearest ? null : (
-                <Text style={s.empty}>이 근처에는 없어요. 지도를 옮겨 보세요.</Text>
+                <EmptyState compact icon="map-outline" title="이 근처에는 없어요" description="지도를 옮겨 보세요" />
               )
             }
           />
@@ -247,5 +247,4 @@ const s = StyleSheet.create({
   nearest: { marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: corner.card, backgroundColor: ui.tint, gap: 12 },
   nearestBody: { flexDirection: "row", alignItems: "center", gap: 12 },
   nearestBtn: { height: 44 },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 32, color: ui.sub },
 });
