@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L1 와이어프레임</title>
+<style>
+:root{--ink:#1a1a1a;--t2:#4a4a4a;--t3:#6b6b6b;--line:#cfcfcf;--fill:#e9e9e9;--fill2:#f4f4f4;--photo:#d6d6d6;--bg:#fafafa;--frame:#2a2a2a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;padding:24px 16px 80px}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:26px;letter-spacing:-.02em}
+h2{font-size:21px;margin:56px 0 6px;padding-top:16px;border-top:2px solid var(--ink);letter-spacing:-.02em}
+h2 small{font-size:14px;color:var(--t3);font-weight:500;margin-left:6px}
+.lead{color:var(--t2);margin-top:8px;max-width:760px}
+.intro{display:grid;gap:16px;margin-top:24px}
+@media(min-width:820px){.intro{grid-template-columns:1fr 1fr}}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h3{font-size:15px;margin-bottom:8px}
+.box ul{padding-left:18px}.box li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--fill2)}
+.tblwrap{overflow-x:auto;margin-top:12px}
+
+/* 한 장 = 폰 + 설명 */
+.pair{display:grid;gap:16px;margin-top:28px;align-items:start}
+@media(min-width:820px){.pair{grid-template-columns:360px 1fr;gap:28px}}
+.note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14px}
+.note h3{font-size:17px;margin-bottom:6px}
+.note dl{display:grid;grid-template-columns:72px 1fr;gap:6px 10px}
+.note dt{color:var(--t3);font-weight:600}
+.note ol{padding-left:18px}
+.chip{display:inline-block;font-size:12px;font-weight:700;border:1.5px solid var(--ink);border-radius:999px;padding:0 8px;margin-right:4px;vertical-align:1px}
+.chip.dash{border-style:dashed}
+.chg{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--t2)}
+.chg b{color:var(--ink)}
+
+/* 폰 틀 */
+.ph{width:100%;max-width:360px;height:780px;border:2px solid var(--frame);border-radius:30px;background:#fff;display:flex;flex-direction:column;overflow:hidden;position:relative;margin:0 auto;font-size:13px;line-height:1.4}
+.ph.gray{background:#f1f1f1}
+.sb{height:26px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;color:var(--t3)}
+.top{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.03em}
+.icons{display:flex;gap:12px}.ic{width:22px;height:22px;border-radius:6px;background:var(--fill)}
+.sub{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:700;font-size:16px}
+.back{width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.x{font-size:20px}
+.steps{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:11px;color:var(--t3);font-weight:600}
+.steps i{display:block;width:22px;height:4px;border-radius:2px;background:var(--fill)}
+.steps i.on{background:var(--ink)}
+.scr{flex:1;overflow:hidden;position:relative}
+.pad{padding:0 16px}
+.t2{font-size:22px;font-weight:800;line-height:1.3;letter-spacing:-.02em;padding:6px 16px 0}
+.t4{font-size:17px;font-weight:700}
+.s{color:var(--t3);font-size:12px}
+.b{font-weight:700}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt24{margin-top:24px}.mt32{margin-top:32px}.mt56{margin-top:56px}
+.sec{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;padding:0 16px}
+.sec .ar{color:var(--t3);font-weight:500}
+.slot{margin:14px 10px 0;border:2px dashed var(--ink);border-radius:16px;padding:10px 6px 12px;position:relative}
+.slot>.tag{position:absolute;top:-10px;left:12px;background:var(--ink);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px}
+.pn{position:absolute;right:8px;top:-10px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
+.rel{position:relative}
+.card{background:var(--fill2);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+.img{background-color:var(--photo);background-image:linear-gradient(to top right,transparent calc(50% - .5px),#b5b5b5 50%,transparent calc(50% + .5px)),linear-gradient(to top left,transparent calc(50% - .5px),#b5b5b5 50%,transparent calc(50% + .5px));border-radius:10px;flex:none;display:flex;align-items:flex-end;padding:6px;color:#333;font-size:11px;font-weight:700}
+.sq{width:44px;height:44px}.sq56{width:52px;height:52px}
+.hs{display:flex;gap:8px;overflow:hidden;padding:8px 16px 0}
+.p45{width:118px;height:148px}
+.p11{width:84px;height:84px;border-radius:6px}
+.p169{height:168px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 16px 0}
+.grid2 .img{height:96px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 6px;padding:12px 16px 0;text-align:center;font-size:12px;font-weight:600}
+.grid3 span{display:block;width:44px;height:44px;margin:0 auto 4px;border-radius:12px;background:var(--fill)}
+.row{display:flex;align-items:center;gap:10px;padding:9px 16px;min-height:52px}
+.row .tx{flex:1;min-width:0}
+.row .ar{color:var(--t3)}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:12px;font-weight:700;font-size:14px}
+.fill{background:var(--ink);color:#fff}
+.weak{background:var(--fill);color:var(--ink)}
+.lineb{border:1.5px solid var(--line);color:var(--ink)}
+.dis{background:#bdbdbd;color:#fff}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 16px}
+.tools div{background:var(--fill2);border-radius:12px;height:48px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;text-align:center;line-height:1.2}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
+.half div{background:var(--fill2);border-radius:14px;padding:12px}
+.big{font-size:22px;font-weight:800}
+.prog{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--ink)}
+.plan{display:flex;gap:10px;padding:4px 16px;align-items:center}
+.plan .tm{width:40px;color:var(--t3);font-variant-numeric:tabular-nums}
+.done{color:#9a9a9a;text-decoration:line-through}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.pin.done{background:#c4c4c4;text-decoration:none;color:#fff}
+.pin.now{outline:3px solid #999;outline-offset:1px}
+.seg{padding:0 16px 0 48px;font-size:11px;color:var(--t3)}
+.days{display:flex;gap:6px;padding:10px 16px 0;overflow:hidden}
+.days div{flex:none;width:58px;border-radius:12px;background:var(--fill2);text-align:center;padding:6px 0;font-size:11px;color:var(--t3)}
+.days div b{display:block;font-size:16px;color:var(--ink)}
+.days div.on{background:var(--ink);color:#ddd}.days div.on b{color:#fff}
+.days div.empty{border:1.5px dashed #aaa;background:#fff}
+.sw{display:flex;gap:0;margin:2px 16px 0;background:var(--fill2);border-radius:12px;padding:3px}
+.sw div{flex:1;text-align:center;padding:7px 0;border-radius:10px;font-weight:600;color:var(--t3);font-size:13px}
+.sw div.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.pill{height:44px;border-radius:22px;background:var(--fill2);display:flex;align-items:center;padding:0 16px;color:var(--t3);margin:12px 16px 0}
+.btabs{display:flex;gap:14px;padding:8px 16px;font-weight:600;color:var(--t3);white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--fill)}
+.btabs .on{color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.post{display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid var(--fill2)}
+.post .tx{flex:1;min-width:0}
+.post .p64{width:60px;height:60px}
+.fab{position:absolute;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;background:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.grp{background:#fff;border-radius:16px;margin:10px 12px 0;padding:4px 0}
+.grp .row{min-height:46px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:6px 16px;text-align:center;font-size:12px}
+.cal span{padding:7px 0;border-radius:8px}
+.cal .w{color:var(--t3);font-size:11px}
+.cal .sel{background:var(--ink);color:#fff;font-weight:700}
+.cal .in{background:var(--fill)}
+.cal .off{color:#c0c0c0}
+.map{background:repeating-linear-gradient(0deg,#e6e6e6 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#e6e6e6 0 1px,transparent 1px 28px),#f3f3f3;position:relative}
+.dot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ink);border:2px solid #fff}
+.me{position:absolute;width:12px;height:12px;border-radius:50%;background:#888;outline:5px solid rgba(0,0,0,.08)}
+.fback{position:absolute;left:12px;top:10px;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:18px}
+.sheet{background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -2px 8px rgba(0,0,0,.08);position:relative;margin-top:-18px}
+.grab{width:36px;height:4px;border-radius:2px;background:#ccc;margin:8px auto}
+.cta{flex:none;display:flex;gap:8px;padding:10px 16px;background:#fff;border-top:1px solid var(--fill)}
+.cta .sqb{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px}
+.cta .btn{flex:1}
+.cta.solo{padding:12px 16px 18px}
+.tab{height:58px;flex:none;border-top:1px solid var(--fill);display:flex;background:#fff}
+.tab div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:#9a9a9a;gap:3px}
+.tab div:before{content:"";width:20px;height:20px;border-radius:6px;background:#dcdcdc}
+.tab div.on{color:var(--ink);font-weight:700}.tab div.on:before{background:var(--ink)}
+.fade{position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(transparent,#fff);display:flex;align-items:flex-end;justify-content:center;font-size:10px;color:var(--t3);padding-bottom:2px}
+.gray .fade{background:linear-gradient(transparent,#f1f1f1)}
+.yt{margin:12px 16px 0;padding:10px;border-radius:12px;background:var(--fill2)}
+.stamp{display:flex;gap:6px;margin-top:6px}.stamp i{width:26px;height:26px;border-radius:50%;background:var(--photo);border:2px solid #fff;outline:1px solid var(--line)}
+.flow{display:grid;gap:12px;margin-top:12px}
+@media(min-width:820px){.flow{grid-template-columns:repeat(3,1fr)}}
+.flow div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}
+.flow b:first-child{display:block;margin-bottom:4px}
+footer{margin-top:56px;color:var(--t3);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>L1 탭 첫 화면 와이어프레임</h1>
+<p class="lead">사용자 #135 · 1회차. 기준은 <b>ux-diagnosis.md F절</b>(계층 L1~L6, 계층마다 같은 골격, 흐름이 바뀔 때만 일부러 다르게). 회색 저해상도라 색·글자 크기는 정하지 않았고, 화면에 들어갈 내용은 지금 코드에 있는 것만 썼어요. 탭은 코드의 <code>TABS</code> 기준 네 개(오늘·일정·둘러보기·내 정보)이고, 니루톡은 둘러보기의 [여행자 이야기] 칸이에요(시안 D).</p>
+
+<div class="intro">
+  <div class="box">
+    <h3>L1 공유 골격(다섯 장 모두 같음)</h3>
+    <ul>
+      <li><b>Top</b>: 로고 + 오른쪽 아이콘 자리. 뒤로 없음.</li>
+      <li><b>상황 문장 큰 제목(t2)</b>: "지금 어떤 상황인지" 한 문장. 메뉴 이름이 아님.</li>
+      <li><b>단계 칸</b>(점선 테두리): 1순위 큰 덩어리 하나. <b>여행 단계에 따라 바뀌는 건 여기 하나뿐</b>. 주 행동(진한 버튼)도 이 안에 하나.</li>
+      <li>그 아래 <b>구역</b>: 이동하는 구역은 제목 + ›(LinkTitle), 간격 32, 사진 구역으로 넘어갈 때만 56.</li>
+      <li>탭 바 보임. 아래 고정 버튼 없음.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>읽는 법</h3>
+    <ul>
+      <li><span class="chip dash">단계 칸</span> 점선 = 여행 단계마다 내용이 바뀌는 자리(위치·크기는 그대로).</li>
+      <li>검은 동그라미 숫자 = 그 화면의 1·2·3순위.</li>
+      <li>진한 버튼 = 화면당 하나뿐인 주 행동. 회색 버튼 = 보조.</li>
+      <li>사진 자리는 X 표시 상자, 지도는 격자.</li>
+      <li>여행 단계는 <code>domain/tripPhase.ts</code>: 여행 없음 / PRE(여행 전) / ONGOING(여행 중) / POST(다녀옴, 끝난 지 7일 이내).</li>
+    </ul>
+  </div>
+</div>
+
+<div class="tblwrap">
+<table>
+<tr><th>단계 칸</th><th>여행 없음</th><th>여행 전</th><th>여행 중</th><th>다녀옴(7일 이내)</th></tr>
+<tr><td><b>오늘(홈)</b></td><td>새 여행 만들기 + 이맘때 도시</td><td>D-N · 채운 날 · 빈 날 채우기</td><td>다음 갈 곳 · 길찾기</td><td>리뷰 진행 · 리뷰 이어 쓰기</td></tr>
+<tr><td><b>일정</b></td><td>도시 고르기(= 만들기 첫 단계)</td><td>빈 날 하나 짚기 + 날 목록</td><td>다음 갈 곳 · 길찾기 + 오늘 목록</td><td>다녀온 곳 리뷰 목록 + 후기로 올리기</td></tr>
+<tr><td><b>둘러보기</b></td><td>도시 사진 격자</td><td colspan="2">내 여행 도시 큰 사진 한 장(단계 차이 없음)</td><td>도시 사진 격자(여행 없음과 같음)</td></tr>
+<tr><td><b>내 정보</b></td><td colspan="4">내 여행 앨범(카드 이름표만 D-12 / 2일차 / 다녀옴으로 바뀜, 칸은 그대로)</td></tr>
+</table>
+</div>
+
+<!-- ============ 오늘 ============ -->
+<h2>오늘(홈) <small>L1 · 단계 네 가지</small></h2>
+<p class="lead">질문 하나: "내 여행, 지금 뭘 하면 되지?" 네 장이 같은 골격이고 점선 칸만 바뀌어요. 아래 구역 순서(도구 줄 → 여행자 사진 → 가볼 곳)는 단계와 상관없이 고정.</p>
+
+<!-- 홈: 여행 없음 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">동환님,<br>어디로 떠나볼까요?</div>
+    <div class="slot"><span class="tag">단계 칸 · 여행 없음</span><span class="pn">1</span>
+      <div class="pad"><div class="btn fill">새 여행 만들기</div></div>
+      <div class="sec mt16">이맘때 가기 좋은 도시</div>
+      <div class="hs" style="padding-left:10px"><div class="img p45">눈 덮인 삿포로</div><div class="img p45">눈 내린 오타루 운하</div><div class="img p45">온천</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="tools"><div>도쿄 8°</div><div>100엔<br>912원</div><div>번역</div><div>여행 경보</div></div>
+    </div>
+    <div class="rel mt32"><span class="pn" style="right:16px">3</span>
+      <div class="sec">여행자들의 사진 <span class="ar">›</span></div>
+      <div class="hs"><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div></div>
+    </div>
+    <div class="sec mt32">요즘 많이 찾는 곳 <span class="ar">›</span></div>
+    <div class="fade">아래로 계속</div>
+  </div>
+  <div class="tab"><div class="on">오늘</div><div>일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>오늘 · 여행 없음</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 만들기</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>첫 여행을 만들게 한다.</dd>
+    <dt>핵심 행동</dt><dd>새 여행 만들기(→ L4). 도시 사진을 누르면 그 도시가 골라진 채 날짜 단계부터.</dd>
+    <dt>1순위</dt><dd>만들기 버튼 + 이맘때 도시 사진(4:5 카드 3장, 사진이 판단 근거라 카드)</dd>
+    <dt>2순위</dt><dd>도구 한 줄(날씨·환율·번역·여행 경보) — 여행 경보 입구는 홈뿐이라 빼지 않음</dd>
+    <dt>3순위</dt><dd>여행자들의 사진(니루톡이 탭에서 빠져 '새것'이 보이는 첫 자리)</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금은 단계마다 도구·사진 순서가 바뀜(여행자 사진 2순위, 여행 중엔 도구가 2순위로 커짐). 여기선 <b>순서를 고정</b>하고 도구 줄의 크기만 여행 중에 커지게 함 — F절 "골격·위치는 그대로, 내용만 교체".</p>
+</div>
+</div>
+
+<!-- 홈: 여행 전 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">오사카 여행까지<br>12일 남았어요</div>
+    <div class="slot"><span class="tag">단계 칸 · 여행 전</span><span class="pn">1</span>
+      <div class="pad"><div class="card"><div class="img sq56"></div><div style="flex:1"><div class="b">12.29(월) – 1.1(목)</div><div class="s">4일 중 2일 계획 · 장소 7곳</div><div class="prog"><i style="width:50%"></i></div></div><span class="s">›</span></div></div>
+      <div class="sec mt12" style="font-size:14px">첫날 일정</div>
+      <div class="plan mt8"><span class="tm">11:00</span><span>간사이 공항 도착</span></div>
+      <div class="plan"><span class="tm">14:00</span><span>오사카성</span></div>
+      <div class="plan"><span class="tm">18:00</span><span>도톤보리</span></div>
+      <div class="pad mt12"><div class="btn fill">빈 날 채우기 · 3일차</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="tools"><div>오사카 9°</div><div>100엔<br>912원</div><div>번역</div><div>여행 경보</div></div>
+    </div>
+    <div class="rel mt32"><span class="pn" style="right:16px">3</span>
+      <div class="sec">여행자들의 사진 <span class="ar">›</span></div>
+      <div class="hs"><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div></div>
+    </div>
+    <div class="sec mt32">오사카에서 가볼 곳 <span class="ar">›</span></div>
+    <div class="fade">아래로 계속</div>
+  </div>
+  <div class="tab"><div class="on">오늘</div><div>일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>오늘 · 여행 전</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 준비</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>얼마나 준비됐는지 보고 다음 할 일 하나를 한다.</dd>
+    <dt>핵심 행동</dt><dd>빈 날 채우기(가장 앞의 빈 날을 집어 일정 편집으로).</dd>
+    <dt>1순위</dt><dd>여행 카드(날짜 · N일 중 M일 계획 · 진행 막대) + 첫날 일정 3줄</dd>
+    <dt>2순위</dt><dd>그 도시 날씨·환율 한 줄(30일 동안 매일 볼 숫자가 아니라 작게)</dd>
+    <dt>3순위</dt><dd>여행자들의 사진, 그 아래 "오사카에서 가볼 곳"(일정에 담을 후보)</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금 주 버튼은 "일정 전체 보기"(약한 버튼)라 할 일이 흐림. <b>"빈 날 채우기 · 3일차"</b>로 바꿔 진행도가 곧 다음 행동이 되게 함. 다 채웠으면 "일정 보기"(약한 버튼)로 내려감.</p>
+</div>
+</div>
+
+<!-- 홈: 여행 중 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">오사카 여행<br>2일차예요</div>
+    <div class="slot"><span class="tag">단계 칸 · 여행 중</span><span class="pn">1</span>
+      <div class="pad"><div class="card" style="display:block">
+        <div class="s b">다음 갈 곳 · 14:00</div>
+        <div class="t4 mt8">도톤보리</div>
+        <div class="s">지금 위치에서 도보 12분</div>
+        <div class="btn fill mt12">길찾기</div>
+      </div></div>
+      <div class="plan mt12"><span class="tm done">10:00</span><span class="done">구로몬 시장</span></div>
+      <div class="plan"><span class="tm b">14:00</span><span class="b">도톤보리 · 다음</span></div>
+      <div class="plan"><span class="tm">17:00</span><span>우메다 공중정원</span></div>
+      <div class="sec mt8" style="font-size:13px;font-weight:600">오늘 일정 전체 <span class="ar">›</span></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="half"><div><div class="s b">오사카 날씨</div><div class="big">9°</div><div class="s">맑음</div></div><div><div class="s b">100엔</div><div class="big">912원</div><div class="s">어제보다 ▲3</div></div></div>
+      <div class="tools mt8" style="grid-template-columns:1fr 1fr"><div>번역</div><div>여행 경보</div></div>
+    </div>
+    <div class="rel mt32"><span class="pn" style="right:16px">3</span>
+      <div class="sec">여행자들의 사진 <span class="ar">›</span></div>
+      <div class="hs"><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div></div>
+    </div>
+    <div class="fade">아래로 계속 · 근처 가볼 곳</div>
+  </div>
+  <div class="tab"><div class="on">오늘</div><div>일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>오늘 · 여행 중</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 다음 갈 곳</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>지금 어디로 가면 되는지 바로 안다.</dd>
+    <dt>핵심 행동</dt><dd>길찾기(구글 지도). 줄을 누르면 장소 상세(L3).</dd>
+    <dt>1순위</dt><dd>다음 갈 곳 카드(시간 · 이름 · 걸리는 시간 · 길찾기) + 오늘 줄 3개(지난 곳 흐리게)</dd>
+    <dt>2순위</dt><dd>날씨·환율 큰 숫자(여행 중에만 커짐 — 같은 자리, 크기만 변함)</dd>
+    <dt>3순위</dt><dd>여행자들의 사진</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금 홈은 오늘 일정을 4줄 나열하고 "다음"을 글자색으로만 표시. 일정 탭에만 있던 <b>"다음 갈 곳" 덩어리를 홈 1순위로 공유</b>(같은 부품, 홈은 요약·일정은 펼침). E절 3순위 "핵심 여정 마지막 한 걸음"과 같은 방향.</p>
+</div>
+</div>
+
+<!-- 홈: 다녀옴 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">오사카 여행은<br>어떠셨나요?</div>
+    <div class="slot"><span class="tag">단계 칸 · 다녀옴</span><span class="pn">1</span>
+      <div class="pad"><div class="card"><div class="img sq56"></div><div style="flex:1"><div class="b">다녀온 곳 7곳 중 2곳 리뷰</div><div class="prog"><i style="width:29%"></i></div><div class="s mt8">리뷰를 모으면 여행후기로 올릴 수 있어요</div></div></div></div>
+      <div class="pad mt12"><div class="btn fill">리뷰 이어 쓰기</div></div>
+      <div class="pad mt8"><div class="btn weak">다음 여행 만들기</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="tools"><div>서울 2°</div><div>100엔<br>912원</div><div>번역</div><div>여행 경보</div></div>
+    </div>
+    <div class="rel mt32"><span class="pn" style="right:16px">3</span>
+      <div class="sec">여행자들의 사진 <span class="ar">›</span></div>
+      <div class="hs"><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div><div class="img p11"></div></div>
+    </div>
+    <div class="sec mt32">요즘 많이 찾는 곳 <span class="ar">›</span></div>
+    <div class="fade">아래로 계속</div>
+  </div>
+  <div class="tab"><div class="on">오늘</div><div>일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>오늘 · 다녀옴(끝난 지 7일 이내)</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 후기</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>기억이 생생할 때 리뷰·후기를 남기게 한다.</dd>
+    <dt>핵심 행동</dt><dd>리뷰 이어 쓰기(→ 일정 탭의 다녀온 곳 목록, 리뷰 쓰기는 L4).</dd>
+    <dt>1순위</dt><dd>리뷰 진행(7곳 중 2곳) + 이어 쓰기, 보조로 다음 여행 만들기</dd>
+    <dt>2순위</dt><dd>도구 한 줄</dd>
+    <dt>3순위</dt><dd>여행자들의 사진</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금은 여행이 끝나면 <code>activeTrip</code>이 비어 홈이 '여행 없음'으로 돌아가고, 리뷰 목록은 일정 탭에만 있음. 홈에도 다녀옴 단계를 둬서 네 단계가 같은 자리에서 이어지게 함(데이터는 일정 탭의 <code>recentlyEndedTrip</code>을 그대로 씀).</p>
+</div>
+</div>
+
+<!-- ============ 일정 ============ -->
+<h2>일정 <small>L1 · 단계 네 가지</small></h2>
+<p class="lead">질문: "내 여행의 날마다 무엇을 하나?" 지금 일정 첫 화면은 여행이 있으면 지도+시트(다른 유형)이고 없으면 탭 첫 화면이라, 같은 탭이 단계에 따라 골격째 바뀜. 여기서는 <b>모든 단계를 L1 골격으로 통일</b>하고 지도는 구역 하나(누르면 크게)로 내렸어요.</p>
+
+<!-- 일정: 여행 없음 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">어디로<br>떠날까요?</div>
+    <div class="slot"><span class="tag">단계 칸 · 여행 없음</span><span class="pn">1</span>
+      <div class="grid2" style="padding:0 6px"><div class="img">도쿄</div><div class="img">오사카</div><div class="img">교토</div><div class="img">후쿠오카</div><div class="img">삿포로</div><div class="img">오키나와</div></div>
+      <div class="row" style="padding:8px 6px 0"><div class="tx"><div class="b">다른 도시</div><div class="s">나고야·나라·요코하마 등 9곳</div></div><span class="ar">›</span></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="row"><div class="tx b">지난 여행</div><span class="s">3</span><span class="ar">›</span></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+  <div class="tab"><div>오늘</div><div class="on">일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>일정 · 여행 없음</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 도시 고르기</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>여행 만들기의 첫 질문에 바로 답하게 한다.</dd>
+    <dt>핵심 행동</dt><dd>도시 사진 누르기 → L4 여행 만들기가 <b>날짜 단계부터</b> 열림.</dd>
+    <dt>1순위</dt><dd>도시 사진 6칸(사진이 판단 근거, 6개라 격자) + 다른 도시 줄</dd>
+    <dt>2순위</dt><dd>지난 여행(있을 때만)</dd>
+    <dt>3순위</dt><dd>—</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 줄 이름 "여행기록" → <b>"지난 여행"</b>(D7 용어집). 홈의 '새 여행 만들기' 버튼과 같은 L4로 들어감 — 입구 둘, 흐름 하나.</p>
+</div>
+</div>
+
+<!-- 일정: 여행 전 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">오사카 4일 중<br>2일을 채웠어요</div>
+    <div class="days"><div class="on">1일차<b>29</b></div><div>2일차<b>30</b></div><div class="empty">3일차<b>31</b></div><div class="empty">4일차<b>1</b></div></div>
+    <div class="slot"><span class="tag">단계 칸 · 여행 전</span><span class="pn">1</span>
+      <div class="pad"><div class="card"><div style="flex:1"><div class="b">3일차가 비어 있어요</div><div class="s">저장한 곳 5곳에서 골라 담을 수 있어요</div></div></div></div>
+      <div class="pad mt8"><div class="btn fill">3일차 채우기</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="sec">1일차 · 12월 29일(월)</div>
+      <div class="row" style="min-height:40px"><span class="pin">1</span><div class="tx">간사이 공항 도착 <span class="s">11:00</span></div></div>
+      <div class="seg">↓ 전철 45분</div>
+      <div class="row" style="min-height:40px"><span class="pin">2</span><div class="tx">오사카성 <span class="s">14:00</span></div></div>
+      <div class="seg">↓ 도보 8분</div>
+      <div class="row" style="min-height:40px"><span class="pin">3</span><div class="tx">도톤보리 <span class="s">18:00</span></div></div>
+      <div class="pad"><div class="btn lineb">장소 추가·고치기</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">3</span>
+      <div class="sec">지도로 보기 <span class="ar">›</span></div>
+      <div class="pad mt8"><div class="map" style="height:110px;border-radius:12px"><i class="dot" style="left:30%;top:40%"></i><i class="dot" style="left:55%;top:30%"></i><i class="dot" style="left:70%;top:62%"></i></div></div>
+    </div>
+    <div class="fade">아래로 계속 · 지난 여행</div>
+  </div>
+  <div class="tab"><div>오늘</div><div class="on">일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>일정 · 여행 전</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 빈 날</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>날마다 일정을 채우고 순서를 다듬는다.</dd>
+    <dt>핵심 행동</dt><dd>빈 날 채우기(→ L4 일정 편집, 탭 바 숨김). 고르는 날은 날짜 칩.</dd>
+    <dt>1순위</dt><dd>가장 앞의 빈 날 하나 + 채우기 버튼(빈 날은 칩에도 점선)</dd>
+    <dt>2순위</dt><dd>고른 날의 줄 목록(번호 핀 · 시간 · 이동 구간) + 추가·고치기(보조)</dd>
+    <dt>3순위</dt><dd>지도 미리보기(누르면 지도+시트 화면)</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점 · 결정 필요</b>: 지금은 지도가 화면 대부분이고 목록은 시트 안. 지도를 3순위 구역으로 내리면 L1 골격은 맞지만 "위치가 중요"(2026-11-16 사용자)와 부딪힘 → <b>여행 중엔 지도를 2순위로 올리는 안</b>과 함께 고를 것.</p>
+</div>
+</div>
+
+<!-- 일정: 여행 중 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">오사카 여행<br>2일차예요</div>
+    <div class="days"><div>1일차<b>29</b></div><div class="on">오늘<b>30</b></div><div>3일차<b>31</b></div><div>4일차<b>1</b></div></div>
+    <div class="slot"><span class="tag">단계 칸 · 여행 중</span><span class="pn">1</span>
+      <div class="pad"><div class="card" style="display:block">
+        <div class="s b">다음 갈 곳 · 14:00</div>
+        <div class="t4 mt8">도톤보리</div>
+        <div class="s">앞 장소에서 도보 12분</div>
+        <div class="btn fill mt12">길찾기</div>
+      </div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="pad"><div class="map" style="height:120px;border-radius:12px"><i class="me" style="left:20%;top:60%"></i><i class="dot" style="left:30%;top:40%;background:#bbb"></i><i class="dot" style="left:55%;top:30%"></i><i class="dot" style="left:72%;top:62%"></i></div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">3</span>
+      <div class="row" style="min-height:40px"><span class="pin done">1</span><div class="tx done">구로몬 시장 · 10:00</div></div>
+      <div class="seg">↓ 도보 12분</div>
+      <div class="row" style="min-height:40px"><span class="pin now">2</span><div class="tx b">도톤보리 · 다음 14:00</div></div>
+      <div class="seg">↓ 전철 20분</div>
+      <div class="row" style="min-height:40px"><span class="pin">3</span><div class="tx">우메다 공중정원 · 17:00</div></div>
+      <div class="pad mt8"><div class="btn lineb">장소 추가·고치기</div></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+  <div class="tab"><div>오늘</div><div class="on">일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>일정 · 여행 중</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 다음 갈 곳</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>오늘 다음 할 일과 이동을 본다.</dd>
+    <dt>핵심 행동</dt><dd>길찾기. 줄을 누르면 장소 상세(L3) — 지금은 일정 줄을 눌러도 아무 일이 없음(E절 3순위).</dd>
+    <dt>1순위</dt><dd>다음 갈 곳(홈과 같은 덩어리)</dd>
+    <dt>2순위</dt><dd>지도(현위치 + 오늘 핀, 지난 곳 연회색) — 여행 중엔 지도가 목록 위</dd>
+    <dt>3순위</dt><dd>오늘 줄 목록(지난 곳 흐리게, 다음 굵게)</dd>
+  </dl>
+  <p class="chg"><b>단계 칸 밖에서 바뀌는 것 하나</b>: 지도와 목록의 순서. F절 규칙의 예외라 따로 적음 — 여행 중엔 "어디에 있나"가 "무엇을 하나"보다 앞이라서. 받아들이지 않으면 여행 전과 같은 순서로 두고 지도만 키움.</p>
+</div>
+</div>
+
+<!-- 일정: 다녀옴 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="t2">오사카 여행은<br>어떠셨나요?</div>
+    <div class="slot"><span class="tag">단계 칸 · 다녀옴</span><span class="pn">1</span>
+      <div class="pad s b">리뷰 2/7곳</div>
+      <div class="row" style="padding:6px 6px"><div class="img sq"></div><div class="tx">오사카성</div><span class="s">작성 완료</span></div>
+      <div class="row" style="padding:6px 6px"><div class="img sq"></div><div class="tx">도톤보리</div><span class="s">작성 완료</span></div>
+      <div class="row" style="padding:6px 6px"><div class="img sq"></div><div class="tx">구로몬 시장</div><span class="b">리뷰 쓰기</span></div>
+      <div class="row" style="padding:6px 6px"><div class="img sq"></div><div class="tx">우메다 공중정원</div><span class="b">리뷰 쓰기</span></div>
+      <div class="pad mt8"><div class="btn fill">리뷰 모아 여행후기로 올리기</div></div>
+    </div>
+    <div class="rel mt32"><span class="pn" style="right:16px">2</span>
+      <div class="sec">다음엔 어디로 떠날까요?</div>
+      <div class="hs"><div class="img p45" style="height:120px;width:100px">도쿄</div><div class="img p45" style="height:120px;width:100px">교토</div><div class="img p45" style="height:120px;width:100px">후쿠오카</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">3</span>
+      <div class="row"><div class="tx b">지난 여행</div><span class="s">4</span><span class="ar">›</span></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+  <div class="tab"><div>오늘</div><div class="on">일정</div><div>둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>일정 · 다녀옴(7일 이내)</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 리뷰</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>다녀온 곳마다 리뷰를 남기고, 모아서 후기로 올린다.</dd>
+    <dt>핵심 행동</dt><dd>리뷰 쓰기(줄 오른쪽 글자 → L4). 2곳 이상 쓰면 후기로 올리기가 진한 버튼.</dd>
+    <dt>1순위</dt><dd>다녀온 곳 줄 목록 + 진행(2/7)</dd>
+    <dt>2순위</dt><dd>다음 여행 도시(사진 카드 → L4)</dd>
+    <dt>3순위</dt><dd>지난 여행</dd>
+  </dl>
+  <p class="chg"><b>지금과 거의 같음</b>: 지금 '여행 없음' 화면 위에 붙어 있는 리뷰 덩어리를 단계 칸으로 올리고, 아래 도시 고르기를 2순위로 줄임. 제목은 "다음엔 어디로"가 아니라 리뷰 질문 하나.</p>
+</div>
+</div>
+
+<!-- ============ 둘러보기 ============ -->
+<h2>둘러보기 <small>L1 · 장소 / 여행자 이야기</small></h2>
+<p class="lead">질문: "어디를 가볼까, 다른 사람은 어땠나?" Top 바로 아래 두 칸 전환([장소] [여행자 이야기])은 탭 안의 칸이라 둘 다 같은 L1 골격. 단계 영향은 '내 여행 도시가 있나' 하나뿐.</p>
+
+<!-- 둘러보기: 장소, 여행 있음 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="sw"><div class="on">장소</div><div>여행자 이야기</div></div>
+    <div class="t2 mt8">오사카에서<br>어디 갈까요?</div>
+    <div class="pill">오사카에서 장소 찾기</div>
+    <div class="slot"><span class="tag">단계 칸 · 내 도시</span><span class="pn">1</span>
+      <div class="pad"><div class="img p169">오사카 둘러보기 · 저장한 곳 5</div></div>
+    </div>
+    <div class="rel mt16"><span class="pn" style="right:16px">2</span>
+      <div class="grid3"><div><span></span>관광</div><div><span></span>맛집</div><div><span></span>카페</div><div><span></span>쇼핑</div><div><span></span>애니성지</div><div><span></span>편의시설</div></div>
+    </div>
+    <div class="rel mt32"><span class="pn" style="right:16px">3</span>
+      <div class="sec">저장한 곳 <span class="ar">›</span></div>
+      <div class="row"><div class="img sq"></div><div class="tx">오사카성</div></div>
+      <div class="row"><div class="img sq"></div><div class="tx">구로몬 시장</div></div>
+    </div>
+    <div class="fade">아래로 계속 · 최근 본 곳 · 다른 도시</div>
+  </div>
+  <div class="tab"><div>오늘</div><div>일정</div><div class="on">둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>둘러보기 · 장소(여행 있음)</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 내 도시</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>내 여행 도시에서 갈 곳을 찾는다.</dd>
+    <dt>핵심 행동</dt><dd>검색창(누르면 지도+시트 검색) · 내 도시 사진 누르기.</dd>
+    <dt>1순위</dt><dd>내 여행 도시 큰 사진 한 장(16:9)</dd>
+    <dt>2순위</dt><dd>종류 6칸(관광·맛집·카페·쇼핑·애니성지·편의시설)</dd>
+    <dt>3순위</dt><dd>저장한 곳(LinkTitle, 내 도시 것 먼저 2줄) → 최근 본 곳 → 다른 도시(접힘)</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금은 큰 제목이 없고 검색창이 그 역할. 다른 L1과 문법을 맞추려 <b>상황 문장 제목을 다시 넣음</b>(검색창 글자와 겹치지 않게 질문형). "저장한 곳 더 보기" 아래 줄 → 제목 + ›(D4).</p>
+</div>
+</div>
+
+<!-- 둘러보기: 장소, 여행 없음 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="sw"><div class="on">장소</div><div>여행자 이야기</div></div>
+    <div class="t2 mt8">어느 도시를<br>둘러볼까요?</div>
+    <div class="pill">장소 이름으로 찾기</div>
+    <div class="slot"><span class="tag">단계 칸 · 도시 없음</span><span class="pn">1</span>
+      <div class="grid2" style="padding:0 6px"><div class="img">도쿄</div><div class="img">오사카</div><div class="img">교토</div><div class="img">후쿠오카</div></div>
+      <div class="sec mt8" style="font-size:13px;font-weight:600;padding:0 6px">도시 15곳 모두 보기 <span class="ar">›</span></div>
+    </div>
+    <div class="rel mt16"><span class="pn" style="right:16px">2</span>
+      <div class="grid3"><div><span></span>관광</div><div><span></span>맛집</div><div><span></span>카페</div><div><span></span>쇼핑</div><div><span></span>애니성지</div><div><span></span>편의시설</div></div>
+    </div>
+    <div class="fade">아래로 계속 · 저장한 곳</div>
+  </div>
+  <div class="tab"><div>오늘</div><div>일정</div><div class="on">둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>둘러보기 · 장소(여행 없음)</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 도시 고르기</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>갈 도시를 정하기 전에 구경한다.</dd>
+    <dt>핵심 행동</dt><dd>도시 사진 누르기(그 도시 관광 지도+시트).</dd>
+    <dt>1순위</dt><dd>도시 사진 격자(4칸 + 모두 보기)</dd>
+    <dt>2순위</dt><dd>종류 6칸</dd>
+    <dt>3순위</dt><dd>저장한 곳(있을 때만)</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금은 여행이 없으면 도시 15개를 맨 아래에 같은 무게로 전부 펼침. 단계 칸 자리로 올리고 4개만 — 여행 있음 화면과 <b>같은 자리에 같은 크기 덩어리</b>.</p>
+</div>
+</div>
+
+<!-- 둘러보기: 여행자 이야기 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"><i class="ic"></i><i class="ic"></i></span></div>
+  <div class="scr">
+    <div class="sw"><div>장소</div><div class="on">여행자 이야기</div></div>
+    <div class="t2 mt8">오사카 다녀온<br>사람들 이야기</div>
+    <div class="slot"><span class="tag">단계 칸 · 내 도시 글</span><span class="pn">1</span>
+      <div class="pad"><div class="img" style="height:150px;width:100%">이번 주 인기 · 오사카 3박4일 여행 후기</div></div>
+    </div>
+    <div class="rel mt24"><span class="pn" style="right:16px">2</span>
+      <div class="btabs"><span>▦</span><span class="on">자유게시판</span><span>여행후기</span><span>질문 Q&amp;A</span><span>맛집 추천</span><span>애니 성지</span></div>
+    </div>
+    <div class="post"><div class="tx"><div class="b">도톤보리 밤에 가면 사람 많나요?</div><div class="s">첫 오사카인데 저녁 일정을 어떻게 짤지…</div><div class="s">하루 · 2시간 전 · 댓글 4 · 좋아요 2</div></div><div class="img p64"></div></div>
+    <div class="post"><div class="tx"><div class="b">교토 단풍 지금 어떤가요</div><div class="s">다음 주에 가는데 이미 진 곳도…</div><div class="s">미나 · 5시간 전 · 댓글 7</div></div></div>
+    <div class="post"><div class="tx"><div class="b">후쿠오카 여행 후기</div><div class="s">리뷰 5곳 · 3박4일</div><div class="s">준 · 어제 · 좋아요 12</div></div><div class="img p64"></div></div>
+    <div class="fab">✎</div>
+  </div>
+  <div class="tab"><div>오늘</div><div>일정</div><div class="on">둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>둘러보기 · 여행자 이야기(니루톡)</h3>
+  <p><span class="chip">L1</span><span class="chip dash">단계 칸: 내 도시 글</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>갈 도시에 대한 남의 경험을 본다(표현 층).</dd>
+    <dt>핵심 행동</dt><dd>글 읽기(→ L3 글 상세). 쓰기는 떠 있는 원 하나(→ L4).</dd>
+    <dt>1순위</dt><dd>내 여행 도시의 인기 글 한 장(사진이 주인공). 여행이 없으면 전체 인기 글.</dd>
+    <dt>2순위</dt><dd>게시판 글자 탭(맨 앞 사진 피드 아이콘) + 글 줄</dd>
+    <dt>3순위</dt><dd>Top 오른쪽: 글 검색 · 내 프로필</dd>
+  </dl>
+  <p class="chg"><b>지금과 다른 점</b>: 지금 니루톡 첫 화면은 큰 제목 없이 게시판 줄부터 시작. 두 칸이 한 탭인데 문법이 달라 '다른 앱' 같았음 → 같은 상황 문장 + 단계 칸. 쓰기 원은 L1에서 이 칸에만 있음(목록 쓰기 규칙, F절 L2와 같음).</p>
+</div>
+</div>
+
+<!-- ============ 내 정보 ============ -->
+<h2>내 정보 <small>L1 · 단계 영향 거의 없음</small></h2>
+
+<div class="pair">
+<div class="ph gray">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="top"><span class="logo">niru</span><span class="icons"></span></div>
+  <div class="scr">
+    <div class="t2">동환님은<br>일본 3번 다녀왔어요</div>
+    <div class="grp mt12"><div class="row"><div class="img sq56" style="border-radius:50%"></div><div class="tx"><div class="b">동환</div><div class="s">내 프로필 보기</div><div class="stamp"><i></i><i></i><i></i></div></div><span class="ar">›</span></div></div>
+    <div class="slot" style="background:#fff"><span class="tag">단계 칸 · 내 여행</span><span class="pn">1</span>
+      <div class="sec" style="font-size:14px">내 여행 4 <span class="ar">›</span></div>
+      <div class="hs"><div class="img" style="width:120px;height:120px">오사카<br>D-12</div><div class="img" style="width:120px;height:120px">도쿄<br>4일 다녀옴</div><div class="img" style="width:120px;height:120px">교토</div></div>
+    </div>
+    <div class="rel"><span class="pn" style="right:20px;top:2px">2</span>
+      <div class="grp"><div class="row"><span class="ic"></span><div class="tx">저장한 곳</div><span class="s">12</span><span class="ar">›</span></div><div class="row"><span class="ic"></span><div class="tx">내가 쓴 글</div><span class="ar">›</span></div></div>
+    </div>
+    <div class="rel"><span class="pn" style="right:20px;top:2px">3</span>
+      <div class="grp"><div class="row"><span class="ic"></span><div class="tx"><div>긴급 연락처</div><div class="s">대사관·경찰·병원</div></div><span class="ar">›</span></div></div>
+    </div>
+    <div class="grp"><div class="row"><span class="ic"></span><div class="tx">프로필 편집</div><span class="ar">›</span></div><div class="row"><span class="ic"></span><div class="tx">알림</div><span class="ar">›</span></div><div class="row"><span class="ic"></span><div class="tx">공지사항</div><span class="ar">›</span></div></div>
+    <div class="fade">아래로 계속 · 고객센터 · 약관 · 로그아웃 · 회원 탈퇴</div>
+  </div>
+  <div class="tab"><div>오늘</div><div>일정</div><div>둘러보기</div><div class="on">내 정보</div></div>
+</div>
+<div class="note">
+  <h3>내 정보</h3>
+  <p><span class="chip">L1</span><span class="chip">설정형 바탕</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>내가 남긴 것(여행·저장·글)을 한곳에서 찾는다.</dd>
+    <dt>핵심 행동</dt><dd>내 여행 카드 누르기(→ 일정 탭의 그 여행).</dd>
+    <dt>1순위</dt><dd>내 여행 앨범(카드 이름표: D-12 / 여행 중 2일차 / 4일 다녀옴). 여행이 없으면 "첫 여행을 만들어 보세요" 한 장.</dd>
+    <dt>2순위</dt><dd>저장한 곳 · 내가 쓴 글</dd>
+    <dt>3순위</dt><dd>긴급 연락처</dd>
+  </dl>
+  <p class="chg"><b>L1 골격 + 설정형 예외</b>: 회색 바탕 + 흰 묶음(DESIGN.md 설정 탭 예외)은 유지하되 다른 탭처럼 <b>상황 문장 제목과 단계 칸</b>을 넣음. 프로필 줄은 제목 바로 아래 '나' 덩어리. <b>후보(결정 필요)</b>: 여행 중엔 긴급 연락처를 프로필 아래로 올리기 — 단계 칸 밖이 바뀌는 예외라 따로 묻기.</p>
+</div>
+</div>
+
+<!-- ============ 흐름 신호 ============ -->
+<h2>흐름이 바뀔 때의 신호 <small>L1 → L3 상세 → L4 만들기</small></h2>
+<div class="flow">
+  <div><b>L1 탭 첫 화면</b>Top(로고) · 상황 문장 · 단계 칸 안의 주 행동 · 탭 바 보임 · 아래 고정 줄 없음</div>
+  <div><b>L3 상세</b>사진·지도 머리 + 떠 있는 ← · 아래 고정 줄(네모 아이콘 버튼 + 큰 버튼 하나) · <b>탭 바 그대로</b> · 뒤로 = 돌아가기</div>
+  <div><b>L4 만들기</b>SubTop의 <b>✕(취소)</b> + 단계 막대 · 아래 고정 <b>완료 하나</b>(전체 폭, 아이콘 버튼 없음) · <b>탭 바 숨김</b></div>
+</div>
+<p class="lead mt12">L3와 L4 둘 다 아래 고정 줄이 있어서 F절 "아래 고정 버튼은 L4 밖에서 쓰지 않는다"와 부딪혀요. 이 안에서는 <b>모양으로 가름</b>: L3는 탭 바 위에 [저장][공유][큰 버튼], L4는 탭 바 자리를 대신하는 완료 하나뿐 + ✕. 세 신호(탭 바 사라짐 · ✕ · 완료 하나)가 <b>함께</b> 나올 때만 '만드는 중'.</p>
+
+<!-- L3 장소 상세 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="map" style="height:250px;flex:none"><div class="fback">←</div><i class="me" style="left:22%;top:66%"></i><i class="dot" style="left:62%;top:38%"></i><div style="position:absolute;left:24%;top:42%;width:40%;border-top:2px dashed #888;transform:rotate(-22deg)"></div><div style="position:absolute;right:12px;top:10px;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:11px;display:flex;align-items:center;justify-content:center">◎</div></div>
+  <div class="scr sheet">
+    <div class="grab"></div>
+    <div class="hs" style="padding-top:0"><div class="img" style="width:120px;height:90px"></div><div class="img" style="width:120px;height:90px"></div><div class="img" style="width:120px;height:90px">+6</div></div>
+    <div class="rel mt12"><span class="pn" style="right:16px">1</span>
+      <div class="pad" style="display:flex;align-items:baseline;gap:8px"><span class="t4" style="font-size:20px">도톤보리</span><span class="s">도보 12분</span><span class="ic" style="width:18px;height:18px;margin-left:auto"></span></div>
+      <div class="pad s mt8">★★★★☆ 4.3 · 리뷰 18 · 관광</div>
+    </div>
+    <div class="rel"><span class="pn" style="right:20px;top:4px">2</span>
+      <div class="yt"><div class="b">유튜버 추천</div><div class="s mt8">“밤에 가야 간판이 제일 예뻐요”</div><div class="s b mt8">추천한 영상 보기 ›</div></div>
+    </div>
+    <div class="row mt8"><div class="tx"><div class="s">주소</div><div>오사카시 주오구 도톤보리 1가</div></div><span class="s">복사</span></div>
+    <div class="rel"><span class="pn" style="right:16px">3</span>
+      <div class="sec mt8">4.3 · 리뷰 18</div>
+      <div class="pad s mt8">하루 · ★5 · 야경이 정말 좋아요…</div>
+    </div>
+    <div class="fade"></div>
+  </div>
+  <div class="cta"><div class="sqb">♡</div><div class="sqb">↗</div><div class="btn fill">일정에 담기</div></div>
+  <div class="tab"><div>오늘</div><div>일정</div><div class="on">둘러보기</div><div>내 정보</div></div>
+</div>
+<div class="note">
+  <h3>L3 · 장소 상세</h3>
+  <p><span class="chip">L3</span><span class="chip">지도 머리 + 시트</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>이곳에 갈지 정하고 일정에 담는다.</dd>
+    <dt>핵심 행동</dt><dd>일정에 담기(→ "며칠차에 담을까요?" 아래 시트). 담겨 있으면 "2일차에 담겨 있어요"(약한 버튼).</dd>
+    <dt>1순위</dt><dd>이름 · 거리/도보 시간 · 별점 · 종류(시트 맨 위 사진 줄 바로 아래)</dd>
+    <dt>2순위</dt><dd>유튜버 추천 한줄평 · 주소</dd>
+    <dt>3순위</dt><dd>리뷰</dd>
+  </dl>
+  <p class="chg"><b>신호</b>: 뒤로는 지도 위 떠 있는 ←(돌아가기). 아래 고정 줄은 <b>탭 바 위</b>에 있고 네모 아이콘 버튼과 함께 — L4 완료 줄과 모양이 다름. 탭 바 강조는 <b>들어온 탭 그대로</b>(홈에서 열면 '오늘' — E절 2순위 '탭 튐 없애기'). DESIGN.md의 "하단 고정 버튼 없음(11-16)" 줄은 11-26 A안으로 대체된 것이라 지울 대상(D10).</p>
+</div>
+</div>
+
+<!-- L4 여행 만들기: 도시 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="sub"><span class="back x">✕</span><span>여행 만들기</span><span class="steps"><i class="on"></i><i></i>1/2</span></div>
+  <div class="scr">
+    <div class="t2">어디로 떠나세요?</div>
+    <div class="pad s mt16 b">간토</div>
+    <div class="row"><div class="img sq"></div><div class="tx">도쿄</div><span class="ar">›</span></div>
+    <div class="row"><div class="img sq"></div><div class="tx">요코하마</div><span class="ar">›</span></div>
+    <div class="pad s mt8 b">간사이</div>
+    <div class="row"><div class="img sq"></div><div class="tx">오사카</div><span class="ar">›</span></div>
+    <div class="row"><div class="img sq"></div><div class="tx">교토</div><span class="ar">›</span></div>
+    <div class="row"><div class="img sq"></div><div class="tx">나라</div><span class="ar">›</span></div>
+    <div class="row"><div class="img sq"></div><div class="tx">고베</div><span class="ar">›</span></div>
+    <div class="pad s mt8 b">규슈</div>
+    <div class="row"><div class="img sq"></div><div class="tx">후쿠오카</div><span class="ar">›</span></div>
+    <div class="fade">아래로 계속</div>
+  </div>
+</div>
+<div class="note">
+  <h3>L4 · 여행 만들기 1단계(도시)</h3>
+  <p><span class="chip">L4</span><span class="chip">탭 바 숨김</span><span class="chip">✕ = 취소</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>한 화면에 질문 하나 — 도시.</dd>
+    <dt>핵심 행동</dt><dd>도시 줄 누르기 = 바로 다음 단계(고르는 즉시 넘어가서 완료 버튼 없음).</dd>
+    <dt>1순위</dt><dd>질문(t2)</dd>
+    <dt>2순위</dt><dd>지역별 도시 줄(15개라 카드 아닌 줄)</dd>
+    <dt>3순위</dt><dd>—</dd>
+  </dl>
+  <p class="chg"><b>신호</b>: Top 로고 대신 SubTop, 왼쪽은 ← 가 아니라 <b>✕</b>, 오른쪽에 단계 막대 1/2, 탭 바 없음. 도시 사진(홈·일정·둘러보기)에서 들어오면 이 단계를 건너뜀. 지금은 모달이라 열린 탭이 일정으로 튐 → 그 자리 시트로(E절 2순위).</p>
+</div>
+</div>
+
+<!-- L4 여행 만들기: 날짜 -->
+<div class="pair">
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>▮▮ ◔</span></div>
+  <div class="sub"><span class="back">←</span><span>여행 만들기</span><span class="steps"><i class="on"></i><i class="on"></i>2/2</span></div>
+  <div class="scr">
+    <div class="t2">오사카 3박4일</div>
+    <div class="pad s mt8">12월 29일(월) ~ 1월 1일(목)</div>
+    <div class="pad b mt24">2026년 12월</div>
+    <div class="cal"><span class="w">일</span><span class="w">월</span><span class="w">화</span><span class="w">수</span><span class="w">목</span><span class="w">금</span><span class="w">토</span>
+      <span class="off">13</span><span class="off">14</span><span class="off">15</span><span class="off">16</span><span>17</span><span>18</span><span>19</span>
+      <span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
+      <span>27</span><span>28</span><span class="sel">29</span><span class="in">30</span><span class="in">31</span><span></span><span></span></div>
+    <div class="pad b mt16">2027년 1월</div>
+    <div class="cal"><span class="w">일</span><span class="w">월</span><span class="w">화</span><span class="w">수</span><span class="w">목</span><span class="w">금</span><span class="w">토</span>
+      <span></span><span></span><span></span><span></span><span class="sel">1</span><span>2</span><span>3</span>
+      <span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+  </div>
+  <div class="cta solo"><div class="btn fill">여행 만들기</div></div>
+</div>
+<div class="note">
+  <h3>L4 · 여행 만들기 2단계(날짜)</h3>
+  <p><span class="chip">L4</span><span class="chip">아래 고정 완료 하나</span></p>
+  <dl class="mt8">
+    <dt>목적</dt><dd>가는 날·오는 날을 고르고 여행을 만든다.</dd>
+    <dt>핵심 행동</dt><dd>여행 만들기(오는 날까지 고르기 전엔 비활성, 설명 글 "오는 날까지 고르면 여행을 만들 수 있어요").</dd>
+    <dt>1순위</dt><dd>결과 문장 "오사카 3박4일"(고를 때마다 제목이 바뀜: 가는 날 → 오는 날 → 결과)</dd>
+    <dt>2순위</dt><dd>달력(기간 칠하기)</dd>
+    <dt>3순위</dt><dd>겹치는 여행 경고(있을 때만, 제목 아래 한 줄)</dd>
+  </dl>
+  <p class="chg"><b>신호</b>: 2단계부턴 ←(앞 단계로), 1단계의 ✕가 흐름 전체 취소. 고른 날짜가 있으면 ✕에서 "만들던 여행을 그만둘까요?" 확인(D1 "변경 있으면 확인"). 만든 뒤엔 토스트 + 일정 탭이 아니라 <b>들어온 자리</b>로 돌아가고, 홈 단계 칸이 '여행 전'으로 바뀌는 것으로 결과를 보여 줌.</p>
+</div>
+</div>
+
+<h2>이번 장에서 정한 것 <small>결재 대기</small></h2>
+<div class="box mt12">
+<ul>
+  <li><b>단계 칸 하나</b>: 여행 단계가 바꾸는 건 각 L1의 점선 칸뿐. 예외 후보 두 개(일정 여행 중 지도↑, 내 정보 여행 중 긴급 연락처↑)는 따로 고르기.</li>
+  <li><b>홈 아래 순서 고정</b>: 도구 줄 → 여행자 사진 → 가볼 곳. 지금처럼 단계마다 뒤바뀌지 않음.</li>
+  <li><b>"다음 갈 곳" 한 부품을 홈·일정이 공유</b>: 홈은 요약, 일정은 펼침. 일정 줄을 누르면 장소 상세.</li>
+  <li><b>일정 첫 화면도 L1 골격</b>: 지금의 지도+시트(다른 유형)를 탭 첫 화면 문법으로, 지도는 구역으로. "위치 중요"와 부딪히는 결정.</li>
+  <li><b>다녀옴 단계를 홈에도</b>: 지금은 끝나면 홈이 '여행 없음'으로 돌아감.</li>
+  <li><b>둘러보기 두 칸·내 정보도 상황 문장 제목</b>: 다섯 첫 화면이 같은 첫 세 줄(Top · 제목 · 단계 칸).</li>
+</ul>
+</div>
+
+<footer>docs/wireframes/l1.html · 근거 docs/research/ux-diagnosis.md D·F절 · 다음 회차: L2 목록 · 나머지 L3(글·프로필) · L4(일정 편집·글쓰기·리뷰 쓰기)</footer>
+</div>
+</body>
+</html>
