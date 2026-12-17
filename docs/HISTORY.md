@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-17: (오토파일럿 36회차, 디자인 루프) 메모 와이어프레임에 새 메모 없음. design-loop CI가 상세·Day를 못 찍던 원인 — ci_trip이 여행 없는 빈 일정 화면에서 "여행기록"을 무조건 탭, ci_deep이 목록 로딩 전 좌표 탭 — 을 흐름 수정 + place-card testID로 고침(cea8f79). ⑧ 내 정보 남은 차이(로고 줄 알림 아이콘 중복 제거, 여백 4/12/32, 아이콘 20) autopilot/dl-settings 1496c76 → design-loop 0e8a99b. tsc 0·토큰 점검 통과, CI 대기.
 - 2026-12-17: (오토파일럿 34회차, 디자인 루프 1바퀴 #155) 와이어프레임 v1의 오늘·둘러보기 허브·니루톡 목록·내 정보 4화면을 autopilot/design-loop에 코딩(하위 에이전트 4개, 3247f96·8fc5585, tsc 0·jest 40·토큰 점검 통과, 에뮬레이터 50103844181 외). 와이어프레임과 다른 곳(모서리 16 단계 없음→20, 위젯 테두리 vs 회색 면, 둘러보기 다른 도시 길·편의점 칩, 니루톡 '톡' 접미사·글쓰기 버튼 모양, 내 정보 회색 바탕 규칙)은 사용자 질문. 관리자가 스크린샷을 못 봐서(Supabase 403) 서버 GET /autopilot/shot-file → 결재 #259(autopilot/shot-file-34). 시안 B 에뮬레이터 실패는 이미지 내려받기 오류라 재실행.
 - 2026-12-17: (와이어프레임 v1 ① 오늘) autopilot/dl-today — 홈을 제목 t2 → 레드 테두리 강조 카드 하나(단계별 D-N/N일차/후기/만들기) → 첫날 일정 → 환율·날씨 2열 칸 → (56) 여행자 사진 → 가볼 곳 순으로. foundation에 `tabular`·`figure.hero`(44) 추가. 실기기 미확인.
 - 2026-12-17: (사용자 시안 보드 '시안 B 수정하기') autopilot/ia-b-sync에 master 114커밋 합침(충돌 36파일) + 홈 단계 카드(ia-a)·둘러보기 허브 정리(ia-a)·타비톡 질문 먼저(C 탭 순서를 master판에)·내 정보 목록형, dark-mode-light·ds-text-one·tokens-4screens·icon-outline·empty-state-one 합침. 일정은 B 그대로.
