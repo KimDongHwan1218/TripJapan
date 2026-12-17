@@ -94,7 +94,7 @@
 
 ## 대기열이 비었을 때 가져올 일(사용자가 잠시 멈춰 둔 것, 위에서부터)
 
-**2026-12-17 사용자 #150·#155: master는 당분간 바꾸지 않는다 — 디자인 깎기 루프.** ① 디자인을 스스로·사용자 피드백대로 와이어프레임·아티팩트로 다듬고(시안·스크린샷 탭 `POST /assets`) ② 디자인 브랜치(autopilot/design-loop, 시안 B autopilot/ia-b-sync에서 시작)에서 코딩 → 에뮬레이터 CI 스크린샷 → 와이어프레임과 최대한 같게, 다르면 이유 분석 후 다시 고침 — 이걸 반복. 기준 문서 docs/research/ux-diagnosis.md(F·G·H절), 와이어프레임 v1 https://claude.ai/artifact/CuMNnzq9PtXHhXh68wWWxH. 아래 목록의 다른 코드 작업은 보류.
+**2026-12-17 사용자 #150·#155: master는 당분간 바꾸지 않는다 — 디자인 깎기 루프.** ① 디자인을 스스로·사용자 피드백대로 와이어프레임·아티팩트로 다듬고(시안·스크린샷 탭 `POST /assets`) ② 디자인 브랜치(autopilot/design-loop, 시안 B autopilot/ia-b-sync에서 시작)에서 코딩 → 에뮬레이터 CI 스크린샷 → 와이어프레임과 최대한 같게, 다르면 이유 분석 후 다시 고침 — 이걸 반복. 기준 문서 docs/research/ux-diagnosis.md(F·G·H절), 와이어프레임 v1 https://claude.ai/artifact/CuMNnzq9PtXHhXh68wWWxH. **메모로 고치는 와이어프레임**(사용자 #163, 35회차): https://claude.ai/artifact/CaafmTLJWPukmunf5ymRxs — 사용자가 화면 아래 메모를 남기면 페이지가 직접 Claude에게 물어 고치고 새 판으로 저장(채팅·결재 없음). 관리자는 회차 시작 때 이 아티팩트를 read해서 맨 아래 「메모 기록」(state.memos 중 applied 칸 없는 것)과 바뀐 화면을 design-loop 코드에 옮기고, 옮긴 메모엔 applied(커밋)를 적어 다시 게시한다. 아래 목록의 다른 코드 작업은 보류.
 
 1. 리듬: 구역 간격 토큰(8/32/56)과 Section 컴포넌트 — 시스템 먼저(docs/DESIGN.md), 화면 적용은 하나씩
 2. 리듬: 옛 헤더 화면 16개를 새 헤더로(목록은 docs/HISTORY.md 2026-11-26 리듬 점검) — 한 회차에 2~3개

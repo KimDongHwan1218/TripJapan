@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-17: (오토파일럿 35회차) 승인 #243·#259·#260 서버 main 배포(023590e, 테스트 63 — 클라우드 push 성공). #163 메모로 고치는 와이어프레임 아티팩트(https://claude.ai/artifact/CaafmTLJWPukmunf5ymRxs, artifact+sample 기능). 배포된 GET /autopilot/shot-file로 design-loop 에뮬레이터 스크린샷을 관리자가 직접 봄 → 첫 탭 홈→오늘(design-loop 165c9b1), 34회차에 push 안 된 장소 상세·일정 Day 다시 코딩(하위 에이전트).
 - 2026-12-17: (오토파일럿 32회차 후반) 사용자 #138 글자 역할표·여백 3층·화면별 우선순위(ux-diagnosis G절), #144 설명은 구조가 대신(H절), #149 진단을 아티팩트로 시안·스크린샷 탭에(https://claude.ai/artifact/VkFuNFmuq3pz5HFoFCZruR), #150 코드 보류·디자인 집중 → 와이어프레임 v1 8화면(https://claude.ai/artifact/CuMNnzq9PtXHhXh68wWWxH). #151 탈퇴는 '가'(글 남기기) — 코드 재개 때. #143 브런치북은 brunch.co.kr 네트워크 막힘.
 - 2026-12-17: (오토파일럿 33회차, 15:34 예약 실행 — 다른 관리자 세션과 동시 실행돼 사용자에게 알림) #138 글자 역할 13개·근접 여백 칸을 홈·장소 상세에 적용 → autopilot/type-space-33(94ea236, 결재 #253, docs/research/type-space.md). 시안 B CI 실패는 master 합칠 때 섞인 D의 타비톡 탭 숨김 탓 → ae2aa91(CI 50090607882). #135 와이어프레임 L1 15장 → autopilot/wireframe-l1-33(ec8aabe, 결재 #256). #243 탈퇴는 고르기 #249 답 대기라 보류.
 - 2026-12-17: (오토파일럿 32회차) #121 시안 B 수정(#248) autopilot/ia-b-sync 053c9a0(master 합침+선택 22개, CI 50086883332). 사용자 #130~#135 UX 전체 진단 → docs/research/ux-diagnosis.md(9996a3d, 코드 수정 없음, F 와이어프레임 틀), 와이어프레임 시안은 다음 회차. DESIGN.md에 장소 상세 '아래 고정 버튼 줄' vs '하단 고정 버튼 없음' 모순 있음(진단 중 발견).
