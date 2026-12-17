@@ -4,10 +4,9 @@ import Text from "@/components/ui/Text";
 import { Button, Chip, FadeUp, IconBtn, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
 import Spinner from "@/components/ui/Spinner";
 import { mix, PhotoCard, t } from "@/components/mix";
-import { corner, rhythm, tabular, ui } from "@/styles/foundation";
+import { corner, medium, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
-import { getScheduleSubtitle } from "@/domain/schedule";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
 import type { RouteInfo } from "@/hooks/useRouteInfo";
@@ -23,7 +22,9 @@ import { hasJapanese } from "@/utils/korean";
 // "길게 눌러 순서를 바꾸세요" 같은 상시 안내는 두지 않는다 — 순서 바꾸기는 편집 화면(SortableScheduleList)에서 그대로.
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
-// 시간 열 폭 48(와이어프레임 .time) — 시간이 없는 줄도 같은 폭을 비워 장소명이 한 줄로 세로 정렬됨
+// 시간 열 폭 48(와이어프레임 .time). 그날 시간이 하나라도 있으면 열을 두고 시간 없는 줄엔 '–'를 넣어 세로 정렬을 지킴.
+// 그날 시간이 하나도 없으면 열을 통째로 뺌 — 예전엔 빈 48 칸이 남아 장소명이 이유 없이 오른쪽으로 밀려 보였음(2026-12-17 에뮬레이터).
+// 순번 숫자는 지도 핀 번호와 겹쳐 보이지만 좌표 없는 일정이 섞이면 번호가 어긋나서(ScheduleMap 17회차 주석) 쓰지 않음
 const TIME_W = spacing.xxxl;
 // 작은 지도 높이 — 목록이 첫 화면에 4줄은 보이게(와이어프레임 120)
 const MAP_H = 120;
@@ -45,6 +46,7 @@ type TripMapProps = {
   mapRef: React.RefObject<any>;
   mapSchedules: Schedule[];
   routeInfo: RouteInfo | null;
+  categoryLabels: Record<number, string>;
   onEditDay: (tripDayId: number, date: string) => void;
   onPressViewHistory: () => void;
 };
@@ -64,6 +66,7 @@ export function TripMap(p: TripMapProps) {
     return sg && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? `${sg.duration} · ${sg.distance}` : null;
   };
   const edit = () => cur && p.onEditDay(cur.day.id, cur.day.date);
+  const hasTimeCol = list.some((x) => time(x) != null);
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -87,18 +90,25 @@ export function TripMap(p: TripMapProps) {
         <View>
           {list.map((item, i) => {
             const st = states[i];
-            const sub = getScheduleSubtitle(item);
+            // 둘째 줄은 "종류"만(와이어프레임 "관광 · 메모 1"). 예전엔 notes에 저장된 주소(영어·우편번호)가 나와 한 줄을 차지했음 — 주소는 상세에서 봄.
+            // 메모 개수는 아직 일정에 메모 칸이 없어(notes는 주소 저장용) 붙이지 않음
+            const sub = p.categoryLabels[item.id];
             const move = i < list.length - 1 ? seg(i) : null;
+            const prevMove = i > 0 ? seg(i - 1) : null;
             return (
               <React.Fragment key={item.id}>
-                <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
-                  <Text style={[s.time, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? (st === "now" ? "다음" : "")}</Text>
+                {/* 이동 구간이 붙는 쪽만 세로 여백을 2로 줄여 두 장소를 한 묶음으로. 예전엔 구간 줄에 음수 여백(-10)을 줘서
+                    다음 줄(Press 배경)이 구간 글자를 덮고 위 줄 주소와도 겹쳐 반쯤 잘렸음(2026-12-17 에뮬레이터) */}
+                <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={[s.row, !!prevMove && s.rowAfterMove, !!move && s.rowBeforeMove]}>
+                  {hasTimeCol ? (
+                    <Text style={[s.time, !time(item) && s.timeDone, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? (st === "now" ? "다음" : "–")}</Text>
+                  ) : null}
                   <View style={s.rowText}>
                     <Text style={[type.t5, st === "done" && s.timeDone]} numberOfLines={2}>{item.activity}</Text>
                     {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
                   </View>
                 </Press>
-                {move ? <Text style={[type.t7, tabular, s.move]}>도보 {move}</Text> : null}
+                {move ? <Text style={[type.t7, tabular, s.move, !hasTimeCol && s.moveNoTime]}>도보 {move}</Text> : null}
               </React.Fragment>
             );
           })}
@@ -215,11 +225,15 @@ const s = StyleSheet.create({
   // 줄: 시간 열(48, 숫자 폭 고정) + 12 + 장소명. 구분선 없이(와이어프레임 border:0) 세로 12
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: mix.gutter },
   rowText: { flex: 1, minWidth: 0 },
-  time: { ...type.t6, ...tabular, width: TIME_W, color: ui.ink },
+  // 와이어프레임 시간 열: 14 · 500 · 고정폭 숫자
+  time: { ...type.t6, ...tabular, ...medium, width: TIME_W, color: ui.ink },
   timeNow: { color: ui.red },
   timeDone: { color: ui.sub },
-  // 이동 구간: 장소명 시작선(48 + 12)에 맞추고 위아래 줄에 2로 붙여 두 장소를 잇는 묶음으로 읽히게
-  move: { paddingLeft: mix.gutter + TIME_W + spacing.md, paddingRight: mix.gutter, marginTop: -spacing.md + spacing.xxs, marginBottom: -spacing.md + spacing.xxs },
+  rowAfterMove: { paddingTop: spacing.xxs },
+  rowBeforeMove: { paddingBottom: spacing.xxs },
+  // 이동 구간: 장소명 시작선(48 + 12)에 맞춘 보통 흐름의 한 줄 — 겹침 없이 위아래 줄 패딩(2)만으로 붙임
+  move: { paddingLeft: mix.gutter + TIME_W + spacing.md, paddingRight: mix.gutter },
+  moveNoTime: { paddingLeft: mix.gutter },
   // 위 줄의 세로 패딩 12가 곧 와이어프레임의 g12 — 줄이 없는 날만 지도와 12 띄움
   addDashed: { marginHorizontal: mix.gutter, paddingVertical: spacing.md - spacing.xxs, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: ui.lineStrong, alignItems: "center" },
   addAlone: { marginTop: spacing.md },
