@@ -59,7 +59,9 @@ appId: com.hwan1218.tripjapan
 - tapOn: "오늘 .*"
 - tapOn: "오늘 .*"
 - takeScreenshot: ci_t2_trip_dates_picked
-- tapOn: "여행 만들기"
+# 2026-12-17 와이어프레임 ⑥: 버튼 글자가 '여행 만들기' → '완료'로 바뀜. 글자는 또 바뀔 수 있어 testID로 누름(AddTripModal)
+- tapOn:
+    id: "trip-create-submit"
 # 그래도 시스템 권한 창이 뜨면 허용(에뮬레이터 언어에 따라 영어·한국어)
 - tapOn:
     text: "(?i)(while using the app|앱 사용 중에만 허용|allow)"

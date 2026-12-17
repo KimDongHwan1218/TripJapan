@@ -252,6 +252,7 @@ export function Button({
   loading,
   style,
   outerStyle,
+  testID,
 }: {
   label: string;
   onPress?: () => void;
@@ -263,6 +264,8 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   /** 부모 줄 안에서의 크기(flex: 1로 나눠 갖기 등) — style은 안쪽 박스라 flex가 안 먹음(2026-12-17 상세 행동 줄이 글자 폭으로 줄어 있었음) */
   outerStyle?: StyleProp<ViewStyle>;
+  /** maestro CI가 찾는 이름 — 버튼 글자가 바뀌어도 흐름이 깨지지 않게(여행 만들기 '여행 만들기'→'완료', 2026-12-17) */
+  testID?: string;
 }) {
   const fill = variant === "fill";
   const line = variant === "line";
@@ -270,7 +273,7 @@ export function Button({
   const fg = fill ? colors.textInverse : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
   const bg = fill ? kit.red : kakao ? social.kakao.bg : line ? "transparent" : kit.weak;
   return (
-    <Press onPress={onPress} disabled={disabled || loading} outerStyle={outerStyle} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
+    <Press onPress={onPress} disabled={disabled || loading} outerStyle={outerStyle} testID={testID} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : icon ? (
