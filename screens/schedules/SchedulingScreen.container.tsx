@@ -13,6 +13,8 @@ import { ENV } from "@/config/env";
 import AddTripModal from "./components/AddTripModal";
 import type { TripCity } from "@/constants/cities";
 import { ymd } from "@/domain/scheduleStatus";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import { useScheduleCategories } from "./hooks/useScheduleCategories";
 
 type DaySchedule = {
   day: TripDay;
@@ -140,6 +142,13 @@ export default function SchedulingScreenContainer() {
     [mapSchedules]
   );
   const routeInfo = useRouteInfo(routeCoordinates, "walking");
+  // 목록 둘째 줄 "관광" 같은 종류 이름(일정 id → 이름). 종류 표에 없는 값(시설 등)은 비움
+  const categoryOf = useScheduleCategories(currentDay?.schedules);
+  const categoryLabels: Record<number, string> = {};
+  for (const s of currentDay?.schedules ?? []) {
+    const label = PLACE_CATEGORY_LABEL[categoryOf(s) ?? ""];
+    if (label) categoryLabels[s.id] = label;
+  }
 
   const handleSelectDay = (idx: number) => {
     setCurrentDayIndex(idx);
@@ -174,6 +183,7 @@ export default function SchedulingScreenContainer() {
         mapRef={mapRef}
         mapSchedules={mapSchedules}
         routeInfo={routeInfo}
+        categoryLabels={categoryLabels}
         onEditDay={handleEditDay}
         onPressViewHistory={handlePressViewHistory}
         onPressCity={setCreateCity}

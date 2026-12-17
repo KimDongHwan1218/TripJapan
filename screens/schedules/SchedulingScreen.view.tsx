@@ -22,6 +22,8 @@ type Props = {
   mapRef: React.RefObject<any>;
   mapSchedules: Schedule[];
   routeInfo: RouteInfo | null;
+  /** 일정 id → 장소 종류 이름("관광" 등). 목록 둘째 줄 */
+  categoryLabels: Record<number, string>;
   onEditDay: (tripDayId: number, date: string) => void;
   onPressViewHistory: () => void;
   onPressCity: (city: TripCity) => void;
@@ -73,6 +75,7 @@ export default function SchedulingScreenView(p: Props) {
       mapRef={p.mapRef}
       mapSchedules={p.mapSchedules}
       routeInfo={p.routeInfo}
+      categoryLabels={p.categoryLabels}
       onEditDay={p.onEditDay}
       onPressViewHistory={p.onPressViewHistory}
     />

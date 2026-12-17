@@ -40,6 +40,8 @@ export const text = {
 // 숫자 — 자릿수 폭을 고정해(tabular) D-12·912원·10:30이 바뀌어도 글자가 좌우로 흔들리지 않게.
 // hero는 화면에 하나뿐인 큰 숫자(홈 D-N 카드) — 디자인 시스템 D7 "큰 숫자 40/48 예외"의 사이 값, 와이어프레임 v1 기준 44.
 export const tabular: TextStyle = { fontVariant: ["tabular-nums"] };
+// 단계(t1~t8) 굵기 400·600 사이 — 일정 Day 시간 열(와이어프레임 ⑤ 14·500)처럼 숫자를 본문보다 살짝 세울 때만
+export const medium: TextStyle = { fontWeight: "500" };
 export const figure = {
   hero: { fontSize: 44, lineHeight: 52, fontWeight: "700", color: ui.ink, fontVariant: ["tabular-nums"] } as TextStyle,
 } as const;
