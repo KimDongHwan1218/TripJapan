@@ -173,6 +173,7 @@ export default function DetailScreenContainer() {
   // 다녀오기 전 여행(PRE·ONGOING)이 있고 좌표가 있는 장소면 주 버튼이 담기, 리뷰 쓰기는 리뷰 구역 글자 버튼으로
   const { activeTrip, tripDays, schedules, addSchedule } = useTrip();
   const canPlan = !!activeTrip && getTripPhase(activeTrip).status !== "POST" && !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
+  const plannable = !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
   const placeName = place?.name_ko || place?.name || "";
   const inDay = canPlan ? tripDays.findIndex((d) => schedules.some((x) => x.trip_day_id === d.id && ((typeof place?.id === "number" && x.place_id === (place.id as any)) || x.place_name === placeName))) : -1;
   // 이미 담긴 날을 다시 누르거나 요청 중 연타하면 같은 일정이 두 번 들어갔음(17회차 버그 찾기) → 담긴 날·요청 중엔 무시
@@ -203,6 +204,16 @@ export default function DetailScreenContainer() {
       planDays={canPlan ? tripDays.map((d, i) => { const x = new Date(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
       plannedDay={inDay}
       onAddToDay={canPlan ? addToDay : undefined}
+      // 담을 수 있는 장소인데 다녀오기 전 여행이 없으면 — 담을 날이 없어 일정 탭(여행 만들기)으로 보냄.
+      // 예전엔 이때 주 버튼이 리뷰 쓰기로 바뀌어 "이 장소를 내 여행에"라는 출구가 사라졌음
+      onGoPlan={
+        !canPlan && plannable
+          ? () => {
+              showToast("여행을 먼저 만들면 일정에 담을 수 있어요", "info");
+              navigation.getParent()?.navigate("일정" as never);
+            }
+          : undefined
+      }
       walk={walk}
       me={km !== null && km <= 300 ? me : null}
       // 300km 넘으면(일본 밖, 여행 준비 중) 거리는 의미가 없어 숨김
