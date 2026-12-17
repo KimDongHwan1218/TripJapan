@@ -44,7 +44,7 @@ const TABS: TabConfig[] = [
 ];
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일정: "schedule", 타비톡: "talk-hidden", 검색: "search", 설정: "settings" };
+const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일정: "schedule", 타비톡: "talk", 검색: "search", 설정: "settings" };
 
 // 작성·편집 화면은 입력에 집중하도록 탭바를 숨김
 const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen"]);
@@ -69,8 +69,7 @@ export default function MainTabs() {
 
       {/* 안드로이드 뒤로 = 지나온 탭으로. 기본값(firstRoute)은 어느 탭에서든 홈으로 가서 '뒤로가 지나온 화면으로'가 안 됐음(21회차 점검표, 시안 D와 같은 값) */}
       <Tab.Navigator
-        // 시안 D: 타비톡은 탭 버튼이 없고 둘러보기 [여행자 이야기] 칸으로 들어감. 기본값(firstRoute)이면 거기서 안드로이드 뒤로가
-        // 둘러보기가 아니라 홈으로 튐(17회차 점검) → 지나온 탭 순서대로 돌아가게
+        // 시안 B는 타비톡 탭이 보임(시안 D처럼 숨기지 않음 — master 합칠 때 D의 숨김이 딸려와 CI가 tab-talk을 못 찾았음)
         backBehavior="history"
         screenOptions={{
           headerShown: false,
@@ -89,7 +88,7 @@ export default function MainTabs() {
             key={name}
             name={name}
             component={component}
-            options={({ route, navigation }) => ({
+            options={({ route }) => ({
               // UI 자동화(Maestro)용 고유 ID — 글자 "홈"으로 찾으면 안드로이드 시스템 홈 버튼(접근성 이름 "홈")을 눌러버림
               tabBarAccessibilityLabel: label,
               tabBarButtonTestID: `tab-${TAB_TEST_ID[name]}`,
@@ -97,9 +96,8 @@ export default function MainTabs() {
                 HIDE_TABBAR.has(getFocusedRouteNameFromRoute(route) ?? "")
                   ? { display: "none" as const }
                   : tabBarStyle,
-              ...(name === "타비톡" ? { tabBarItemStyle: { display: "none" as const } } : null),
               tabBarIcon: ({ focused: f, color: c }) => {
-                const focused = f || (name === "검색" && onTalk(navigation));
+                const focused = f;
                 const color = focused ? colors.primary : c;
                 return (
                 <Ionicons
@@ -110,7 +108,7 @@ export default function MainTabs() {
                 );
               },
               tabBarLabel: ({ focused: f, color: c }) => {
-                const focused = f || (name === "검색" && onTalk(navigation));
+                const focused = f;
                 const color = focused ? colors.primary : c;
                 return (
                 <Text
@@ -129,12 +127,6 @@ export default function MainTabs() {
       </Tab.Navigator>
     </>
   );
-}
-
-// 지금 탭 라우트가 타비톡인지 — 시안 D에서 타비톡은 둘러보기의 한 칸이라 탭 바는 둘러보기를 켠다
-function onTalk(navigation: any): boolean {
-  const st = navigation.getState?.();
-  return !!st && st.routes[st.index]?.name === "타비톡";
 }
 
 const styles = StyleSheet.create({

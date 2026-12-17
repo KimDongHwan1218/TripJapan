@@ -25,7 +25,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 - takeScreenshot: ci_04_talk
 - tapOn:
     id: "tab-search"

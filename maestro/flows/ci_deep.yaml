@@ -123,7 +123,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:
@@ -137,7 +137,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 # 타비톡 글 검색(#85가 합쳐진 뒤부터 보임 — 없으면 건너뜀)
 - runFlow:
     when:
@@ -154,7 +154,7 @@ appId: com.hwan1218.tripjapan
       - tapOn:
           id: "tab-search"
       - tapOn:
-          id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+          id: "tab-talk" # 시안 B: 타비톡 탭
 # 설정 하위 화면·글쓰기(2026-12-03 오토파일럿 11회차) — 결재 대기 중 설정 고침·글쓰기 헤더(#98)는 CI가 안 지나가서 스크린샷이 없었음.
 # 각 화면은 찍고 설정 탭을 두 번 눌러 첫 화면으로(back 금지). 글쓰기는 아무것도 올리지 않고 탭으로 빠져나옴 — 마지막에 둬서 실패해도 앞 장들은 남음.
 - tapOn:
@@ -281,7 +281,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 - tapOn:
     text: "내 프로필"
     optional: true
@@ -295,13 +295,13 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 - tapOn:
     id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 - tapOn:
     text: "글쓰기"
     optional: true
