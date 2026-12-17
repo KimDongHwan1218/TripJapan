@@ -2,13 +2,13 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Asset, Button, FadeUp, kit, Press, Top, type } from "@/components/kit";
-import { mix, PhotoCard, t } from "@/components/mix";
+import { Asset, Button, FadeUp, kit, Press, Top } from "@/components/kit";
+import { mix, PhotoCard } from "@/components/mix";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getWeatherInfo, weatherIconColor } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
-import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, role, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange } from "./homeShared";
@@ -69,16 +69,16 @@ export default function HomeScreenView(p: HomeProps) {
       <Top background={mix.bg} />
       <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         <FadeUp index={0}>
-          <Text style={[type.t2, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
+          <Text style={[role.headline, { paddingHorizontal: kit.gutter }]}>{headline}</Text>
 
           {trip ? (
             <>
               {/* 1순위: 내 여행 — 언제·얼마나 채웠나. 준비 진행도가 다음 할 일을 알려 줌 */}
               <Press onPress={p.onPressMyTrip} style={s.trip} scaleTo={0.98} accessibilityLabel="내 여행 보기">
                 <Asset image={(CITY_META[trip.city as TripCity] ?? CITY_META.Tokyo).image} size={56} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={type.t5}>{fmtTripRange(trip)}</Text>
-                  <Text style={t.sub}>
+                <View style={{ flex: 1, gap: rhythm.tight }}>
+                  <Text style={role.date}>{fmtTripRange(trip)}</Text>
+                  <Text style={role.meta}>
                     {p.plannedCount ? `${totalDays}일 중 ${p.filledDays}일 계획 · 장소 ${p.plannedCount}곳` : "아직 일정이 비어 있어요"}
                   </Text>
                 </View>
@@ -95,7 +95,7 @@ export default function HomeScreenView(p: HomeProps) {
                       <View key={it.id} style={s.plan}>
                         <Text style={[s.planTime, st === "now" ? { color: colors.primary } : null]}>{hhmm(it.time) || `${i + 1}`}</Text>
                         <Text
-                          style={[type.t5, { flex: 1 }, st === "done" ? { color: kit.text3 } : st === "now" ? { color: colors.primary, fontWeight: "700" } : null]}
+                          style={[role.cardTitle, { flex: 1 }, st === "done" ? { color: kit.text3 } : st === "now" ? { color: colors.primary, fontWeight: "700" } : null]}
                           numberOfLines={1}
                         >
                           {it.activity || it.place_name}
@@ -104,22 +104,22 @@ export default function HomeScreenView(p: HomeProps) {
                     );
                   })
                 ) : (
-                  <Text style={t.sub}>가고 싶은 곳을 담으면 여기에 순서대로 보여요</Text>
+                  <Text style={role.meta}>가고 싶은 곳을 담으면 여기에 순서대로 보여요</Text>
                 )}
-                {p.todaySchedules.length > 4 ? <Text style={t.sub}>외 {p.todaySchedules.length - 4}곳</Text> : null}
-                <Button label={p.todaySchedules.length ? "일정 전체 보기" : "일정 채우기"} variant="weak" onPress={p.onPressMyTrip} style={{ marginTop: 12 }} />
+                {p.todaySchedules.length > 4 ? <Text style={role.meta}>외 {p.todaySchedules.length - 4}곳</Text> : null}
+                <Button label={p.todaySchedules.length ? "일정 전체 보기" : "일정 채우기"} variant="weak" onPress={p.onPressMyTrip} style={{ marginTop: rhythm.tight }} /* 줄 간격 12 + 4 = 16(group): 목록과 버튼은 한 구역 안의 다른 묶음 */ />
               </View>
             </>
           ) : p.tripLoading ? (
-            <View style={{ height: 160, marginTop: 12 }} />
+            <View style={{ height: 160, marginTop: rhythm.group }} />
           ) : (
             <>
               {/* 여행이 없을 땐 할 일이 하나뿐 — 만들기. 도시 사진은 그 첫 단계 */}
-              <View style={{ paddingHorizontal: kit.gutter, marginTop: 16 }}>
+              <View style={{ paddingHorizontal: kit.gutter, marginTop: rhythm.group }}>
                 <Button label="새 여행 만들기" onPress={p.onPressMyTrip} />
               </View>
-              <Text style={[s.blockTitle, { paddingHorizontal: kit.gutter, marginTop: 32 }]}>이맘때 가기 좋은 도시</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: kit.gutter, paddingTop: 12 }}>
+              <Text style={[s.blockTitle, { paddingHorizontal: kit.gutter, marginTop: rhythm.block }]}>이맘때 가기 좋은 도시</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: rhythm.item, paddingHorizontal: kit.gutter, paddingTop: rhythm.item }}>
                 {season.map(({ city, title }) => (
                   <PhotoCard key={city} style={{ width: 200 }} ratio={4 / 5} image={CITY_META[city].image} title={title} onPress={() => p.onPressCity(city)} />
                 ))}
@@ -130,7 +130,7 @@ export default function HomeScreenView(p: HomeProps) {
 
         {/* 2순위(선택지 4): 다른 여행자의 사진 — 타비톡 탭이 없는 시안 D에서 커뮤니티가 보이는 첫 자리 */}
         {photos.length > 0 && (
-          <FadeUp index={1} style={{ marginTop: 36, gap: 12 }}>
+          <FadeUp index={1} style={{ marginTop: trip ? rhythm.chapter : rhythm.block, gap: rhythm.item }}>
             <LinkTitle title="여행자들의 사진" onPress={p.onPressTaviTalk} />
             <PhotoStrip items={photos.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => p.onPressTaviTalkPost(post.id) }))} />
           </FadeUp>
@@ -159,19 +159,19 @@ export default function HomeScreenView(p: HomeProps) {
           <View style={s.row}>
             <Press onPress={p.onPressWeather} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="날씨">
               <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(p.city)} 날씨</Text>
+                <Text style={role.label}>{getCityLabel(p.city)} 날씨</Text>
                 <Ionicons name={weather.icon} size={iconSize.m} color={weatherIconColor(weather.icon)} />
               </View>
-              <Text style={type.t2}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
-              <Text style={t.sub}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
+              <Text style={role.number}>{p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}</Text>
+              <Text style={role.meta}>{weather.label || (p.weatherFailed ? "불러오지 못했어요" : "불러오는 중")}</Text>
             </Press>
             <Press onPress={p.onPressExchange} outerStyle={{ flex: 1 }} style={s.half} scaleTo={0.97} accessibilityLabel="환율">
               <View style={s.halfHead}>
-                <Text style={[t.sub, { color: ui.ink, fontWeight: "600" }]}>100엔</Text>
+                <Text style={role.label}>100엔</Text>
                 <Ionicons name="cash" size={iconSize.m} color={tones.green.fg} />
               </View>
-              <Text style={type.t2}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
-              <Text style={[t.sub, diff ? { color: up ? colors.danger : colors.fall } : null]}>
+              <Text style={role.number}>{p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}</Text>
+              <Text style={[role.meta, { fontVariant: role.figure.fontVariant }, diff ? { color: up ? colors.danger : colors.fall } : null]}>
                 {diff ? `어제보다 ${up ? "▲" : "▼"}${Math.abs(diff)}` : p.exchangeRate === null && p.exchangeRateFailed ? "불러오지 못했어요" : "오늘 환율"}
               </Text>
             </Press>
@@ -184,7 +184,7 @@ export default function HomeScreenView(p: HomeProps) {
         )}
 
         {/* 4순위: 일정에 담을 후보 — 여행 도시가 있으면 그 도시 */}
-        <FadeUp index={3} style={{ marginTop: 36, gap: 12 }}>
+        <FadeUp index={3} style={{ marginTop: rhythm.block, gap: rhythm.item }}>
           <LinkTitle title={trip ? `${getCityLabel(trip.city)}에서 가볼 곳` : "요즘 많이 찾는 곳"} onPress={openMore} />
           <PhotoTileRow>
             {tiles.map((pl) => (
@@ -205,16 +205,17 @@ export default function HomeScreenView(p: HomeProps) {
 }
 
 const s = StyleSheet.create({
-  trip: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: kit.gutter, marginTop: 16, padding: 16, borderRadius: corner.card, backgroundColor: ui.tint },
-  block: { paddingHorizontal: kit.gutter, marginTop: 28, gap: 10 },
-  blockTitle: { ...type.t5, fontWeight: "700" },
-  plan: { flexDirection: "row", alignItems: "center", gap: 12 },
-  planTime: { ...t.sub, width: 44, fontVariant: ["tabular-nums"] },
-  board: { paddingHorizontal: kit.gutter, paddingTop: 36, gap: 8 },
+  trip: { flexDirection: "row", alignItems: "center", gap: rhythm.item, marginHorizontal: kit.gutter, marginTop: rhythm.group, padding: rhythm.group, borderRadius: corner.card, backgroundColor: ui.tint },
+  // 구역 제목↔첫 줄도 줄↔줄도 12(item) — 제목은 크기·굵기로 구분되고, 목록이 한 덩어리로 읽힘
+  block: { paddingHorizontal: kit.gutter, marginTop: rhythm.block, gap: rhythm.item },
+  blockTitle: role.sectionTitle,
+  plan: { flexDirection: "row", alignItems: "center", gap: rhythm.item },
+  planTime: { ...role.time, width: 44 },
+  board: { paddingHorizontal: kit.gutter, paddingTop: rhythm.block, gap: rhythm.inner },
   row: { flexDirection: "row", gap: 8 },
   half: { padding: 18, gap: 2, borderRadius: corner.card, backgroundColor: ui.tint },
   halfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   small: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, borderRadius: corner.card, backgroundColor: ui.tint },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 52, paddingHorizontal: 8, borderRadius: corner.card, backgroundColor: ui.tint },
-  smallLabel: { ...t.sub, color: ui.ink, fontWeight: "600" },
+  smallLabel: { ...role.label, fontVariant: role.figure.fontVariant },
 });

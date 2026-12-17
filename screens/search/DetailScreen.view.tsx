@@ -13,7 +13,7 @@ import { Asset, BackButton, BottomCTA, Button, ListRow, Press, SquareButton, Sta
 import { mix, t } from "@/components/mix";
 import { tones } from "@/styles/tones";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { corner, float, iconSize, social, ui } from "@/styles/foundation";
+import { corner, float, iconSize, rhythm, role, social, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
@@ -48,10 +48,12 @@ type DetailProps = {
   onAddToDay?: (dayIndex: number) => void;
 };
 
-function Sec({ children }: { children: React.ReactNode }) {
+// space: 위 구역과의 거리. 설명·유튜버·리뷰처럼 성격이 다른 구역은 block(32),
+// 주소·영업 정보·출처처럼 '이 장소의 사실' 묶음끼리는 group(16) — 같은 간격이면 사실 정보가 흩어진 구역들로 읽혔음(#138)
+function Sec({ children, space = "block" }: { children: React.ReactNode; space?: "block" | "group" }) {
   return (
     <View style={s.secPlain}>
-      <View style={{ height: 28 }} />
+      <View style={{ height: rhythm[space] }} />
       {children}
     </View>
   );
@@ -172,16 +174,16 @@ export default function DetailView(p: DetailProps) {
           header={
             <View style={s.head}>
               <View style={s.titleRow}>
-                <Text style={[type.t2, { flex: 1 }]}>{title}</Text>
+                <Text style={[role.placeName, { flex: 1 }]} numberOfLines={2}>{title}</Text>
                 {/* 거리·길찾기는 이름 옆에 작게(2026-11-16 사용자). 가까우면 도보 시간, 멀면 거리. 구글 지도는 아이콘 하나 */}
                 <View style={s.reach}>
                   {p.walk ? (
                     <>
                       <Ionicons name="walk" size={iconSize.s} color={mix.ink} />
-                      <Text style={[t.sub, { color: mix.ink, fontWeight: "600" }]}>{p.walk.duration}</Text>
+                      <Text style={role.figure}>{p.walk.duration}</Text>
                     </>
                   ) : p.distanceKm !== null ? (
-                    <Text style={t.sub}>{formatKm(p.distanceKm)}</Text>
+                    <Text style={[role.figure, { color: ui.sub }]}>{formatKm(p.distanceKm)}</Text>
                   ) : null}
                   <Press onPress={() => openDirections(place)} style={s.gmaps} scaleTo={0.9} hitSlop={8} accessibilityLabel="구글 지도로 길찾기">
                     <GoogleMapsIcon size={iconSize.m} />
@@ -191,7 +193,7 @@ export default function DetailView(p: DetailProps) {
               {meta ? (
                 <View style={s.metaRow}>
                   {avg !== null ? <Stars value={avg} /> : null}
-                  <Text style={[t.sub, { flexShrink: 1 }]} numberOfLines={1}>{meta}</Text>
+                  <Text style={[role.meta, { flexShrink: 1, fontVariant: role.figure.fontVariant }]} numberOfLines={1}>{meta}</Text>
                 </View>
               ) : null}
             </View>
@@ -222,7 +224,7 @@ export default function DetailView(p: DetailProps) {
             ) : null}
             {description ? (
               <Sec>
-                <Text style={t.body}>{description}</Text>
+                <Text style={role.body}>{description}</Text>
               </Sec>
             ) : null}
 
@@ -232,13 +234,13 @@ export default function DetailView(p: DetailProps) {
               <Sec>
                 <View style={s.ytHead}>
                   <Asset icon="logo-youtube" color={ui.red} />
-                  <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{p.youtuberMeta.youtuber} 추천</Text>
+                  <Text style={[role.cardTitle, { flex: 1 }]} numberOfLines={1}>{p.youtuberMeta.youtuber} 추천</Text>
                 </View>
-                {ytNote ? <Text style={[t.body, { marginTop: 8 }]}>“{ytNote}”</Text> : null}
+                {ytNote ? <Text style={[role.body, { marginTop: rhythm.inner }]}>“{ytNote}”</Text> : null}
                 {videoUrl ? (
                   <Press onPress={() => openLink(videoUrl)} style={s.ytLink} accessibilityLabel={`${p.youtuberMeta.youtuber} 영상 보기`}>
                     <Ionicons name="play-circle" size={iconSize.m} color={mix.ink} />
-                    <Text style={[t.body, { flex: 1, color: mix.ink, fontWeight: "600" }]}>추천한 영상 보기</Text>
+                    <Text style={[role.label, { flex: 1 }]}>추천한 영상 보기</Text>
                     <Ionicons name="open-outline" size={iconSize.s} color={mix.sub} />
                   </Press>
                 ) : null}
@@ -246,11 +248,11 @@ export default function DetailView(p: DetailProps) {
             ) : null}
 
             {address ? (
-              <Sec>
+              <Sec space="group">
                 {address ? (
                   <Press onPress={() => copyAddress(place)} style={s.addr} accessibilityLabel="주소 복사">
                     <Asset icon="location" color={tones.blue.fg} />
-                    <Text style={[t.sub, { flex: 1, color: mix.ink }]}>{address}</Text>
+                    <Text style={[role.meta, { flex: 1, color: ui.ink }]}>{address}</Text>
                     <Ionicons name="copy-outline" size={iconSize.s} color={mix.sub} />
                   </Press>
                 ) : null}
@@ -258,12 +260,12 @@ export default function DetailView(p: DetailProps) {
             ) : null}
 
             {extra?.info?.length ? (
-              <Sec>
-                <View style={{ gap: 14 }}>
+              <Sec space="group">
+                <View style={{ gap: rhythm.group }}>
                   {extra.info.map((row) => (
-                    <View key={row.label} style={{ gap: 2 }}>
-                      <Text style={t.sub}>{row.label}</Text>
-                      <Text style={t.body}>{row.value}</Text>
+                    <View key={row.label} style={{ gap: rhythm.tight }}>
+                      <Text style={role.meta}>{row.label}</Text>
+                      <Text style={role.body}>{row.value}</Text>
                     </View>
                   ))}
                 </View>
@@ -272,14 +274,14 @@ export default function DetailView(p: DetailProps) {
 
             {/* 공개 자료로 모은 정보라 실시간 상태가 아님 — 좌표 기준·확인일·출처를 숨기지 않음 */}
             {extra ? (
-              <Sec>
-                <View style={{ gap: 4 }}>
-                  {extra.coordinate_note ? <Text style={t.sub}>지도 위치: {extra.coordinate_note}</Text> : null}
-                  {extra.status ? <Text style={t.sub}>{extra.status}</Text> : null}
-                  {extra.checked_on ? <Text style={t.sub}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
+              <Sec space="group">
+                <View style={{ gap: rhythm.tight }}>
+                  {extra.coordinate_note ? <Text style={role.meta}>지도 위치: {extra.coordinate_note}</Text> : null}
+                  {extra.status ? <Text style={role.meta}>{extra.status}</Text> : null}
+                  {extra.checked_on ? <Text style={[role.meta, { fontVariant: role.figure.fontVariant }]}>{extra.checked_on} 확인. 현장 상황은 다를 수 있어요.</Text> : null}
                   {extra.sources?.[0] ? (
                     <Press onPress={() => openLink(extra.sources![0])} style={s.addr} accessibilityLabel="출처 보기">
-                      <Text style={[t.sub, { color: mix.ink }]}>출처 보기</Text>
+                      <Text style={[role.meta, { color: ui.ink }]}>출처 보기</Text>
                       <Ionicons name="open-outline" size={iconSize.s} color={mix.ink} />
                     </Press>
                   ) : null}
@@ -290,17 +292,17 @@ export default function DetailView(p: DetailProps) {
             {p.onPressWriteReview && (
               <Sec>
                 {avg !== null ? (
-                  <View style={[s.metaRow, { marginBottom: 12 }]}>
+                  <View style={[s.metaRow, { marginBottom: rhythm.item }]}>
                     <Stars value={avg} size={18} />
-                    <Text style={t.section}>{`${avg.toFixed(1)} · 리뷰 ${place.reviews.length}`}</Text>
+                    <Text style={[role.sectionTitle, { fontVariant: role.figure.fontVariant }]}>{`${avg.toFixed(1)} · 리뷰 ${place.reviews.length}`}</Text>
                   </View>
                 ) : (
-                  <Text style={[t.section, { marginBottom: 12 }]}>리뷰</Text>
+                  <Text style={[role.sectionTitle, { marginBottom: rhythm.item }]}>리뷰</Text>
                 )}
-                {p.onAddToDay && !p.hasMyReview ? <View style={{ alignSelf: "flex-start", marginBottom: 8 }}><TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View> : null}
-                <View style={{ gap: 8 }}>
+                {p.onAddToDay && !p.hasMyReview ? <View style={{ alignSelf: "flex-start", marginBottom: rhythm.inner }}><TextLink label="리뷰 쓰기" onPress={p.onPressWriteReview} /></View> : null}
+                <View style={{ gap: rhythm.inner }}>
                   {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
-                  {place.reviews.length === 0 ? <Text style={t.sub}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
+                  {place.reviews.length === 0 ? <Text style={role.meta}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
                   {place.reviews.map((r) => (
                     <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
                   ))}
@@ -333,7 +335,7 @@ export default function DetailView(p: DetailProps) {
       <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
         <Pressable style={s.dim} onPress={() => setPicking(false)} accessibilityLabel="닫기" />
         <View style={[s.pick, { paddingBottom: insetsBottom + 16 }]}>
-          <Text style={[type.t4, { paddingHorizontal: 20, paddingBottom: 8 }]}>며칠차에 담을까요?</Text>
+          <Text style={[type.t4, { paddingHorizontal: mix.gutter, paddingBottom: rhythm.inner }]}>며칠차에 담을까요?</Text>
           {(p.planDays ?? []).map((label, i) => (
             <ListRow key={label} title={label} right={i === p.plannedDay ? <Text style={t.sub}>담겨 있음</Text> : undefined} onPress={i === p.plannedDay ? undefined : () => { setPicking(false); p.onAddToDay?.(i); }} />
           ))}
@@ -353,19 +355,20 @@ const s = StyleSheet.create({
   pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 20 },
   ytHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   ytLink: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: corner.control, backgroundColor: ui.tint },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: rhythm.tight },
   moreCover: { ...StyleSheet.absoluteFillObject, borderRadius: corner.control, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: mix.bg },
-  head: { paddingHorizontal: mix.gutter, paddingBottom: 12 },
+  head: { paddingHorizontal: mix.gutter, paddingBottom: rhythm.group },
   secPlain: { paddingHorizontal: mix.gutter },
   counter: { paddingHorizontal: 12, height: 40, borderRadius: corner.full, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center" },
-  counterText: { ...t.cap, color: colors.textWhite },
+  counterText: { ...t.cap, color: colors.textWhite, fontVariant: role.figure.fontVariant },
   floatRow: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
   photoRow: { paddingHorizontal: mix.gutter, gap: 8, paddingTop: 4 },
   photo: { width: 240, height: 180, borderRadius: corner.control, backgroundColor: ui.tint },
   addr: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  reach: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
+  // 이름 첫 줄 높이(행간 29)와 지도 버튼(32)이 거의 같아 위쪽 정렬만으로 첫 줄에 맞음(예전 marginTop 6은 t2 기준 보정)
+  reach: { flexDirection: "row", alignItems: "center", gap: rhythm.tight },
   gmaps: { width: 32, height: 32, marginLeft: 4, borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, alignItems: "center", justifyContent: "center" },
 });

@@ -7,6 +7,7 @@
 
 import { colors } from "./colors";
 import { radius } from "./radius";
+import type { TextStyle } from "react-native";
 
 export const ui = {
   ink: "#191C20", // 제목·주요 값
@@ -39,11 +40,39 @@ export const text = {
 // 세로 리듬은 세 칸만(2026-11-26 리듬 점검: 화면마다 구역 간격이 12~36 손 숫자라 흐름이 끊김).
 // inner=구역 제목과 내용 사이, block=구역과 구역 사이, chapter=성격이 바뀌는 큰 묶음 사이(정보 층 → 표현 층 등).
 // 화면에서 구역 간격을 숫자로 쓰지 말고 kit Section을 쓴다.
+// tight·item·group은 구역 '안'의 간격(2026-12-17 사용자 #138, docs/research/type-space.md): 가까울수록 같은 정보로 읽힌다(근접).
+// 안쪽 간격은 항상 바깥보다 작게 — tight 4 < inner 8 < item 12 < group 16 < block 32 < chapter 56.
 export const rhythm = {
+  tight: 4, // 한 덩어리 안의 줄(이름↔메타, 라벨↔값)
   inner: 8,
+  item: 12, // 목록 줄과 줄 사이
+  group: 16, // 같은 구역 안의 작은 묶음(내용↔버튼, 사실 정보끼리)
   block: 32,
   chapter: 56,
 } as const;
+
+// 글자 역할(2026-12-17 사용자 #138 "AI 디자인은 글자 역할마다 자간·행간을 다듬지 않는다", 근거 docs/research/type-space.md).
+// 크기는 t1~t8 단계 그대로 쓰고, 역할에 따라 행간·자간·숫자 모양만 다르게 한다.
+// - 자간: 클수록 좁게, 작을수록 0에 가깝게(애플 SF 자간표·한글 조판 관행). 예전엔 모든 글자에 -2.5% 하나 — 12px 메타까지 붙어 보였음.
+// - 행간: 한 줄짜리 제목은 약 130%, 여러 줄 읽는 본문은 약 157%(한글은 글자 면이 꽉 차서 라틴보다 넓게).
+// - 숫자(시간·날짜·가격·기온·거리): tabular-nums — 자릿수 폭이 같아 줄이 맞고, 값이 바뀌어도 글자가 흔들리지 않음.
+// 적용: 홈·장소 상세(2026-12-17). 다른 화면은 아직 t1~t8 + Text의 -2.5%.
+const TNUM: TextStyle["fontVariant"] = ["tabular-nums"];
+export const role = {
+  headline: { fontSize: 22, lineHeight: 30, fontWeight: "700", letterSpacing: -0.6, color: ui.ink }, // 홈 첫 문장(두 줄)
+  placeName: { fontSize: 22, lineHeight: 29, fontWeight: "700", letterSpacing: -0.55, color: ui.ink }, // 상세의 주인공(2줄까지)
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.4, color: ui.ink },
+  cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: "600", letterSpacing: -0.25, color: ui.ink }, // 카드·목록 항목 이름
+  body: { fontSize: 14, lineHeight: 22, fontWeight: "400", letterSpacing: -0.15, color: ui.body }, // 여러 줄 읽는 글
+  meta: { fontSize: 13, lineHeight: 18, fontWeight: "400", letterSpacing: -0.1, color: ui.sub }, // 보조 정보(종류·리뷰 수·안내)
+  label: { fontSize: 13, lineHeight: 18, fontWeight: "600", letterSpacing: -0.1, color: ui.ink }, // 작은 칸 안의 이름
+  time: { fontSize: 13, lineHeight: 18, fontWeight: "600", letterSpacing: 0, color: ui.sub, fontVariant: TNUM }, // 09:30
+  date: { fontSize: 16, lineHeight: 22, fontWeight: "600", letterSpacing: -0.2, color: ui.ink, fontVariant: TNUM }, // 12.20 – 12.24
+  figure: { fontSize: 13, lineHeight: 18, fontWeight: "600", letterSpacing: 0, color: ui.ink, fontVariant: TNUM }, // 줄 안 숫자: 도보 7분·1.2km·4.3
+  number: { fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: -0.4, color: ui.ink, fontVariant: TNUM }, // 위젯 큰 값: 12°·915원
+  price: { fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.3, color: ui.ink, fontVariant: TNUM }, // 금액(원 단위 포함)
+  badge: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 0.2, color: ui.sub }, // 딱지·번호 점만
+} satisfies Record<string, TextStyle>;
 
 // 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양
 export const iconSize = {
