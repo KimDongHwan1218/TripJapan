@@ -41,7 +41,7 @@ const TABS: TabConfig[] = [
   { name: "검색", label: "둘러보기", component: SearchStackNavigator, iconActive: "compass", iconInactive: "compass-outline" },
   // 시안 D(2026-12-03 사용자 #53~#55, docs/research/ia-pages.md): 4탭 — 타비톡은 둘러보기의 [여행자 이야기] 칸(ExploreSwitch).
   // 라우트는 남겨 둔다(navigate("타비톡", …) 호출처가 많음). 버튼만 숨기고, 이 라우트에 있을 땐 둘러보기 탭을 켠다.
-  { name: "타비톡", label: "타비톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
+  { name: "타비톡", label: "니루톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
   { name: "설정", label: "내 정보", component: SettingsStackNavigator, iconActive: "person", iconInactive: "person-outline" },
 ];
 

@@ -57,7 +57,7 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
             returnKeyType="done"
           />
           <View style={s.preview}>
-            <Text style={[type.t8, { color: kit.text3 }]}>타비톡에 이렇게 보여요</Text>
+            <Text style={[type.t8, { color: kit.text3 }]}>니루톡에 이렇게 보여요</Text>
             <View style={s.previewRow}>
               <Avatar uri={profileImage || null} size={28} />
               <Text style={[type.t6, { color: kit.text1, fontWeight: "600" }]} numberOfLines={1}>

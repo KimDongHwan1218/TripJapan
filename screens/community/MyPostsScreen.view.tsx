@@ -54,7 +54,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
               </View>
             ) : null
           }
-          ListEmptyComponent={<Text style={s.empty}>아직 쓴 글이 없어요. 타비톡에서 첫 글을 남겨 보세요</Text>}
+          ListEmptyComponent={<Text style={s.empty}>아직 쓴 글이 없어요. 니루톡에서 첫 글을 남겨 보세요</Text>}
         />
       )}
     </View>

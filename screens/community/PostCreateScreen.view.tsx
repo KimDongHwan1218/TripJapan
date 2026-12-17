@@ -115,7 +115,7 @@ export default function PostCreateView({
           ))}
         </ScrollView>
         {images.length === 0 && (
-          <Text style={[type.t7, styles.photoHint]}>사진이 있는 글이 타비톡 첫 화면 사진 탭에 올라가요</Text>
+          <Text style={[type.t7, styles.photoHint]}>사진이 있는 글이 니루톡 첫 화면 사진 탭에 올라가요</Text>
         )}
 
         {/* ② 게시판 — 칩 한 줄. 이벤트 참여 글·고치는 중이면 고정 표시만 */}
