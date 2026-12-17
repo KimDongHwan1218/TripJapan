@@ -294,8 +294,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral300,
   },
   submitBtnText: {
+    ...type.t5,
     color: colors.textWhite,
-    fontSize: 16,
     fontWeight: "700",
   },
 });

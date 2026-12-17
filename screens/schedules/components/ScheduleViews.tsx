@@ -263,7 +263,7 @@ const s = StyleSheet.create({
   pin: { width: 26, height: 26, borderRadius: corner.full, backgroundColor: mix.ink, alignItems: "center", justifyContent: "center" },
   pinNow: { backgroundColor: mix.red },
   pinDone: { backgroundColor: ui.lineStrong },
-  pinText: { ...t.sub, fontWeight: "700", color: "#FFFFFF" },
+  pinText: { ...t.sub, fontWeight: "700", color: colors.textWhite },
   line: { flex: 1, width: 2, backgroundColor: mix.line, marginVertical: 4 },
   itemBody: { flex: 1, paddingBottom: 20 },
   add: { marginHorizontal: mix.gutter, marginTop: 4 },
