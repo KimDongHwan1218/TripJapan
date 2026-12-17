@@ -1,0 +1,121 @@
+import React from "react";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import Text from "@/components/ui/Text";
+import { FadeUp, IconBtn, kit, Press, Top, type } from "@/components/kit";
+import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
+import profilePlaceholder from "@/assets/images/profile-placeholder.png";
+
+// 와이어프레임 v1 규격: 아바타 56 원
+const AVATAR = 56;
+
+type Props = {
+  name: string | null; // null = 로그인 정보 없음 → 프로필 줄 숨김
+  avatarUri: string | null;
+  tripCount: number | null; // null = 아직 불러오는 중(개수 숨김)
+  pastCount: number | null;
+  savedCount: number;
+  onProfileEdit: () => void;
+  onPastTrips: () => void;
+  onSaved: () => void;
+  onMyPosts: () => void;
+  onNotification: () => void;
+  onEmergency: () => void;
+  onNotice: () => void;
+  onSupport: () => void;
+  onPolicy: () => void;
+  onLogout: () => void;
+  onDelete: () => void;
+};
+
+// 내 정보 첫 화면 — 와이어프레임 v1「⑧ 내 정보(L1, 목록형)」. 카드·테두리 없이 흰 바탕 위 줄 목록.
+// 예전엔 회색 바탕에 흰 카드 다섯 + 줄마다 색 아이콘 칸·설명 줄("대사관·경찰·병원")이라 무엇이 먼저인지 안 보였음.
+// 구역 사이는 rhythm.block(32)만, 1 프로필 → 2 내가 남긴 것(개수) → 3 설정(작은 글자) → 계정(조용한 글자).
+export default function SettingsScreenView(p: Props) {
+  const status = [p.tripCount !== null ? `여행 ${p.tripCount}번` : null, `저장 ${p.savedCount}`].filter(Boolean).join(" · ");
+  return (
+    <View style={s.screen}>
+      <Top background={ui.page} right={<IconBtn icon="notifications-outline" label="알림 설정" onPress={p.onNotification} />} />
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+        {/* 1순위: 프로필 줄 — 누르면 프로필 편집. CI(maestro)가 "프로필 편집"으로 찾으므로 접근성 라벨로 남김 */}
+        {p.name !== null ? (
+          <FadeUp index={0}>
+            <Press onPress={p.onProfileEdit} scaleTo={0.985} pressedBg={kit.press} style={s.profile} accessibilityLabel="프로필 편집">
+              <Image source={p.avatarUri ? { uri: p.avatarUri } : profilePlaceholder} style={s.avatar} resizeMode="cover" />
+              <View style={s.profileText}>
+                <Text style={type.t2} numberOfLines={1}>{p.name}</Text>
+                <Text style={[type.t7, tabular]} numberOfLines={1}>{status}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
+            </Press>
+          </FadeUp>
+        ) : null}
+
+        {/* 2순위: 내가 남긴 것 — 오른쪽 개수. 내 글은 개수를 따로 불러와야 해서(목록 API) 화살표만 */}
+        <FadeUp index={1} style={s.block}>
+          <MainRow icon="airplane-outline" label="지난 여행" count={p.pastCount} onPress={p.onPastTrips} />
+          <View style={s.divider} />
+          <MainRow icon="heart-outline" label="저장한 곳" count={p.savedCount} onPress={p.onSaved} />
+          <View style={s.divider} />
+          <MainRow icon="document-text-outline" label="내 글" count={null} onPress={p.onMyPosts} />
+        </FadeUp>
+
+        {/* 3순위: 설정 — 작은 머리글 + 14 글자 줄, 아이콘·설명 줄 없음 */}
+        <FadeUp index={2} style={s.block}>
+          <Text style={[type.t8, s.header]}>설정</Text>
+          <SubRow label="알림" onPress={p.onNotification} />
+          <SubRow label="긴급 연락처" onPress={p.onEmergency} />
+          <SubRow label="공지사항" onPress={p.onNotice} />
+          <SubRow label="고객센터" onPress={p.onSupport} />
+          <SubRow label="약관" onPress={p.onPolicy} />
+        </FadeUp>
+
+        {/* 계정: 드물게, 실수로 누르면 안 되는 것 — 화살표 없는 조용한 글자(확인창은 container) */}
+        <FadeUp index={3} style={s.block}>
+          <Press onPress={p.onLogout} style={s.quiet} accessibilityLabel="로그아웃">
+            <Text style={type.t7}>로그아웃</Text>
+          </Press>
+          <Press onPress={p.onDelete} style={s.quiet} accessibilityLabel="회원 탈퇴">
+            <Text style={type.t7}>회원 탈퇴</Text>
+          </Press>
+        </FadeUp>
+      </ScrollView>
+    </View>
+  );
+}
+
+function MainRow({ icon, label, count, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; count: number | null; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.row} accessibilityLabel={label}>
+      <Ionicons name={icon} size={iconSize.l} color={ui.body} />
+      <Text style={[type.t5, s.rowLabel]} numberOfLines={1}>{label}</Text>
+      {count !== null ? <Text style={[type.t7, tabular]}>{count}</Text> : null}
+      <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
+    </Press>
+  );
+}
+
+function SubRow({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.row} accessibilityLabel={label}>
+      <Text style={[type.t6, s.subLabel]} numberOfLines={1}>{label}</Text>
+      <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
+    </Press>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: ui.page },
+  scroll: { paddingTop: spacing.sm, paddingBottom: rhythm.block },
+  block: { marginTop: rhythm.block },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: corner.full, backgroundColor: ui.tint },
+  profileText: { flex: 1, gap: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
+  rowLabel: { flex: 1 },
+  subLabel: { flex: 1, color: ui.ink },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginHorizontal: kit.gutter },
+  header: { paddingHorizontal: kit.gutter, marginBottom: spacing.sm },
+  quiet: { paddingHorizontal: kit.gutter, paddingVertical: spacing.sm },
+});
