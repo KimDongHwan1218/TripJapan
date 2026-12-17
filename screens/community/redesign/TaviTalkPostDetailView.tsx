@@ -100,7 +100,7 @@ function TripReviewBody({ post }: { post: PostType }) {
   return (
     <View style={{ gap: 16 }}>
       <View style={styles.tripHeaderRow}>
-        <Ionicons name="airplane" size={iconSize.s} color={colors.primary} />
+        <Ionicons name="airplane-outline" size={iconSize.s} color={colors.primary} />
         <Text style={styles.tripTitle}>{getCityLabel(trip.city)} 여행 후기</Text>
       </View>
       <Text style={styles.tripDateRange}>
@@ -306,7 +306,7 @@ export default function TaviTalkPostDetailView({
                   <Text style={styles.metaNum}>{likesCount ?? 0}</Text>
                 </TouchableOpacity>
                 <View style={styles.metaItem}>
-                  <Ionicons name="chatbubble-ellipses" size={iconSize.s} color={colors.neutral500} />
+                  <Ionicons name="chatbubble-ellipses-outline" size={iconSize.s} color={colors.neutral500} />
                   <Text style={styles.metaNum}>{commentCount}</Text>
                 </View>
               </View>

@@ -50,7 +50,7 @@ function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPres
         <View style={styles.metaRow}>
           <Ionicons name="heart" size={16} color={colors.primary} />
           <Text style={styles.metaNum}>{post.likesCount}</Text>
-          <Ionicons name="chatbubble-ellipses" size={16} color={colors.neutral500} />
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.neutral500} />
           <Text style={styles.metaNum}>{post.commentsCount}</Text>
           <Ionicons name="eye-outline" size={16} color={colors.neutral500} />
           <Text style={styles.metaNum}>{post.views ?? 0}</Text>

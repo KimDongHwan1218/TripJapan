@@ -91,7 +91,7 @@ export default function FavoritesScreen() {
             <Ionicons name="list" size={iconSize.m} color={view === "list" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.toggleBtn, view === "map" && styles.toggleBtnActive]} onPress={() => setView("map")} accessibilityRole="button" accessibilityLabel="지도로 보기" accessibilityState={{ selected: view === "map" }}>
-            <Ionicons name="map" size={iconSize.m} color={view === "map" ? colors.primary : colors.neutral500} />
+            <Ionicons name={view === "map" ? "map" : "map-outline"} size={iconSize.m} color={view === "map" ? colors.primary : colors.neutral500} />
           </TouchableOpacity>
         </View>
       </View>
