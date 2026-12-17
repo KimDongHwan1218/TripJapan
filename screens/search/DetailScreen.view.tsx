@@ -18,6 +18,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
 import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
+import { photoUrl } from "@/utils/photoUrl";
 
 type DetailProps = {
   // 내 위치 → 장소 도보 경로(5km 이내일 때만). 없으면 거리만 또는 아무것도 없음
@@ -88,7 +89,8 @@ export default function DetailView(p: DetailProps) {
     );
   }
 
-  const photos = (place.images.length ? place.images : place.thumbnail_url ? [place.thumbnail_url] : []).filter((u) => !broken[u]);
+  // 더미 주소(dummy.image)·http는 photoUrl에서 걸러 사진 없음으로(회색 머리 대신 지도 머리)
+  const photos = (place.images.length ? place.images : [place.thumbnail_url]).map((u) => photoUrl(u)).filter((u): u is string => !!u && !broken[u]);
   const hero = photos[Math.min(heroIndex, photos.length - 1)] ?? null;
   const avg = place.reviews.length ? place.reviews.reduce((a, r) => a + r.rating, 0) / place.reviews.length : null;
   const extra = place.extra;

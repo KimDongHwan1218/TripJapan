@@ -18,7 +18,7 @@ import { corner, float, iconSize, tabular, text, ui } from "@/styles/foundation"
 import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
-import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import { photoUrl } from "@/utils/photoUrl";
 import EmptyState from "@/components/ui/EmptyState";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
@@ -39,11 +39,12 @@ function reach(me: Me, p: Place) {
   const km = distanceKm(me, { latitude: p.latitude, longitude: p.longitude });
   return km > 300 ? null : formatKm(km);
 }
-// 메타 한 줄 "★4.5 · 리뷰 128 · 맛집 · 350m"(와이어프레임 ③, 2026-12-17) — 없는 값은 빼고, ★값만 진하게.
+// 메타 한 줄 "★4.5 · 리뷰 128 · 350m"(와이어프레임 ③, 2026-12-17) — 없는 값은 빼고, ★값만 진하게.
+// 종류 이름은 뺌 — 목록이 이미 한 종류(제목·칩 '관광')라 줄마다 '관광'이 또 붙었음(39회차 CI 50160088171)
 // 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음
 function Meta({ p, me }: { p: Place; me: Me }) {
   const n = p.review_count ?? 0;
-  const rest = [n > 0 ? `리뷰 ${n}` : null, PLACE_CATEGORY_LABEL[p.category ?? ""], reach(me, p)].filter(Boolean).join(" · ");
+  const rest = [n > 0 ? `리뷰 ${n}` : null, reach(me, p)].filter(Boolean).join(" · ");
   const star = p.avg_rating != null ? `★${p.avg_rating.toFixed(1)}` : null;
   if (!star && !rest) return null;
   return (
@@ -91,10 +92,11 @@ type Props = {
 const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
   const onPress = () => onOpen(p);
-  if (p.thumbnail_url) {
+  const img = photoUrl(p.thumbnail_url); // 더미 주소(dummy.image)는 사진 없음 — 회색 큰 칸이 됐음
+  if (img) {
     return (
       <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
-        <Image source={{ uri: p.thumbnail_url }} style={s.cardImg} resizeMode="cover" />
+        <Image source={{ uri: img }} style={s.cardImg} resizeMode="cover" />
         <View style={{ gap: 4 }}>
           <View style={s.cardRow}>
             <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{name}</Text>
@@ -215,7 +217,7 @@ export default function CategoryScreenView(p: Props) {
       {/* 핀을 누르면: 시트는 내려가고 지도 위에 미리보기 카드. 시트(elevation 12)보다 뒤에 그려야 안 가려짐 */}
       {sel && h > 0 ? (
         <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + 12 }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${sel.name_ko || sel.name} 보기`}>
-          {sel.thumbnail_url ? <Image source={{ uri: sel.thumbnail_url }} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
+          {photoUrl(sel.thumbnail_url) ? <Image source={{ uri: photoUrl(sel.thumbnail_url)! }} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
           <View style={{ flex: 1, gap: 4, padding: 14 }}>
             <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
             <Meta p={sel} me={p.me} />
