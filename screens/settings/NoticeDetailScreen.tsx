@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { SubTop, type as kitType } from "@/components/kit";
-import { layout, typography, spacing, colors } from "@/styles";
+import { layout, spacing, colors } from "@/styles";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.textPrimary }, // 크기는 kit t2
   date: {
-    ...typography.caption,
+    ...kitType.t7,
     color: colors.textTertiary,
     marginTop: spacing.xs,
   },

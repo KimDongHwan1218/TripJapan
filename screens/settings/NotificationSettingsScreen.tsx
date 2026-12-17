@@ -4,8 +4,8 @@ import * as Notifications from "expo-notifications";
 import { Press, type as kitType } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SubTop } from "@/components/kit";
-import { layout, colors, spacing, typography, radius } from "@/styles";
+import { SubTop, type } from "@/components/kit";
+import { layout, colors, spacing, radius } from "@/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestNotificationPermission, registerPushToken, unregisterPushToken } from "@/services/notifications";
 
@@ -125,7 +125,7 @@ export default function NotificationSettingsScreen() {
               <Text style={[kitType.t5, { color: colors.textPrimary }]}>휴대폰 설정에서 알림이 꺼져 있어요</Text>
               <Text style={kitType.t7}>여기 스위치를 켜도 알림이 오지 않아요. {canAsk ? "눌러서 알림을 허용해 주세요." : "눌러서 설정을 열어 주세요."}</Text>
             </View>
-            <Text style={[typography.emphasis, { color: colors.primary }]}>{canAsk ? "허용하기" : "설정 열기"}</Text>
+            <Text style={[type.t5, { color: colors.primary }]}>{canAsk ? "허용하기" : "설정 열기"}</Text>
           </Press>
         ) : null}
         <Text style={styles.sectionTitle}>전체 알림</Text>
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
 
   sectionTitle: {
-    ...typography.caption,
+    ...type.t8,
     color: colors.textTertiary,
     marginBottom: -spacing.md,
     marginLeft: spacing.xs,
@@ -201,13 +201,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   rowText: { flex: 1, gap: 2 },
-  rowLabel: { ...typography.emphasis, color: colors.textPrimary },
-  rowDesc: { ...typography.caption, color: colors.textTertiary },
+  rowLabel: { ...type.t5, color: colors.textPrimary },
+  rowDesc: { ...type.t7, color: colors.textTertiary },
 
   divider: { height: 1, backgroundColor: colors.divider, marginHorizontal: spacing.lg },
 
   disabledNote: {
-    ...typography.caption,
+    ...type.t7,
     color: colors.textTertiary,
     textAlign: "center",
     marginTop: -spacing.md,

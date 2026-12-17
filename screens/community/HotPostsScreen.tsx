@@ -1,12 +1,12 @@
 import React from "react";
-import { SubTop, Button, Press, kit } from "@/components/kit";
+import { SubTop, Button, Press, kit, type } from "@/components/kit";
 import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
-import { layout, colors, spacing, radius, typography } from "@/styles";
+import { layout, colors, spacing, radius } from "@/styles";
 import { useCachedQuery } from "@/hooks/useCachedQuery";
 import { ENV } from "@/config/env";
 import { getCategoryLabel } from "./utils/postSelectors";
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   categoryChipText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
 
-  date: { ...typography.caption, color: colors.neutral300 },
+  date: { ...type.t7, color: colors.neutral300 },
 
   title: {
     fontSize: 14,
