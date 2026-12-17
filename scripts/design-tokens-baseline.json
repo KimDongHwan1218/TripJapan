@@ -25,7 +25,6 @@
   "screens/home/WeatherDetailScreen.tsx": 4,
   "screens/schedules/components/AddTripModal.tsx": 4,
   "screens/schedules/components/ScheduleMap.tsx": 2,
-  "screens/schedules/components/ScheduleViews.tsx": 5,
   "screens/schedules/components/SortableScheduleList.tsx": 14,
   "screens/schedules/components/TimeWheelPicker.tsx": 4,
   "screens/schedules/PastTripScreen.tsx": 9,
