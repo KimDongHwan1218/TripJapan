@@ -56,6 +56,9 @@ export default function TripHistoryScreen() {
 
   const byStart = (a: Trip, b: Trip) => Date.parse(a.start_date) - Date.parse(b.start_date);
   const upcoming = trips.filter((x) => getTripPhase(x).status !== "POST").sort(byStart);
+  // 지금 여행 중인 것도 위 묶음에 들어가는데 제목이 '앞으로 갈 여행'뿐이었음(39회차 CI ci_t5_history — 오사카 여행 중 1일차)
+  const ongoingN = upcoming.filter((x) => getTripPhase(x).status === "ONGOING").length;
+  const upcomingLabel = ongoingN === 0 ? "앞으로 갈 여행" : ongoingN === upcoming.length ? "여행 중" : "여행 중 · 앞으로 갈 여행";
   const past = trips.filter((x) => getTripPhase(x).status === "POST").sort((a, b) => Date.parse(b.end_date) - Date.parse(a.end_date));
 
   const badge = (trip: Trip) => {
@@ -121,7 +124,7 @@ export default function TripHistoryScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: CTA_HEIGHT + 24 }}>
           {upcoming.length > 0 && (
             <View style={s.section}>
-              <Text style={s.label}>앞으로 갈 여행</Text>
+              <Text style={s.label}>{upcomingLabel}</Text>
               {upcoming.map(card)}
             </View>
           )}
