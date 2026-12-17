@@ -90,7 +90,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    text: "애니성지"
+    text: "애니 ?성지" # 2026-12-17 허브 와이어프레임: 타일 → 칩 '애니 성지'
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
@@ -102,7 +102,7 @@ appId: com.hwan1218.tripjapan
     latitude: 35.6812
     longitude: 139.7671
 - tapOn:
-    text: "편의시설"
+    text: "코인락커.*" # 2026-12-17 허브 와이어프레임: '편의시설' 타일 → '코인락커·충전' 칩
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
