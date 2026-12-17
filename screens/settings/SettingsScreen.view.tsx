@@ -16,6 +16,7 @@ type Props = {
   tripCount: number | null; // null = 아직 불러오는 중(개수 숨김)
   pastCount: number | null;
   savedCount: number;
+  postCount: number | null; // null = 불러오는 중·실패(개수 숨김)
   onProfileEdit: () => void;
   onMyProfile: (() => void) | null; // 내 공개 프로필(니루톡) — 로그인 안 했으면 null
   onPastTrips: () => void;
@@ -54,12 +55,12 @@ export default function SettingsScreenView(p: Props) {
           </FadeUp>
         ) : null}
 
-        {/* 2순위: 내가 남긴 것 — 오른쪽 개수. 내 글은 개수를 따로 불러와야 해서(목록 API) 화살표만 */}
+        {/* 2순위: 내가 남긴 것 — 오른쪽 개수(내 글은 서버 프로필의 글 수, 못 받으면 화살표만) */}
         <FadeUp index={1} style={s.block}>
           {/* 줄 사이 구분선 없음(와이어프레임 ⑧ — 줄 세로 여백 12가 경계, 구분선은 니루톡 글 목록처럼 촘촘한 목록에서만) */}
           <MainRow icon="airplane-outline" label="지난 여행" count={p.pastCount} onPress={p.onPastTrips} />
           <MainRow icon="heart-outline" label="저장한 곳" count={p.savedCount} onPress={p.onSaved} />
-          <MainRow icon="document-text-outline" label="내 글" count={null} onPress={p.onMyPosts} />
+          <MainRow icon="document-text-outline" label="내 글" count={p.postCount} onPress={p.onMyPosts} />
           {/* 내 공개 프로필 길(39회차에 되살림) — 프로필 줄은 프로필 편집으로 가서 따로 줄로 둠 */}
           {p.onMyProfile ? <MainRow icon="person-circle-outline" label="내 프로필" count={null} onPress={p.onMyProfile} /> : null}
         </FadeUp>

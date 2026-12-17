@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useCallback, useState } from "react";
 import { Alert } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrip } from "@/contexts/TripContext";
 import { useFavorites } from "@/contexts/FavoritesContext";
@@ -21,6 +22,30 @@ export default function SettingsScreenContainer() {
   const tripsReady = tripsState.status === "success" || trips.length > 0;
   // 지난 여행 개수는 일정 탭 지난 여행 화면(TripHistoryScreen)과 같은 기준(getTripPhase POST)
   const pastCount = tripsReady ? trips.filter((t) => getTripPhase(t).status === "POST").length : null;
+
+  // 내 글 개수 — 서버 /community/users/:id/profile의 post_count(임시저장 빼고, 내 글 화면과 같은 기준).
+  // 와이어프레임 ⑧은 "내 글 5 ›"인데 개수 API를 몰라 화살표만 두었었음(41회차). 탭 루트라 안 내려가므로 돌아올 때마다 다시 받음(글 쓰고 오면 바뀜).
+  // 실패하면 null — 개수를 숨기고 화살표만(틀린 0을 보여 주지 않음)
+  const [postCount, setPostCount] = useState<number | null>(null);
+  const userId = user?.id;
+  useFocusEffect(
+    useCallback(() => {
+      if (userId == null) {
+        setPostCount(null);
+        return;
+      }
+      let alive = true;
+      fetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (alive) setPostCount(typeof d?.post_count === "number" ? d.post_count : null);
+        })
+        .catch(() => alive && setPostCount(null));
+      return () => {
+        alive = false;
+      };
+    }, [userId])
+  );
 
   const confirmLogout = () =>
     Alert.alert("로그아웃할까요?", "", [
@@ -51,6 +76,7 @@ export default function SettingsScreenContainer() {
       tripCount={tripsReady ? trips.length : null}
       pastCount={pastCount}
       savedCount={favorites.length}
+      postCount={postCount}
       onProfileEdit={() => navigation.navigate("ProfileEditScreen")}
       // 내 공개 프로필: 예전엔 이 화면 프로필 줄과 니루톡 오른쪽 위 아이콘 두 곳에서 들어갔는데, 디자인 루프에서 둘 다 빠져(서로 상대가 맡는다고 봄)
       // 내 글의 작성자 이름을 누르는 것 말고는 길이 없었음 → 줄 하나로 되살림
