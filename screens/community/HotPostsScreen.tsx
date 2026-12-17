@@ -1,5 +1,5 @@
 import React from "react";
-import { SubTop, Button, Press, kit, type } from "@/components/kit";
+import { SubTop, Press, kit, type } from "@/components/kit";
 import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";

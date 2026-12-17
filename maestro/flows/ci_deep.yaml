@@ -160,8 +160,6 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-settings"
 - tapOn:
-    id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
-- tapOn:
     text: "알림"
     optional: true
 - waitForAnimationToEnd:
@@ -171,8 +169,6 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
-- tapOn:
-    id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 - tapOn:
     text: "공지사항"
     optional: true
@@ -193,8 +189,6 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-settings"
 - tapOn:
-    id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
-- tapOn:
     text: "긴급 연락처"
     optional: true
 - waitForAnimationToEnd:
@@ -209,8 +203,6 @@ appId: com.hwan1218.tripjapan
       text: "고객센터"
     timeout: 8000
     optional: true
-- tapOn:
-    id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 - scrollUntilVisible:
     element:
       text: "고객센터"
@@ -231,8 +223,6 @@ appId: com.hwan1218.tripjapan
       text: "약관"
     timeout: 8000
     optional: true
-- tapOn:
-    id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 - scrollUntilVisible:
     element:
       text: "약관"
@@ -285,8 +275,6 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
-- tapOn:
-    id: "open-settings" # 정보 구조 B: 내 정보 첫 화면은 프로필, 설정 목록은 톱니
 # 내 프로필(타비톡 위 아바타) — 프로필 실패 표시·사진 칸 결재(profile-error·profile-photos-error)용
 - tapOn:
     id: "tab-search"
