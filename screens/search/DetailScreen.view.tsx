@@ -192,11 +192,11 @@ export default function DetailView(p: DetailProps) {
                 iconColor={p.favorited ? ui.red : ui.ink}
                 label={p.favorited ? "저장됨" : "저장"}
                 onPress={p.onToggleFavorite}
-                style={s.action}
+                outerStyle={s.action} style={s.actionBox}
               />
             ) : null}
-            <Button variant="line" icon="navigate-outline" iconColor={ui.ink} label="길찾기" onPress={() => openDirections(place)} style={s.action} />
-            <Button variant="line" icon="share-outline" iconColor={ui.ink} label="공유" onPress={() => sharePlace(place)} style={s.action} />
+            <Button variant="line" icon="navigate-outline" iconColor={ui.ink} label="길찾기" onPress={() => openDirections(place)} outerStyle={s.action} style={s.actionBox} />
+            <Button variant="line" icon="share-outline" iconColor={ui.ink} label="공유" onPress={() => sharePlace(place)} outerStyle={s.action} style={s.actionBox} />
           </View>
         </View>
 
@@ -343,7 +343,8 @@ const s = StyleSheet.create({
   shrink: { flexShrink: 1 },
   grow: { flex: 1 },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
-  action: { flex: 1, paddingHorizontal: spacing.sm },
+  action: { flex: 1 },
+  actionBox: { paddingHorizontal: spacing.sm },
   strip: { paddingHorizontal: ui.gutter, gap: spacing.sm, paddingTop: spacing.md },
   thumb: { width: STRIP.w, height: STRIP.h, borderRadius: corner.thumb, backgroundColor: ui.tint },
   // 지금 머리에 뜬 사진 — 같은 줄에서 어느 것을 보고 있는지
@@ -356,7 +357,8 @@ const s = StyleSheet.create({
   link: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   ytHead: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   ytLink: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: corner.control, backgroundColor: ui.tint },
-  reviewLink: { alignSelf: "flex-start", marginBottom: spacing.sm },
+  // TextLink 안쪽 여백 4만큼 왼쪽으로 당겨 '리뷰' 제목과 글자 줄을 맞춤(CI 50128792054에서 4px 들여써 보였음)
+  reviewLink: { alignSelf: "flex-start", marginBottom: spacing.sm, marginLeft: -4 },
   dim: { flex: 1, backgroundColor: colors.scrim },
   pick: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: ui.gutter },
   pickTitle: { paddingHorizontal: ui.gutter, paddingBottom: spacing.sm },
