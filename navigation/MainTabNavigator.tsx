@@ -39,7 +39,7 @@ type TabConfig = {
 const TABS: TabConfig[] = [
   { name: "홈", label: "오늘", component: HomeStackNavigator, iconActive: "today", iconInactive: "today-outline" },
   { name: "검색", label: "둘러보기", component: SearchStackNavigator, iconActive: "compass", iconInactive: "compass-outline" },
-  { name: "타비톡", label: "타비톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
+  { name: "타비톡", label: "니루톡", component: CommunityStackNavigator, iconActive: "chatbubbles", iconInactive: "chatbubbles-outline" },
   { name: "일정", label: "일정", component: ScheduleStackNavigator, iconActive: "calendar", iconInactive: "calendar-outline" },
   { name: "설정", label: "내 정보", component: SettingsStackNavigator, iconActive: "person", iconInactive: "person-outline" },
 ];
