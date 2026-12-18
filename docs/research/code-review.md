@@ -30,6 +30,11 @@
 11. **일정: 시간·이름 바꾸기에 낙관적 반영 없음** — 잠든 서버면 30초+ 예전 값. 낙관적 반영 vs 진행 중 표시.
 일정 바로 고친 것(design-loop): 여행기록에서 고른 여행을 받는 동안 예전 여행 일정이 보이고 실패해도 말 없음(→ 스피너·토스트), 일정 줄 장소 종류가 5xx 한 번이면 세션 내내 안 나옴(404만 캐시), 일정 삭제 연타 DELETE 두 번·404를 '삭제 실패'로.
 
+12. **서버: 번역 /speech-to-text·/stt·/image와 프로필 /upload-url이 인증 없이 열려 있음** (중간, 결정) — 외부 API 비용·악용. 토큰을 보내는 앱 빌드 뒤 막기. translation.js 500 응답의 `details: err.message`(외부 API 문구)도 앱이 안 쓰면 빼기.
+13. **서버: GET /places/:id는 DB 오류(시간 초과)도 404 'Place not found'** (작다) — 앱이 '없는 장소'로 보여 줌. 오류는 500으로 나누기 제안.
+14. **서버: 리뷰 신고 reason·프로필 nickname/bio·users.phone 길이·형식 검사 없음** (작다), routes/images.js는 server.js에 연결 안 된 죽은 코드(지울지).
+서버 장소 목록 고친 것(결재 #270, autopilot/server-bugs-55b c5bc534 — #269 위에 쌓임): DB 오류 문구 노출, 소수·무한대 limit/offset 500. 테스트 71.
+
 ## 54회차 — 애니 성지·설정 하위·로그인·리뷰 쓰기 (2026-12-18 오토파일럿 54회차, 서브에이전트)
 
 범위: 와이어프레임 밖 화면 — 애니 성지 목록·상세, 지난 여행, 알림 설정·공지·긴급 연락처·고객센터·약관·프로필 편집, 로그인(OAuth 폴링)·AuthContext, 장소 리뷰 쓰기. 서버 anime-pilgrimage·profiles·push·auth·places 대조(읽기만).
