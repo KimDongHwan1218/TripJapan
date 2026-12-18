@@ -182,7 +182,8 @@ export default function HomeScreenView(p: HomeProps) {
               label={`${getCityLabel(p.city)} 날씨`}
               value={p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}
               failed={p.temperature === null && !!p.weatherFailed}
-              icon={weather.icon}
+              // 실패면 날씨 그림(해·구름)이 "맑음"처럼 읽혀서 오프라인 그림으로(50회차 오프라인 CI 사진)
+              icon={p.temperature === null && p.weatherFailed ? "cloud-offline-outline" : weather.icon}
               iconColor={kit.text3}
               onPress={p.onPressWeather}
             />
