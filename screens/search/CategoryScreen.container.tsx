@@ -17,7 +17,7 @@ type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
 // 지역 고르기 대신 지도를 움직이고 "이 지역 다시 찾기". 처음엔 여행 중인 도시(없으면 도쿄)
 export default function CategoryScreenContainer() {
   const navigation = useNavigation<Nav>();
-  const { categoryKey, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
+  const { categoryKey, categoryLabel, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
   const { activeTrip, tripDays, schedules } = useTrip();
   // 내 일정 장소를 지도에 'N일' 딱지로 — 일차는 여행 날짜 순서
   const myPlan = useMemo(() => {
@@ -63,8 +63,9 @@ export default function CategoryScreenContainer() {
   const openDetail = useCallback((p: Place) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source }), [navigation]);
 
   const area = searchedAt === initialRegion ? meta.label.ko : "이 지역";
-  // 제목은 들어온 타일 이름 그대로(칩을 바꿔도 제목은 그대로 — 와이어프레임 ③ SubTop)
-  const title = CATS.find((c) => c.key === categoryKey)?.label ?? "둘러보기";
+  // 제목은 들어온 타일 이름 그대로(칩을 바꿔도 제목은 그대로 — 와이어프레임 ③ SubTop).
+  // categoryKey로만 찾으면 허브 도시 사진(categoryKey "attraction", categoryLabel "도쿄")이 '관광'으로 나왔음(47회차 코드 리뷰)
+  const title = categoryLabel || CATS.find((c) => c.key === categoryKey)?.label || "둘러보기";
   const count = places.length >= 100 ? "100곳+" : `${places.length}곳`;
 
   return (
