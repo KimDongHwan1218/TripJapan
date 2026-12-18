@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, ReactNod
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 import { syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
+import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 
 
 
@@ -173,22 +174,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
 
-  // 인증이 필요한 요청을 보내고, 401이면 토큰을 한 번 갱신해 다시 보냄(TripContext의 withAuth와 같은 규칙).
-  // 탈퇴·프로필 수정은 재시도가 없어서, 며칠 안 켠 앱에서 백그라운드 갱신이 잠든 서버 때문에 늦으면
-  // 만료 토큰으로 나가 '실패'만 뜨고 다시 해도 같았음(코드 리뷰). auth.token은 갱신된 토큰으로 바뀌어
-  // 프로필 수정처럼 요청을 두 번 보내는 곳에서 두 번째 요청이 또 401 → 또 갱신하지 않게 함
-  const authFetch = async (url: string, init: RequestInit, auth: { token: string }): Promise<Response> => {
-    const send = (token: string) =>
-      fetch(url, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
-    const used = auth.token;
-    const res = await send(used);
-    if (res.status !== 401) return res;
-    // 시작 때 백그라운드 갱신이 먼저 끝났으면 이 갱신은 null(옛 세션 응답 무시 규칙) → 저장된 새 토큰으로 다시 보냄
-    const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
-    if (!newToken || newToken === used) return res;
-    auth.token = newToken;
-    return send(newToken);
-  };
+  // 401이면 토큰을 한 번 갱신해 다시 보냄 — 규칙·과거 버그는 utils/authFetch.ts
+  const authFetch = (url: string, init: RequestInit, auth: { token: string }) =>
+    sharedAuthFetch(url, init, auth, refreshAccessToken);
 
 const deleteAccount = async () => {
     if (!user?.id || !accessToken) {

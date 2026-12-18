@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 import * as ImagePicker from "expo-image-picker";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,19 +59,15 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
     setImages((prev) => prev.filter((u) => u !== uri));
   }
 
-  // 401이면 토큰을 한 번 갱신해 다시 보냄(TripContext withAuth와 같은 규칙). 예전엔 며칠 만에 연 앱에서
+  // 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch). 예전엔 며칠 만에 연 앱에서
   // 백그라운드 갱신이 끝나기 전에 리뷰를 올리면 서버 401 "유효하지 않거나 만료된 토큰입니다."만 뜨고
-  // 다시 눌러도 같았음(2026-12-18 버그 찾기)
+  // 다시 눌러도 같았음(2026-12-18 버그 찾기). 새 토큰을 못 얻어 재시도도 못 했으면 만료 안내를 띄움
   async function authFetch(url: string, init: RequestInit & { headers?: Record<string, string> }): Promise<Response> {
-    const used = tokenRef.current;
-    const send = (token: string | null) =>
-      fetch(url, { ...init, headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
-    const res = await send(used);
-    if (res.status !== 401) return res;
-    // 시작 때 갱신이 먼저 끝나 refreshToken이 바뀌었으면 refreshAccessToken은 null → 이미 저장된 새 토큰으로
-    const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
-    if (!newToken || newToken === used) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
-    return send(newToken);
+    const auth = { token: tokenRef.current };
+    const used = auth.token;
+    const res = await sharedAuthFetch(url, init, auth, refreshAccessToken);
+    if (res.status === 401 && auth.token === used) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
+    return res;
   }
 
   async function uploadSingleImage(uri: string): Promise<string> {
