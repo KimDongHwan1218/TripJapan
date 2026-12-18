@@ -69,7 +69,13 @@ export default function VoiceTranslationScreen() {
     []
   );
 
+  // 인식·번역 중(콜드스타트면 30~60초)에 언어를 바꾸면 늦게 온 옛 방향 결과가 바뀐 언어 바 아래에 떴음
+  // → 글자·사진 번역처럼 요청 번호가 바뀐 응답은 버림(52회차 버그 찾기)
+  const reqNo = useRef(0);
+
   const toggleLang = () => {
+    reqNo.current++;
+    setLoading(false);
     setSourceLang((p) => (p === "ko" ? "ja" : "ko"));
     setRecognizedText("");
     setResult("");
@@ -113,6 +119,7 @@ export default function VoiceTranslationScreen() {
     // → 첫 번째가 recRef를 비우므로 비어 있으면 넘어감(20회차 버그 찾기)
     if (!recording || !recRef.current) return;
     recRef.current = null;
+    const my = ++reqNo.current;
     setIsRecording(false);
     setLoading(true);
 
@@ -144,6 +151,12 @@ export default function VoiceTranslationScreen() {
       if (!sttRes.ok) throw new Error("STT failed");
 
       const { text } = await sttRes.json();
+      if (my !== reqNo.current) return;
+      // 말소리를 못 알아들으면 서버가 200 + 빈 글자를 줌 → 예전엔 빈 글자로 번역을 불러 400 → "음성 인식에 실패했어요"만 떴음
+      if (typeof text !== "string" || !text.trim()) {
+        Alert.alert("알아듣지 못했어요", "조용한 곳에서 조금 더 또렷하게 다시 말해 주세요.");
+        return;
+      }
       setRecognizedText(text);
 
       // 2. 번역
@@ -158,12 +171,14 @@ export default function VoiceTranslationScreen() {
       if (!transRes.ok) throw new Error("Translation failed");
 
       const { translatedText } = await transRes.json();
-      setResult(translatedText);
+      if (my !== reqNo.current) return;
+      setResult(translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch (e) {
+      if (my !== reqNo.current) return;
       if ((e as Error)?.message === "login") Alert.alert("로그인이 필요해요", "로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요.");
       else Alert.alert("오류", "음성 인식에 실패했어요.\n다시 시도해주세요.");
     } finally {
-      setLoading(false);
+      if (my === reqNo.current) setLoading(false);
     }
   };
 
