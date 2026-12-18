@@ -25,7 +25,7 @@
 ## 52회차 — 니루톡 글 상세·글쓰기 (2026-12-18 오토파일럿 52회차, 서브에이전트)
 
 범위: 와이어프레임 ⑪·⑫ — `redesign/TaviTalkPostDetail*`, `hooks/usePostDetail`, `PostCreateScreen.*`, `hooks/usePostCreate`, `contexts/CommunityContext`, 서버 `routes/community.js` 대조. 24·25회차에 고친 것은 뺌.
-바로 고친 것(design-loop): 늦게 온 댓글 목록이 방금 쓴 댓글을 지우고 지운 댓글을 되살림 → `domain/comments.ts` mergeLoadedComments + 마지막 불러오기만 반영(jest 4).
+바로 고친 것(design-loop): 늦게 온 댓글 목록이 방금 쓴 댓글을 지우고 지운 댓글을 되살림 → `domain/comments.ts` mergeLoadedComments + 마지막 불러오기만 반영(jest 4). 아래 1·2(좋아요)도 같은 회차에 고침.
 문제없던 것: 댓글 실패 때 입력 남음, 쓰기 요청 모두 Bearer, 수정 모드 게시판 고정·기존 사진 재업로드 안 함, 삭제 확인 창·목록에서 빠짐.
 
 1. **다시 불러오는 중 누른 좋아요를 늦은 응답이 되돌림** (작다, 사소) — `usePostDetail.ts:117, 158~191`
