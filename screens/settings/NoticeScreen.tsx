@@ -53,7 +53,7 @@ export default function NoticeScreen() {
       setError(false);
     } catch {
       setError(true);
-      // 목록이 이미 있을 때 당겨서 새로고침이 실패하면 옛 목록 그대로 아무 말이 없어 최신인 줄 알았음(36회차 버그 찾기) → 알려 줌
+      // 목록이 이미 있을 때 당겨서 새로고침이 실패하면 옛 목록 그대로 아무 말이 없어 최신인 줄 알았음(54회차 버그 찾기) → 알려 줌
       if (isRefresh) showToast("공지사항을 새로 불러오지 못했어요", "error");
     } finally {
       setLoading(false);

@@ -8,6 +8,26 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 54회차 — 애니 성지·설정 하위·로그인·리뷰 쓰기 (2026-12-18 오토파일럿 54회차, 서브에이전트)
+
+범위: 와이어프레임 밖 화면 — 애니 성지 목록·상세, 지난 여행, 알림 설정·공지·긴급 연락처·고객센터·약관·프로필 편집, 로그인(OAuth 폴링)·AuthContext, 장소 리뷰 쓰기. 서버 anime-pilgrimage·profiles·push·auth·places 대조(읽기만).
+바로 고친 것(design-loop): 애니 성지 하트 연타 두 번 처리, 알림 설정 '허용하기' 뒤 토큰 미등록, 공지 새로고침 실패 무안내, 프로필 편집 떠난 뒤 알림창·저장 중 사진 바꾸기, 리뷰 쓰기 401 재시도(authFetch)·떠난 뒤 goBack이 상세까지 닫음·연타 409와 사진 재업로드, 로그인 연타 브라우저 두 번·떠난 뒤 알림창. (지난 여행 늦은 응답은 이미 design-loop에 있었음)
+문제없던 것: 애니 성지 API 대조·실패/빈 상태 구분, 공지 상세, 긴급 연락처(일본어 문장은 의도), 약관, 프로필 저장 Bearer, AuthContext 갱신 공유·시작 진입, 리뷰 7일 판정(UTC, 앱·서버 같은 식).
+
+1. **알림 종류 스위치(이벤트/혜택 등)가 서버에 안 감 → 꺼도 광고성 푸시를 받음** (크다, 결정) — `screens/settings/NotificationSettingsScreen.tsx` 알림 종류 묶음, 서버 `routes/push.js`
+   - 왜: 설정이 폰에만 저장되고 관리자 푸시는 종류를 보지 않고 전원에게 보냄. 광고성 수신 동의 문제(정보통신망법)도 걸림.
+   - 고치기: 안 1 서버에 종류 설정 저장 + 보낼 때 거르기 / 안 2 당분간 종류 스위치를 숨기고 전체 스위치만.
+2. **서버 /auth/refresh가 DB 오류도 401로 줌 → 앱이 로그아웃시킴** (작다, 서버 결재) — 서버 `routes/auth.js` refresh의 isWithdrawn 조회
+   - 고치기: jwt 검증 실패·탈퇴 계정만 401, DB 오류는 500(앱은 500이면 저장 토큰 유지).
+3. **애니 성지 '다 저장' 판정이 저장할 수 없는 성지까지 셈** (작다, 결정) — `screens/search/AnimePilgrimageListScreen.tsx:48,102`
+   - 왜: spot_count는 전체 성지, 저장은 place_id 있는 성지만 → 하나라도 place_id가 없으면 하트가 안 차고 취소가 안 됨. 실제 데이터에 그런 행이 있는지는 미확인.
+   - 고치기: 서버 /titles가 savable_count를 같이 주고 앱이 그 수로 판정.
+4. **프로필 저장 401이면 갱신 재시도 없음** (작다) — `contexts/AuthContext.tsx:231`. 리뷰 쓰기에 넣은 authFetch를 공통 도우미(utils)로 올려 프로필·다른 화면에도 쓸지 결정(기존 authFetch 제안과 같은 일).
+5. **서버 프로필 PATCH 닉네임 검증 없음·/upload-url 인증 없음** (작다, 서버 결재) — `routes/profiles.js`. trim 뒤 1~20자, upload-url requireAuth.
+6. **리뷰 사진 고르기 selectionLimit이 남은 칸이 아니라 10** (작다, 디자인) — `useReviewWrite.ts` pickImages. 넘친 사진이 말없이 잘림 → 남은 칸으로 제한 또는 안내.
+7. **리뷰 저장 중 떠나면 저장은 되지만 안내 없음** (작다, 기획) — 토스트 띄울지.
+8. 그 밖: 애니 성지 상세 하트 연타(중복 저장은 서버가 거름, 해 작음), `useProfileUpload.ts:26` Supabase 공개 주소 하드코딩, 리뷰 POST의 토큰 없는 옛 앱 호환 분기·consume secret 필수화(새 빌드 퍼진 뒤, 기존 항목).
+
 ## 53회차 — 니루톡 목록·내 정보 (2026-12-18 오토파일럿 53회차, 서브에이전트)
 
 범위: 와이어프레임 ⑦·⑧ — `CommunityScreen.*`·`PostSearchScreen`·`useMyPosts`, `contexts/CommunityContext`, `SettingsScreen.*`·프로필 편집·탈퇴, 서버 community·users 대조.
