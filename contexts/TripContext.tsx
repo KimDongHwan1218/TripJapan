@@ -131,6 +131,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 요청 번호: 앱 시작 때 저장된 여행 A(silent)와 새로 고른 여행 B를 동시에 받는데, 늦게 온 A가 B를 덮어
   // 끝난 여행이 다시 보이는 경주가 있었음(2026-12-02 코드 리뷰) → 마지막 요청의 응답만 반영
   const loadSeq = useRef(0);
+  // 로그인 세션 번호 — 로그아웃 때 올림. 잠든 서버(30~60초) 때문에 늦게 온 이전 계정의 목록·상세 응답이 로그아웃으로 비운 뒤
+  // (또는 다른 계정으로 로그인한 뒤) 들어와 다음 사람 화면에 이전 사람 여행이 보이고, 그 계정 저장본에까지 쓰였음
+  // (2026-12-18 공통 버그 찾기) → 응답이 왔을 때 세션이 바뀌었으면 버림
+  const sessionRef = useRef(0);
   // 앱 시작 때 저장된 토큰이 만료됐으면(7일) 첫 목록·상세 요청이 401 — silent라 저장본이 그대로 남고,
   // 백그라운드 갱신으로 새 토큰이 와도 다시 안 불러서 다른 기기에서 바꾼 일정이 안 보였음(2026-12-03 훅 규칙 점검)
   // → 401이었다고 표시해 두고, 토큰이 바뀌면 한 번 다시 받음(아래 effect)
@@ -183,8 +187,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       }
       if (!opts?.silent) setTripsState({ status: "loading", data: null });
       const used = tokenRef.current;
+      const session = sessionRef.current;
       try {
         const res = await axios.get(`${API_BASE}/trips`, { headers: headers() });
+        if (session !== sessionRef.current) return;
         const list: Trip[] = res.data;
         setTrips(list);
         setTripsState({ status: "success", data: list });
@@ -203,6 +209,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (e) {
+        if (session !== sessionRef.current) return;
         if (markAuth(e, used, () => loadTrips(opts))) return;
         if (opts?.silent) return;
         setTripsState({
@@ -408,6 +415,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 로그아웃/계정 전환 시 이전 사용자의 일정이 화면에 남아있지 않도록 초기화(기기에 저장한 일정도 삭제)
   useEffect(() => {
     if (!accessToken) {
+      sessionRef.current++;
+      loadSeq.current++; // 진행 중인 상세 요청(loadTripFull)도 버림
       setTrips([]);
       setTripsState({ status: "idle", data: null });
       setActiveTrip(null);
