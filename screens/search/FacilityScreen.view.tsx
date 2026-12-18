@@ -197,7 +197,9 @@ export default function FacilityScreenView({
                 left={<Asset icon={icon} color={tone.fg} />}
                 title={item.name_ko || item.name}
                 // 줄 = 이름 t5 + 도보·거리 t7(와이어프레임 ⑯ 2순위). 요금은 데이터에 없어 오른쪽은 저장 하트만
-                sub={`도보 ${walkMin(item.distance_m)}분 · ${distance(item.distance_m)}`}
+                // '도보 N분'은 내 위치 기준일 때만(me && near). 아니면 distance_m은 지도 가운데 기준이라 거리만 —
+                // 오사카역에서 잰 거리를 내 도보 시간처럼 보여 주던 문제(47회차 코드 리뷰). 위 '가장 가까운 곳'은 원래 me && near일 때만 나옴
+                sub={me && near ? `도보 ${walkMin(item.distance_m)}분 · ${distance(item.distance_m)}` : `중심에서 ${distance(item.distance_m)}`}
                 right={
                   <View style={s.right}>
                     <Press

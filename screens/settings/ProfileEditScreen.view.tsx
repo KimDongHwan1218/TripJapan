@@ -2,10 +2,12 @@ import React from "react";
 import { View, StyleSheet, Image, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { BottomCTA, Button, Press, SubTop, kit, type } from "@/components/kit";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomCTA, Button, CTA_HEIGHT, Press, SubTop, kit, type } from "@/components/kit";
 import { Avatar } from "@/components/express";
 import { corner, iconSize, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
+import { colors } from "@/styles";
 import { realProfileImage } from "@/constants/profile";
 
 const NICK_MAX = 20;
@@ -27,11 +29,15 @@ type Props = {
 // 디자인 루프: 와이어프레임 L2(하위 화면) 골격 — 회색 바탕 + 흰 카드였던 것을 흰 바탕 · 라벨(t8) 위 칸 · 여백과 얇은 줄로.
 // 기본 사진은 검은 테두리 사람 그림(placeholder png)이 화면에서 제일 무거워 보여서 옅은 회색 원 + text3 아이콘으로
 export default function ProfileEditScreenView({ nickname, email, profileImage, uploading, saving, canSave, onChangeNickname, onPickImage, onSave, onBack }: Props) {
+  const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <SubTop onBack={onBack} title="프로필" background={ui.page} />
 
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        // BottomCTA는 position: absolute — 버튼 높이 + 아래 안전영역만큼 비워야 마지막 줄(로그인 계정)이 버튼 밑에 안 깔림.
+        // 24로 줄였더니 낮은 화면·키보드 열림에서 잘리고 스크롤해도 안 올라왔음(47회차 코드 리뷰). PostCreate·장소 상세와 같은 식
+        contentContainerStyle={[s.content, { paddingBottom: CTA_HEIGHT + insets.bottom + spacing.lg }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* 사진 + 안내(한 묶음, 사이 12) */}
         <View style={s.photo}>
         <Press onPress={onPickImage} style={s.avatarWrap} accessibilityLabel="프로필 사진 바꾸기" disabled={uploading}>
@@ -43,7 +49,7 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
             </View>
           )}
           <View style={s.cameraBadge}>
-            {uploading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="camera" size={iconSize.s} color="#FFFFFF" />}
+            {uploading ? <ActivityIndicator size="small" color={colors.textInverse} /> : <Ionicons name="camera" size={iconSize.s} color={colors.textInverse} />}
           </View>
         </Press>
         {/* "사진을 눌러 바꿀 수 있어요" 안내는 뺌(H절 — 카메라 배지가 말함). 46회차 CI: 이 줄까지 있으면 로그인 계정 줄이 저장 버튼 위에서 잘림 */}
@@ -104,7 +110,7 @@ const AVATAR = 96;
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   // 구역(사진 → 닉네임 → 미리보기 → 계정) 사이 32 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 24, gap: 32 },
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, gap: 32 },
   photo: { alignItems: "center", gap: 12 },
   avatarWrap: { alignSelf: "center", width: AVATAR, height: AVATAR },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: ui.tint },
