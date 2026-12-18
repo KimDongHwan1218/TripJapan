@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import { SubTop, type as kitType } from "@/components/kit";
+import { SubTop, kit, type as kitType } from "@/components/kit";
 import { layout, spacing, colors } from "@/styles";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
@@ -46,9 +46,10 @@ export default function NoticeDetailScreen() {
   }, [notice.id, notice.content, attempt]);
 
   return (
-    <View style={layout.screen}>
+    // 디자인 루프 45회차: 회색 바탕 → 흰 바탕(약관 본문·글 상세 ⑪과 같은 읽는 화면), 구분선 대신 여백 24, 본문 t6
+    <View style={[layout.screen, { backgroundColor: kit.card }]}>
       {/* 정보 구조(2026-12-03 ia-audit 공지 상세): 헤더 제목 '공지사항'이 목록과 같아 깊이가 안 보였고 본문 제목과 겹침 → 뒤로만, 제목은 본문에서 크게 */}
-      <SubTop onBack={() => navigation.goBack()} />
+      <SubTop onBack={() => navigation.goBack()} background={kit.card} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[kitType.t2, styles.title]}>{notice.title}</Text>
@@ -61,9 +62,8 @@ export default function NoticeDetailScreen() {
             })}
           </Text>
         ) : null}
-        <View style={styles.divider} />
         {loading ? (
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
         ) : failed ? (
           <EmptyState title="내용을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={() => setAttempt((n) => n + 1)} />
         ) : (
@@ -76,7 +76,8 @@ export default function NoticeDetailScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    padding: spacing.lg,
+    paddingHorizontal: kit.gutter,
+    paddingTop: 8,
     paddingBottom: 48,
   },
   title: { color: colors.textPrimary }, // 크기는 kit t2
@@ -85,14 +86,9 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     marginTop: spacing.xs,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.borderSubtle,
-    marginVertical: spacing.lg,
-  },
   body: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
+    ...kitType.t6,
+    color: kit.text2,
+    marginTop: 24,
   },
 });

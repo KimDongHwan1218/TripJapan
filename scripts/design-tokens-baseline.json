@@ -30,7 +30,6 @@
   "screens/search/ConbiniScreen.tsx": 4,
   "screens/search/FacilityScreen.view.tsx": 3,
   "screens/settings/EmergencyContactsScreen.tsx": 5,
-  "screens/settings/NoticeDetailScreen.tsx": 1,
   "screens/settings/NoticeScreen.tsx": 3,
   "screens/settings/ProfileEditScreen.view.tsx": 4,
   "screens/settings/SupportScreen.tsx": 1

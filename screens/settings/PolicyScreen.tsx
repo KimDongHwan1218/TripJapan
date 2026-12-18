@@ -3,8 +3,7 @@ import { View, ScrollView, StyleSheet } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
-import { Card, ListRow, Asset, SubTop, kit, type } from "@/components/kit";
-import { tones } from "@/styles/tones";
+import { ListRow, SubTop, kit, type } from "@/components/kit";
 import type { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 
 // 정보 구조(ia-audit 약관, 2026-12-03 오토파일럿 15회차): 탭 2개 + 한 덩어리 글 → 문서 목록 → 문서마다 한 화면.
@@ -74,9 +73,11 @@ niru(이하 "회사")는 이용자의 개인정보를 중요하게 생각하며,
    개인정보 관련 문의: support@tavi.app`;
 
 type Doc = "terms" | "privacy";
-const DOCS: { key: Doc; title: string; sub: string; icon: "document-text" | "shield-checkmark"; text: string }[] = [
-  { key: "terms", title: "이용약관", sub: "서비스 이용 조건과 커뮤니티 규칙", icon: "document-text", text: TERMS },
-  { key: "privacy", title: "개인정보 처리방침", sub: "모으는 정보와 쓰는 곳, 보관 기간", icon: "shield-checkmark", text: PRIVACY },
+// 디자인 루프 45회차: 회색 바탕 + 흰 카드 + 보라 아이콘 + 잘리던 부제("서비스 이용 조건과 커뮤…") →
+// 흰 바탕 줄 목록, 이름만(내 정보 ⑧ 설정 줄과 같은 골격 — 줄 이름이 곧 설명)
+const DOCS: { key: Doc; title: string; text: string }[] = [
+  { key: "terms", title: "이용약관", text: TERMS },
+  { key: "privacy", title: "개인정보 처리방침", text: PRIVACY },
 ];
 
 // 빈 줄로 나뉜 덩어리마다 첫 줄이 '제 n조 (…)' 또는 'n. …'이면 조항 제목, 나머지는 본문
@@ -100,23 +101,21 @@ export default function PolicyScreen() {
 
   if (!doc) {
     return (
-      <View style={styles.screen}>
-        <SubTop onBack={() => navigation.goBack()} title="약관·정책" />
+      <View style={[styles.screen, { backgroundColor: kit.card }]}>
+        <SubTop onBack={() => navigation.goBack()} title="약관·정책" background={kit.card} />
         <ScrollView contentContainerStyle={styles.listContent}>
-          <Card>
+          <View>
             {DOCS.map((d) => (
               <ListRow
                 key={d.key}
-                left={<Asset icon={d.icon} color={tones.purple.fg} />}
                 title={d.title}
-                sub={d.sub}
                 arrow
                 // 로그인 전 RootStack에선 이 화면 이름이 "Policy"라 "PolicyScreen"으로 push하면 받을 곳이 없어 무반응이었음(30회차)
                 // → 지금 라우트 이름 그대로 push
                 onPress={() => (navigation as any).push(route.name, { doc: d.key })}
               />
             ))}
-          </Card>
+          </View>
         </ScrollView>
       </View>
     );
@@ -142,7 +141,7 @@ export default function PolicyScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: kit.bg },
-  listContent: { padding: kit.gutter, paddingBottom: 48 },
+  listContent: { paddingTop: 8, paddingBottom: 48 }, // 좌우 여백은 ListRow 안에(gutter)
   docContent: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 64 },
   section: { marginTop: 24 },
   heading: { color: kit.text1 },
