@@ -117,6 +117,9 @@ export default function HomeScreenView(p: HomeProps) {
         onPress={p.onPressReview}
       />
     );
+  } else if (p.tripLoadFailed) {
+    title = "내 여행";
+    card = <FocusCard line="여행을 불러오지 못했어요" meta="잠시 후 다시 시도해 주세요" action="다시 시도" onPress={p.onRetryTrip} />;
   } else if (!p.tripLoading) {
     // 여행이 없을 때도 같은 자리·같은 모양 — 할 일은 "만들기" 하나
     title = "다음 여행";
@@ -222,7 +225,7 @@ export default function HomeScreenView(p: HomeProps) {
               </PhotoTileRow>
             </Section>
           </FadeUp>
-        ) : !p.tripLoading ? (
+        ) : !p.tripLoading && !p.tripLoadFailed ? (
           // 여행이 없으면 가볼 곳 대신 도시 사진 — 누르면 그 도시로 여행 만들기
           <FadeUp index={4}>
             <Section space={photos.length ? "block" : "chapter"} large title="이맘때 가기 좋은 도시">

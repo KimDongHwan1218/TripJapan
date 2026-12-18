@@ -21,7 +21,7 @@ export default function HomeScreenContainer() {
   const stackNavigation = useNavigation<HomeNav>();
   const tabNavigation = useNavigation<MainTabNav>();
   const { user } = useAuth();
-  const { activeTrip, tripDays, schedules, tripsState, activeTripState } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, activeTripState, loadTrips } = useTrip();
   const city = activeTrip?.city ?? "Tokyo";
   const { weatherCode, temperature, failed: weatherFailed } = useWeather(city);
   const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed } = useExchangeRate();
@@ -44,6 +44,9 @@ export default function HomeScreenContainer() {
       filledDays={tripDays.filter((d) => schedules.some((s) => s.trip_day_id === d.id)).length}
       dayDate={todayDay?.date ?? null}
       tripLoading={!activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading")}
+      // 일정 탭(21회차)처럼 실패는 실패로 — 예전엔 첫 실행·서버 장애 때 홈이 '아직 만든 여행이 없어요' + 도시 사진(새 여행 만들기)을 보여 줌(CHECKLIST 홈 ❌)
+      tripLoadFailed={!activeTrip && (tripsState.status === "error" || activeTripState.status === "error")}
+      onRetryTrip={() => loadTrips()}
       temperature={temperature}
       weatherCode={weatherCode}
       weatherFailed={weatherFailed}

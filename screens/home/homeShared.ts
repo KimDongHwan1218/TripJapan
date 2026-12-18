@@ -15,6 +15,9 @@ export type HomeProps = {
   dayDate: string | null; // todaySchedules가 어느 날 것인지(지난 곳·다음 곳 구분)
   // 저장해 둔 여행을 아직 못 읽었음 — 이때 "여행 없음" 화면을 그리면 앱을 켤 때 도시 카드가 잠깐 떴다 바뀜(2026-11-26)
   tripLoading: boolean;
+  // 여행 목록·상세를 못 받았음(저장본도 없을 때) — 이때 "아직 만든 여행이 없어요"를 그리면 여행이 사라진 것처럼 보임
+  tripLoadFailed: boolean;
+  onRetryTrip: () => void;
   temperature: number | null;
   weatherCode: number | null;
   weatherFailed?: boolean;
