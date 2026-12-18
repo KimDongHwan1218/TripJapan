@@ -31,6 +31,7 @@ export default function PostSearchScreenContainer() {
       return;
     }
     setLoading(true);
+    setFailed(false); // 앞 검색어 실패 문구가 새 검색어를 받는 동안 스피너 밑에 남지 않게
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`${ENV.API_BASE_URL}/community/posts?q=${encodeURIComponent(term)}&limit=${PAGE}`);
@@ -47,6 +48,9 @@ export default function PostSearchScreenContainer() {
         setFailed(false);
       } catch {
         if (my !== seq.current) return;
+        // 앞 검색어 결과를 비움 — 안 비우면 목록이 있어 실패 문구(빈 목록 자리)가 안 보이고,
+        // 옛 검색어 결과가 새 검색어 결과처럼 남았음(53회차 버그 찾기)
+        setPosts([]);
         setFailed(true);
       } finally {
         if (my === seq.current) setLoading(false);
