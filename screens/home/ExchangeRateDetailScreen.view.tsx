@@ -88,11 +88,12 @@ export default function ExchangeRateDetailView(p: Props) {
           <View style={s.gutter}>
             <View style={s.todayRow}>
               <Text style={[type.t5, s.flex]}>오늘</Text>
-              <Text style={[type.t5, tabular]}>100엔 = {p.rate.toFixed(2)}원</Text>
+              {/* 홈 칸과 같은 정수 원(834.16원 vs 834원로 두 화면 숫자가 달라 보였음, 48회차) */}
+              <Text style={[type.t5, tabular]}>100엔 = {comma(p.rate)}원</Text>
             </View>
             {diff !== null ? (
               <Text style={[type.t7, tabular, s.right]}>
-                {diff === 0 ? "전날과 같아요" : `전날보다 ${Math.abs(diff).toFixed(2)}원 ${diff > 0 ? "↑" : "↓"}`}
+                {Math.abs(diff) < 0.05 ? "전날과 같아요" : `전날보다 ${Math.abs(diff).toFixed(1)}원 ${diff > 0 ? "↑" : "↓"}`}
               </Text>
             ) : null}
           </View>

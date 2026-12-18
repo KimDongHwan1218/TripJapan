@@ -152,7 +152,8 @@ const s = StyleSheet.create({
   label: { marginTop: spacing.xs },
   list: { marginTop: spacing.md },
   note: { paddingHorizontal: kit.gutter, paddingTop: rhythm.inner },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, height: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  // 구분선이 화면 끝까지 가면 글자 여백(20)과 어긋나 보여서 marginHorizontal로 선도 여백 안에 둠(48회차 CI 사진)
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: kit.gutter, height: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   rowDate: { width: 44, color: kit.text1 },
   rowDay: { width: 28 },
   flex: { flex: 1 },
