@@ -20,7 +20,13 @@ export function useScheduleCategories(schedules: Schedule[] | undefined) {
       key.split(",").map(async (id) => {
         try {
           const res = await fetch(`${ENV.API_BASE_URL}/places/${id}`);
-          const d = res.ok ? await res.json() : null;
+          // 없는 장소(404)만 '종류 없음'으로 굳힘. 예전엔 5xx(서버 깨어나는 중·일시 오류)도 null로 캐시해서
+          // 앱을 다시 켤 때까지 그 일정들 종류가 영영 안 나왔음(55회차 코드 점검) → 다른 실패는 다음에 다시 시도
+          if (!res.ok) {
+            if (res.status === 404) cache.set(id, null);
+            return;
+          }
+          const d = await res.json();
           cache.set(id, d?.category ?? null);
         } catch {
           // 네트워크 실패는 캐시에 넣지 않음 — 다음에 화면을 다시 그릴 때 또 시도
