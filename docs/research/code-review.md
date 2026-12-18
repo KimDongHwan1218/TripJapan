@@ -8,6 +8,16 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 51회차 — 날씨·환율 (2026-12-18 오토파일럿 51회차)
+
+범위: 와이어프레임 ⑨ 날씨 상세(`screens/home/WeatherDetailScreen.container.tsx`·`.view.tsx`, `domain/weather.ts`, `utils/weatherApi.ts`)와 ⑩ 환율(`ExchangeRateDetailScreen.container.tsx`·`.view.tsx`, `hooks/useExchangeRate.ts`). 서버 `TripJapan_Server/routes/weather.js`와 대조.
+바로 고친 것(브랜치 dl-bugs-51): 환율 실패 때 다시 시도 없음 → 눌러서 다시 시도, 16자리 넘는 입력이 다른 숫자로 바뀜 → `domain/exchange.ts` 12자리 제한(jest).
+확인했지만 문제 없던 것: 여행이 예보 범위 밖·일부만 안·이미 시작한 경우의 날짜 축과 안내 문구, 요일 계산(로컬 자정), 서버·직접 호출 모두 timezone Asia/Tokyo(한국과 같은 날짜), 칩 빠르게 바꿀 때 alive 플래그, 실패 시 무한 로딩 없음, 인증이 필요한 fetch 없음, 환율 쉼표·빈칸·0 입력.
+
+1. **서버 날씨가 실패하면 기한 없는 지난 캐시를 줘서, 어제 받은 예보의 첫날이 "오늘"로 찍힘** (작다, 사소·서버) — `TripJapan_Server/routes/weather.js`(실패 분기 `if (hit) return res.json(hit.body)` 두 곳), 앱 `WeatherDetailScreen.container.tsx`의 `todayStr = days[0]?.date`
+   - 왜: Open-Meteo가 실패하면 서버는 나이와 상관없이 캐시를 200으로 돌려준다. 앱은 첫 날짜를 오늘로 보므로, 자정을 넘긴 캐시면 어제 줄에 "오늘"이 붙고 오늘 칸 최저·최고도 어제 값이다. 200이라 앱의 Open-Meteo 직접 호출(백업)도 안 탄다.
+   - 고치기: 서버 실패 분기에서 캐시 나이 상한(예: 6시간)을 두거나, 앱에서 `days`를 오늘(Asia/Tokyo 날짜) 이전 것은 걸러 `todayStr`을 실제 오늘로. 앱 쪽이 서버 배포 없이 되고 홈 날씨에도 같이 쓸 수 있음(`domain/weather`에 `dropPastDays(days, today)`).
+
 ## 50회차 — 여행 경보 (2026-12-18 오토파일럿 50회차)
 
 범위: `screens/home/TravelAlertDetailScreen.tsx`(49회차 ba139ba에서 '내 여행 도시 답'을 새로 붙인 화면, 한 파일), 서버 응답 모양은 `TripJapan_Server/routes/travelAlerts.js:60-68`로 대조. 확신 있는 것만 적음. 코드는 안 바꿈.
