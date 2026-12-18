@@ -76,14 +76,16 @@ export default function DetailView(p: DetailProps) {
   };
   useEffect(fit, [p.walk, p.me, p.distanceKm, place]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (p.error) {
+  // 받은 장소가 있으면 다시 받는 중·다시 받기 실패에도 그대로 둠 — 리뷰 쓰고 돌아오거나 다른 탭에 갔다 오면(포커스 새로고침)
+  // 화면 전체가 스피너로 바뀌어 보던 위치(리뷰 구역)가 맨 위로 튀었고, 그 새로고침이 실패하면 보던 장소가 '불러오지 못했어요'로 바뀌었음(53회차 버그 찾기)
+  if (p.error && !place) {
     return (
       <View style={s.center}>
         <EmptyState icon="alert-circle-outline" title="장소를 불러오지 못했어요" description="네트워크를 확인하고 다시 시도해주세요." actionLabel="다시 시도" onAction={p.onRetry} />
       </View>
     );
   }
-  if (p.loading || !place) {
+  if (!place) {
     return (
       <View style={s.center}>
         <Spinner onRetry={p.onRetry} />
