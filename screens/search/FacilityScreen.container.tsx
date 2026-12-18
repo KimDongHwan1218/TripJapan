@@ -48,31 +48,43 @@ export default function FacilityScreenContainer() {
     retry();
   }, [kinds, refreshKinds, retry]);
 
+  // 위치를 받는 사이(Balanced는 몇 초 걸림) 도시 칩을 누르거나 지도를 끌었으면, 늦게 온 위치가 지도를 내 위치로
+  // 다시 끌고 가고 고른 도시 칩도 꺼 버렸음 → 손댄 뒤면 거리 기준(me)만 두고 지도·칩은 그대로
+  const touched = useRef(false);
   useEffect(() => {
+    let alive = true;
     (async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== "granted") return;
         const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         const { latitude, longitude } = loc.coords;
-        if (!inJapan(latitude, longitude)) return;
-        setCity(null);
+        if (!alive || !inJapan(latitude, longitude)) return;
         setMe({ latitude, longitude });
+        if (touched.current) return;
+        setCity(null);
         mapRef.current?.animateToRegion(toRegion(latitude, longitude), 300);
       } catch {
         // 위치를 못 받으면 도시 중심 그대로
       }
     })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const handlePressCity = useCallback((c: TripCity) => {
+  const handlePressCity = useCallback((c: TripCity, auto?: boolean) => {
+    if (!auto) touched.current = true;
     setCity(c);
     setSelected(null);
     mapRef.current?.animateToRegion(toRegion(CITY_META[c].center.lat, CITY_META[c].center.lng), 300);
   }, []);
 
   const handleRegionChange = useCallback((r: Region, details?: { isGesture?: boolean }) => {
-    if (details?.isGesture) setCity(null);
+    if (details?.isGesture) {
+      touched.current = true;
+      setCity(null);
+    }
     setRegion(r);
     setCenter((prev) => {
       const radius = radiusOf(r);
@@ -85,7 +97,7 @@ export default function FacilityScreenContainer() {
   // 이 종류의 데이터가 없는 도시면 있는 도시로 이동(오키나와 여행이어도 빈 지도를 보여주지 않음)
   useEffect(() => {
     const cities = kind?.cities;
-    if (cities?.length && city && !cities.includes(city)) handlePressCity(cities[0]);
+    if (cities?.length && city && !cities.includes(city)) handlePressCity(cities[0], true);
   }, [kind, city, handlePressCity]);
 
   // initialRegion은 지도 크기가 정해지기 전에 적용되면 무시돼 훨씬 넓게 뜸(실기기) — 준비되면 다시 맞춤
@@ -111,7 +123,7 @@ export default function FacilityScreenContainer() {
         setPicked(k);
         setSelected(null);
       }}
-      onSelectCity={handlePressCity}
+      onSelectCity={(c) => handlePressCity(c)}
       onSelectPin={setSelected}
       onMapReady={handleMapReady}
       onRegionChange={handleRegionChange}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BottomCTA, Button, kit, Press, SubTop, type } from "@/components/kit";
 import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
@@ -35,7 +35,11 @@ export default function PastTripScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // 시작 때 저장된 토큰이 만료됐으면 첫 요청(401)이 백그라운드 갱신 뒤 새 토큰 요청보다 늦게 돌아와
+  // 받아 온 일정을 '불러오지 못했어요'로 덮고, 새 요청이 끝나기 전에 로딩도 꺼 버렸음 → 마지막 요청만 반영
+  const reqId = useRef(0);
   const loadTrip = useCallback(async () => {
+    const my = ++reqId.current;
     setLoading(true);
     setError(false);
     try {
@@ -46,6 +50,7 @@ export default function PastTripScreen() {
       });
       if (!res.ok) throw new Error(`지난 여행 조회 실패: ${res.status}`);
       const data = await res.json();
+      if (my !== reqId.current) return;
       setTrip(data.trip);
       const days: DaySchedule[] = (data.trip_days ?? []).map((day: TripDay) => ({
         day,
@@ -53,10 +58,11 @@ export default function PastTripScreen() {
       }));
       setSchedulesByDay(days);
     } catch (e) {
+      if (my !== reqId.current) return;
       console.error("PastTripScreen 로딩 실패", e);
       setError(true);
     } finally {
-      setLoading(false);
+      if (my === reqId.current) setLoading(false);
     }
   }, [tripId, accessToken]);
 
