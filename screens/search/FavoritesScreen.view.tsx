@@ -118,7 +118,10 @@ export default function FavoritesView(p: Props) {
 
 // 지도 보기 — 고른 칩으로 거른 곳만. 화면 안에서만 쓰는 상태(보이는 영역·누른 점)라 view에 둠
 function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPressPlace: (placeId: number) => void }) {
-  const [selected, setSelected] = useState<FavoritePlace | null>(null);
+  const [picked, setSelected] = useState<FavoritePlace | null>(null);
+  // 카드에서 상세로 가 저장을 풀고 돌아오면, 지도엔 점이 없는데 아래 카드는 그 곳을 그대로 띄우고 있었음
+  // → 지금 목록에 남아 있는 곳일 때만 카드를 보여 줌
+  const selected = picked && items.some((f) => f.id === picked.id) ? picked : null;
   const mappable = items.filter((f) => f.latitude !== null && f.longitude !== null);
   // 첫 번째(가장 최근 추가한) 저장한 곳을 중심으로. 예전엔 전체 좌표의 평균을 썼는데, 도쿄·오사카·벳푸처럼
   // 흩어져 있으면 그 사이 산간 지역이 떠서 마커가 하나도 안 보였음
