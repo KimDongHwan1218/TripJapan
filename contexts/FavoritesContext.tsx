@@ -146,13 +146,19 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [favorites]
   );
 
+  // 서버에 가는 중인 장소 id — 하트를 빨리 두 번 누르면 저장(POST)과 해제(DELETE)가 함께 나가, 해제가 먼저 닿으면
+  // 화면은 '저장 안 함'인데 서버엔 저장된 채로 남았음(53회차 버그 찾기) → 가는 중이면 두 번째 누름은 무시
+  const inFlight = useRef(new Set<number>());
+
   const toggleFavorite = useCallback(
     async (place: FavoritePlace) => {
+      if (inFlight.current.has(place.id)) return;
       const exists = favorites.some((f) => f.id === place.id);
       if (exists) removeLocal([place.id]);
       else addLocal([place]);
 
       if (user && accessToken) {
+        inFlight.current.add(place.id);
         try {
           const res = exists
             ? await fetch(`${API_BASE}/favorites/${place.id}`, {
@@ -173,6 +179,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
           if (exists) addLocal([place]);
           else removeLocal([place.id]);
           throw err;
+        } finally {
+          inFlight.current.delete(place.id);
         }
       }
     },
