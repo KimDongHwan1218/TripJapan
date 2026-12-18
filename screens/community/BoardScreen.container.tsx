@@ -18,7 +18,7 @@ export default function BoardScreenContainer() {
   const { board } = route.params;
   const category = board.key === "all" ? "전체" : board.key;
 
-  const { getPosts, isLoading, isLoadingMore, refreshPosts, loadMorePosts, fetchPostsIfNeeded, getError } =
+  const { getPosts, isLoading, isLoadingMore, refreshPosts, loadMorePosts, fetchPostsIfNeeded, getError, loadMoreFailed } =
     useCommunity();
 
   // 화면에 돌아올 때마다 확인 — 예전엔 게시판이 처음 열릴 때만 받아서, 글 상세에서 수정·삭제하고 돌아와도
@@ -62,6 +62,8 @@ export default function BoardScreenContainer() {
       refreshing={refreshing}
       onRefresh={onRefresh}
       onLoadMore={() => loadMorePosts(category)}
+      loadMoreFailed={loadMoreFailed(category)}
+      onRetryMore={() => loadMorePosts(category, true)}
       onPressPost={onPressPost}
       onPressCreate={onPressCreate}
       onGoBack={() => navigation.goBack()}
