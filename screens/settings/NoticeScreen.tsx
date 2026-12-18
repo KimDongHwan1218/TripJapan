@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop, type } from "@/components/kit";
+import { SubTop, kit, type } from "@/components/kit";
+import { ui } from "@/styles/foundation";
 import { layout, spacing, colors, radius } from "@/styles";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -72,7 +73,7 @@ export default function NoticeScreen() {
 
   return (
     <View style={styles.container}>
-      <SubTop title="공지사항" background={colors.background} />
+      <SubTop title="공지사항" background={ui.page} />
 
       {loading ? (
         <View style={styles.center}>
@@ -97,7 +98,7 @@ export default function NoticeScreen() {
               tintColor={colors.primary}
             />
           }
-          contentContainerStyle={notices.length === 0 ? styles.emptyContainer : undefined}
+          contentContainerStyle={notices.length === 0 ? styles.emptyContainer : styles.list}
           ItemSeparatorComponent={() => <View style={styles.divider} />}
           ListEmptyComponent={
             <EmptyState icon="megaphone-outline" title="아직 공지가 없어요" description="새로운 소식이 생기면 알려드릴게요" />
@@ -133,20 +134,19 @@ export default function NoticeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { ...layout.screen },
+  // 디자인 루프 45회차: 회색 바탕 + 흰 띠 → 흰 바탕 줄 목록(알림 설정·내 정보 ⑧과 같은 L2 골격). 줄 사이 12 + 얇은 선
+  container: { ...layout.screen, backgroundColor: ui.page },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyContainer: { flex: 1 },
 
   item: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    paddingVertical: 12,
   },
-  itemContent: { flex: 1, gap: 8 },
+  itemContent: { flex: 1, gap: 4 },
   itemTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  itemTitle: { ...type.t6, color: colors.textPrimary, flex: 1 },
+  itemTitle: { ...type.t5, flex: 1 },
   itemDate: { ...type.t7, color: colors.textTertiary },
 
   newBadge: {
@@ -157,6 +157,7 @@ const styles = StyleSheet.create({
   },
   newBadgeText: { fontSize: 11, fontWeight: "700", color: colors.textWhite },
 
-  divider: { height: 1, backgroundColor: colors.borderSubtle },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle },
+  list: { paddingHorizontal: kit.gutter },
 
 });
