@@ -41,6 +41,8 @@ export default function AnimePilgrimageListScreen() {
   }, [favorites]);
 
   const toggleTitle = async (id: number, title: string, count: number, cover: string | null) => {
+    // 처리 중엔 다시 받지 않음 — 하트 연타 때 같은 작품 성지를 두 번 받아 저장/취소가 엇갈리고 토스트가 두 번 떴음
+    if (busy !== null) return;
     const saved = savedByTitle.get(String(id)) ?? [];
     setBusy(id);
     try {
