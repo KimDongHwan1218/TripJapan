@@ -234,11 +234,18 @@ export default function TripEditScreenContainer() {
     }
   };
 
+  // 지우는 중인 일정 id. 잠든 서버면 삭제 응답이 30초+ 걸리는데 그동안 줄이 그대로라 ⋯ → 삭제를 또 누르면
+  // 같은 DELETE가 두 번 나갔고, 늦게 끝난 쪽이 404라 이미 지워졌는데도 '삭제에 실패했어요'가 떴음(55회차 코드 점검)
+  const deletingIds = useRef(new Set<number>());
   const handleDelete = async (scheduleId: number) => {
+    if (deletingIds.current.has(scheduleId)) return;
+    deletingIds.current.add(scheduleId);
     try {
       await deleteSchedule(scheduleId);
     } catch {
       Alert.alert("오류", "일정 삭제에 실패했어요.");
+    } finally {
+      deletingIds.current.delete(scheduleId);
     }
   };
 

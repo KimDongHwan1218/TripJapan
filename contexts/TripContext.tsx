@@ -332,7 +332,13 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       await withAuth((h) => axios.delete(`${API_BASE}/schedules/${scheduleid}`, { headers: h }));
       setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
     }
-    catch (e) {
+    catch (e: any) {
+      // 404 = 서버엔 이미 없음(앞 요청은 성공했는데 응답만 늦었거나 끊김) — 실패로 알리면 지워진 일정이 목록에 남아
+      // 다시 지울 수도 없었음 → 화면에서도 지우고 성공으로 봄
+      if (e?.response?.status === 404) {
+        setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
+        return;
+      }
       console.error("스케줄 삭제 실패", e);
       throw e; // 화면이 실패를 알 수 있게(삭제 실패 알림이 한 번도 안 떴음)
     }
