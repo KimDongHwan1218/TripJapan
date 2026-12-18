@@ -17,8 +17,8 @@
 2. 리뷰 작성 기간 7일을 마지막 날 0시(UTC)부터 셈(SchedulingScreen.container.tsx:72, TripReviewComposeScreen.tsx:65) — 의도 확인 필요.
 3. getTripPhase에 날짜가 비면 NaN 일차. (mapCluster delta 0은 b652a95에서 고침)
 4. jest는 Seoul 고정 — CI에 `TZ=America/Los_Angeles npx jest` 한 번 더 돌리기 제안.
-5. AuthContext deleteAccount·updateProfile, FavoritesContext 하트에 401 재시도 없음(토큰 만료 직후 한 번 실패). refreshOnce가 accessToken 없는 성공 응답을 그대로 저장. 로그인 전 누른 하트가 로그인하면 사라짐(정책).
-6. 서버: 번역·STT·Vision 경로가 인증 없는 공개 API(구글 비용) → requireAuth 또는 IP 제한, 안 쓰는 /speech-to-text 삭제. 로그인 콜백 실패 페이지에 err.message(auth.js:260·398). /posts/:id/likes-count?user_id=로 남의 좋아요 여부 조회 가능(community.js:584). like-toggle이 임시저장 글 확인 안 함(542). 프로필 upload-url 인증 없음, 닉네임 길이 검사 없음, 전화번호·닉네임 console.log(users.js:65, profiles.js:45). 구글 네이티브 로그인은 id 토큰을 access_token 칸에 저장해 탈퇴 때 연결 해제 실패(auth.js:429, 지금 안 씀).
+5. ~~401 재시도 없음·refreshOnce undefined 저장~~ → b59ff8a·566184a에서 고침(authFetch가 Auth·Favorites에 두 벌 — 나중에 하나로). 남은 것: 로그인 전 누른 하트가 로그인하면 사라짐(정책).
+6. 서버: 번역·STT·Vision 경로가 인증 없는 공개 API(구글 비용) → requireAuth 또는 IP 제한, 안 쓰는 /speech-to-text 삭제. 로그인 콜백 실패 페이지에 err.message(auth.js:260·398). /posts/:id/likes-count?user_id=로 남의 좋아요 여부 조회 가능(community.js:584). like-toggle이 임시저장 글 확인 안 함(542). 프로필 upload-url 인증 없음. (닉네임 검사·개인정보 로그·임시저장 글 좋아요는 서버 autopilot/server-bugs-56b 결재) 구글 네이티브 로그인은 id 토큰을 access_token 칸에 저장해 탈퇴 때 연결 해제 실패(auth.js:429, 지금 안 씀).
 
 ## 55회차 — 여행 만들기·일정 편집·니루톡 게시판·여행후기·약관·저장한 곳 (2026-12-18 오토파일럿 55회차, 서브에이전트 3개)
 
