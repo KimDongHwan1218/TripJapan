@@ -8,6 +8,34 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 50회차 — 여행 경보 (2026-12-18 오토파일럿 50회차)
+
+범위: `screens/home/TravelAlertDetailScreen.tsx`(49회차 ba139ba에서 '내 여행 도시 답'을 새로 붙인 화면, 한 파일), 서버 응답 모양은 `TripJapan_Server/routes/travelAlerts.js:60-68`로 대조. 확신 있는 것만 적음. 코드는 안 바꿈.
+
+1. **나라(Nara) 여행이면 경보 본문에 '우리나라'만 있어도 "내 여행 도시가 경보 내용에 있어요"(빨강)** (크다, 사소(결재 후 바로)) — `TravelAlertDetailScreen.tsx:42`
+   - 왜: `\`${a.title} ${a.content}\`.includes(cityKo)`는 그냥 글자 포함 검사다. 도시 이름 '나라'는 외교부 본문에 흔한 '우리나라 국민'·'해당 나라'에 그대로 걸린다. 이 화면의 유일한 빨강 줄이 틀리게 뜨는 것이라 신뢰를 바로 깎는다(다른 도시 중 짧은 이름 '고베'·'교토'는 일반 낱말과 겹칠 일이 드묾).
+   - 고치기: 도시 이름 바로 앞 글자가 한글이면 맞지 않은 걸로 본다 — `new RegExp(\`(^|[^가-힣])${cityKo}\`).test(text)`. 뒤쪽은 '나라현'·'나라에'처럼 붙어도 되니 막지 않는다('우리나라'는 앞 글자 '리'라서 빠짐). 판정 함수는 `domain/`에 순수 함수로 빼고 jest에 '우리나라 국민'·'나라현' 두 줄 테스트.
+
+2. **본문이 없는 경보에도 "내 여행 도시는 경보 내용에 나오지 않아요"라고 답함** (작다, 사소) — `TravelAlertDetailScreen.tsx:90-94`
+   - 왜: 서버는 `remark`가 없으면 content를 `"상세 정보가 없습니다."`로 채운다(`travelAlerts.js:67`). 그러면 도시 이름이 나올 수가 없는데도 앱은 '나오지 않아요'로 안심시키는 문장을 보여 준다. 주석(38-39줄)의 '단정하지 않는다' 의도와 어긋난다.
+   - 고치기: 경보 중 본문이 비었거나 대체 문구인 게 하나라도 있으면(서버가 빈 문자열을 주도록 바꾸고 앱은 `!a.content`로 판단하는 게 깔끔) `!cityKo`일 때와 같은 "대개 일부 지역만이에요. 아래에서 지역을 확인해 주세요."로 떨어뜨린다. 대체 문구 비교를 앱에 박지 않으려면 서버 한 줄 수정이 같이 필요 — 서버는 별도 커밋.
+
+3. **영사콜센터 번호를 두 화면에 따로 박아 둠** (작다, 사소) — `TravelAlertDetailScreen.tsx:29`, `screens/settings/EmergencyContactsScreen.tsx:18`
+   - 왜: 주석으로 "같은 번호"라고만 묶어 둬서 한쪽만 바뀌면 어긋난다(규칙: 여러 곳에서 쓰는 건 `constants/`로).
+   - 고치기: `constants/emergency.ts`에 `CONSULAR_CALL = { label, number }` 하나 두고 두 화면이 가져다 쓴다.
+
+4. **조사 함수 `josa`가 화면 파일 안에만 있음** (작다, 사소) — `TravelAlertDetailScreen.tsx:24-27`
+   - 왜: 순수 함수인데 화면에 있어서 테스트도 재사용도 안 된다. 1번 판정 함수와 함께 `domain/`(또는 `utils/korean.ts`)으로 옮기면 1·4를 한 번에 jest로 묶을 수 있다. 동작 문제는 없음(받침 계산 맞음, 16개 도시 확인).
+
+5. **여백·크기 숫자 하드코딩** (작다, 사소) — `TravelAlertDetailScreen.tsx:85, 87`(인라인 `{ marginTop: 16 }`·`{ marginTop: 4 }`), `:132-137`(`paddingBottom: 48`·`paddingTop: 24`·`paddingVertical: 14`·`paddingBottom: 16`·배지 48/24)
+   - 고치기: `spacing.lg`(16)·`spacing.xl`(24)·`spacing.xxxl`(48)로, 인라인 두 개는 `styles.title`·`styles.sub`로 빼기(매 렌더 새 객체도 같이 없어짐). 14는 kit 행 높이 규격이 있으면 그걸로, 없으면 그대로.
+
+6. **container/view 분리 안 된 화면** (작다, 방향 결정 필요) — `TravelAlertDetailScreen.tsx` 전체(138줄)
+   - 왜: 코드 규칙은 새 화면도 `.container`/`.view`. 지금은 fetch·판정·UI가 한 파일. 다만 작고 단순해서 나누는 이득이 크지 않다 — 1·2번을 고칠 때 판정 로직만 `domain/`으로 빼고 화면은 그대로 둘지, 규칙대로 셋으로 나눌지 결정 필요.
+
+- 작은 것(적어만 둠): 경보 `id`가 서버에서 순번(`JP-${idx}`)이라 '다시 시도'로 순서가 바뀌면 펼쳐 둔 `open`이 다른 경보를 가리킬 수 있음(`:36, 52`) — 다시 불러올 때 `setOpen(null)` 후 1건이면 펼치기로 충분. `export type AlertItem`은 다른 파일에서 안 씀(`export` 빼도 됨).
+- 문제 없음: 인증 필요 없는 공개 경로라 Bearer 불필요, `res.ok` 확인·오류 화면·다시 시도 있음, 목록은 0~2건이라 `map`으로 충분(FlatList 불필요), 화면 글자에 일본어 없음, 도시 이름은 `getCityLabel`(CITY_META 단일 출처) 사용.
+
 ## design-loop 12-17~18 변경 버그 찾기 (2026-12-18 오토파일럿 47회차)
 
 범위: `autopilot/design-loop` 038f64e~3bd76cb의 화면 변경(.ts/.tsx). 6건 모두 고침(2026-12-18). 확신 있는 것만 적음.
