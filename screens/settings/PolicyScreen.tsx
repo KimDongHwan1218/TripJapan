@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useCallback, useRef } from "react";
 import { View, ScrollView, StyleSheet } from "react-native";
-import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import { ListRow, SubTop, kit, type } from "@/components/kit";
@@ -98,6 +98,19 @@ export default function PolicyScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SettingsStackParamList, "PolicyScreen">>();
   const doc = DOCS.find((d) => d.key === route.params?.doc);
+  // push는 navigate와 달리 누를 때마다 화면을 하나 더 쌓음 → 줄을 빨리 두 번 누르면 같은 약관이 두 겹 열려
+  // 뒤로를 두 번 눌러야 목록으로 돌아왔음. 한 번 열면 이 화면에 다시 돌아올 때까지 무시
+  const opening = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      opening.current = false;
+    }, [])
+  );
+  const open = (key: Doc) => {
+    if (opening.current) return;
+    opening.current = true;
+    (navigation as any).push(route.name, { doc: key });
+  };
 
   if (!doc) {
     return (
@@ -112,7 +125,7 @@ export default function PolicyScreen() {
                 arrow
                 // 로그인 전 RootStack에선 이 화면 이름이 "Policy"라 "PolicyScreen"으로 push하면 받을 곳이 없어 무반응이었음(30회차)
                 // → 지금 라우트 이름 그대로 push
-                onPress={() => (navigation as any).push(route.name, { doc: d.key })}
+                onPress={() => open(d.key)}
               />
             ))}
           </View>
