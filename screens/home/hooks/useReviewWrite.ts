@@ -86,7 +86,14 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
     return `https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/post-images/${path}`;
   }
 
+  // 리뷰 저장 직전까지 다 올린 사진 — 예전엔 저장이 실패해 다시 누르면 사진 10장을 처음부터 다시 올려
+  // 오래 걸렸고 버킷에 같은 사진이 쌓였음 → 이미 올린 건 주소를 재사용
+  const uploadedRef = useRef(new Map<string, string>());
+  // 연타로 저장이 두 번 가면 두 번째가 409 "이미 이 장소에 리뷰를 작성하셨습니다"를 띄웠음 — loading은 다음 렌더에야 버튼을 막음
+  const submittingRef = useRef(false);
+
   async function submit(onSuccess: () => void) {
+    if (submittingRef.current) return;
     if (rating === 0) {
       Alert.alert("별점 필요", "별점을 선택해주세요.");
       return;
@@ -96,11 +103,18 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const uploadedUrls: string[] = [];
       for (const uri of images) {
-        uploadedUrls.push(uri.startsWith("http") ? uri : await uploadSingleImage(uri));
+        if (uri.startsWith("http")) {
+          uploadedUrls.push(uri);
+          continue;
+        }
+        const remote = uploadedRef.current.get(uri) ?? (await uploadSingleImage(uri));
+        uploadedRef.current.set(uri, remote);
+        uploadedUrls.push(remote);
       }
 
       const url = isEditMode
@@ -131,6 +145,7 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
       if (!mountedRef.current) return;
       Alert.alert("오류", errorText(err, `리뷰를 ${isEditMode ? "고치지" : "올리지"} 못했어요.`));
     } finally {
+      submittingRef.current = false;
       if (mountedRef.current) setLoading(false);
     }
   }
