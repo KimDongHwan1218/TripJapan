@@ -14,6 +14,7 @@ type Props = {
   diff: number | null; // 전날 대비(100엔 기준)
   history: RatePoint[]; // 최근 영업일(오래된 순)
   failed: boolean;
+  onRetry: () => void;
   fromUnit: "엔" | "원";
   toUnit: "엔" | "원";
   amount: number;
@@ -38,7 +39,15 @@ export default function ExchangeRateDetailView(p: Props) {
       <View style={s.screen}>
         <SubTop title="환율" background={ui.page} />
         <View style={s.center}>
-          {p.failed ? <Text style={type.t6}>환율을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</Text> : <Spinner size="small" />}
+          {p.failed ? (
+            // 날씨 상세와 같은 모양 — 눌러서 다시 시도
+            <Press onPress={p.onRetry} style={s.retryBox} scaleTo={0.98} accessibilityLabel="환율 다시 불러오기">
+              <Text style={type.t6}>환율을 불러오지 못했어요.</Text>
+              <Text style={[type.t6, s.retry]}>눌러서 다시 시도</Text>
+            </Press>
+          ) : (
+            <Spinner size="small" />
+          )}
         </View>
       </View>
     );
@@ -127,6 +136,8 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   content: { paddingTop: spacing.md, paddingBottom: spacing.xxxl },
   center: { paddingVertical: spacing.xxxl, alignItems: "center", paddingHorizontal: kit.gutter },
+  retryBox: { alignItems: "center" },
+  retry: { fontWeight: type.t1.fontWeight, marginTop: spacing.xs },
   gutter: { paddingHorizontal: kit.gutter },
   // 대시보드 위젯 규칙(DESIGN.md): 테두리 없이 연한 면
   card: { marginHorizontal: kit.gutter, padding: kit.gutter, borderRadius: corner.card, backgroundColor: ui.tint },

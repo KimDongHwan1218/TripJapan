@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 import ExchangeRateDetailView from "./ExchangeRateDetailScreen.view";
+import { convertAmount, parseAmountInput } from "@/domain/exchange";
 
 // 환율 상세 — 데이터·계산은 여기, 배치는 view(와이어프레임 ⑩ 「환율 L2 · 계산기 먼저」, 2026-12-17).
 // 예전 위계: "1일본 엔 당 N원 입니다"(가장 큼, 홈은 100엔 기준인데 여기만 1엔) → 전일 대비 → 계산기(기본값 1엔, 결과 소수 둘째 자리).
@@ -11,13 +12,12 @@ const YEN_PRESETS = [1000, 3000, 5000, 10000];
 const WON_PRESETS = [10000, 50000, 100000, 300000];
 
 export default function ExchangeRateDetailContainer() {
-  const { exchangeRate, exchangeRateDiff: diff, history, failed } = useExchangeRate(); // 100엔 기준 원화
+  const { exchangeRate, exchangeRateDiff: diff, history, failed, retry } = useExchangeRate(); // 100엔 기준 원화
   const [dir, setDir] = useState<0 | 1>(0); // 0: 엔 → 원, 1: 원 → 엔
   const [input, setInput] = useState("3000");
 
-  const amount = Number(input.replace(/[^0-9]/g, "")) || 0;
-  const perYen = exchangeRate !== null ? exchangeRate / 100 : null;
-  const out = perYen === null ? null : dir === 0 ? amount * perYen : amount / perYen;
+  const amount = parseAmountInput(input);
+  const out = convertAmount(amount, exchangeRate !== null ? exchangeRate / 100 : null, dir);
 
   // 바꿀 때 지금 결과를 새 입력으로 — "3,000엔이면 몇 원" 다음에 바로 반대로 확인
   const swap = () => {
@@ -31,6 +31,7 @@ export default function ExchangeRateDetailContainer() {
       diff={diff}
       history={history}
       failed={failed}
+      onRetry={retry}
       fromUnit={dir === 0 ? "엔" : "원"}
       toUnit={dir === 0 ? "원" : "엔"}
       amount={amount}

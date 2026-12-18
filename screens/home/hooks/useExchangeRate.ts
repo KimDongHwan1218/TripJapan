@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 // Frankfurter API: ¥100 = X원 → 1¥ = rate/100원. 전일 대비 변동폭도 여기서 같이
 // 계산해서 홈 퀵액션 타일/환율 상세 화면 양쪽에서 공통으로 씀(예전엔 상세 화면이
@@ -40,9 +40,12 @@ export function useExchangeRate() {
   const [exchangeRateDiff, setExchangeRateDiff] = useState<number | null>(hit?.diff ?? null);
   const [history, setHistory] = useState<RatePoint[]>(hit?.history ?? []);
   const [failed, setFailed] = useState(false);
+  // 실패하면 "잠시 뒤 다시 열어 주세요"뿐이라 화면을 나갔다 와야 했음(날씨는 눌러서 다시 시도가 있음, 51회차) → retry로 다시 요청
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setFailed(false);
     loadRate()
       .then((v) => {
         if (!alive) return;
@@ -57,7 +60,8 @@ export function useExchangeRate() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
-  return { exchangeRate, exchangeRateDiff, history, failed };
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { exchangeRate, exchangeRateDiff, history, failed, retry };
 }
