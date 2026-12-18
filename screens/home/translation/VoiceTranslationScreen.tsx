@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
@@ -87,7 +87,11 @@ export default function VoiceTranslationScreen() {
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("권한 필요", "마이크 권한이 필요해요. 설정에서 켜 주세요.");
+        // 한 번 거부하면 다시 묻지 않아 막다른 길이었음(52회차) → 사진 번역처럼 '설정 열기'
+        Alert.alert("마이크 접근이 필요해요", "말로 번역하려면 설정에서 마이크 접근을 허용해 주세요.", [
+          { text: "닫기", style: "cancel" },
+          { text: "설정 열기", onPress: () => Linking.openSettings() },
+        ]);
         return;
       }
 
@@ -174,7 +178,8 @@ export default function VoiceTranslationScreen() {
       if (my !== reqNo.current) return;
       setResult(translatedText ?? "⚠️ 번역 결과가 없어요.");
     } catch (e) {
-      if (my !== reqNo.current) return;
+      // 인식·번역 중에 뒤로 가면 실패 Alert가 홈 등 다른 화면 위에 떴음(52회차) → 떠난 뒤엔 띄우지 않음
+      if (my !== reqNo.current || unmountedRef.current) return;
       if ((e as Error)?.message === "login") Alert.alert("로그인이 필요해요", "로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요.");
       else Alert.alert("오류", "음성 인식에 실패했어요.\n다시 시도해주세요.");
     } finally {
