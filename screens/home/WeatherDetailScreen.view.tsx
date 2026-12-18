@@ -81,8 +81,8 @@ export default function WeatherDetailView(p: Props) {
           <Text style={[type.t7, s.label]}>{label}</Text>
         </View>
         <View style={s.list}>
-          {p.rows.map((d) => (
-            <DayRow key={d.date} d={d} isToday={d.date === p.todayStr} />
+          {p.rows.map((d, i) => (
+            <DayRow key={d.date} d={d} isToday={d.date === p.todayStr} isLast={i === p.rows.length - 1} />
           ))}
         </View>
         {note ? <Text style={[type.t7, s.note]}>{note}</Text> : null}
@@ -122,11 +122,12 @@ function Cities({ city, cities, onSelectCity }: Props) {
   );
 }
 
-function DayRow({ d, isToday }: { d: DayWeather; isToday: boolean }) {
+function DayRow({ d, isToday, isLast }: { d: DayWeather; isToday: boolean; isLast: boolean }) {
   const info = getWeatherInfo(d.code);
   const wet = d.rainProb !== null && d.rainProb >= WET_PROB;
   return (
-    <View style={s.row}>
+    // 마지막 줄 아래 선은 빼서 목록 끝을 여백(32)이 맡게 — 와이어프레임 ⑨
+    <View style={[s.row, isLast && s.rowLast]}>
       <Text style={[type.t6, tabular, s.rowDate, isToday ? s.strong : medium]}>{md(d.date)}</Text>
       <Text style={[type.t7, s.rowDay]}>{isToday ? "오늘" : weekday(d.date)}</Text>
       <Ionicons name={info.icon} size={iconSize.m} color={weatherIconColor(info.icon)} accessibilityLabel={info.label} />
@@ -154,6 +155,7 @@ const s = StyleSheet.create({
   note: { paddingHorizontal: kit.gutter, paddingTop: rhythm.inner },
   // 구분선이 화면 끝까지 가면 글자 여백(20)과 어긋나 보여서 marginHorizontal로 선도 여백 안에 둠(48회차 CI 사진)
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: kit.gutter, height: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  rowLast: { borderBottomWidth: 0 },
   rowDate: { width: 44, color: kit.text1 },
   rowDay: { width: 28 },
   flex: { flex: 1 },
