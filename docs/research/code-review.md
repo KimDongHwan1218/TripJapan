@@ -8,6 +8,35 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 53회차 — 오늘·일정 Day·여행 만들기 (2026-12-18 오토파일럿 53회차, 서브에이전트)
+
+범위: 와이어프레임 ①·⑤·⑥ — `HomeScreen.*`, 일정 Day·편집 화면, `contexts/TripContext`, `domain/tripPhase`·`schedule`, 서버 trips·schedules 대조.
+바로 고친 것(design-loop): 오늘 — 여행을 못 불러오면(저장본 없는 첫 실행·서버 장애) '아직 만든 여행이 없어요'+도시 사진이 뜸 → "여행을 불러오지 못했어요 · 다시 시도"(CHECKLIST 홈 ❌ 칸). 일정 편집 — 순서 저장 실패가 목록 통째를 되돌려 그사이 추가·수정한 일정까지 지움 → 옮긴 일정 순서만 되돌림(`domain/schedule` restoreSortOrder, jest 4), 날마다 마지막 저장만.
+문제없던 것: D-N·며칠차(한국 시간), 홈 첫날 일정 정렬, 날씨 도시 바뀔 때 늦은 응답, Day 칩 오늘 맞춤·이동 구간·경로 늦은 응답, 일정 쓰기 Bearer + 401 재시도, 서버 sort_order·90일 상한, 당일치기·겹침 경고.
+
+1. **여행을 만드는 사이 늦게 온 여행 목록이 방금 만든 여행을 지울 수 있음** (작다, 결재) — `contexts/TripContext.tsx` loadTrips·createTrip
+   - 왜: 앱을 켤 때 받는 목록이 만들기(POST)보다 늦게 오면 새 여행이 빠진 목록으로 덮고, 예정 여행이 없으면 activeTrip=null. 잠든 서버·401 재시도가 겹칠 때 드묾.
+   - 고치기: tripsSeq를 create·copy·delete가 올리고 그 뒤 도착한 목록은 버림. createTrip에서 `++loadSeq.current`.
+2. **지난 여행 복사 뒤 상세 불러오기가 실패해도 '완료'로 넘어감** (작다, 결재) — `TripContext.tsx` copyTrip, `AddTripModal.tsx:122`
+   - 왜: loadTripFull이 오류를 삼켜 일정 화면에 이전 여행이 그대로 보이거나 '불러오지 못했어요'. '다시 시도'는 가장 가까운 여행을 골라 복사본이 안 나올 수 있음.
+   - 고치기: 상세 실패를 알 수 있게(throw 또는 새 id로 다시 시도) + 안내 문구 결정.
+
+## 53회차 — 둘러보기 허브·목록·장소 상세 (2026-12-18 오토파일럿 53회차, 서브에이전트)
+
+범위: 와이어프레임 ②~④ — `SearchHub`, `CategoryScreen.*`·`usePlacesInBounds`·`usePlaces`, `DetailScreen.*`·`placeActions`, `FavoritesContext`, 서버 places·reviews 대조. 코인락커는 52회차에 해서 뺌.
+바로 고친 것(design-loop): 장소 상세 — 돌아올 때마다 화면 전체 스피너·새로고침 실패면 보던 장소가 오류 화면, 공유하면 일본어 원래 이름이 나감. 목록 — '이 지역 다시 찾기' 실패 때 옛 핀이 "이 지역 N곳"으로 남고 다시 시도가 안 보임. 저장 하트 — 빨리 두 번 누르면 서버와 화면이 어긋남(가는 중이면 무시).
+문제없던 것: 장소 상세 늦은 응답(요청 번호)·리뷰 삭제·신고 인증 헤더·7일 지난 리뷰 수정 숨김·일정 담기 연타, 허브 도시 제목·저장한 곳 거리순, 목록 종류 바꿀 때 지난 핀 지움·캐시, 서버 응답 모양.
+
+1. **검색어가 지금 지도 영역 안에서만 찾아짐** (크다, 디자인) — `screens/search/CategoryScreen.container.tsx:53`
+   - 왜: 도쿄 지도에서 "후시미이나리"를 치면 0곳·"이 지역엔 찾는 곳이 없어요". 허브 검색으로 들어와도 시작 영역은 내 도시의 좁은 범위.
+   - 고치기: 검색어가 있으면 전국(또는 도시) 기준으로 찾고 결과로 지도를 옮기기, 또는 0곳일 때 "다른 지역에서 찾기" — 어느 쪽인지 결정 필요.
+2. **로그인 안 한 상태에서 리뷰 '신고'를 누르면 "인증이 필요합니다."만 뜸** (작다, 디자인) — `screens/search/DetailScreen.container.tsx:145,150`
+   - 왜: 토큰 없이 `Bearer null`로 보내 401. 로그인으로 가는 길 없음.
+   - 고치기: 토큰이 없으면 요청 전에 "로그인하면 신고할 수 있어요" + 로그인 버튼, 또는 신고 버튼 숨김.
+3. **`usePlaces` 다음 페이지 받는 중 요청이 바뀌면 `loadingMore`가 계속 true** (작다, 사소·지금은 안 드러남) — `screens/search/hooks/usePlaces.ts:203-205`
+   - 왜: 대체된 응답이 `setLoadingMore(false)` 전에 return. 지금은 `loadMore`를 쓰는 곳이 없음.
+   - 고치기: 리셋 경로에서 `setLoadingMore(false)` 또는 finally.
+
 ## 52회차 — 여행기록·저장한 곳·코인락커 (2026-12-18 오토파일럿 52회차, 서브에이전트)
 
 범위: 와이어프레임 ⑭~⑯ — `TripHistoryScreen.container`·`PastTripScreen`, `FavoritesContext`·`FavoritesScreen.container`, `FacilityScreen.*`·`useFacilities`, 서버 trips·favorites·places(facilities) 대조. 0afb642에 적힌 것은 뺌.
