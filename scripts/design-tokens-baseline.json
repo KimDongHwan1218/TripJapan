@@ -31,6 +31,6 @@
   "screens/search/FacilityScreen.view.tsx": 3,
   "screens/settings/EmergencyContactsScreen.tsx": 5,
   "screens/settings/NoticeScreen.tsx": 3,
-  "screens/settings/ProfileEditScreen.view.tsx": 3,
+  "screens/settings/ProfileEditScreen.view.tsx": 1,
   "screens/settings/SupportScreen.tsx": 1
 }

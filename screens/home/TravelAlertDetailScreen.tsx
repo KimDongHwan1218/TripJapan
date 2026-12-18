@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: kit.gutter, paddingTop: 24 },
   badge: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   alertRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
-  hit: { color: kit.red, fontWeight: "600" },
+  hit: { color: kit.red, fontWeight: type.t5.fontWeight },
   body: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
 });
