@@ -63,6 +63,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   const removedIds = useRef(new Set<number>());
   // 마지막으로 보낸 불러오기만 반영 — 다시 돌아옴·다시 시도가 겹치면 먼저 보낸 늦은 응답이 새 내용을 덮었음(52회차)
   const loadSeq = useRef(0);
+  // 좋아요를 누를 때마다 올림 — 다시 불러오는 중 누른 좋아요를 그 전에 보낸 불러오기의 늦은 응답이 되돌렸음(52회차)
+  const likeSeq = useRef(0);
 
   // 조회수 — 서버 POST /posts/:id/view가 있는데 앱이 한 번도 안 불러서 모든 글이 조회 0('내가 쓴 글' 눈 아이콘),
   // 인기글 순위도 조회수를 못 썼음(23회차 서버·앱 API 대조). 앱을 켠 동안 같은 글은 한 번만 셈
@@ -83,6 +85,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
 
   async function loadAll() {
     const seq = ++loadSeq.current;
+    const likeAt = likeSeq.current;
     try {
       if (!seed) setLoading(true);
 
@@ -114,8 +117,11 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       if (cJson) setComments((prev) => mergeLoadedComments(cJson, prev, addedIds.current, removedIds.current));
       else console.error("comments fetch failed", cRes.status);
 
-      likeKnown.current = true;
-      if (lJson) {
+      if (likeAt !== likeSeq.current) {
+        // 받는 사이 사용자가 좋아요를 눌렀으면 그 결과(토글 응답)를 믿고 덮지 않음
+      } else if (lJson) {
+        // 내 좋아요 여부를 받았을 때만 하트를 염 — 실패해도 열면 liked=false로 시작해 이미 좋아요한 글을 누르면 서버가 '취소'했음(52회차)
+        likeKnown.current = typeof lJson.liked === "boolean" || !userId;
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);
         if (typeof lJson.liked === "boolean") setLiked(lJson.liked);
       } else {
@@ -156,8 +162,14 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   }
 
   async function toggleLike() {
-    if (likeBusy.current || !likeKnown.current) return;
+    if (likeBusy.current) return;
+    if (!likeKnown.current) {
+      // 내 좋아요 여부를 못 받았으면 다시 받아 봄 — 그래도 모르면 누르지 않음(모르는 채 누르면 서버가 '취소'로 처리할 수 있음)
+      loadAll();
+      return;
+    }
     likeBusy.current = true;
+    likeSeq.current++;
     // optimistic update: 즉시 UI 반영 (좋아요/취소 토글이므로 현재 liked 상태 기준으로 증감)
     const prevCount = likesCount ?? 0;
     const prevLiked = liked;
