@@ -5,6 +5,7 @@ import type { TripCity } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { restoreSortOrder } from "@/domain/schedule";
+import { pickClosestUpcomingTrip } from "@/domain/tripPhase";
 
 export type Trip = {
   id: number;
@@ -428,30 +429,6 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         .catch(() => {});
     }
   }, [accessToken]);
-
-  function pickClosestUpcomingTrip(trips: Trip[]): Trip | null {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const candidates = trips.filter((trip) => {
-      const end = new Date(trip.end_date);
-      end.setHours(23, 59, 59, 999);
-
-      // 아직 끝나지 않은 여행만
-      return end >= today;
-    });
-
-    if (candidates.length === 0) return null;
-
-    candidates.sort((a, b) => {
-      const aStart = new Date(a.start_date).getTime();
-      const bStart = new Date(b.start_date).getTime();
-      return aStart - bStart;
-    });
-
-    return candidates[0];
-  }
-
 
   return (
     <TripContext.Provider

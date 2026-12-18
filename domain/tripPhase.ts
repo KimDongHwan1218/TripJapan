@@ -38,3 +38,13 @@ export function getTripPhase(trip: Trip, now = new Date()): TripPhase {
   const dayNumber = Math.round((today.getTime() - start.getTime()) / DAY) + 1;
   return { status: "ONGOING", dayNumber, totalDays };
 }
+
+// 홈·일정에 띄울 여행 — 아직 끝나지 않은 여행 중 가장 먼저 시작하는 것(마지막 날까지 포함).
+// TripContext 안에서 new Date(end_date)(UTC 자정)로 비교해 UTC 서쪽 시간대에선 마지막 날의 여행이 빠졌음(56회차)
+export function pickClosestUpcomingTrip(trips: Trip[], now = new Date()): Trip | null {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const candidates = trips.filter((trip) => localDay(trip.end_date) >= today);
+  if (candidates.length === 0) return null;
+  return [...candidates].sort((a, b) => localDay(a.start_date).getTime() - localDay(b.start_date).getTime())[0];
+}

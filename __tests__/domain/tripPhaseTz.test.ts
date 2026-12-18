@@ -1,4 +1,4 @@
-import { getTripPhase } from "@/domain/tripPhase";
+import { getTripPhase, pickClosestUpcomingTrip } from "@/domain/tripPhase";
 import type { Trip } from "@/contexts/TripContext";
 
 // 기기 시간대가 UTC보다 서쪽(미국 등)이면 "2026-12-10"을 UTC 자정으로 읽어 현지 전날(12/9 16시)이 되고,
@@ -25,5 +25,26 @@ describe("getTripPhase — 기기 시간대가 UTC 서쪽", () => {
       dayNumber: 4,
       totalDays: 5,
     });
+  });
+});
+
+// 활성 여행 고르기 — TripContext 안에 있던 것을 도메인으로 뺌. 같은 UTC 읽기 때문에 UTC 서쪽에선
+// 마지막 날의 여행을 '끝난 여행'으로 보고 다음 여행(또는 없음)을 골랐음
+describe("pickClosestUpcomingTrip", () => {
+  const t = (id: number, start: string, end: string) => ({ ...trip(start, end), id }) as Trip;
+
+  it("마지막 날인 여행은 아직 활성", () => {
+    const trips = [t(1, "2026-12-10", "2026-12-12"), t(2, "2027-01-05", "2027-01-07")];
+    expect(pickClosestUpcomingTrip(trips, new Date(2026, 11, 12, 20, 0))?.id).toBe(1);
+  });
+
+  it("끝난 여행은 빼고 가장 먼저 시작하는 여행", () => {
+    const trips = [t(3, "2027-02-01", "2027-02-03"), t(1, "2026-12-01", "2026-12-03"), t(2, "2027-01-05", "2027-01-07")];
+    expect(pickClosestUpcomingTrip(trips, new Date(2026, 11, 12, 9, 0))?.id).toBe(2);
+  });
+
+  it("여행이 없거나 다 끝났으면 null", () => {
+    expect(pickClosestUpcomingTrip([], new Date(2026, 11, 12))).toBeNull();
+    expect(pickClosestUpcomingTrip([t(1, "2026-12-01", "2026-12-03")], new Date(2026, 11, 12))).toBeNull();
   });
 });
