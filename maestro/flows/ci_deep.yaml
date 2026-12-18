@@ -373,18 +373,23 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
     optional: true
+# 예전엔 '관광지' + 좌표(50%,82%)라 타일 이름이 '관광'으로 바뀐 뒤 허브만 찍혔음(44회차, CI 50197590099 ci_d21) → d05·d06과 같게
 - tapOn:
-    text: "관광지"
+    text: "관광.*"
     optional: true
 - extendedWaitUntil:
-    notVisible: "불러오는 중"
+    visible:
+      id: "place-card"
     timeout: 30000
     optional: true
 - tapOn:
-    point: "50%,82%"
+    id: "place-card"
+    index: 0
     optional: true
-- waitForAnimationToEnd:
-    timeout: 8000
+- extendedWaitUntil:
+    visible: "(일정에 담기|리뷰 쓰기|일정 탭에서 여행 만들기).*"
+    timeout: 15000
+    optional: true
 - scrollUntilVisible:
     element:
       text: ".*리뷰 쓰기.*"
