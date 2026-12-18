@@ -6,6 +6,7 @@ import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
 import { CITY_META, nearestCity } from "@/constants/cities";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import { useTrip } from "@/contexts/TripContext";
+import { photoUrl } from "@/utils/photoUrl";
 import FavoritesView, { type FavCard } from "./FavoritesScreen.view";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
@@ -51,17 +52,22 @@ export default function FavoritesContainer() {
     return order.length > 1 ? [ALL, ...order] : [];
   }, [favorites]);
 
+  // 고른 칩이 목록에서 사라지면(그 도시·종류의 마지막 곳을 저장 해제) '전체'로 본다.
+  // 상태를 그대로 쓰면 칩 줄은 숨겨지고 필터만 남아 "0곳" 빈 화면에 갇혔음(47회차 코드 리뷰).
+  const cityOn = cities.includes(city) ? city : ALL;
+  const categoryOn = categories.includes(category) ? category : ALL;
+
   const filtered = useMemo(() => {
-    const list = favorites.filter((f) => (city === ALL || cityOf(f) === city) && (category === ALL || categoryOf(f) === category));
+    const list = favorites.filter((f) => (cityOn === ALL || cityOf(f) === cityOn) && (categoryOn === ALL || categoryOf(f) === categoryOn));
     // '전체'에선 애니성지를 맨 뒤로(작품 하나 저장에 수십 곳이 들어와 다른 곳을 덮던 문제)
-    return category === ALL ? [...list.filter((f) => f.category !== "anime"), ...list.filter((f) => f.category === "anime")] : list;
-  }, [favorites, city, category]);
+    return categoryOn === ALL ? [...list.filter((f) => f.category !== "anime"), ...list.filter((f) => f.category === "anime")] : list;
+  }, [favorites, cityOn, categoryOn]);
 
   const cards: FavCard[] = filtered.map((f) => ({
     id: f.id,
     name: f.name,
     sub: [categoryOf(f), cityOf(f) === OTHER_AREA ? null : cityOf(f)].filter(Boolean).join(" · "),
-    uri: f.thumbnail_url || null,
+    uri: photoUrl(f.thumbnail_url), // 더미·http 주소는 사진 없음(회색 칸 방지, utils/photoUrl)
     category: f.category,
   }));
 
@@ -79,10 +85,10 @@ export default function FavoritesContainer() {
       status={status}
       view={view}
       cities={cities}
-      city={city}
+      city={cityOn}
       onCity={setCity}
       categories={categories}
-      category={category}
+      category={categoryOn}
       onCategory={setCategory}
       cards={cards}
       mapItems={filtered}

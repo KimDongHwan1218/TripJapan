@@ -15,6 +15,7 @@ import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { colors } from "@/styles";
 import { corner, float as floatShadow, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { koreanOnly } from "@/utils/korean";
+import { photoUrl } from "@/utils/photoUrl";
 
 // 저장한 곳 배치(와이어프레임 ⑮) — props만 받는다. 데이터·거르기는 FavoritesScreen.container.
 // 순위: 1 도시 칩 · 종류 칩 두 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
@@ -90,6 +91,8 @@ export default function FavoritesView(p: Props) {
               <Text style={[type.t8, tabular, s.count]}>{p.cards.length}곳</Text>
             </View>
           }
+          // 거른 결과가 0곳일 때(칩 조합) — 빈 칸 대신 한 줄 안내
+          ListEmptyComponent={<EmptyState title="고른 조건에 맞는 곳이 없어요" />}
           renderItem={({ item }) => (
             <PhotoCard
               uri={item.uri}
@@ -152,8 +155,8 @@ function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPress
       </MapView>
       {selected && (
         <View style={s.mapCard}>
-          {selected.thumbnail_url ? (
-            <Image source={{ uri: selected.thumbnail_url }} style={s.mapCardImg} resizeMode="cover" />
+          {photoUrl(selected.thumbnail_url) ? (
+            <Image source={{ uri: photoUrl(selected.thumbnail_url)! }} style={s.mapCardImg} resizeMode="cover" />
           ) : (
             <View style={[s.mapCardImg, s.mapCardImgEmpty]}>
               <Ionicons name="image-outline" size={iconSize.l} color={kit.text3} />
