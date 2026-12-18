@@ -2,7 +2,7 @@ import { View, StyleSheet, Image, ScrollView, KeyboardAvoidingView, Platform } f
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "@/styles";
-import { iconSize, rhythm, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomCTA, Button, Chip, CTA_HEIGHT, kit, Press, type } from "@/components/kit";
@@ -131,7 +131,7 @@ export default function PostCreateView({
 
         {/* 2 제목·본문 — 게시판·사진에서 32. 제목칸이 없으면 등록이 막혀서(usePostCreate가 제목 필수) 남김 */}
         <TextInput
-          style={[type.t4, styles.gutter, styles.titleInput]}
+          style={[type.t5, styles.field, styles.titleInput]}
           placeholder="제목"
           placeholderTextColor={kit.text3}
           value={title}
@@ -140,7 +140,7 @@ export default function PostCreateView({
           returnKeyType="next"
         />
         <TextInput
-          style={[type.t6, styles.gutter, styles.bodyInput]}
+          style={[type.t6, styles.field, styles.bodyInput]}
           placeholder="여행 이야기, 궁금한 것"
           placeholderTextColor={kit.text3}
           value={body}
@@ -204,6 +204,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  titleInput: { marginTop: rhythm.block, paddingVertical: 0, color: kit.text1 },
-  bodyInput: { marginTop: spacing.md, minHeight: 200, paddingVertical: 0, color: kit.text1 },
+  // 46회차(design-loop): 맨바닥 글자칸 → 와이어프레임 ⑫처럼 칸 두 개(제목 → 12 → 본문 200). 칸 색은 리뷰 쓰기·프로필 닉네임과 같은 옅은 tint
+  // (맨바닥일 땐 CI 사진에서 '제목'이 그냥 회색 제목 글자처럼 보여 누를 곳인지 몰랐음)
+  field: { marginHorizontal: kit.gutter, paddingHorizontal: 16, borderRadius: corner.control, backgroundColor: ui.tint, color: kit.text1 },
+  titleInput: { marginTop: rhythm.block, paddingVertical: 14 },
+  bodyInput: { marginTop: 12, minHeight: 200, paddingVertical: 14 },
 });
