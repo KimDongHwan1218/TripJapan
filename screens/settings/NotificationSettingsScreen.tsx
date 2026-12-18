@@ -5,7 +5,8 @@ import { Press, type as kitType } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SubTop, type } from "@/components/kit";
-import { layout, colors, spacing, radius } from "@/styles";
+import { colors, radius } from "@/styles";
+import { ui } from "@/styles/foundation";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestNotificationPermission, registerPushToken, unregisterPushToken } from "@/services/notifications";
 
@@ -111,7 +112,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <View style={styles.container}>
-      <SubTop title="알림 설정" background={colors.background} />
+      <SubTop title="알림 설정" background={ui.page} />
 
       <View style={styles.content}>
         {osOff ? (
@@ -176,40 +177,37 @@ export default function NotificationSettingsScreen() {
   );
 }
 
+// 44회차(design-loop): 회색 바탕 + 흰 카드 묶음이던 것을 다른 L2 하위 화면(내 정보 ⑧·고객센터)과 같은 흰 바탕 줄 목록으로.
+// 묶음 라벨 t8 → 8 → 줄(위아래 12, 얇은 선), 묶음 사이 32. 스위치 색은 그대로(켜짐 = 빨강 계열).
 const styles = StyleSheet.create({
-  osOff: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.primarySoft, marginBottom: 8 },
-  container: { ...layout.screen },
-  content: { padding: spacing.lg, gap: spacing.xl },
+  osOff: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.primarySoft, marginBottom: 32 },
+  container: { flex: 1, backgroundColor: ui.page },
+  content: { paddingHorizontal: ui.gutter, paddingTop: 8 },
 
   sectionTitle: {
     ...type.t8,
-    color: colors.textTertiary,
-    marginBottom: -spacing.md,
-    marginLeft: spacing.xs,
+    color: ui.sub,
+    marginBottom: 8,
   },
 
   panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    overflow: "hidden",
+    marginBottom: 32,
   },
 
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: 12,
   },
-  rowText: { flex: 1, gap: 2 },
-  rowLabel: { ...type.t5, color: colors.textPrimary },
-  rowDesc: { ...type.t7, color: colors.textTertiary },
+  rowText: { flex: 1, gap: 4 },
+  rowLabel: { ...type.t5, color: ui.ink },
+  rowDesc: { ...type.t7, color: ui.sub },
 
-  divider: { height: 1, backgroundColor: colors.divider, marginHorizontal: spacing.lg },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line },
 
   disabledNote: {
     ...type.t7,
-    color: colors.textTertiary,
-    textAlign: "center",
-    marginTop: -spacing.md,
+    color: ui.sub,
+    marginTop: -16,
   },
 });
