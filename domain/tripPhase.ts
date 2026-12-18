@@ -9,13 +9,25 @@ export type TripPhase = {
   totalDays: number;
 };
 
+// "YYYY-MM-DD"(뒤에 시간이 붙어 와도)를 기기 시간대의 그날 자정으로. new Date("2026-12-10")은 UTC 자정이라
+// UTC보다 서쪽 시간대(미국 등)에선 현지 전날이 되어 여행이 하루 당겨졌음(56회차)
+export function localDay(s: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (!m) {
+    const d = new Date(s);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
 export function getTripPhase(trip: Trip, now = new Date()): TripPhase {
   // 날짜만 비교 — 셋 다 그날 자정으로. 예전엔 끝을 23:59:59.999로 잡고 round(차이)+1을 해서
   // 일수가 늘 하루 많았고(3일 여행 → 4), 인자로 받은 today를 직접 바꿔 호출한 쪽 Date가 변했음(2026-12-02 코드 리뷰)
-  const start = new Date(trip.start_date);
-  const end = new Date(trip.end_date);
+  const start = localDay(trip.start_date);
+  const end = localDay(trip.end_date);
   const today = new Date(now);
-  [start, end, today].forEach((d) => d.setHours(0, 0, 0, 0));
+  today.setHours(0, 0, 0, 0);
 
   const DAY = 1000 * 60 * 60 * 24;
   const totalDays = Math.round((end.getTime() - start.getTime()) / DAY) + 1;
