@@ -81,6 +81,26 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_t3c_home_trip
+# 2026-12-18: 여행 경보 화면이 '내 여행 도시가 경보 내용에 나오는지' 한 줄을 보여주는데(ba139ba)
+# ci_d03_travel_alert는 여행이 없을 때 찍혀서 그 줄을 한 번도 못 봤음 → 여행이 있는 지금 홈에서 열어 찍고 홈으로 돌아옴.
+# ci_deep과 같은 글자로 찾음. 로딩이 끝나면 '위급할 때' 칸이 보임. 실패해도 흐름이 안 멈추게 optional
+- scrollUntilVisible: # 홈에 여행 카드가 있으면 도구 둘째 줄이 화면 밖(8회차)
+    element:
+      text: "여행 경보"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "여행 경보"
+    optional: true
+- extendedWaitUntil:
+    visible: "위급할 때"
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t3d_travel_alert_trip
+- tapOn:
+    id: "tab-home"
 - tapOn:
     id: "tab-schedule"
 - extendedWaitUntil:
