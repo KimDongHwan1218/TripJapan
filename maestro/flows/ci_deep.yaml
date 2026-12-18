@@ -146,6 +146,12 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d10_post_detail
+# 글 상세는 와이어프레임 ⑪대로 탭 바 대신 댓글 입력(2026-12-18 43회차) → 탭을 누르기 전에 뒤로. 글이 안 열렸으면("등록" 없음) back을 누르지 않음
+- runFlow:
+    when:
+      visible: "등록"
+    commands:
+      - back
 - tapOn:
     id: "tab-search"
 - tapOn:
@@ -325,7 +331,7 @@ appId: com.hwan1218.tripjapan
 # 여행후기 작성(18회차 — 시안마다 모든 화면, ia-audit 8). 글쓰기에서 '여행후기' 칩을 누르면 같은 자리가 리뷰 모으기 화면으로 바뀜.
 # 아무것도 안 썼으니 확인창 없음. 칩 글자가 없으면 지나감 → 아래 back은 그대로 글쓰기를 닫음
 - tapOn:
-    text: "여행후기"
+    text: "후기" # 와이어프레임 ⑫ 칩은 짧은 이름(질문·후기·맛집…)
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000

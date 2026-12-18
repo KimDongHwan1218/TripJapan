@@ -88,7 +88,8 @@ export default function CommunityScreenContainer() {
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
       events={events}
       onPressSearch={() => navigation.navigate("PostSearchScreen")}
-      onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "free" : tab })}
+      // 사진 탭에서 쓰면 질문 게시판이 기본(와이어프레임 ⑫ "질문 기본" — 여행 준비 앱에서 가장 많이 쓰는 글)
+      onPressWrite={() => navigation.navigate("PostCreateScreen", { boardType: tab === "photo" ? "question" : tab })}
     />
   );
 }
