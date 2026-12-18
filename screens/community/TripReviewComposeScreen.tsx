@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SubTop } from "@/components/kit";
-import { View, TouchableOpacity, ScrollView, Image, StyleSheet, ActivityIndicator } from "react-native";
+import { BottomCTA, Button, Press, kit, type } from "@/components/kit";
+import { View, TouchableOpacity, ScrollView, Image, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius } from "@/styles";
+import { ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -34,6 +36,8 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 
 // 타비톡 "여행후기" — 프리폼 글쓰기 대신 내 여행을 골라서 그 여행에서 남긴 장소 리뷰를
 // 모아 하나의 여행후기 포스트로 발행하는 흐름 (장소 리뷰와 통일감을 갖기 위함)
+// 디자인 루프: 와이어프레임 L4(흐름 전환) 골격을 글쓰기 ⑫·리뷰 쓰기와 맞춤 — 뒤로 화살표 → '취소' + 가운데 제목,
+// 손으로 만든 아래 버튼 → BottomCTA, 장소 카드 테두리 → 얇은 줄, 구역(여행 선택 → 장소 리뷰) 사이 32
 function md(v: string) {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}.${d.getDate()}`;
@@ -132,11 +136,19 @@ export default function TripReviewComposeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 옛 손 헤더 → 공통 SubTop(리듬 점검 옛 헤더, 2026-12-02 오토파일럿) */}
-      <SubTop onBack={() => navigation.goBack()} title="여행후기 작성" background={colors.surface} />
+      {/* 상단: 뒤로 자리에 '취소', 제목 가운데(글쓰기 ⑫와 같은 L4 머리 — 이 화면은 PostCreate 안에서 열려 탭바도 숨김) */}
+      <View style={[styles.top, { paddingTop: insets.top, height: 56 + insets.top }]}>
+        <Press onPress={() => navigation.goBack()} style={styles.cancel} accessibilityLabel="취소">
+          <Text style={[type.t6, { color: kit.text1 }]}>취소</Text>
+        </Press>
+        <View style={[styles.topTitle, { top: insets.top }]} pointerEvents="none">
+          <Text style={type.t5}>여행후기 작성</Text>
+        </View>
+      </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.sectionLabel}>내 여행 선택</Text>
+        <View style={styles.section}>
+        <Text style={[type.t5, styles.sectionLabel]}>내 여행 선택</Text>
         {/* 여행 목록을 받는 중·못 받았을 때도 '7일 이내에만…'이 떠서 쓸 수 없는 것처럼 보였음(21회차 점검표) */}
         {eligibleTrips.length === 0 && tripsState.status === "loading" ? (
           <Spinner />
@@ -169,10 +181,11 @@ export default function TripReviewComposeScreen() {
             })}
           </View>
         )}
+        </View>
 
         {selectedTrip && (
-          <>
-            <Text style={styles.sectionLabel}>
+          <View style={styles.section}>
+            <Text style={[type.t5, styles.sectionLabel]}>
               방문한 장소 리뷰{visitedPlaces.length > 0 ? ` ${reviewedCount}/${visitedPlaces.length}` : ""}
             </Text>
             {placesLoading ? (
@@ -185,8 +198,8 @@ export default function TripReviewComposeScreen() {
               <Text style={styles.emptyText}>일정에 등록된 장소가 없어요</Text>
             ) : (
               <View style={styles.placeList}>
-                {visitedPlaces.map((place) => (
-                  <View key={place.id} style={styles.placeCard}>
+                {visitedPlaces.map((place, i) => (
+                  <View key={place.id} style={[styles.placeRow, i > 0 && styles.placeRowLine]}>
                     {place.thumbnail_url ? (
                       <Image source={{ uri: place.thumbnail_url }} style={styles.placeThumb} />
                     ) : (
@@ -218,37 +231,37 @@ export default function TripReviewComposeScreen() {
 
             {/* '여행 일정 공개하기'는 뺌 — 공개해도 남이 볼 화면이 없어서 거짓 약속이었음(정보 구조 점검 ia-audit 여행후기 작성).
                 볼 화면이 생기면 되살림(서버 칸 is_itinerary_public은 그대로) */}
-          </>
+          </View>
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <TouchableOpacity
-          style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
-          onPress={handleSubmit}
-          disabled={!canSubmit}
-          activeOpacity={0.7}
-        >
-          {submitting ? (
-            <ActivityIndicator color={colors.textWhite} />
-          ) : (
-            <Text style={styles.submitBtnText}>
-              {reviewedCount > 0 ? `여행후기 게시하기 (${reviewedCount})` : "리뷰를 먼저 작성해주세요"}
-            </Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      {/* 리뷰가 하나도 없으면 비활성 + 이유를 버튼 글자로(전과 같음) */}
+      <BottomCTA background={ui.page} safe>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={reviewedCount > 0 ? `여행후기 게시하기 (${reviewedCount})` : "리뷰를 먼저 작성해주세요"}
+            onPress={handleSubmit}
+            disabled={!canSubmit}
+            loading={submitting}
+          />
+        </View>
+      </BottomCTA>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 12 },
-  sectionLabel: { fontSize: 14, fontWeight: "700", color: colors.textPrimary, marginTop: 8 },
+  container: { flex: 1, backgroundColor: ui.page },
+  top: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, backgroundColor: ui.page },
+  cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
+  // 구역 사이 32, 구역 안(제목 → 내용) 12 — 카드 테두리 대신 여백으로 나눔
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 140, gap: 32 },
+  section: { gap: 12 },
+  sectionLabel: { color: kit.text1 },
 
   emptyBox: { alignItems: "center", paddingVertical: 24, gap: 8 },
-  emptyText: { fontSize: 12, color: colors.textTertiary, textAlign: "center", lineHeight: 16 },
+  emptyText: { ...type.t7, color: kit.text3, textAlign: "center" },
 
   tripList: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tripChip: {
@@ -257,41 +270,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   tripChipSelected: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  tripChipText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+  tripChipText: { ...type.t6, fontWeight: "600", color: colors.textSecondary },
   tripChipTextSelected: { color: colors.primaryHover },
 
-  placeList: { gap: 8 },
-  placeCard: {
-    flexDirection: "row", alignItems: "center", gap: 12,
-    paddingVertical: 8, paddingHorizontal: 12,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle,
-  },
+  placeList: {},
+  // 장소는 카드 대신 줄 — 줄 사이 얇은 선
+  placeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  placeRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
   placeThumb: { width: 36, height: 36, borderRadius: radius.sm },
-  placeThumbPlaceholder: { backgroundColor: colors.neutral100, justifyContent: "center", alignItems: "center" },
-  placeName: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.textPrimary },
+  placeThumbPlaceholder: { backgroundColor: ui.tint, justifyContent: "center", alignItems: "center" },
+  placeName: { ...type.t6, flex: 1, fontWeight: "600", color: kit.text1 },
   placeDoneBadge: { flexDirection: "row", alignItems: "center", gap: 2 },
-  placeDoneText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+  placeDoneText: { ...type.t8, color: colors.primary },
   placeWriteBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
-  placeWriteBtnText: { fontSize: 12, fontWeight: "700", color: colors.primaryHover },
-
-  checkboxRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 },
-  checkbox: {
-    width: 20, height: 20, borderRadius: radius.xs,
-    borderWidth: 1.5, borderColor: colors.border,
-    justifyContent: "center", alignItems: "center",
-  },
-  checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkboxLabel: { fontSize: 12, color: colors.textSecondary, fontWeight: "500" },
-
-  footer: {
-    paddingHorizontal: 28, paddingTop: 16, paddingBottom: 16,
-    borderTopWidth: 1, borderTopColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  submitBtn: {
-    backgroundColor: colors.primary, borderRadius: radius.pill,
-    height: 50, alignItems: "center", justifyContent: "center",
-  },
-  submitBtnDisabled: { backgroundColor: colors.neutral300 },
-  submitBtnText: { color: colors.textWhite, fontSize: 16, fontWeight: "700" },
+  placeWriteBtnText: { ...type.t8, fontWeight: "700", color: colors.primaryHover },
 });
