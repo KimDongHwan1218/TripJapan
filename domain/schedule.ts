@@ -44,3 +44,12 @@ export function getScheduleSubtitle(s: {
   return null;
 }
 
+
+// 드래그 순서 저장이 실패했을 때 되돌리기 — 그때 옮긴 일정들(ids)의 sort_order만 옮기기 전 값으로.
+// 예전엔 일정 목록 전체를 옮기기 전 사본으로 바꿔서, 저장을 기다리는 사이 추가한 장소·바꾼 시간·이름까지
+// 화면에서 사라졌음(서버엔 남아 있어 다시 추가하면 중복). 2026-12-18 오토파일럿 53회차
+export function restoreSortOrder<T extends { id: number; sort_order?: number | null }>(current: T[], before: T[], ids: number[]): T[] {
+  const moved = new Set(ids);
+  const prev = new Map(before.filter((s) => moved.has(s.id)).map((s) => [s.id, s.sort_order ?? null]));
+  return current.map((s) => (prev.has(s.id) ? { ...s, sort_order: prev.get(s.id) } : s));
+}

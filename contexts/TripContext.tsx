@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { TripCity } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
+import { restoreSortOrder } from "@/domain/schedule";
 
 export type Trip = {
   id: number;
@@ -280,8 +281,12 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   // 드래그한 순서 저장. 화면은 바로 바꾸고 서버에 저장, 실패하면 되돌림.
   // 예전엔 편집 화면 상태에만 있어서 일정 화면으로 돌아가면 시간순으로 초기화됨(2026-11-26 박현욱 제보)
+  // 같은 날을 연달아 옮기면 마지막 저장만 실패 시 되돌림 — 앞 요청이 늦게 실패해 뒤에 옮긴 순서까지 되돌리지 않게
+  const reorderSeq = useRef(new Map<number, number>());
   const reorderSchedules = async (tripDayId: number, ids: number[]) => {
     const before = schedulesRef.current;
+    const my = (reorderSeq.current.get(tripDayId) ?? 0) + 1;
+    reorderSeq.current.set(tripDayId, my);
     setSchedules((prev) => {
       const rank = new Map(ids.map((id, i) => [id, i]));
       return prev.map((s) => (rank.has(s.id) ? { ...s, sort_order: rank.get(s.id)! } : s));
@@ -290,7 +295,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       await withAuth((h) => axios.patch(`${API_BASE}/schedules/reorder`, { trip_day_id: tripDayId, ids }, { headers: h }));
     } catch (e: any) {
       console.error("순서 저장 실패", e?.response?.data ?? e?.message);
-      setSchedules(before);
+      // 목록 통째(before)가 아니라 옮긴 일정의 순서만 되돌림 — 그사이 추가·수정한 일정이 사라지지 않게(domain/schedule)
+      if (reorderSeq.current.get(tripDayId) === my) setSchedules((prev) => restoreSortOrder(prev, before, ids));
       throw e;
     }
   };
