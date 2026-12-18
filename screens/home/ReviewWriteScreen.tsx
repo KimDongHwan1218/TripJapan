@@ -83,18 +83,7 @@ export default function ReviewWriteScreen() {
 
           {/* 제목 칸은 없앰(2026-11-26 사용자 "선택으로 하지 말고 없애") — 예전 리뷰의 제목은 수정해도 그대로 남음 */}
 
-          {/* ③ 내용 — 옅은 칸 하나(글쓰기 ⑫ 사진 칸과 같은 tint) */}
-          <TextInput
-            value={content}
-            onChangeText={setContent}
-            placeholder="무엇이 좋았는지, 다음 사람이 알면 좋을 것을 적어 주세요"
-            style={[type.t6, s.textArea]}
-            multiline
-            textAlignVertical="top"
-            placeholderTextColor={kit.text3}
-          />
-
-          {/* ④ 사진(선택) — 가로 줄, 첫 칸이 추가(개수는 칸 안에, ⑫와 같게) */}
+          {/* ③ 사진(선택) — 가로 줄, 첫 칸이 추가(개수는 칸 안에). 46회차: 글쓰기 ⑫처럼 사진을 글 칸 위로 — 맨 아래였을 땐 CI 사진에서 추가 칸이 리뷰 올리기 버튼 위에서 반쯤 잘려 보였음 */}
           <View>
             <Text style={[type.t8, s.photoLabel]}>사진</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photoRow} keyboardShouldPersistTaps="handled">
@@ -114,6 +103,17 @@ export default function ReviewWriteScreen() {
               ))}
             </ScrollView>
           </View>
+          {/* ④ 내용 — 옅은 칸 하나(글쓰기 ⑫ 사진 칸과 같은 tint) */}
+          <TextInput
+            value={content}
+            onChangeText={setContent}
+            placeholder="무엇이 좋았는지, 다음 사람이 알면 좋을 것을 적어 주세요"
+            style={[type.t6, s.textArea]}
+            multiline
+            textAlignVertical="top"
+            placeholderTextColor={kit.text3}
+          />
+
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -133,7 +133,7 @@ const s = StyleSheet.create({
   cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   // 구역(장소 → 별점 → 내용 → 사진) 사이 32 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 140, gap: 32 },
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 24, gap: 32 },
   placeRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   rating: { alignItems: "center", gap: 12 },
   stars: { flexDirection: "row", gap: 6 },

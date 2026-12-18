@@ -31,7 +31,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
 
   return (
     <View style={s.screen}>
-      <SubTop onBack={onGoBack} title="내가 쓴 글" background={mix.bg} />
+      <SubTop onBack={onGoBack} title="내 글" background={mix.bg} />
       {loading && posts.length === 0 ? (
         <View style={s.center}>
           <Spinner size="small" onRetry={onRefresh} />
