@@ -24,8 +24,9 @@ import { hasJapanese } from "@/utils/korean";
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 // 당일치기는 "12.17 – 12.17"처럼 같은 날짜가 두 번 나와서(38회차 CI 437) 끝 날짜가 같으면 한 번만 보임
 const md = (x: string) => { const d = new Date(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
-// 시간 열 폭 48(와이어프레임 .time). 그날 시간이 하나라도 있으면 열을 두고 시간 없는 줄엔 '–'를 넣어 세로 정렬을 지킴.
-// 그날 시간이 하나도 없으면 열을 통째로 뺌 — 예전엔 빈 48 칸이 남아 장소명이 이유 없이 오른쪽으로 밀려 보였음(2026-12-17 에뮬레이터).
+// 시간 열 폭 48(와이어프레임 .time). 시간 열은 항상 두고, 시간 없는 줄엔 연회색 '–'(다음 갈 곳이면 빨강 '다음')를 넣어 세로 정렬을 지킴.
+// 예전(46회차까지)엔 그날 시간이 하나도 없으면 열을 통째로 뺐는데, Day 칩을 바꿀 때마다 장소명 시작선·이동 구간 들여쓰기가
+// 왔다 갔다 하고 '다음' 표시도 이름 아래로 옮겨 다녀서 날마다 모양이 달랐음(47회차). 빈 48 칸 문제는 '–'로 채워 해결.
 // 순번 숫자는 지도 핀 번호와 겹쳐 보이지만 좌표 없는 일정이 섞이면 번호가 어긋나서(ScheduleMap 17회차 주석) 쓰지 않음
 const TIME_W = spacing.xxxl;
 // 작은 지도 높이 — 목록이 첫 화면에 4줄은 보이게(와이어프레임 120)
@@ -70,7 +71,6 @@ export function TripMap(p: TripMapProps) {
     return sg && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? `${sg.duration} · ${sg.distance}` : null;
   };
   const edit = () => cur && p.onEditDay(cur.day.id, cur.day.date);
-  const hasTimeCol = list.some((x) => time(x) != null);
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -104,17 +104,13 @@ export function TripMap(p: TripMapProps) {
                 {/* 이동 구간이 붙는 쪽만 세로 여백을 2로 줄여 두 장소를 한 묶음으로. 예전엔 구간 줄에 음수 여백(-10)을 줘서
                     다음 줄(Press 배경)이 구간 글자를 덮고 위 줄 주소와도 겹쳐 반쯤 잘렸음(2026-12-17 에뮬레이터) */}
                 <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={[s.row, !!prevMove && s.rowAfterMove, !!move && s.rowBeforeMove]}>
-                  {hasTimeCol ? (
-                    <Text style={[s.time, !time(item) && s.timeDone, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? (st === "now" ? "다음" : "–")}</Text>
-                  ) : null}
+                  <Text style={[s.time, !time(item) && s.timeDone, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? (st === "now" ? "다음" : "–")}</Text>
                   <View style={s.rowText}>
                     <Text style={[type.t5, st === "done" && s.timeDone]} numberOfLines={2}>{item.activity}</Text>
-                    {/* 시간 열이 없는 날(시간 미정만)엔 '다음' 표시가 사라졌음 → 이름 아래에 대신 표시 */}
-                    {!hasTimeCol && st === "now" ? <Text style={[type.t7, s.timeNow]}>다음</Text> : null}
                     {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
                   </View>
                 </Press>
-                {move ? <Text style={[type.t7, tabular, s.move, !hasTimeCol && s.moveNoTime]}>도보 {move}</Text> : null}
+                {move ? <Text style={[type.t7, tabular, s.move]}>도보 {move}</Text> : null}
               </React.Fragment>
             );
           })}
@@ -229,17 +225,18 @@ const s = StyleSheet.create({
   mapWrap: { marginTop: spacing.md, marginHorizontal: mix.gutter },
   map: { height: MAP_H, borderRadius: corner.card, borderCurve: "continuous", overflow: "hidden", backgroundColor: ui.tint },
   // 줄: 시간 열(48, 숫자 폭 고정) + 12 + 장소명. 구분선 없이(와이어프레임 border:0) 세로 12
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: mix.gutter },
+  // 위쪽 맞춤: 가운데 맞춤이면 이름 + 종류 두 줄일 때 시간이 두 줄 사이에 떠서 이름 줄과 어긋나 보였음
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: mix.gutter },
   rowText: { flex: 1, minWidth: 0 },
   // 와이어프레임 시간 열: 14 · 500 · 고정폭 숫자
-  time: { ...type.t6, ...tabular, ...medium, width: TIME_W, color: ui.ink },
+  // 줄 높이는 장소명(t5)과 같게 — 위쪽 맞춤에서 시간 글자가 이름 첫 줄과 같은 선에 앉도록
+  time: { ...type.t6, ...tabular, ...medium, lineHeight: type.t5.lineHeight, width: TIME_W, color: ui.ink },
   timeNow: { color: ui.red },
   timeDone: { color: ui.sub },
   rowAfterMove: { paddingTop: spacing.xxs },
   rowBeforeMove: { paddingBottom: spacing.xxs },
   // 이동 구간: 장소명 시작선(48 + 12)에 맞춘 보통 흐름의 한 줄 — 겹침 없이 위아래 줄 패딩(2)만으로 붙임
   move: { paddingLeft: mix.gutter + TIME_W + spacing.md, paddingRight: mix.gutter },
-  moveNoTime: { paddingLeft: mix.gutter },
   // 위 줄의 세로 패딩 12가 곧 와이어프레임의 g12 — 줄이 없는 날만 지도와 12 띄움
   addDashed: { marginHorizontal: mix.gutter, paddingVertical: spacing.md - spacing.xxs, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: ui.lineStrong, alignItems: "center" },
   addAlone: { marginTop: spacing.md },
