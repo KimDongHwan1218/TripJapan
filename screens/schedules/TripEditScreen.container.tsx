@@ -178,8 +178,23 @@ export default function TripEditScreenContainer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayMissing]);
 
+  // 추가 요청 중인지 바로 아는 표시. 버튼의 disabled(addingPlace·addingId 상태)는 다음 렌더부터라 '추가'를 빠르게 두 번
+  // 누르면 같은 장소가 일정에 두 번 들어갔음. 목록 바로 추가는 좌표 받아오는 동안(resolvePlace) 아직 addingPlace도 안 켜져 더 쉬웠음
+  const addingRef = useRef(false);
+  const exclusive = async (run: () => Promise<boolean>): Promise<boolean> => {
+    if (addingRef.current) return false;
+    addingRef.current = true;
+    try {
+      return await run();
+    } finally {
+      addingRef.current = false;
+    }
+  };
+
   // 성공 여부를 돌려줌 — 시안 E가 성공한 줄에만 "추가됨"을 표시
-  const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace, time: string | null = null): Promise<boolean> => {
+  const handleAddPlace = (target: Place | QuickPlace | null = selectedPlace, time: string | null = null): Promise<boolean> =>
+    exclusive(() => addPlace(target, time));
+  const addPlace = async (target: Place | QuickPlace | null, time: string | null): Promise<boolean> => {
     const place = target; // 기본은 선택된 장소, 시안 D·E는 목록에서 바로 넘김
     if (!place || !currentDay || dayMissing) return false;
     setAddingPlace(true);
@@ -268,7 +283,7 @@ export default function TripEditScreenContainer() {
   };
 
   // 목록에서 바로 추가(시안 D·E): 구글 자동완성은 좌표를 받아오고, DB 장소인데 좌표가 비었으면 상세에서 보충
-  const quickAdd = async (input: Place | QuickPlace): Promise<boolean> => {
+  const quickAdd = (input: Place | QuickPlace): Promise<boolean> => exclusive(async () => {
     let p: Place | QuickPlace = input;
     if (typeof p.id === "string" && p.id.startsWith("gpred-")) {
       const resolved = await resolvePlace(p as Place);
@@ -278,8 +293,8 @@ export default function TripEditScreenContainer() {
       }
       p = resolved;
     }
-    return handleAddPlace(await fillCoords(p));
-  };
+    return addPlace(await fillCoords(p), null);
+  });
 
   const viewProps = {
     schedulesByDay,
