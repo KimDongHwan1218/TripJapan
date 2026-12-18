@@ -8,6 +8,34 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 52회차 — 번역 (2026-12-18 오토파일럿 52회차, 서브에이전트)
+
+범위: 와이어프레임 ⑬ 번역 — `screens/home/translation/` 전체(글자·사진·음성, LanguageBar, useRecentTranslations), 서버 `routes/translation.js` 응답 대조.
+바로 고친 것(design-loop): 음성 번역 늦은 응답이 바뀐 언어를 덮음·못 알아들은 말이 '인식 실패'로 뜸, 마이크 거부 때 '설정 열기' 없음, 떠난 뒤 실패 창이 다른 화면에 뜸.
+
+1. **사진이 커도 "너무 커요" 안내가 안 나옴** (작다, 사소·서버) — `ImageTranslationScreen.tsx:93`, 서버 `routes/translation.js:9`
+   - 왜: multer 10MB 초과가 server.js에 오류 처리기가 없어 413이 아니라 기본 500(HTML)으로 옴 → 앱의 413 안내는 절대 안 나옴.
+   - 고치기: 서버에서 multer 오류를 413 JSON으로 바꾸는 오류 처리기.
+2. **번역 중에 입력을 고치면 옛 글 결과가 새 글 밑에 붙음** (작다, 동작 결정) — `TextTranslationScreen.container.tsx:57`
+   - 고치기: onChangeText에서 로딩 중이면 seq를 올리고 로딩 끔(또는 로딩 중 입력 막기 — 어느 쪽인지 결정 필요).
+3. **서버 사진 번역이 자기 자신을 HTTP로 부름(인증 헤더 없이)** (크다, 결재·서버) — 서버 `routes/translation.js:123`
+   - 왜: `/translate`에 로그인 검사(사용자 #62 계획)가 붙는 순간 사진 번역이 전부 401→500.
+   - 고치기: 번역 함수를 utils로 빼서 두 라우트가 직접 호출 — 로그인 검사 커밋과 함께.
+
+## 52회차 — 니루톡 글 상세·글쓰기 (2026-12-18 오토파일럿 52회차, 서브에이전트)
+
+범위: 와이어프레임 ⑪·⑫ — `redesign/TaviTalkPostDetail*`, `hooks/usePostDetail`, `PostCreateScreen.*`, `hooks/usePostCreate`, `contexts/CommunityContext`, 서버 `routes/community.js` 대조. 24·25회차에 고친 것은 뺌.
+바로 고친 것(design-loop): 늦게 온 댓글 목록이 방금 쓴 댓글을 지우고 지운 댓글을 되살림 → `domain/comments.ts` mergeLoadedComments + 마지막 불러오기만 반영(jest 4).
+문제없던 것: 댓글 실패 때 입력 남음, 쓰기 요청 모두 Bearer, 수정 모드 게시판 고정·기존 사진 재업로드 안 함, 삭제 확인 창·목록에서 빠짐.
+
+1. **다시 불러오는 중 누른 좋아요를 늦은 응답이 되돌림** (작다, 사소) — `usePostDetail.ts:117, 158~191`
+   - 고치기: toggleLike 때 loadSeq를 올리거나 likeSeq를 두어 토글 뒤 도착한 불러오기는 liked·수를 덮지 않게.
+2. **좋아요 여부를 못 받았는데 하트가 열림** (작다, 사소) — `usePostDetail.ts:117`
+   - 왜: likes-count 실패에도 likeKnown=true → 이미 좋아요한 글을 누르면 서버가 '취소'로 처리.
+   - 고치기: likeKnown은 lRes.ok일 때만 true.
+3. **댓글을 쓰거나 지워도 댓글 수·목록 숫자가 그대로** (작다, 결재) — `TaviTalkPostDetailView.tsx:176`, `CommunityContext.tsx:124`
+   - 고치기: 컨텍스트에 updatePostCounts(postId, {comments, likes}), 받기 전 개수는 목록 값 ± 이 화면 변화. 목록 숫자를 언제 바꿀지 정해야 함.
+
 ## 51회차 — 날씨·환율 (2026-12-18 오토파일럿 51회차)
 
 범위: 와이어프레임 ⑨ 날씨 상세(`screens/home/WeatherDetailScreen.container.tsx`·`.view.tsx`, `domain/weather.ts`, `utils/weatherApi.ts`)와 ⑩ 환율(`ExchangeRateDetailScreen.container.tsx`·`.view.tsx`, `hooks/useExchangeRate.ts`). 서버 `TripJapan_Server/routes/weather.js`와 대조.
