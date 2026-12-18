@@ -41,7 +41,7 @@ const FavoritesContext = createContext<FavoritesContextType | null>(null);
 
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<FavoritePlace[]>([]);
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, refreshAccessToken } = useAuth();
   const lastUserId = useRef<string | number | null>(null);
   // 서버 목록을 받아 온 사용자 id. 앱 시작 때 저장된 토큰이 만료됐으면 첫 요청이 401 → 기기 사본만 보이고,
   // 백그라운드 갱신으로 새 토큰이 와도 effect가 user.id에만 걸려 있어 다시 안 불렀음(2026-12-03 훅 규칙 점검)
@@ -150,6 +150,22 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   // 화면은 '저장 안 함'인데 서버엔 저장된 채로 남았음(53회차 버그 찾기) → 가는 중이면 두 번째 누름은 무시
   const inFlight = useRef(new Set<number>());
 
+  // 하트 저장·해제가 401이면 토큰을 한 번 갱신해 다시 보냄(TripContext의 withAuth와 같은 규칙). 예전엔 재시도가 없어
+  // 며칠 안 켠 앱에서 백그라운드 갱신이 끝나기 전에 하트를 누르면 만료 토큰으로 나가 하트가 꺼졌다 켜지기만 했음(코드 리뷰)
+  const authFetch = useCallback(
+    async (url: string, init: RequestInit, token: string): Promise<Response> => {
+      const send = (t: string) =>
+        fetch(url, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${t}` } });
+      const res = await send(token);
+      if (res.status !== 401) return res;
+      // 시작 때 갱신이 먼저 끝났으면 이 갱신은 null(옛 세션 응답 무시 규칙) → 저장된 새 토큰으로 다시 보냄
+      const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
+      if (!newToken || newToken === token) return res;
+      return send(newToken);
+    },
+    [refreshAccessToken]
+  );
+
   const toggleFavorite = useCallback(
     async (place: FavoritePlace) => {
       if (inFlight.current.has(place.id)) return;
@@ -161,18 +177,16 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         inFlight.current.add(place.id);
         try {
           const res = exists
-            ? await fetch(`${API_BASE}/favorites/${place.id}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${accessToken}` },
-              })
-            : await fetch(`${API_BASE}/favorites`, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${accessToken}`,
+            ? await authFetch(`${API_BASE}/favorites/${place.id}`, { method: "DELETE" }, accessToken)
+            : await authFetch(
+                `${API_BASE}/favorites`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ placeId: place.id }),
                 },
-                body: JSON.stringify({ placeId: place.id }),
-              });
+                accessToken
+              );
           if (!res.ok) throw new Error(`즐겨찾기 동기화 실패: ${res.status}`);
         } catch (err) {
           console.error("즐겨찾기 서버 동기화 실패, 이 항목만 되돌림", err);
@@ -185,18 +199,18 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favorites, user, accessToken]
+    [favorites, user, accessToken, authFetch]
   );
 
   const syncBulk = useCallback(
     async (path: string, placeIds: number[], undo: () => void) => {
       if (!user || !accessToken) return;
       try {
-        const res = await fetch(`${API_BASE}/favorites/${path}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-          body: JSON.stringify({ placeIds }),
-        });
+        const res = await authFetch(
+          `${API_BASE}/favorites/${path}`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ placeIds }) },
+          accessToken
+        );
         if (!res.ok) throw new Error(`즐겨찾기 일괄 동기화 실패: ${res.status}`);
       } catch (err) {
         console.error("즐겨찾기 일괄 동기화 실패, 이번 변경만 되돌림", err);
@@ -204,7 +218,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [user, accessToken]
+    [user, accessToken, authFetch]
   );
 
   const addFavorites = useCallback(
