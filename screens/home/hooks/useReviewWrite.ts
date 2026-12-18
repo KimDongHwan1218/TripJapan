@@ -38,15 +38,20 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
     };
   }, []);
 
+  // 남은 칸만큼만 고르게(글쓰기 usePostCreate와 같은 규칙). 예전엔 늘 10장까지 골라져 넘친 사진이 말없이 잘렸고
+  // 같은 사진을 또 고르면 두 번 들어갔음(2026-12-18 버그 찾기)
   async function pickImages() {
+    const room = MAX_IMAGES - images.length;
+    if (room <= 0) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
-      selectionLimit: MAX_IMAGES,
+      selectionLimit: room,
       quality: 0.8,
     });
     if (!result.canceled) {
-      setImages((prev) => [...prev, ...result.assets.map((a) => a.uri)].slice(0, MAX_IMAGES));
+      const picked = result.assets.map((a) => a.uri);
+      setImages((prev) => [...prev, ...picked.filter((u) => !prev.includes(u))].slice(0, MAX_IMAGES));
     }
   }
 
