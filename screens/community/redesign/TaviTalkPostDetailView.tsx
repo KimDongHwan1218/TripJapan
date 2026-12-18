@@ -4,7 +4,7 @@ import { View, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityI
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Ionicons } from "@expo/vector-icons";
-import { iconSize, rhythm, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { getCityLabel } from "@/constants/cities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -377,7 +377,8 @@ const styles = StyleSheet.create({
     borderTopColor: ui.line,
     backgroundColor: ui.page,
   },
-  input: { flex: 1, minHeight: 40, paddingVertical: 0, color: kit.text1 },
+  // 입력칸이 바탕과 같은 색이라 '댓글 달기' 글자만 떠 보였음(49회차 CI 사진) → 글쓰기 입력칸과 같은 연회색 칸
+  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 14, borderRadius: corner.control, backgroundColor: ui.tint, color: kit.text1 },
   sendBtn: { minWidth: 44, height: 40, alignItems: "center", justifyContent: "center" },
   send: { fontWeight: type.t5.fontWeight },
 });
