@@ -97,6 +97,17 @@ export default function FacilityScreenView({
   const tone = tones[kind?.tone ?? "blue"];
   const icon = (kind?.icon ?? "location") as keyof typeof Ionicons.glyphMap;
   const title = kinds.length ? kinds.map((k) => k.label).join("·") : "편의시설";
+  // 도시 칩: 가장 가까운 곳이 있으면(내 근처) 목록 맨 아래 '다른 도시'로 내림 — 44회차 CI 사진에서 칩 줄이
+  // 가장 가까운 곳과 다음 줄 사이를 끊고 있었음(와이어프레임 ⑯은 가장 가까운 곳 → 다음 줄이 한 덩어리). 근처가 아니면 예전처럼 맨 위.
+  const cityChips = (
+    <View style={{ height: 48 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
+        {(kind?.cities ?? []).map((c) => (
+          <Chip key={c} label={CITY_META[c].label.ko} on={c === city} onPress={() => onSelectCity(c)} />
+        ))}
+      </ScrollView>
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
@@ -176,13 +187,7 @@ export default function FacilityScreenView({
               <Button label="길 찾기" onPress={() => walkDirections(nearest)} style={s.nearestBtn} />
             </View>
           ) : null}
-          <View style={{ height: 48 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
-              {(kind?.cities ?? []).map((c) => (
-                <Chip key={c} label={CITY_META[c].label.ko} on={c === city} onPress={() => onSelectCity(c)} />
-              ))}
-            </ScrollView>
-          </View>
+          {nearest ? null : cityChips}
           <FlatList
             style={{ flex: 1 }}
             data={list}
@@ -218,6 +223,14 @@ export default function FacilityScreenView({
                 onPress={() => onPressItem(item.id)}
               />
             )}
+            ListFooterComponent={
+              nearest && (kind?.cities ?? []).length ? (
+                <View style={s.footer}>
+                  <Text style={[type.t8, s.footerLabel]}>다른 도시</Text>
+                  {cityChips}
+                </View>
+              ) : null
+            }
             // 내려간 시트의 아랫부분은 화면 밖이라 그만큼 더 스크롤되게 함
             contentContainerStyle={{ paddingBottom: h * 0.4 + 24 }}
             ListEmptyComponent={
@@ -247,5 +260,7 @@ const s = StyleSheet.create({
   cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
   nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 12 },
   gap4: { marginTop: 4 },
+  footer: { marginTop: 32 },
+  footerLabel: { paddingHorizontal: mix.gutter, marginBottom: 8 },
   nearestBtn: { height: 48 },
 });
