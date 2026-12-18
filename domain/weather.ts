@@ -24,9 +24,10 @@ export function getWeatherInfo(code: number | null): WeatherInfo {
   return { icon: "thunderstorm", label: "뇌우", sentence: "천둥번개가 치고 있어요.", emoji: "⛈️" };
 }
 
-// 날씨 아이콘 색 — 해는 빨강, 비·눈은 파랑, 구름은 회색(토큰)
+// 날씨 아이콘 색 — 해는 노랑, 비·눈은 파랑, 구름은 회색(토큰).
+// 해를 빨강(primary)으로 칠했더니 날짜 줄마다 빨강이 깔려 "빨강은 주 행동·현재 위치만" 규칙(ux-diagnosis G절)을 깼음(43회차).
 export function weatherIconColor(icon: WeatherInfo["icon"]) {
-  if (icon === "sunny" || icon === "partly-sunny") return colors.primary;
+  if (icon === "sunny" || icon === "partly-sunny") return colors.warning;
   if (icon === "rainy" || icon === "snow") return colors.info;
   return colors.textTertiary;
 }
