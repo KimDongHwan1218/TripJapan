@@ -8,6 +8,40 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## design-loop 12-17~18 변경 버그 찾기 (2026-12-18 오토파일럿 47회차)
+
+범위: `autopilot/design-loop` 038f64e~3bd76cb의 화면 변경(.ts/.tsx). 코드 수정 전이라 결재 대기. 확신 있는 것만 적음.
+
+1. **저장한 곳 — 고른 칩이 사라져도 필터가 남아 빈 목록** (작지 않다) — `screens/search/FavoritesScreen.container.tsx:150-151, 170-174`
+   - 왜: `city`·`category` 상태는 칩 목록(`cities`·`categories`)이 다시 계산돼도 그대로다. 고른 도시·종류의 마지막 곳을 저장 해제하면 그 칩은 사라지는데 필터는 남는다. 칩 줄은 선택지가 2개 미만이면 통째로 숨겨지고(`[]`), view엔 `ListEmptyComponent`도 없다.
+   - 재현: 도쿄·오사카 두 곳 저장 → '오사카' 칩 → 장소 상세에서 저장 해제 → 뒤로. 칩 줄 없이 "0곳"과 빈 화면만 남고 '전체'로 돌아갈 방법이 없다(화면을 나갔다 와야 함).
+   - 고치기: 그릴 때 `const cityOn = cities.includes(city) ? city : ALL`처럼 맞춰 쓰기(category도 똑같이). 걸러서 0곳일 때 쓸 빈 문구도 둔다.
+
+2. **저장한 곳 — 더미 사진 주소를 거르지 않음(회색 칸 다시 생김)** (작다) — `screens/search/FavoritesScreen.container.tsx:180`, `FavoritesScreen.view.tsx:155`
+   - 왜: 39회차에 `utils/photoUrl`을 만들어 `dummy.image`·http·빈 문자열은 사진 없음으로 보기로 했다(4f2c6f9·d51272b). 그런데 새로 쓴 카드는 `uri: f.thumbnail_url || null`, 지도 카드는 `selected.thumbnail_url`을 그대로 쓴다. 장소 상세에서 저장하면 thumbnail_url에 서버 더미 주소가 그대로 들어온다.
+   - 재현: 더미 사진이 있는 장소를 저장 → 저장한 곳. 에뮬레이터·느린 망에서는 onError가 늦게 와서 2열 카드가 회색 칸으로 남는다. 지도 보기에서 핀을 눌러도 같다.
+   - 고치기: `uri: photoUrl(f.thumbnail_url)`로 바꾸고, 지도 카드도 `photoUrl(selected.thumbnail_url)`로 판단한다.
+
+3. **프로필 편집 — 아래 여백 24라 '로그인 계정' 줄이 저장 버튼 밑에 깔림** (작다) — `screens/settings/ProfileEditScreen.view.tsx:107`
+   - 왜: kit `BottomCTA`는 `position: absolute`(kit `cta` 스타일)라서 스크롤 내용 아래를 버튼 높이만큼 비워야 한다. 예전 140을 24로 줄였다. 46회차에 안내 문구를 빼서 키 큰 폰에서는 안 보이지만, 낮은 화면이나 키보드가 열려 화면이 줄면 마지막 줄이 버튼 밑에 깔리고 스크롤해도 올라오지 않는다(46회차 CI에서 본 잘림과 같은 원인).
+   - 고치기: `paddingBottom: CTA_HEIGHT + insets.bottom + spacing.lg`(PostCreate·장소 상세와 같은 식). 같은 파일 46줄 `color="#FFFFFF"` 두 곳도 `colors.textInverse`로(전부터 있던 하드코딩).
+
+4. **코인락커·충전 — 내 위치 기준이 아닌 거리에도 "도보 N분"을 붙임** (작다) — `screens/search/FacilityScreen.view.tsx:200` (184도 같은 함수)
+   - 왜: `ranked`는 내 위치가 지도 가운데 5km 안일 때만 내 위치로 거리를 다시 잰다. 아니면(위치 권한 없음, 한국에서 준비 중, '다른 도시' 칩) 서버 `distance_m` = **지도 가운데 기준**이다. 새 줄 문구는 언제나 `도보 ${walkMin(distance_m)}분`이라서, 지도 가운데에서 잰 거리를 내가 걸어갈 시간처럼 보여 준다. 17회차에 '400km' 표시를 고친 의도와도 어긋난다.
+   - 재현: 위치 권한 끔(또는 한국에서) → 둘러보기 → 코인락커·충전 → 오사카 칩. 줄마다 "도보 7분 · 560m"처럼 나오는데, 이건 오사카역(지도 가운데)에서 잰 거리다.
+   - 고치기: `me && near`일 때만 "도보 N분"을 붙이고, 아니면 거리만(또는 "중심에서 560m") 보여 준다.
+
+5. **둘러보기 목록 — 제목이 들어온 이름(categoryLabel)을 무시함** (작다) — `screens/search/CategoryScreen.container.tsx:67`
+   - 왜: 주석은 "들어온 타일 이름 그대로"인데, 코드는 `CATS`에서 `categoryKey`로 찾는다. 허브의 도시 사진(`onCity`, SearchHubScreen.container.tsx:72)은 `categoryKey: "attraction", categoryLabel: "도쿄"`로 들어오므로 제목이 '관광'이 된다. 검색 결과(`categoryKey: ""`)는 '둘러보기'가 된다. `categoryLabel` 파라미터는 이 파일 어디에서도 읽지 않는다.
+   - 재현: 둘러보기 → 맨 위 도시 사진 누르기 → 제목 '관광'(눌렀던 건 '도쿄').
+   - 고치기: `const title = route.params.categoryLabel || CATS.find(...)?.label || "둘러보기"`.
+
+6. **고객센터 FAQ 문구가 바뀐 화면과 다름** (작다) — `screens/settings/SupportScreen.tsx:24`
+   - 왜: "글 상세 화면 오른쪽 위 '수정'·'삭제'"라고 안내하지만, 0a109ba(와이어프레임 ⑪)에서 글자 버튼이 ⋯ 하나(`IconBtn ellipsis-horizontal`, TaviTalkPostDetailView)로 바뀌었다. 안내대로 찾으면 그런 버튼이 없다.
+   - 고치기: "내 글 상세 화면 오른쪽 위 ⋯ 를 눌러 고치거나 지울 수 있어요."로 바꾼다.
+
+확인했지만 문제 없던 것: 날씨·환율·여행 기록·번역·내 정보 container 분리(훅 순서·early return 없음, 번역 Authorization 있음), useScheduleCategories(실패는 캐시 안 함, key 안정), SelectedPin mapReady 키, 글 상세 ⋯ 메뉴(Android 버튼 3개 이내), 탭 숨김 HIDE_TABBAR.
+
 ## 내 정보 → 내 글이 니루톡 탭으로 넘어감 (2026-12-18 오토파일럿 45회차, CI 50205734968 ci_d20)
 
 - 위치 → `screens/settings/SettingsScreen.container.tsx` onMyPosts가 `navigate("타비톡", { screen: "MyPostsScreen" })` — 내 정보에서 눌렀는데 탭 바 강조가 니루톡으로 바뀌고, 뒤로 가면 니루톡 목록이 나옴. 시안 D(master)처럼 니루톡 탭을 숨기면 탭 강조도 없는 곳으로 감.
