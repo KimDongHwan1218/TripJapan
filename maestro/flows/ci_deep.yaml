@@ -13,8 +13,9 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-home"
 # 홈 도구 4개
+# 디자인 루프에서 홈 카드 이름이 "오사카 날씨"·"환율 100엔"으로 바뀌어 정확히 "날씨"·"환율"로는 못 찾고 조용히 건너뜀(42회차) → 정규식
 - tapOn:
-    text: "날씨"
+    text: ".*날씨"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
@@ -22,7 +23,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-home"
 - tapOn:
-    text: "환율"
+    text: "환율.*"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
