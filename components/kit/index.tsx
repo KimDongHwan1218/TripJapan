@@ -253,10 +253,13 @@ export function Button({
   style,
   outerStyle,
   testID,
+  size = "m",
 }: {
   label: string;
   onPress?: () => void;
   variant?: "fill" | "weak" | "line" | "kakao";
+  /** s = 보조 행동 줄(장소 상세 저장·길찾기·공유, 와이어프레임 btn2: 높이 40, t6 600, 옅은 테두리). 주 행동은 m(52) */
+  size?: "m" | "s";
   icon?: keyof typeof Ionicons.glyphMap;
   iconColor?: string;
   disabled?: boolean;
@@ -272,19 +275,21 @@ export function Button({
   const kakao = variant === "kakao";
   const fg = fill ? colors.textInverse : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
   const bg = fill ? kit.red : kakao ? social.kakao.bg : line ? "transparent" : kit.weak;
+  const small = size === "s";
+  const labelType = small ? [type.t6, { color: fg, fontWeight: "600" as const }] : [type.t5, { color: fg, fontWeight: "700" as const }];
   return (
-    <Press onPress={onPress} disabled={disabled || loading} outerStyle={outerStyle} testID={testID} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
+    <Press onPress={onPress} disabled={disabled || loading} outerStyle={outerStyle} testID={testID} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, small && s.btnSmall, style]}>
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : icon ? (
         <View style={s.btnRow}>
-          <Ionicons name={icon} size={iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} />
-          <Text style={[type.t5, { color: fg, fontWeight: "700" }]} numberOfLines={1}>{label}</Text>
+          <Ionicons name={icon} size={small ? iconSize.s : iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} />
+          <Text style={labelType} numberOfLines={1}>{label}</Text>
         </View>
       ) : (
         // 글자만 있을 땐 버튼 너비를 다 쓰고 가운데 정렬. 글자 폭에 맞춰 줄이면 모달 안(여행 만들기)에서 폭이 실제보다
         // 좁게 재져 "여행 / 만들기" 두 줄로 꺾였음(2026-11-26 실기기)
-        <Text style={[type.t5, s.btnLabel, { color: fg, fontWeight: "700" }]} numberOfLines={1}>{label}</Text>
+        <Text style={[labelType, s.btnLabel]} numberOfLines={1}>{label}</Text>
       )}
     </Press>
   );
@@ -488,6 +493,7 @@ const s = StyleSheet.create({
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
+  btnSmall: { height: 40, borderColor: ui.line, paddingHorizontal: 12 },
   square: { width: 52, height: 52, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderColor: ui.lineStrong, alignItems: "center", justifyContent: "center" },
   btnRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   btnLabel: { alignSelf: "stretch", textAlign: "center" },

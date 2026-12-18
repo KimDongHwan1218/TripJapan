@@ -194,11 +194,11 @@ export default function DetailView(p: DetailProps) {
                 iconColor={p.favorited ? ui.red : ui.ink}
                 label={p.favorited ? "저장됨" : "저장"}
                 onPress={p.onToggleFavorite}
-                outerStyle={s.action} style={s.actionBox}
+                size="s" outerStyle={s.action} style={s.actionBox}
               />
             ) : null}
-            <Button variant="line" icon="navigate-outline" iconColor={ui.ink} label="길찾기" onPress={() => openDirections(place)} outerStyle={s.action} style={s.actionBox} />
-            <Button variant="line" icon="share-outline" iconColor={ui.ink} label="공유" onPress={() => sharePlace(place)} outerStyle={s.action} style={s.actionBox} />
+            <Button variant="line" icon="navigate-outline" iconColor={ui.ink} label="길찾기" onPress={() => openDirections(place)} size="s" outerStyle={s.action} style={s.actionBox} />
+            <Button variant="line" icon="share-outline" iconColor={ui.ink} label="공유" onPress={() => sharePlace(place)} size="s" outerStyle={s.action} style={s.actionBox} />
           </View>
         </View>
 
@@ -298,7 +298,7 @@ export default function DetailView(p: DetailProps) {
             </View>
             <View style={{ gap: spacing.sm }}>
               {/* 리뷰가 없으면 제목만 덩그러니 비어 보였음(마디아 영상: 무게를 잡아 줄 것이 없어 휑하다) */}
-              {place.reviews.length === 0 ? <Text style={type.t7}>아직 리뷰가 없어요. 다녀왔다면 첫 리뷰를 남겨 주세요.</Text> : null}
+              {place.reviews.length === 0 ? <Text style={type.t7}>아직 리뷰가 없어요</Text> : null}
               {place.reviews.map((r) => (
                 <ReviewCard key={r.id} review={r} isMine={!!p.currentUserId && String(r.user_id) === String(p.currentUserId)} onDelete={p.onDeleteReview} onReport={p.onReportReview} onEdit={p.onEditReview} />
               ))}
