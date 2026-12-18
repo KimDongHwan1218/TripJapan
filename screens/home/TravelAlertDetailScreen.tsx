@@ -11,6 +11,7 @@ import { colors } from "@/styles";
 import { ENV } from "@/config/env";
 import { useTrip } from "@/contexts/TripContext";
 import { getCityLabel } from "@/constants/cities";
+import { cityInAlerts, josa } from "@/domain/travelAlert";
 
 // 여행 경보 — 정보 구조(2026-12-03, docs/research/ia-audit.md 여행 경보 목록·상세).
 // 예전: 목록(제목에 단계·지역이 묻힌 문자열) → 눌러서 상세(본문) 2단. 항목은 보통 0~1개라 한 번 더 누르는 게 낭비였고,
@@ -19,12 +20,6 @@ import { getCityLabel } from "@/constants/cities";
 // TravelAlertItem 화면(본문만 따로 보던 상세)은 이 화면에 흡수해 삭제.
 
 export type AlertItem = { id: string; title: string; date: string; content: string };
-
-// 받침 있으면 a, 없으면 b(유후인은 / 도쿄는) — 도시 이름 16개 중 받침 있는 곳이 있어서
-const josa = (w: string, a: string, b: string) => {
-  const c = w.charCodeAt(w.length - 1) - 0xac00;
-  return w + (c >= 0 && c <= 11171 && c % 28 ? a : b);
-};
 
 const CONSULAR = { label: "외교부 영사콜센터", number: "+82-2-3210-0404" }; // EmergencyContactsScreen과 같은 번호
 
@@ -39,7 +34,9 @@ export default function TravelAlertDetailScreen() {
   // (경보 지역은 현·원전 반경처럼 적혀서 도시 이름으로 다 잡히지 않을 수 있음).
   const { activeTrip } = useTrip();
   const cityKo = getCityLabel(activeTrip?.city);
-  const cityHit = !!cityKo && alerts.some((a) => `${a.title} ${a.content}`.includes(cityKo));
+  // 판정은 domain/travelAlert — 50회차: 도시 '나라'가 '우리나라'에 걸리던 것, 본문 없는 경보로 '안 나와요' 안심시키던 것
+  const cityCheck = cityKo ? cityInAlerts(alerts, cityKo) : "unknown";
+  const cityHit = cityCheck === "hit";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,7 +84,7 @@ export default function TravelAlertDetailScreen() {
             <Text style={[type.t6, { marginTop: 4 }, alerts.length && cityHit ? styles.hit : null]}>
               {!alerts.length
                 ? "외교부 해외안전여행 기준이에요. 경보가 생기면 여기에 바로 보여요."
-                : !cityKo
+                : !cityKo || cityCheck === "unknown"
                   ? "대개 일부 지역만이에요. 아래에서 지역을 확인해 주세요."
                   : cityHit
                     ? `내 여행 도시 ${josa(cityKo, "이", "가")} 경보 내용에 있어요. 아래를 꼭 읽어 주세요.`
