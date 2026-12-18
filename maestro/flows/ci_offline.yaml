@@ -48,3 +48,26 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_off_07_weather
+# 로그인 화면(ci_d22, 18회차): 원래 ci_deep 맨 끝이었는데, 깊은 흐름이 끝까지 돌기 시작하자(d8026f1) 로그아웃된 채로
+# 오프라인 바퀴가 시작돼 ci_off_* 7장이 전부 로그인 화면이었음(44회차) → 오프라인 바퀴 맨 끝으로 옮김. 로그아웃은 저장된 토큰만 지워서 인터넷 없이도 됨.
+- back
+- tapOn:
+    id: "tab-settings"
+    optional: true
+- tapOn:
+    id: "tab-settings"
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "로그아웃"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "로그아웃"
+    optional: true
+- tapOn:
+    id: "android:id/button1"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_d22_login
