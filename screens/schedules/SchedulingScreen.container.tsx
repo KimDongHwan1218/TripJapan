@@ -15,6 +15,7 @@ import type { TripCity } from "@/constants/cities";
 import { ymd } from "@/domain/scheduleStatus";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import { useScheduleCategories } from "./hooks/useScheduleCategories";
+import { useToast } from "@/contexts/ToastContext";
 
 type DaySchedule = {
   day: TripDay;
@@ -42,6 +43,20 @@ export default function SchedulingScreenContainer() {
   }, [route.params?.createCity]); // eslint-disable-line react-hooks/exhaustive-deps
   const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips } = useTrip();
   const { user, accessToken } = useAuth();
+  const { showToast } = useToast();
+
+  // 여행기록에서 다른 여행을 고르면 상세를 받는 동안에도 보던 여행 일정이 그대로 보였고(잠든 서버면 30초+),
+  // 받기에 실패하면 아무 말 없이 예전 여행이 남아 고른 여행인 줄 알고 엉뚱한 여행을 고칠 수 있었음(55회차 코드 점검).
+  // 보던 여행이 있는데 상세가 '로딩 중'이면(조용한 새로 고침은 상태를 안 바꿈) 여행을 바꾸는 중 → 스피너, 실패는 알림
+  const switchingTrip = !!activeTrip && activeTripState.status === "loading";
+  const prevDetailStatus = useRef(activeTripState.status);
+  useEffect(() => {
+    const prev = prevDetailStatus.current;
+    prevDetailStatus.current = activeTripState.status;
+    if (prev === "loading" && activeTripState.status === "error" && activeTrip) {
+      showToast("여행을 불러오지 못했어요. 잠시 후 다시 골라 주세요", "error");
+    }
+  }, [activeTripState.status, activeTrip, showToast]);
 
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
   const mapRef = useRef<any>(null);
@@ -175,6 +190,7 @@ export default function SchedulingScreenContainer() {
         activeTrip={activeTrip}
         // 목록을 받은 뒤 상세를 받는 사이에도 로딩 — 예전엔 목록만 봐서 그 사이 '여행 없음'이 번쩍였음(21회차 점검표)
         initialLoading={tripsState.status === "loading" || activeTripState.status === "loading"}
+        switchingTrip={switchingTrip}
         loadFailed={tripsState.status === "error" || activeTripState.status === "error"}
         onRetryLoad={() => loadTrips()}
         schedulesByDay={schedulesByDay}

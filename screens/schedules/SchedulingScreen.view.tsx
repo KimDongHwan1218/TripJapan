@@ -13,6 +13,8 @@ export type { VisitedPlace };
 type Props = {
   activeTrip: Trip | null;
   initialLoading: boolean;
+  /** 보던 여행이 있는데 다른 여행 상세를 받는 중 — 예전 여행 일정을 보여 주지 않음 */
+  switchingTrip: boolean;
   /** 여행 목록·상세를 못 받음 — '여행 없음'과 구별해 다시 시도를 보여 줌 */
   loadFailed: boolean;
   onRetryLoad: () => void;
@@ -41,7 +43,7 @@ type Props = {
 
 export default function SchedulingScreenView(p: Props) {
   const insets = useSafeAreaInsets();
-  if (p.initialLoading && !p.activeTrip) return <Spinner fullscreen style={{ paddingTop: insets.top }} onRetry={p.onRetryLoad} />;
+  if ((p.initialLoading && !p.activeTrip) || p.switchingTrip) return <Spinner fullscreen style={{ paddingTop: insets.top }} onRetry={p.onRetryLoad} />;
   // 실패하면 예전엔 '여행 없음'(새 여행 만들기) 화면이 떠서 여행이 사라진 것처럼 보였음(21회차 점검표)
   if (p.loadFailed && !p.activeTrip)
     return (
