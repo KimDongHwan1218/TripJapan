@@ -9,6 +9,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, radius, spacing } from "@/styles";
 import { tones, type ToneKey } from "@/styles/tones";
 import { getCityLabel } from "@/constants/cities";
+import { localDay } from "@/domain/tripPhase";
 import type { Place } from "./hooks/usePlaceSearch";
 import TripEditScreenView from "./TripEditScreen.view";
 import SortableScheduleList from "./components/SortableScheduleList";
@@ -51,7 +52,7 @@ const KIND: Record<NonNullable<Place["kind"]>, { icon: keyof typeof Ionicons.gly
 };
 
 function fmtDay(dateStr: string) {
-  const d = new Date(dateStr);
+  const d = localDay(dateStr);
   return `${d.getMonth() + 1}.${d.getDate()} (${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]})`;
 }
 

@@ -11,6 +11,7 @@ import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator
 import { Button, kit } from "@/components/kit";
 import { CityStep, DateStep, DateSummary, FlowHeader } from "./AddTripSteps";
 import { ymd } from "@/domain/scheduleStatus";
+import { localDay } from "@/domain/tripPhase";
 import { errorText } from "@/utils/korean";
 
 export interface AddTripModalProps {
@@ -28,10 +29,11 @@ function buildPeriodMarks(start: string, end: string) {
     return { [start]: { startingDay: true, endingDay: true, color: colors.primary, textColor: colors.textInverse } };
   }
   const marks: Record<string, any> = {};
-  const cur = new Date(start);
-  const endDate = new Date(end);
+  // 날짜 문자열은 기기 시간대의 자정으로 읽고 키도 현지 날짜(ymd)로 — UTC 자정 + toISOString 섞으면 시간대 따라 하루 밀림
+  const cur = localDay(start);
+  const endDate = localDay(end);
   while (cur <= endDate) {
-    const d = cur.toISOString().split("T")[0];
+    const d = ymd(cur);
     const isStart = d === start;
     const isEnd = d === end;
     if (isStart && isEnd) marks[d] = { startingDay: true, endingDay: true, color: colors.primary, textColor: colors.textInverse };

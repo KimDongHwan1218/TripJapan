@@ -15,7 +15,7 @@ import { useMyLocation } from "@/hooks/useMyLocation";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import { distanceKm } from "@/domain/geo";
 import { useTrip } from "@/contexts/TripContext";
-import { getTripPhase } from "@/domain/tripPhase";
+import { getTripPhase, localDay } from "@/domain/tripPhase";
 import { addRecentPlace } from "@/hooks/useRecentPlaces";
 import { errorText } from "@/utils/korean";
 
@@ -201,7 +201,7 @@ export default function DetailScreenContainer() {
 
   return (
     <DetailView
-      planDays={canPlan ? tripDays.map((d, i) => { const x = new Date(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
+      planDays={canPlan ? tripDays.map((d, i) => { const x = localDay(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
       plannedDay={inDay}
       onAddToDay={canPlan ? addToDay : undefined}
       // 담을 수 있는 장소인데 다녀오기 전 여행이 없으면 — 담을 날이 없어 일정 탭(여행 만들기)으로 보냄.

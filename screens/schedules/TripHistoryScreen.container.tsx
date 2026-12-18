@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { CITY_META } from "@/constants/cities";
 import { useTrip, type Trip } from "@/contexts/TripContext";
-import { getTripPhase } from "@/domain/tripPhase";
+import { getTripPhase, localDay } from "@/domain/tripPhase";
 import TripHistoryView, { type HistoryItem } from "./TripHistoryScreen.view";
 
 // 여행 기록 — 데이터는 여기, 배치는 view(와이어프레임 ⑭ 「여행 기록 L2」, 2026-12-18).
@@ -13,13 +13,13 @@ import TripHistoryView, { type HistoryItem } from "./TripHistoryScreen.view";
 // 상태 배지·"여행 중 1일차" 같은 제목 꼬리 대신 묶음 라벨 한 단어 + 오른쪽 숫자. 지우기는 ⋯ 안으로(그대로).
 
 const dot = (v: string, withYear: boolean) => {
-  const d = new Date(v);
+  const d = localDay(v);
   return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 };
 
 // 여행 중 카드: "12.29 – 1.2 · 4박 5일"(올해·내년 걸친 짧은 기간이라 연도 없이)
 function rangeWithNights(trip: Trip) {
-  const diff = Math.round((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / 86400000);
+  const diff = Math.round((localDay(trip.end_date).getTime() - localDay(trip.start_date).getTime()) / 86400000);
   return `${dot(trip.start_date, false)} – ${dot(trip.end_date, false)} · ${diff > 0 ? `${diff}박 ${diff + 1}일` : "당일치기"}`;
 }
 
@@ -74,7 +74,7 @@ export default function TripHistoryContainer() {
     .filter((x) => getTripPhase(x).status === "PRE")
     .sort(byStart)
     .map((x) => {
-      const d = Math.round((new Date(x.start_date).setHours(0, 0, 0, 0) - today) / 86400000);
+      const d = Math.round((localDay(x.start_date).getTime() - today) / 86400000);
       return item(x, range(x), d > 0 ? `D-${d}` : "D-DAY", () => openUpcoming(x));
     });
 

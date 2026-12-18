@@ -9,6 +9,7 @@ import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { getScheduleSubtitle, sortSchedules } from "@/domain/schedule";
+import { localDay } from "@/domain/tripPhase";
 import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -73,7 +74,7 @@ export default function PastTripScreen() {
   const nights = (() => {
     try {
       const diff = Math.round(
-        (new Date(end_date).getTime() - new Date(start_date).getTime()) / (1000 * 60 * 60 * 24)
+        (localDay(end_date).getTime() - localDay(start_date).getTime()) / (1000 * 60 * 60 * 24)
       );
       return diff > 0 ? `${diff}박${diff + 1}일` : "당일치기";
     } catch { return ""; }
@@ -190,14 +191,14 @@ export default function PastTripScreen() {
 
 // "2026.11.14" / 끝 날짜는 "11.17"(같은 해면 연도 생략)
 function dotDate(v: string, withYear: boolean) {
-  const d = new Date(v);
+  const d = localDay(v);
   if (Number.isNaN(d.getTime())) return v;
   return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 function formatDate(dateStr: string) {
   try {
-    return new Date(dateStr).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
+    return localDay(dateStr).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
   } catch { return dateStr; }
 }
 

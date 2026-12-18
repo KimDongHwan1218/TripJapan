@@ -12,7 +12,7 @@ import { spacing } from "@/styles/spacing";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import { getTripPhase } from "@/domain/tripPhase";
+import { getTripPhase, localDay } from "@/domain/tripPhase";
 import { CITY_META } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import Spinner from "@/components/ui/Spinner";
@@ -39,7 +39,7 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 // 디자인 루프: 와이어프레임 L4(흐름 전환) 골격을 글쓰기 ⑫·리뷰 쓰기와 맞춤 — 뒤로 화살표 → '취소' + 가운데 제목,
 // 손으로 만든 아래 버튼 → BottomCTA, 장소 카드 테두리 → 얇은 줄, 구역(여행 선택 → 장소 리뷰) 사이 32
 function md(v: string) {
-  const d = new Date(v);
+  const d = localDay(v);
   return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}.${d.getDate()}`;
 }
 
