@@ -98,6 +98,14 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d06_detail
+# 장소 상세는 탭 바를 숨김(HIDE_TABBAR) → 'tab-search'를 못 찾아 여기서 흐름이 멈추고 d07 이후 사진이 전부 빠졌음(43회차 확인).
+# 탭 바가 안 보일 때만 back 한 번(상세가 안 열렸으면 탭 바가 보여 누르지 않음)
+- runFlow:
+    when:
+      notVisible:
+        id: "tab-search"
+    commands:
+      - back
 # 뒤로(back)는 앞 단계가 안 열렸으면 탭 첫 화면에서 앱을 닫아 버림 → 지금 탭을 다시 눌러 첫 화면으로(React Navigation popToTop)
 - tapOn:
     id: "tab-search"
