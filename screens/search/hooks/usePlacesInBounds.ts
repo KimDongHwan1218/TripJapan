@@ -102,7 +102,13 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
     setError(false);
     load(bounds, category, query)
       .then((p) => alive && setPlaces(p))
-      .catch(() => alive && !hit && setError(true))
+      // 받아 둔 게 없을 때 실패하면 남은 핀(이전 영역)도 지움 — '이 지역 다시 찾기'가 실패하면 옛 영역 핀이 "이 지역 N곳"으로
+      // 남고 목록이 비지 않아 실패 안내·다시 시도가 안 보였음(53회차 버그 찾기)
+      .catch(() => {
+        if (!alive || hit) return;
+        setPlaces([]);
+        setError(true);
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
