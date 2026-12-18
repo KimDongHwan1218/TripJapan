@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ImageGrid from "@/components/ui/ImageGrid";
 import { IconBtn, kit, Press, Stars, SubTop, type } from "@/components/kit";
 import EmptyState from "@/components/ui/EmptyState";
-import { getCategoryLabel } from "../utils/postSelectors";
+import { getCategoryShort } from "../utils/postSelectors";
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -251,7 +251,7 @@ export default function TaviTalkPostDetailView({
         >
           {/* 1 게시판 → 제목 → 글쓴이. 게시판↔제목 4 */}
           <View style={styles.gutter}>
-            {post?.category ? <Text style={type.t8}>{getCategoryLabel(post.category)}</Text> : null}
+            {post?.category ? <Text style={type.t8}>{getCategoryShort(post.category)}</Text> : null}
             {post?.title ? <Text style={[type.t3, styles.title]}>{post.title}</Text> : null}
             {/* 여행 정보는 "언제·누가"가 신뢰의 기준(ia-audit 글 상세) — 글쓴이를 누르면 프로필(그 사람의 다른 글·다녀온 도시) */}
             <Press
