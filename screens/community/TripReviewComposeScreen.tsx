@@ -111,8 +111,12 @@ export default function TripReviewComposeScreen() {
   const reviewedCount = visitedPlaces.filter((p) => p.reviewed).length;
   const canSubmit = selectedTrip && reviewedCount > 0 && !submitting;
 
+  // submitting(state)은 다시 그려진 뒤에야 버튼을 막아서, 게시 버튼을 빠르게 두 번 누르면 POST가 두 번 가
+  // 같은 여행후기가 두 개 올라갔음 → 진행 중 표시는 ref로 즉시 막음
+  const submittingRef = useRef(false);
   const handleSubmit = async () => {
-    if (!selectedTrip || !user) return;
+    if (!selectedTrip || !user || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE}/community/posts`, {
@@ -137,6 +141,7 @@ export default function TripReviewComposeScreen() {
     } catch (err: any) {
       showToast(errorText(err, "여행후기 게시에 실패했어요."), "error");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
