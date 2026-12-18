@@ -34,6 +34,8 @@ type Props = {
   refreshing: boolean;
   onRefresh: () => void;
   onLoadMore: () => void;
+  loadMoreFailed?: boolean;
+  onRetryMore?: () => void;
   onPressPost: (id: number) => void;
   onPressAuthor: (userId: number) => void;
   onPressBoard: (board: { key: string; label: string; notice?: string; event?: { description: string | null; endsAt: string | null; requireImage: boolean } }) => void;
@@ -153,7 +155,16 @@ export default function CommunityScreenView(p: Props) {
         ItemSeparatorComponent={photo ? PhotoGap : null}
         ListHeaderComponent={photo ? photoHeader : null}
         ListEmptyComponent={photo && p.posts.length ? null : empty}
-        ListFooterComponent={p.loadingMore ? <Spinner size="small" style={s.more} /> : null}
+        ListFooterComponent={
+          p.loadingMore ? (
+            <Spinner size="small" style={s.more} />
+          ) : p.loadMoreFailed ? (
+            // 다음 쪽 실패를 말없이 끝내면 글이 더 없는 것처럼 보였음(게시판과 같은 처리, 55회차)
+            <Text style={[t.sub, s.moreRetry]} onPress={p.onRetryMore} accessibilityRole="button">
+              더 불러오지 못했어요. 눌러서 다시 시도
+            </Text>
+          ) : null
+        }
         contentContainerStyle={s.list}
         showsVerticalScrollIndicator={false}
         onEndReached={p.onLoadMore}
@@ -170,6 +181,7 @@ const s = StyleSheet.create({
   tabs: { gap: spacing.sm, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm },
   list: { paddingTop: spacing.sm, paddingBottom: rhythm.chapter + express.fab },
   more: { marginVertical: spacing.lg },
+  moreRetry: { textAlign: "center", paddingVertical: spacing.lg },
   events: { paddingVertical: spacing.md, gap: spacing.md },
   event: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: mix.gutter, paddingVertical: spacing.xs },
   empty: { ...t.body, textAlign: "center", paddingVertical: rhythm.block, color: ui.sub },

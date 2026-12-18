@@ -16,7 +16,7 @@ const ALL = "전체";
 export default function CommunityScreenContainer() {
   const navigation = useNavigation<CommunityNav>();
   const route = useRoute();
-  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError } = useCommunity();
+  const { getPosts, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError, loadMoreFailed } = useCommunity();
   // 질문 먼저(시안 C, 2026-12-17 사용자 선택): 실용 질문이 먼저 — 첫 탭은 질문 목록, 사진 격자는 맨 끝 탭으로
   const [tab, setTab] = useState<TalkTab>("question");
   const [refreshing, setRefreshing] = useState(false);
@@ -83,6 +83,8 @@ export default function CommunityScreenContainer() {
       refreshing={refreshing}
       onRefresh={onRefresh}
       onLoadMore={() => hasMore(category) && loadMorePosts(category)}
+      loadMoreFailed={loadMoreFailed(category)}
+      onRetryMore={() => loadMorePosts(category, true)}
       onPressPost={openPost}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}
