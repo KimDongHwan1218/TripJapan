@@ -383,7 +383,7 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 // 필터 칩 — 선택은 잉크로 채움(탭 밑줄·날짜 선택과 같은 색)
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   return (
-    <Press onPress={onPress} style={[s.chip, on && s.chipOn]}>
+    <Press onPress={onPress} style={[s.chip, on && s.chipOn]} hitSlop={4}>
       <Text style={[type.t7, { color: on ? colors.textInverse : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
   );
@@ -494,7 +494,9 @@ const s = StyleSheet.create({
   tipWrap: { alignItems: "center" },
   tip: { height: 30, paddingHorizontal: 12, justifyContent: "center", borderRadius: corner.full, backgroundColor: ui.ink },
   tipTail: { width: 10, height: 10, marginTop: -6, backgroundColor: ui.ink, transform: [{ rotate: "45deg" }] },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong, justifyContent: "center" },
+  // 46회차(design-loop): 36·14·진한 테두리 → 와이어프레임 칩(높이 약 30, 좌우 12, 옅은 line)에 맞춰 32·12·line.
+  // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 hitSlop 4로 40 유지
+  chip: { height: 32, paddingHorizontal: 12, borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
   cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
   seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: corner.control, backgroundColor: kit.weak, marginHorizontal: kit.gutter },
