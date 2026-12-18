@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -86,6 +86,9 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [loading, setLoading] = useState(false);
+  // 버튼의 loading(=disabled)은 다음 렌더부터라, 같은 순간 두 번 누르면 handleSubmit이 두 번 돌아 같은 여행이 두 개 생겼음
+  // (잠든 서버 콜드스타트 동안 특히) → 보내는 중인지 ref로 바로 막음
+  const submittingRef = useRef(false);
 
   // 이미 도시를 고르고 들어왔으면 같은 질문을 다시 하지 않음. initialCity는 모달이 마운트된 뒤에도 바뀔 수 있어 열릴 때마다 반영
   useEffect(() => {
@@ -116,7 +119,8 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
   };
 
   const handleSubmit = async () => {
-    if (!selectedCity || !start || !end) return;
+    if (!selectedCity || !start || !end || submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     try {
       const trip = copyFrom ? await copyTrip(copyFrom.id, start) : await createTrip({ city: selectedCity, start_date: start, end_date: end });
@@ -134,6 +138,7 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
       const serverMsg = e?.response?.data?.message;
       showToast(errorText(typeof serverMsg === "string" ? { message: serverMsg } : e, fallback), "error");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
