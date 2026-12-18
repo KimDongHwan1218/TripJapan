@@ -8,6 +8,16 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 53회차 — 니루톡 목록·내 정보 (2026-12-18 오토파일럿 53회차, 서브에이전트)
+
+범위: 와이어프레임 ⑦·⑧ — `CommunityScreen.*`·`PostSearchScreen`·`useMyPosts`, `contexts/CommunityContext`, `SettingsScreen.*`·프로필 편집·탈퇴, 서버 community·users 대조.
+바로 고친 것(design-loop): 내 정보 — 저장한 곳을 받기 전·실패 때 "저장 0"(숨김으로). 내 글 — 늦게 온 첫 목록이 지운 글을 되살리고 로딩을 먼저 끔(마지막 요청만). 글 검색 — 실패하면 앞 검색어 결과가 그대로 남음(비우고 실패 문구).
+문제없던 것: 목록 늦은 '더 보기'·연타, 게시판 캐시 먼저, 지운 글 목록·저장본에서 빠짐, 사진 칩 빈/실패 화면, 내 글 개수 기준, 로그아웃·탈퇴 순서, 알림 끄기·켜기 푸시 토큰. 401 재시도 없음은 기존 authFetch 제안과 같음.
+
+1. **니루톡 목록 당겨서 새로고침이 실패하면 안내 없음** (작다, 디자인) — `contexts/CommunityContext.tsx` fetchPosts catch, `CommunityScreen.view.tsx` empty
+   - 왜: 오류는 목록이 비었을 때만 보임. 글이 있으면 스피너만 멈추고 옛 목록이 최신처럼 남음.
+   - 고치기: 토스트 "새로 불러오지 못했어요" 또는 목록 위 띠 — 결정 필요.
+
 ## 53회차 — 오늘·일정 Day·여행 만들기 (2026-12-18 오토파일럿 53회차, 서브에이전트)
 
 범위: 와이어프레임 ①·⑤·⑥ — `HomeScreen.*`, 일정 Day·편집 화면, `contexts/TripContext`, `domain/tripPhase`·`schedule`, 서버 trips·schedules 대조.
