@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
@@ -28,6 +28,15 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
   const [content, setContent] = useState(existingReview?.content ?? "");
   const [images, setImages] = useState<string[]>(existingReview?.image_urls ?? []);
   const [loading, setLoading] = useState(false);
+  // 저장이 오래 걸리는 사이(잠든 서버 30~60초) 뒤로 가서 화면을 떠나면, 늦게 온 성공이 onSuccess의
+  // navigation.goBack()을 불러 상세 화면까지 한 칸 더 닫혔고, 실패 알림창도 엉뚱한 화면 위에 떴음 → 떠났으면 무시
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   async function pickImages() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -117,11 +126,12 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
         throw new Error(body?.message ?? body?.error ?? `review ${isEditMode ? "edit" : "post"} failed: ${res.status}`);
       }
 
-      onSuccess();
+      if (mountedRef.current) onSuccess();
     } catch (err: any) {
+      if (!mountedRef.current) return;
       Alert.alert("오류", errorText(err, `리뷰를 ${isEditMode ? "고치지" : "올리지"} 못했어요.`));
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }
 
