@@ -44,4 +44,15 @@ describe("getTripPhase", () => {
     getTripPhase(trip("2026-12-10", "2026-12-12"), now);
     expect(now.getTime()).toBe(before);
   });
+
+  it("날짜가 비면 NaN일차 대신 PRE, 일수 0", () => {
+    expect(getTripPhase(trip("", ""), at("2026-12-11T10:00:00"))).toEqual({ status: "PRE", dayNumber: null, totalDays: 0 });
+    expect(getTripPhase(trip("2026-12-10", ""), at("2026-12-11T10:00:00"))).toEqual({ status: "PRE", dayNumber: null, totalDays: 0 });
+  });
+
+  it("날짜 형식이 깨져도 NaN이 나오지 않음", () => {
+    const p = getTripPhase(trip("not-a-date", "2026-12-12"), at("2026-12-11T10:00:00"));
+    expect(p).toEqual({ status: "PRE", dayNumber: null, totalDays: 0 });
+    expect(getTripPhase(trip(undefined as unknown as string, null as unknown as string)).dayNumber).toBeNull();
+  });
 });

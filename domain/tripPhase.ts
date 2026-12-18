@@ -26,6 +26,11 @@ export function getTripPhase(trip: Trip, now = new Date()): TripPhase {
   // 일수가 늘 하루 많았고(3일 여행 → 4), 인자로 받은 today를 직접 바꿔 호출한 쪽 Date가 변했음(2026-12-02 코드 리뷰)
   const start = localDay(trip.start_date);
   const end = localDay(trip.end_date);
+  // 날짜가 비었거나 형식이 깨지면 Invalid Date — NaN과의 비교는 모두 false라 ONGOING으로 빠져
+  // 홈에 "NaN일차"가 떴음. 날짜 없는 여행은 '시작 전'으로 보고 일수도 0으로(홈은 totalDays 0을 그대로 씀)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return { status: "PRE", dayNumber: null, totalDays: 0 };
+  }
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
 
