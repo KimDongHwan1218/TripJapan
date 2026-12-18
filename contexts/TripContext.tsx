@@ -238,9 +238,14 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     const newTripDays: TripDay[] = res.data.trip_days ?? [];
     setTrips((prev) => [...prev, newTrip]);
     // 생성 즉시 active로 설정 (loadTripFull 없이)
+    // 요청 번호도 올림 — 앱 시작·목록 새로 고침 때 보낸 상세 요청(잠든 서버라 늦음)이 만들기 뒤에 도착하면 방금 만든 여행을
+    // 옛 여행으로 덮어, 새 여행 일정 화면에 다른 여행의 날짜·일정이 떴음. 그 요청이 남긴 '로딩 중/실패' 표시도 여기서 정리
+    loadSeq.current++;
     setActiveTrip(newTrip);
+    activeTripRef.current = newTrip;
     setTripDays(newTripDays);
     setSchedules([]);
+    setActiveTripState({ status: "success", data: newTrip });
     return newTrip;
   };
 
