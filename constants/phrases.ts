@@ -2,11 +2,12 @@
 // 2026-12-03 정보 구조 점검(docs/research/ia-pages.md 의심 목록 "자주 쓰는 일본어 문장 — 파파고 회화")에서 더함.
 // 문장을 더할 땐 일본어를 직접 확인한 것만 넣는다(기계 번역 그대로 넣지 않기).
 
-export type PhraseGroup = "식당" | "길 찾기" | "쇼핑" | "위급할 때";
+// 2026-12-18 와이어프레임 ⑬: 상황 칩을 식당·교통·쇼핑·숙소·급할 때로(길 찾기 → 교통, 위급할 때 → 급할 때, 숙소 새로)
+export type PhraseGroup = "식당" | "교통" | "쇼핑" | "숙소" | "급할 때";
 
 export type Phrase = { ko: string; ja: string };
 
-export const PHRASE_GROUPS: PhraseGroup[] = ["식당", "길 찾기", "쇼핑", "위급할 때"];
+export const PHRASE_GROUPS: PhraseGroup[] = ["식당", "교통", "쇼핑", "숙소", "급할 때"];
 
 export const PHRASES: Record<PhraseGroup, Phrase[]> = {
   식당: [
@@ -17,7 +18,7 @@ export const PHRASES: Record<PhraseGroup, Phrase[]> = {
     { ko: "알레르기가 있어요.", ja: "アレルギーがあります。" },
     { ko: "계산해 주세요.", ja: "お会計をお願いします。" },
   ],
-  "길 찾기": [
+  교통: [
     { ko: "역은 어디예요?", ja: "駅はどこですか？" },
     { ko: "화장실은 어디예요?", ja: "トイレはどこですか？" },
     { ko: "여기까지 가 주세요.", ja: "ここまでお願いします。" },
@@ -29,7 +30,13 @@ export const PHRASES: Record<PhraseGroup, Phrase[]> = {
     { ko: "면세 되나요?", ja: "免税できますか？" },
     { ko: "봉투는 필요 없어요.", ja: "袋はいりません。" },
   ],
-  "위급할 때": [
+  숙소: [
+    { ko: "체크인할게요.", ja: "チェックインをお願いします。" },
+    { ko: "짐을 맡기고 싶어요.", ja: "荷物を預けたいです。" },
+    { ko: "와이파이 비밀번호가 뭐예요?", ja: "Wi-Fiのパスワードは何ですか？" },
+    { ko: "체크아웃은 몇 시예요?", ja: "チェックアウトは何時ですか？" },
+  ],
+  "급할 때": [
     { ko: "도와주세요.", ja: "助けてください。" },
     { ko: "길을 잃었어요.", ja: "道に迷いました。" },
     { ko: "지갑을 잃어버렸어요.", ja: "財布をなくしました。" },

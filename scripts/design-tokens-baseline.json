@@ -18,7 +18,6 @@
   "screens/home/ReviewWriteScreen.tsx": 4,
   "screens/home/translation/components/LanguageBar.tsx": 3,
   "screens/home/translation/ImageTranslationScreen.tsx": 10,
-  "screens/home/translation/TextTranslationScreen.tsx": 13,
   "screens/home/translation/VoiceTranslationScreen.tsx": 12,
   "screens/home/TravelAlertDetailScreen.tsx": 3,
   "screens/schedules/components/ScheduleMap.tsx": 2,
