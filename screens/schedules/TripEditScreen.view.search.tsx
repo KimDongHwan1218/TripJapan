@@ -38,7 +38,8 @@ type Props = BaseProps & {
   onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
   onQuickAdd: (place: Place) => Promise<void> | void;
   onRename: (id: number, name: string) => Promise<void> | void;
-  onAddPlaceAt: (time: string | null) => Promise<unknown> | void;
+  // 성공 여부 — 실패면 골라 둔 시간을 그대로 둬서 다시 누르기만 하면 되게
+  onAddPlaceAt: (time: string | null) => Promise<boolean>;
   onSetTime: (id: number, time: string | null) => Promise<void> | void;
 };
 
@@ -284,8 +285,9 @@ export default function TripEditSearchView(p: Props) {
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={async () => {
-                    await p.onAddPlaceAt(pendingTime);
-                    setPendingTime(null);
+                    // 예전엔 실패해도 시간을 지워, 다시 누르면 시간 없이 들어가거나 시간을 또 골라야 했음(코드 리뷰)
+                    // → 성공했을 때만 비움. 고른 장소도 container가 성공했을 때만 비움
+                    if (await p.onAddPlaceAt(pendingTime)) setPendingTime(null);
                   }}
                   disabled={p.addingPlace}
                   style={styles.primaryBtn}
