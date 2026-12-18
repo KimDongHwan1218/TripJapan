@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { View, StyleSheet, Switch, AppState, Linking } from "react-native";
 import * as Notifications from "expo-notifications";
 import { Press, type as kitType } from "@/components/kit";
@@ -8,7 +8,7 @@ import { SubTop, type } from "@/components/kit";
 import { colors, radius } from "@/styles";
 import { ui } from "@/styles/foundation";
 import { useAuth } from "@/contexts/AuthContext";
-import { requestNotificationPermission, registerPushToken, unregisterPushToken } from "@/services/notifications";
+import { requestNotificationPermission, registerPushToken, unregisterPushToken, syncPushTokenSilently } from "@/services/notifications";
 
 const STORAGE_KEY = "notification_settings";
 
@@ -67,14 +67,19 @@ export default function NotificationSettingsScreen() {
   // 한 번 거절한 직후(안드로이드 13+)는 canAskAgain=true라 예전 조건(!granted && !canAskAgain)으론 경고가 안 떴음(17회차 버그 찾기)
   // → 꺼져 있으면 항상 경고, 다시 물을 수 있으면 권한 창, 아니면 설정 앱
   const [canAsk, setCanAsk] = useState(false);
+  // 경고 줄의 '허용하기'·'설정 열기'로 권한을 켜도 폰 토큰은 앱을 다시 켤 때(syncPushTokenSilently)까지 서버에 안 올라가
+  // 앱 스위치가 켜져 있는데도 알림이 안 왔음(36회차 버그 찾기) → 꺼짐→허용으로 바뀌는 순간 조용히 등록(앱 스위치가 켜져 있을 때만)
+  const wasOff = useRef(false);
   const checkOs = useCallback(() => {
     Notifications.getPermissionsAsync()
       .then((p) => {
+        if (p.granted && wasOff.current && accessToken) void syncPushTokenSilently(accessToken);
+        wasOff.current = !p.granted;
         setOsOff(!p.granted);
         setCanAsk(!p.granted && p.canAskAgain);
       })
       .catch(() => {});
-  }, []);
+  }, [accessToken]);
   useEffect(() => {
     checkOs();
     const sub = AppState.addEventListener("change", (st) => st === "active" && checkOs());
