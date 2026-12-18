@@ -40,7 +40,7 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
         contentContainerStyle={[s.content, { paddingBottom: CTA_HEIGHT + insets.bottom + spacing.lg }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* 사진 + 안내(한 묶음, 사이 12) */}
         <View style={s.photo}>
-        <Press onPress={onPickImage} style={s.avatarWrap} accessibilityLabel="프로필 사진 바꾸기" disabled={uploading}>
+        <Press onPress={onPickImage} style={s.avatarWrap} accessibilityLabel="프로필 사진 바꾸기" disabled={uploading || saving}>
           {realProfileImage(profileImage) ? (
             <Image source={{ uri: profileImage }} style={s.avatar} />
           ) : (
