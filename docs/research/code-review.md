@@ -8,6 +8,11 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 57회차 — 56회차 남은 것 정리 (2026-12-18 오토파일럿 57회차, 서브에이전트 2개)
+
+고친 것(design-loop): 56회차 5번 authFetch 두 벌 → 실제로는 세 벌(useReviewWrite 포함), utils/authFetch.ts 하나로(refresh를 인자로 받아 순환 import 없음). 55회차 2번 일정 편집 '추가' 실패 때 시간 지워짐(원인은 view.search). 56회차 3번 날짜 빈 여행 NaN일차 → PRE·totalDays 0. 56회차 4번 LA 시간대 jest를 CI unit.yml에(npm run test:tz).
+남은 결정은 56·55회차 목록 그대로(리뷰 기간 7일 기준, 서버 공개 번역 API 등).
+
 ## 56회차 — 공통 Context·도메인 날짜·서버 라우트 (2026-12-18 오토파일럿 56회차, 서브에이전트 3개)
 
 고친 것(design-loop): 로그아웃 뒤 늦게 온 이전 계정 여행 목록(7e7c4fd), 기기 시간대가 UTC 서쪽이면 여행 단계·홈 날짜·D-day·마지막 날 활성 여행이 하루 어긋남(f706062·487b805·2e79961, domain/tripPhase localDay). 서버는 autopilot/server-bugs-56(결재).
