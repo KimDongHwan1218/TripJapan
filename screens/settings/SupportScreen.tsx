@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import Text from "@/components/ui/Text";
-import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
+import { kit, ListRow, Press, SubTop, type } from "@/components/kit";
 import { colors } from "@/styles";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -49,7 +49,9 @@ export default function SupportScreen() {
     <View style={styles.screen}>
       <SubTop onBack={() => navigation.goBack()} title="고객센터" background={colors.surface} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Section title="자주 묻는 질문" space="none" style={{ paddingTop: 16 }}>
+        {/* 46회차(design-loop): 구역 제목 t4(굵은 큰 글자) → L2 묶음 라벨 t8 회색(알림 설정·내 정보 '설정'과 같게), 묶음 사이 56 → 32 */}
+        <View style={{ paddingTop: 8 }}>
+          <Text style={[type.t8, styles.label]}>자주 묻는 질문</Text>
           {FAQ.map((f, i) => {
             const on = open === i;
             return (
@@ -62,11 +64,12 @@ export default function SupportScreen() {
               </View>
             );
           })}
-        </Section>
+        </View>
 
-        <Section title="해결이 안 되면" space="chapter">
+        <View style={{ marginTop: 32 }}>
+          <Text style={[type.t8, styles.label]}>해결이 안 되면</Text>
           <ListRow title="이메일로 문의하기" sub={`${SUPPORT_EMAIL} · 앱 버전·기기 정보가 함께 가요`} arrow onPress={mail} />
-        </Section>
+        </View>
       </ScrollView>
     </View>
   );
@@ -76,5 +79,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { paddingBottom: 48 },
   q: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
+  label: { color: kit.text3, paddingHorizontal: kit.gutter, marginBottom: 8 },
   a: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
 });
