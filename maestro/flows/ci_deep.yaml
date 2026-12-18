@@ -146,10 +146,19 @@ appId: com.hwan1218.tripjapan
     id: "tab-search"
 - tapOn:
     id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - waitForAnimationToEnd:
     timeout: 5000
+# 예전엔 좌표(50%,45%)로 눌렀는데 와이어프레임 ⑦ 뒤 목록이 칩 줄 바로 아래부터라 글이 한두 개면 빈 곳을 눌러 목록이 찍혔음(43회차 ci_d10).
+# 글 줄(PostRow)엔 testID가 없어서 모든 줄에 있는 메타 글자 "… · 댓글 N · ♡ N"으로 첫 줄을 찾음((?s): 줄 글자가 합쳐져 읽혀도 맞게)
+- extendedWaitUntil:
+    visible: "(?s).*댓글 [0-9]+ · ♡.*"
+    timeout: 20000
+    optional: true
 - tapOn:
-    point: "50%,45%" # 목록 위쪽 첫 글 근처
+    text: "(?s).*댓글 [0-9]+ · ♡.*"
+    index: 0
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
@@ -166,6 +175,8 @@ appId: com.hwan1218.tripjapan
     id: "tab-search"
 - tapOn:
     id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 # 타비톡 글 검색(#85가 합쳐진 뒤부터 보임 — 없으면 건너뜀)
 - runFlow:
     when:
@@ -300,6 +311,8 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-talk"
 - tapOn:
+    id: "tab-talk"
+- tapOn:
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
@@ -310,6 +323,8 @@ appId: com.hwan1218.tripjapan
     id: "tab-search"
 - tapOn:
     id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - tapOn:
     text: "내 프로필"
     optional: true
@@ -325,11 +340,15 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-talk" # 시안 B: 타비톡 탭
 - tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
+- tapOn:
     id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
     id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - tapOn:
     text: "글쓰기"
     optional: true
