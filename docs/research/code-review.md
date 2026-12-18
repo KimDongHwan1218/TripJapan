@@ -8,6 +8,18 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 56회차 — 공통 Context·도메인 날짜·서버 라우트 (2026-12-18 오토파일럿 56회차, 서브에이전트 3개)
+
+고친 것(design-loop): 로그아웃 뒤 늦게 온 이전 계정 여행 목록(7e7c4fd), 기기 시간대가 UTC 서쪽이면 여행 단계·홈 날짜·D-day·마지막 날 활성 여행이 하루 어긋남(f706062·487b805·2e79961, domain/tripPhase localDay). 서버는 autopilot/server-bugs-56(결재).
+
+결정 대기(코드 안 바꿈):
+1. 같은 UTC 날짜 읽기(`new Date("YYYY-MM-DD")`)가 남은 곳 → `localDay`로: TripHistoryScreen.container.tsx:16·22·77, ScheduleViews.tsx:26, DetailScreen.container.tsx:204, PastTripScreen.tsx:76·193·200, TripEditScreen.view.search.tsx:54, AddTripModal.tsx:31-32, TripReviewComposeScreen.tsx:42. 영향: 한국·일본 시간대에선 안 드러남(작다).
+2. 리뷰 작성 기간 7일을 마지막 날 0시(UTC)부터 셈(SchedulingScreen.container.tsx:72, TripReviewComposeScreen.tsx:65) — 의도 확인 필요.
+3. getTripPhase에 날짜가 비면 NaN 일차. mapCluster delta 0이면 0으로 나눔(가능성 낮음).
+4. jest는 Seoul 고정 — CI에 `TZ=America/Los_Angeles npx jest` 한 번 더 돌리기 제안.
+5. AuthContext deleteAccount·updateProfile, FavoritesContext 하트에 401 재시도 없음(토큰 만료 직후 한 번 실패). refreshOnce가 accessToken 없는 성공 응답을 그대로 저장. 로그인 전 누른 하트가 로그인하면 사라짐(정책).
+6. 서버: 번역·STT·Vision 경로가 인증 없는 공개 API(구글 비용) → requireAuth 또는 IP 제한, 안 쓰는 /speech-to-text 삭제. 로그인 콜백 실패 페이지에 err.message(auth.js:260·398). /posts/:id/likes-count?user_id=로 남의 좋아요 여부 조회 가능(community.js:584). like-toggle이 임시저장 글 확인 안 함(542). 프로필 upload-url 인증 없음, 닉네임 길이 검사 없음, 전화번호·닉네임 console.log(users.js:65, profiles.js:45). 구글 네이티브 로그인은 id 토큰을 access_token 칸에 저장해 탈퇴 때 연결 해제 실패(auth.js:429, 지금 안 씀).
+
 ## 55회차 — 여행 만들기·일정 편집·니루톡 게시판·여행후기·약관·저장한 곳 (2026-12-18 오토파일럿 55회차, 서브에이전트 3개)
 
 범위: TripEditScreen·AddTripModal·TripContext.createTrip, 니루톡 BoardScreen·HotPosts·ProfileScreen·TripReviewCompose, 설정 긴급 연락처·고객센터·약관·공지 상세, 저장한 곳·편의점·인트로·권한 안내.
