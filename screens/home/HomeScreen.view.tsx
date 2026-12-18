@@ -44,14 +44,20 @@ function FocusCard({ big, line, meta, action, onPress }: { big?: string; line?: 
 }
 
 // 2열 작은 칸 — 라벨(12) + 값(18). 누르면 상세
-function StatCell({ label, value, icon, iconColor, onPress }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; iconColor: string; onPress: () => void }) {
+// failed: 불러오기 실패 — 49회차 오프라인 CI 사진에서 "불러오지 못함"이 18 검정 숫자 자리에 들어가 숫자처럼 보였고
+// 명사형이라 해요체 규칙(DESIGN.md)에도 어긋남 → 값 자리를 작은 회색 "불러오지 못했어요"로 낮춰 의도한 오류 상태로 보이게
+function StatCell({ label, value, icon, iconColor, onPress, failed = false }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; iconColor: string; onPress: () => void; failed?: boolean }) {
   return (
     <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.cell} scaleTo={0.97} accessibilityLabel={label}>
       <View style={s.cellHead}>
         <Text style={type.t8} numberOfLines={1}>{label}</Text>
         <Ionicons name={icon} size={iconSize.s} color={iconColor} />
       </View>
-      <Text style={[type.t4, tabular]} numberOfLines={1}>{value}</Text>
+      {failed ? (
+        <Text style={[type.t7, s.failed]} numberOfLines={1}>불러오지 못했어요</Text>
+      ) : (
+        <Text style={[type.t4, tabular]} numberOfLines={1}>{value}</Text>
+      )}
     </Press>
   );
 }
@@ -166,14 +172,16 @@ export default function HomeScreenView(p: HomeProps) {
           <View style={s.row}>
             <StatCell
               label="환율 100엔"
-              value={p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : p.exchangeRateFailed ? "불러오지 못함" : "—"}
+              value={p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}
+              failed={p.exchangeRate === null && !!p.exchangeRateFailed}
               icon="cash-outline"
               iconColor={tones.green.fg}
               onPress={p.onPressExchange}
             />
             <StatCell
               label={`${getCityLabel(p.city)} 날씨`}
-              value={p.temperature !== null ? `${Math.round(p.temperature)}°` : p.weatherFailed ? "불러오지 못함" : "—"}
+              value={p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}
+              failed={p.temperature === null && !!p.weatherFailed}
               icon={weather.icon}
               iconColor={kit.text3}
               onPress={p.onPressWeather}
@@ -244,6 +252,8 @@ const s = StyleSheet.create({
   planName: { flex: 1 },
   red: { color: colors.primary },
   done: { color: kit.text3 },
+  // 숫자 줄(t4) 높이를 그대로 차지 — 한 칸만 실패해도 옆 칸·아래 줄과 높이가 같게
+  failed: { color: kit.text3, minHeight: type.t4.lineHeight, textAlignVertical: "center" },
   tools: { marginTop: rhythm.block, gap: spacing.sm },
   row: { flexDirection: "row", gap: spacing.sm },
   cell: { padding: spacing.md, gap: spacing.xs, borderWidth: 1, borderColor: ui.line, borderRadius: corner.card },
