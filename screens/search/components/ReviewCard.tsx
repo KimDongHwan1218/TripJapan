@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "@/styles";
 import { Review } from "../hooks/usePlaceDetail";
 import ImageGrid from "@/components/ui/ImageGrid";
+import { realProfileImage } from "@/constants/profile";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 const REVIEW_MAX_LENGTH = 120;
@@ -33,8 +34,8 @@ export function ReviewCard({
   return (
     <View style={styles.reviewCard}>
       <View style={styles.reviewerRow}>
-        {review.profile_image ? (
-          <Image source={{ uri: review.profile_image }} style={styles.reviewerAvatar} />
+        {realProfileImage(review.profile_image) ? (
+          <Image source={{ uri: realProfileImage(review.profile_image)! }} style={styles.reviewerAvatar} />
         ) : (
           <View style={[styles.reviewerAvatar, styles.reviewerAvatarPlaceholder]}>
             <Ionicons name="person" size={16} color={colors.neutral300} />

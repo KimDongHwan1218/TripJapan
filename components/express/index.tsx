@@ -8,6 +8,7 @@ import { corner, express, iconSize, tabular, text, ui } from "@/styles/foundatio
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 import { photoUrl } from "@/utils/photoUrl";
+import { realProfileImage } from "@/constants/profile";
 
 // 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
 // 사람·사진이 보이는 곳(홈 아래, 타비톡, 프로필)에만 쓴다. 정보 화면은 kit.
@@ -25,6 +26,7 @@ export function LinkTitle({ title, onPress }: { title: string; onPress: () => vo
 
 export function Avatar({ uri, size = express.avatar.m }: { uri?: string | null; size?: number }) {
   const box = { width: size, height: size, borderRadius: corner.full };
+  uri = realProfileImage(uri);
   if (uri) return <Image source={{ uri }} style={[box, { backgroundColor: ui.tint }]} />;
   return (
     <View style={[box, s.avatarEmpty]}>

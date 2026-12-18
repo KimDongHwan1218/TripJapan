@@ -5,7 +5,6 @@ import Text from "@/components/ui/Text";
 import { FadeUp, kit, Press, Top, type } from "@/components/kit";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
-import profilePlaceholder from "@/assets/images/profile-placeholder.png";
 
 // 와이어프레임 v1 규격: 아바타 56 원
 const AVATAR = 56;
@@ -45,7 +44,14 @@ export default function SettingsScreenView(p: Props) {
         {p.name !== null ? (
           <FadeUp index={0}>
             <Press onPress={p.onProfileEdit} scaleTo={0.985} pressedBg={kit.press} style={s.profile} accessibilityLabel="프로필 편집">
-              <Image source={p.avatarUri ? { uri: p.avatarUri } : profilePlaceholder} style={s.avatar} resizeMode="cover" />
+              {/* 사진 없으면 검은 테두리 placeholder png 대신 옅은 회색 원(프로필 편집·니루톡 Avatar와 같게, 46회차) */}
+              {p.avatarUri ? (
+                <Image source={{ uri: p.avatarUri }} style={s.avatar} resizeMode="cover" />
+              ) : (
+                <View style={[s.avatar, { alignItems: "center", justifyContent: "center" }]}>
+                  <Ionicons name="person" size={iconSize.l} color={kit.text3} />
+                </View>
+              )}
               <View style={s.profileText}>
                 <Text style={type.t2} numberOfLines={1}>{p.name}</Text>
                 <Text style={[type.t7, tabular]} numberOfLines={1}>{status}</Text>

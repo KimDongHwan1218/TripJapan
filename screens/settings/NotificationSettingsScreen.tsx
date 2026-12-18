@@ -133,7 +133,7 @@ export default function NotificationSettingsScreen() {
         <View style={styles.panel}>
           <NotifRow
             label="앱 푸시 알림"
-            description="모든 알림의 마스터 스위치"
+            description="끄면 아래 알림이 모두 오지 않아요"
             value={settings.push}
             onValueChange={(v) => update("push", v)}
           />

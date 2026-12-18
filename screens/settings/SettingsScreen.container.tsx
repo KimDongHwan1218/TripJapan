@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { realProfileImage } from "@/constants/profile";
 import { Alert } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { ENV } from "@/config/env";
@@ -72,7 +73,7 @@ export default function SettingsScreenContainer() {
   return (
     <SettingsScreenView
       name={user ? user.nickname || user.name || "" : null}
-      avatarUri={user?.profile_image ?? null}
+      avatarUri={realProfileImage(user?.profile_image)}
       tripCount={tripsReady ? trips.length : null}
       pastCount={pastCount}
       savedCount={favorites.length}
