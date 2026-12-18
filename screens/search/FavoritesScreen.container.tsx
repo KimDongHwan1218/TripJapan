@@ -1,0 +1,96 @@
+import React, { useMemo, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
+import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
+import { CITY_META, nearestCity } from "@/constants/cities";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import { useTrip } from "@/contexts/TripContext";
+import FavoritesView, { type FavCard } from "./FavoritesScreen.view";
+
+type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
+
+// 저장한 곳 — 데이터는 여기, 배치는 view(와이어프레임 ⑮ 「저장한 곳 L2」, 2026-12-18).
+// 이전(2026-12-03 ia-audit 즐겨찾기): 도시별 묶음 목록(내 여행 도시 먼저) + 애니성지 접힌 묶음, 위에 "저장된 장소 N곳"과 목록/지도 토글.
+// 지금: 도시 칩 · 종류 칩 두 줄로 거르고 사진 카드 2열, 지도는 목록 끝 보조 버튼. 애니 작품 하트 한 번에 성지 수십 곳이
+// 목록을 덮던 문제는 '전체'일 때 애니성지를 맨 뒤로 보내고 '애니성지' 칩으로 따로 볼 수 있게 해서 풂.
+
+const ALL = "전체";
+const OTHER_AREA = "그 밖의 지역";
+const ANIME_LABEL = "애니성지";
+
+const cityOf = (f: FavoritePlace) => {
+  const c = f.latitude != null && f.longitude != null ? nearestCity(f.latitude, f.longitude) : null;
+  return c ? CITY_META[c].label.ko : OTHER_AREA;
+};
+// 종류 이름은 constants/placeCategories 한 곳 — 애니성지만 여기서(장소 종류 표에 없음). 모르는 종류(시설 등)는 칩 없이 '전체'에만
+const categoryOf = (f: FavoritePlace) => (f.category === "anime" ? ANIME_LABEL : PLACE_CATEGORY_LABEL[f.category ?? ""] ?? null);
+
+export default function FavoritesContainer() {
+  const navigation = useNavigation<Nav>();
+  const { favorites, loadState, reload } = useFavorites();
+  const { activeTrip } = useTrip();
+  const [view, setView] = useState<"list" | "map">("list");
+  const [city, setCity] = useState(ALL);
+  const [category, setCategory] = useState(ALL);
+
+  // 도시 칩: 저장한 곳이 있는 도시만, 내 여행 도시 먼저 → 많은 순, '그 밖의 지역'은 맨 끝
+  const cities = useMemo(() => {
+    const mine = activeTrip ? CITY_META[activeTrip.city]?.label.ko : undefined;
+    const n = new Map<string, number>();
+    favorites.forEach((f) => n.set(cityOf(f), (n.get(cityOf(f)) ?? 0) + 1));
+    const rank = (k: string) => (k === mine ? -1 : k === OTHER_AREA ? 1 : 0);
+    const sorted = [...n.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).map(([k]) => k);
+    return sorted.length > 1 ? [ALL, ...sorted] : []; // 한 도시뿐이면 거를 게 없어 줄째 숨김
+  }, [favorites, activeTrip]);
+
+  // 종류 칩: 장소 종류 표 순서(관광·맛집·카페·쇼핑) + 애니성지, 저장한 것만
+  const categories = useMemo(() => {
+    const have = new Set(favorites.map(categoryOf).filter(Boolean) as string[]);
+    const order = [...Object.values(PLACE_CATEGORY_LABEL), ANIME_LABEL].filter((x) => have.has(x));
+    return order.length > 1 ? [ALL, ...order] : [];
+  }, [favorites]);
+
+  const filtered = useMemo(() => {
+    const list = favorites.filter((f) => (city === ALL || cityOf(f) === city) && (category === ALL || categoryOf(f) === category));
+    // '전체'에선 애니성지를 맨 뒤로(작품 하나 저장에 수십 곳이 들어와 다른 곳을 덮던 문제)
+    return category === ALL ? [...list.filter((f) => f.category !== "anime"), ...list.filter((f) => f.category === "anime")] : list;
+  }, [favorites, city, category]);
+
+  const cards: FavCard[] = filtered.map((f) => ({
+    id: f.id,
+    name: f.name,
+    sub: [categoryOf(f), cityOf(f) === OTHER_AREA ? null : cityOf(f)].filter(Boolean).join(" · "),
+    uri: f.thumbnail_url || null,
+    category: f.category,
+  }));
+
+  const status =
+    favorites.length === 0 && loadState === "loading"
+      ? "loading"
+      : favorites.length === 0 && loadState === "error"
+        ? "error"
+        : favorites.length === 0
+          ? "empty"
+          : "ready";
+
+  return (
+    <FavoritesView
+      status={status}
+      view={view}
+      cities={cities}
+      city={city}
+      onCity={setCity}
+      categories={categories}
+      category={category}
+      onCategory={setCategory}
+      cards={cards}
+      mapItems={filtered}
+      // 지도에서 뒤로 = 목록으로(지도는 목록의 다른 보기라 화면을 닫지 않음)
+      onBack={() => (view === "map" ? setView("list") : navigation.goBack())}
+      onOpenMap={() => setView("map")}
+      onRetry={reload}
+      onPressPlace={(placeId) => navigation.navigate("DetailScreen", { placeId })}
+    />
+  );
+}

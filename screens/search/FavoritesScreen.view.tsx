@@ -1,0 +1,205 @@
+import React, { useMemo, useRef, useState } from "react";
+import { FlatList, Image, ScrollView, StyleSheet, View } from "react-native";
+import MapView, { Region } from "react-native-maps";
+import { Ionicons } from "@expo/vector-icons";
+import Text from "@/components/ui/Text";
+import Spinner from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
+import { Button, Chip, kit, Press, SubTop, type } from "@/components/kit";
+import { PhotoCard } from "@/components/mix";
+import { CountPin, SettledMarker } from "@/components/NumberMarker";
+import { clusterPoints } from "@/domain/mapCluster";
+import { MAP_STYLE } from "@/config/mapStyle";
+import { cityRegion, DEFAULT_CITY } from "@/constants/cities";
+import type { FavoritePlace } from "@/contexts/FavoritesContext";
+import { colors } from "@/styles";
+import { corner, float as floatShadow, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { koreanOnly } from "@/utils/korean";
+
+// 저장한 곳 배치(와이어프레임 ⑮) — props만 받는다. 데이터·거르기는 FavoritesScreen.container.
+// 순위: 1 도시 칩 · 종류 칩 두 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
+// 빨강은 쓰지 않음(주 행동이 없는 모아보기 화면) — 지도 점·"상세보기"도 잉크로. 안내 문장·큰 제목 없음.
+
+export type FavCard = { id: number; name: string; sub: string; uri: string | null; category: string | null };
+
+type Props = {
+  status: "loading" | "error" | "empty" | "ready";
+  view: "list" | "map";
+  cities: string[];
+  city: string;
+  onCity: (v: string) => void;
+  categories: string[];
+  category: string;
+  onCategory: (v: string) => void;
+  cards: FavCard[];
+  mapItems: FavoritePlace[];
+  onBack: () => void;
+  onOpenMap: () => void;
+  onRetry: () => void;
+  onPressPlace: (placeId: number) => void;
+};
+
+function ChipRow({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
+  if (items.length === 0) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+      {items.map((x) => (
+        <Chip key={x} label={x} on={x === value} onPress={() => onChange(x)} />
+      ))}
+    </ScrollView>
+  );
+}
+
+// 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
+const SavedMark = () => (
+  <View style={s.mark}>
+    <Ionicons name="heart" size={iconSize.s} color={colors.textInverse} />
+  </View>
+);
+
+export default function FavoritesView(p: Props) {
+  return (
+    <View style={s.page}>
+      <SubTop onBack={p.onBack} title="저장한 곳" background={ui.page} />
+      {p.status === "loading" ? (
+        <Spinner fullscreen />
+      ) : p.status === "error" ? (
+        <EmptyState title="저장한 곳을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={p.onRetry} />
+      ) : p.status === "empty" ? (
+        <View style={s.center}>
+          <EmptyState icon="heart-outline" title="저장한 곳이 없어요" />
+        </View>
+      ) : p.view === "map" ? (
+        <FavoritesMap items={p.mapItems} onPressPlace={p.onPressPlace} />
+      ) : (
+        <FlatList
+          data={p.cards}
+          keyExtractor={(x) => String(x.id)}
+          numColumns={2}
+          columnWrapperStyle={s.gridRow}
+          contentContainerStyle={s.list}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View>
+              {p.cities.length > 0 || p.categories.length > 0 ? (
+                <View style={s.filters}>
+                  <ChipRow items={p.cities} value={p.city} onChange={p.onCity} />
+                  <ChipRow items={p.categories} value={p.category} onChange={p.onCategory} />
+                </View>
+              ) : null}
+              <Text style={[type.t8, tabular, s.count]}>{p.cards.length}곳</Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <PhotoCard
+              uri={item.uri}
+              category={item.category}
+              title={item.name}
+              sub={item.sub}
+              ratio={1.45}
+              overlay={<SavedMark />}
+              onPress={() => p.onPressPlace(item.id)}
+              style={s.cell}
+            />
+          )}
+          ListFooterComponent={
+            p.mapItems.some((f) => f.latitude != null && f.longitude != null) ? (
+              <Button label="지도에서 보기" variant="weak" onPress={p.onOpenMap} outerStyle={s.mapBtn} />
+            ) : null
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+// 지도 보기 — 고른 칩으로 거른 곳만. 화면 안에서만 쓰는 상태(보이는 영역·누른 점)라 view에 둠
+function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPressPlace: (placeId: number) => void }) {
+  const [selected, setSelected] = useState<FavoritePlace | null>(null);
+  const mappable = items.filter((f) => f.latitude !== null && f.longitude !== null);
+  // 첫 번째(가장 최근 추가한) 저장한 곳을 중심으로. 예전엔 전체 좌표의 평균을 썼는데, 도쿄·오사카·벳푸처럼
+  // 흩어져 있으면 그 사이 산간 지역이 떠서 마커가 하나도 안 보였음
+  const centerRegion =
+    mappable.length > 0
+      ? { latitude: mappable[0].latitude!, longitude: mappable[0].longitude!, latitudeDelta: 0.08, longitudeDelta: 0.08 }
+      : cityRegion(DEFAULT_CITY, 1.5);
+  const mapRef = useRef<MapView>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const clusters = useMemo(
+    () => clusterPoints(mappable.map((f) => ({ ...f, latitude: f.latitude!, longitude: f.longitude! })), region ?? centerRegion),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, region]
+  );
+  const addr = selected ? koreanOnly(selected.address) : null; // 주소가 일본어일 수 있음 — 한국어만(없으면 줄을 비움)
+
+  return (
+    <View style={s.page}>
+      <MapView ref={mapRef} style={s.page} customMapStyle={MAP_STYLE} initialRegion={centerRegion} onRegionChangeComplete={setRegion} onPress={() => setSelected(null)}>
+        {clusters.map((c) => (
+          <SettledMarker
+            key={c.key}
+            changeKey={c.items.length}
+            coordinate={{ latitude: c.latitude, longitude: c.longitude }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            onPress={() => {
+              if (c.items.length === 1 || c.samePoint) return setSelected(c.items[0]);
+              mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: 80, right: 80, bottom: 80, left: 80 }, animated: true });
+            }}
+          >
+            {c.items.length === 1 ? <View style={s.dot} /> : <CountPin count={c.items.length} />}
+          </SettledMarker>
+        ))}
+      </MapView>
+      {selected && (
+        <View style={s.mapCard}>
+          {selected.thumbnail_url ? (
+            <Image source={{ uri: selected.thumbnail_url }} style={s.mapCardImg} resizeMode="cover" />
+          ) : (
+            <View style={[s.mapCardImg, s.mapCardImgEmpty]}>
+              <Ionicons name="image-outline" size={iconSize.l} color={kit.text3} />
+            </View>
+          )}
+          <Press onPress={() => onPressPlace(selected.id)} outerStyle={s.grow} style={s.mapCardInfo} accessibilityLabel={`${selected.name} 상세보기`}>
+            <Text style={type.t5} numberOfLines={1}>{selected.name}</Text>
+            {addr ? <Text style={type.t7} numberOfLines={1}>{addr}</Text> : null}
+          </Press>
+          <Press onPress={() => setSelected(null)} style={s.mapCardClose} accessibilityLabel="장소 카드 닫기">
+            <Ionicons name="close" size={iconSize.s} color={kit.text3} />
+          </Press>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: ui.page },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  grow: { flex: 1 },
+  list: { paddingTop: 12, paddingBottom: 32 },
+  filters: { gap: rhythm.inner, marginBottom: rhythm.block },
+  chips: { paddingHorizontal: kit.gutter, gap: 8 },
+  count: { paddingHorizontal: kit.gutter, marginBottom: 12 },
+  gridRow: { paddingHorizontal: kit.gutter, gap: 12, marginBottom: 16 },
+  cell: { flex: 1, minWidth: 0 },
+  mark: { width: 28, height: 28, margin: 4, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
+  mapBtn: { marginHorizontal: kit.gutter, marginTop: 4 },
+  dot: { width: 14, height: 14, borderRadius: corner.small, borderCurve: "continuous", backgroundColor: ui.ink, borderWidth: 2.5, borderColor: ui.page },
+  mapCard: {
+    position: "absolute",
+    bottom: 20,
+    left: 16,
+    right: 16,
+    backgroundColor: ui.page,
+    borderRadius: corner.card,
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    gap: 12,
+    ...floatShadow,
+  },
+  mapCardImg: { width: 64, height: 64, borderRadius: corner.thumb },
+  mapCardImgEmpty: { backgroundColor: ui.tint, justifyContent: "center", alignItems: "center" },
+  mapCardInfo: { gap: 4 },
+  mapCardClose: { padding: 4 },
+});
