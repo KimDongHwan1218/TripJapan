@@ -54,7 +54,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
               </View>
             ) : null
           }
-          ListEmptyComponent={<EmptyState icon="document-text-outline" title="아직 쓴 글이 없어요" description="타비톡에 여행 이야기를 남겨 보세요" />}
+          ListEmptyComponent={<EmptyState icon="document-text-outline" title="아직 쓴 글이 없어요" description="니루톡에 여행 이야기를 남겨 보세요" />}
         />
       )}
     </View>

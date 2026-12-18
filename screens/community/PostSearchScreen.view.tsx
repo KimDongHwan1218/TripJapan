@@ -36,7 +36,7 @@ export default function PostSearchView(p: Props) {
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <View style={[s.top, { paddingTop: insets.top + 6 }]}>
         <BackButton onPress={p.onBack} />
-        <SearchField value={p.query} onChangeText={p.onChangeQuery} placeholder="타비톡 글 찾기" autoFocus style={{ flex: 1 }} />
+        <SearchField value={p.query} onChangeText={p.onChangeQuery} placeholder="니루톡 글 찾기" autoFocus style={{ flex: 1 }} />
       </View>
       <FlatList
         data={p.tooShort ? [] : p.posts}
