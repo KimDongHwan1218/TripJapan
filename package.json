@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "test": "jest --watchAll",
     "lint": "expo lint",
-    "test:ci": "TZ=Asia/Seoul jest --ci"
+    "test:ci": "TZ=Asia/Seoul jest --ci",
+    "test:tz": "TZ=America/Los_Angeles jest --ci __tests__/domain"
   },
   "jest": {
     "preset": "jest-expo",
