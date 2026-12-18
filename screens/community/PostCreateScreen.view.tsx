@@ -152,7 +152,7 @@ export default function PostCreateView({
 
       {/* 3 올리기 — 탭 바가 없는 화면이라 아래 안전 영역까지 */}
       <BottomCTA safe background={ui.page}>
-        <Button label={editing ? "고친 내용 저장" : "올리기"} onPress={onSubmit} disabled={!canSubmit} loading={loading} />
+        <Button label={editing ? "고친 내용 저장" : "올리기"} onPress={onSubmit} disabled={!canSubmit} loading={loading} outerStyle={{ flex: 1 }} />
       </BottomCTA>
     </KeyboardAvoidingView>
   );

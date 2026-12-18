@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { photoUrl } from "@/utils/photoUrl";
 import { View, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
@@ -69,10 +70,14 @@ function formatRelativeDate(dateStr?: string | null): string {
 }
 
 // 사진이 없으면 회색 원 — 예전 이름 첫 글자로 고르던 파스텔 6색은 색 규칙(사진이 색을 담당) 밖이라 뺌(와이어프레임 ⑪)
+// 44회차 CI 사진(⑪)에서 글쓴이 앞이 빈 칸 — 테스트 계정 사진 주소가 그려지지 않는 주소라 Image가 투명하게 남았음
+// → photoUrl로 걸러 내고, 불러오기 실패(onError)여도 회색 원으로. 사진 위에도 회색 바탕을 깔아 로딩 중 빈 칸이 안 보이게.
 function Avatar({ uri, size }: { uri?: string | null; size: number }) {
-  const box = { width: size, height: size, borderRadius: size / 2 };
-  if (uri) return <Image source={{ uri }} style={box} />;
-  return <View style={[box, { backgroundColor: ui.tint }]} />;
+  const [failed, setFailed] = useState(false);
+  const box = { width: size, height: size, borderRadius: size / 2, backgroundColor: ui.tint };
+  const src = failed ? null : photoUrl(uri);
+  if (src) return <Image source={{ uri: src }} style={box} onError={() => setFailed(true)} />;
+  return <View style={box} />;
 }
 
 // 여행에 묶인 "여행후기" 포스트 본문 — 프리폼 텍스트 대신 그 여행에서 남긴
