@@ -88,6 +88,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!res.ok) return null;
 
       const data = await res.json();
+      // 200인데 accessToken이 없으면(서버 응답 형식 변경·프록시 오류 페이지 등) 예전엔 undefined를 그대로 저장해
+      // 다음 요청이 "Bearer undefined"로 나가 전부 401이 났음(코드 리뷰) → 실패로 보고 기존 세션은 건드리지 않음
+      if (typeof data?.accessToken !== "string" || !data.accessToken) return null;
       setAccessToken(data.accessToken);
       await AsyncStorage.setItem("accessToken", data.accessToken);
       if (data.refreshToken) await AsyncStorage.setItem("refreshToken", data.refreshToken);
@@ -170,6 +173,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
 
+  // 인증이 필요한 요청을 보내고, 401이면 토큰을 한 번 갱신해 다시 보냄(TripContext의 withAuth와 같은 규칙).
+  // 탈퇴·프로필 수정은 재시도가 없어서, 며칠 안 켠 앱에서 백그라운드 갱신이 잠든 서버 때문에 늦으면
+  // 만료 토큰으로 나가 '실패'만 뜨고 다시 해도 같았음(코드 리뷰). auth.token은 갱신된 토큰으로 바뀌어
+  // 프로필 수정처럼 요청을 두 번 보내는 곳에서 두 번째 요청이 또 401 → 또 갱신하지 않게 함
+  const authFetch = async (url: string, init: RequestInit, auth: { token: string }): Promise<Response> => {
+    const send = (token: string) =>
+      fetch(url, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+    const used = auth.token;
+    const res = await send(used);
+    if (res.status !== 401) return res;
+    // 시작 때 백그라운드 갱신이 먼저 끝났으면 이 갱신은 null(옛 세션 응답 무시 규칙) → 저장된 새 토큰으로 다시 보냄
+    const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
+    if (!newToken || newToken === used) return res;
+    auth.token = newToken;
+    return send(newToken);
+  };
+
 const deleteAccount = async () => {
     if (!user?.id || !accessToken) {
       throw new Error("로그인 정보를 찾지 못했어요.");
@@ -177,10 +197,7 @@ const deleteAccount = async () => {
 
     // 예전엔 서버 오류를 삼키고 무조건 로그아웃해서, 탈퇴가 안 됐는데(서버에 경로도 없었음) 된 것처럼 보였음(2026-12-04)
     // → 서버가 성공했을 때만 로그아웃. 실패는 던져서 설정 화면이 "탈퇴하지 못했어요"를 띄움
-    const response = await fetch(`${API_BASE}/users/${user.id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await authFetch(`${API_BASE}/users/${user.id}`, { method: "DELETE" }, { token: accessToken });
     if (!response.ok) throw new Error(`탈퇴 실패 (code: ${response.status})`);
 
     await logout();
@@ -189,6 +206,7 @@ const deleteAccount = async () => {
   // 프로필 업데이트
   const updateProfile = async (payload: UpdateProfilePayload) => {
     if (!user || !accessToken) return;
+    const auth = { token: accessToken };
 
     // 1️⃣ users 업데이트
     const userPayload: any = {};
@@ -196,14 +214,11 @@ const deleteAccount = async () => {
     if (payload.email !== undefined) userPayload.email = payload.email;
 
     if (Object.keys(userPayload).length > 0) {
-      const res = await fetch(`${API_BASE}/users/${user.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify(userPayload),
-      });
+      const res = await authFetch(
+        `${API_BASE}/users/${user.id}`,
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(userPayload) },
+        auth
+      );
 
       if (!res.ok) throw new Error("유저 정보 업데이트 실패");
     }
@@ -216,16 +231,10 @@ const deleteAccount = async () => {
       profilePayload.profile_image = payload.profile_image;
 
     if (Object.keys(profilePayload).length > 0) {
-      const res = await fetch(
+      const res = await authFetch(
         `${API_BASE}/profiles/${user.id}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify(profilePayload),
-        }
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profilePayload) },
+        auth
       );
 
       if (!res.ok) throw new Error("프로필 업데이트 실패");
