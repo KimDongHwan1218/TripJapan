@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BottomCTA, Button, Press, kit, type } from "@/components/kit";
 import { View, TouchableOpacity, ScrollView, Image, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
@@ -67,8 +67,13 @@ export default function TripReviewComposeScreen() {
     });
   }, [trips]);
 
+  // 요청 번호 — 여행 칩을 빨리 바꿔 누르면 먼저 고른 여행의 늦은 응답이 나중 것을 덮어서, B 여행을 골랐는데
+  // A 여행 장소·리뷰 수가 보이고 그 수로 B 후기를 게시할 수 있었음 → 마지막 요청의 응답만 반영
+  const placesSeq = useRef(0);
   const loadVisitedPlaces = async (trip: Trip) => {
     if (!accessToken) return;
+    const my = ++placesSeq.current;
+    setVisitedPlaces([]); // 다른 여행의 장소가 잠깐이라도 남지 않게
     setPlacesLoading(true);
     setPlacesError(false);
     try {
@@ -78,12 +83,14 @@ export default function TripReviewComposeScreen() {
       // 서버 오류·401도 예전엔 []로 바꿔 "일정에 등록된 장소가 없어요"로 보였음 → 실패는 실패로
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (my !== placesSeq.current) return;
       setVisitedPlaces(Array.isArray(data) ? data : []);
     } catch {
+      if (my !== placesSeq.current) return;
       setVisitedPlaces([]);
       setPlacesError(true);
     } finally {
-      setPlacesLoading(false);
+      if (my === placesSeq.current) setPlacesLoading(false);
     }
   };
 
