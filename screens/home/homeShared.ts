@@ -1,5 +1,5 @@
 import type { Trip, Schedule } from "@/contexts/TripContext";
-import type { TripPhase } from "@/domain/tripPhase";
+import { localDay, type TripPhase } from "@/domain/tripPhase";
 
 import type { TripCity } from "@/constants/cities";
 
@@ -37,8 +37,9 @@ export type HomeProps = {
 };
 
 export function fmtTripRange(trip: Trip) {
+  // new Date("2026-12-10")은 UTC 자정이라 UTC 서쪽 시간대에선 전날 날짜·요일로 보였음 → 기기 시간대 날짜로(56회차)
   const f = (s: string) => {
-    const d = new Date(s);
+    const d = localDay(s);
     const w = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
     return `${d.getMonth() + 1}.${d.getDate()}(${w})`;
   };
@@ -49,7 +50,8 @@ export function fmtTripRange(trip: Trip) {
 }
 
 export function daysUntil(dateStr: string) {
-  return Math.ceil((new Date(dateStr).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  // 서머타임 있는 시간대의 23·25시간 하루도 하루로 — ceil 대신 round
+  return Math.round((localDay(dateStr).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
 }
 
 // 시간이 없는 일정(00:00 기본값 포함)은 시간 칸을 그리지 않음
