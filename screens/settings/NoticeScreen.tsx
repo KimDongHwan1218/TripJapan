@@ -10,6 +10,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
 import EmptyState from "@/components/ui/EmptyState";
+import { useToast } from "@/contexts/ToastContext";
 
 type NavigationProp = NativeStackNavigationProp<SettingsStackParamList, "NoticeScreen">;
 
@@ -39,10 +40,11 @@ export default function NoticeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [error, setError] = useState(false);
+  const { showToast } = useToast();
 
   // 예전엔 서버 실패·0건이면 가짜 공지(MOCK, "이용약관 개정 안내" NEW)를 보여 줬음 — 눌러도 상세를 못 불러옴(2026-12-02 코드 리뷰).
   // 실패는 오류+다시 시도, 0건은 빈 상태로
-  async function fetchNotices() {
+  async function fetchNotices(isRefresh = false) {
     try {
       const res = await fetch(`${ENV.API_BASE_URL}/notices`);
       if (!res.ok) throw new Error(String(res.status));
@@ -51,6 +53,8 @@ export default function NoticeScreen() {
       setError(false);
     } catch {
       setError(true);
+      // 목록이 이미 있을 때 당겨서 새로고침이 실패하면 옛 목록 그대로 아무 말이 없어 최신인 줄 알았음(36회차 버그 찾기) → 알려 줌
+      if (isRefresh) showToast("공지사항을 새로 불러오지 못했어요", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -68,7 +72,7 @@ export default function NoticeScreen() {
 
   function handleRefresh() {
     setRefreshing(true);
-    fetchNotices();
+    fetchNotices(true);
   }
 
   return (
