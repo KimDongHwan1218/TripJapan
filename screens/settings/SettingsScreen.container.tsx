@@ -17,12 +17,16 @@ export default function SettingsScreenContainer() {
   const navigation = useNavigation<any>();
   const { user, logout, deleteAccount } = useAuth();
   const { trips, tripsState } = useTrip();
-  const { favorites } = useFavorites();
+  const { favorites, loadState: favState } = useFavorites();
 
   // 불러오기 전에는 개수를 숨김 — "여행 0번"이 잠깐 떴다 바뀌면 틀린 정보로 읽힘
   const tripsReady = tripsState.status === "success" || trips.length > 0;
   // 지난 여행 개수는 일정 탭 지난 여행 화면(TripHistoryScreen)과 같은 기준(getTripPhase POST)
   const pastCount = tripsReady ? trips.filter((t) => getTripPhase(t).status === "POST").length : null;
+
+  // 저장한 곳 개수도 받기 전·실패면 숨김 — 예전엔 잠든 서버(30~60초)를 기다리는 동안·못 받았을 때 "저장 0"이 떠서
+  // 저장한 곳이 다 없어진 것처럼 보였음(53회차 버그 찾기). 로그아웃 상태는 기기 사본이 전부라 그대로 보여 줌
+  const savedCount = favorites.length > 0 || favState === "done" || !user ? favorites.length : null;
 
   // 내 글 개수 — 서버 /community/users/:id/profile의 post_count(임시저장 빼고, 내 글 화면과 같은 기준).
   // 와이어프레임 ⑧은 "내 글 5 ›"인데 개수 API를 몰라 화살표만 두었었음(41회차). 탭 루트라 안 내려가므로 돌아올 때마다 다시 받음(글 쓰고 오면 바뀜).
@@ -76,7 +80,7 @@ export default function SettingsScreenContainer() {
       avatarUri={realProfileImage(user?.profile_image)}
       tripCount={tripsReady ? trips.length : null}
       pastCount={pastCount}
-      savedCount={favorites.length}
+      savedCount={savedCount}
       postCount={postCount}
       onProfileEdit={() => navigation.navigate("ProfileEditScreen")}
       // 내 공개 프로필: 예전엔 이 화면 프로필 줄과 니루톡 오른쪽 위 아이콘 두 곳에서 들어갔는데, 디자인 루프에서 둘 다 빠져(서로 상대가 맡는다고 봄)

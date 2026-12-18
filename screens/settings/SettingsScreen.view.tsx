@@ -14,7 +14,7 @@ type Props = {
   avatarUri: string | null;
   tripCount: number | null; // null = 아직 불러오는 중(개수 숨김)
   pastCount: number | null;
-  savedCount: number;
+  savedCount: number | null; // null = 받는 중·실패(개수 숨김)
   postCount: number | null; // null = 불러오는 중·실패(개수 숨김)
   onProfileEdit: () => void;
   onMyProfile: (() => void) | null; // 내 공개 프로필(니루톡) — 로그인 안 했으면 null
@@ -34,7 +34,7 @@ type Props = {
 // 예전엔 회색 바탕에 흰 카드 다섯 + 줄마다 색 아이콘 칸·설명 줄("대사관·경찰·병원")이라 무엇이 먼저인지 안 보였음.
 // 여백은 4(글자 사이)·12(줄 안·줄 세로)·32(구역 사이) 세 층만(설정 머리 아래 8은 와이어프레임 지정), 1 프로필 → 2 내가 남긴 것(개수) → 3 설정(작은 글자) → 계정(조용한 글자).
 export default function SettingsScreenView(p: Props) {
-  const status = [p.tripCount !== null ? `여행 ${p.tripCount}번` : null, `저장 ${p.savedCount}`].filter(Boolean).join(" · ");
+  const status = [p.tripCount !== null ? `여행 ${p.tripCount}번` : null, p.savedCount !== null ? `저장 ${p.savedCount}` : null].filter(Boolean).join(" · ");
   return (
     <View style={s.screen}>
       {/* 로고 줄만 — 오른쪽 알림 아이콘은 아래 설정 "알림" 줄과 같은 곳으로 가서 뺌(와이어프레임 ⑧) */}
