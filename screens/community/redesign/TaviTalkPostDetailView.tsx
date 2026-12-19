@@ -317,22 +317,25 @@ export default function TaviTalkPostDetailView({
       {/* 아래 고정 댓글 입력 — 탭 바를 숨겨서 아래 안전 영역은 여기서 띄움 */}
       {!failed && (
         <View style={[styles.inputBar, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <TextInput
-            style={[type.t6, styles.input]}
-            placeholder="댓글 달기"
-            placeholderTextColor={kit.text3}
-            value={input}
-            onChangeText={onInputChange}
-            onSubmitEditing={onSubmitComment}
-            returnKeyType="send"
-          />
-          <Press onPress={onSubmitComment} disabled={!canSend} style={styles.sendBtn} hitSlop={8} accessibilityLabel="댓글 등록">
-            {submittingComment ? (
-              <ActivityIndicator size="small" color={kit.red} />
-            ) : (
-              <Text style={[type.t6, styles.send, { color: canSend ? kit.red : kit.text3 }]}>등록</Text>
-            )}
-          </Press>
+          {/* 와이어프레임 메모(2026-12-19): '등록'은 입력칸 밖이 아니라 칸 안쪽 오른쪽 끝 — 칸 하나로 읽히게 */}
+          <View style={styles.field}>
+            <TextInput
+              style={[type.t6, styles.input]}
+              placeholder="댓글 달기"
+              placeholderTextColor={kit.text3}
+              value={input}
+              onChangeText={onInputChange}
+              onSubmitEditing={onSubmitComment}
+              returnKeyType="send"
+            />
+            <Press onPress={onSubmitComment} disabled={!canSend} style={styles.sendBtn} hitSlop={8} accessibilityLabel="댓글 등록">
+              {submittingComment ? (
+                <ActivityIndicator size="small" color={kit.red} />
+              ) : (
+                <Text style={[type.t6, styles.send, { color: canSend ? kit.red : kit.text3 }]}>등록</Text>
+              )}
+            </Press>
+          </View>
         </View>
       )}
     </KeyboardAvoidingView>
@@ -377,8 +380,10 @@ const styles = StyleSheet.create({
     borderTopColor: ui.line,
     backgroundColor: ui.page,
   },
-  // 입력칸이 바탕과 같은 색이라 '댓글 달기' 글자만 떠 보였음(49회차 CI 사진) → 글쓰기 입력칸과 같은 연회색 칸
-  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 14, borderRadius: corner.control, backgroundColor: ui.tint, color: kit.text1 },
-  sendBtn: { minWidth: 44, height: 40, alignItems: "center", justifyContent: "center" },
+  // 입력칸이 바탕과 같은 색이라 '댓글 달기' 글자만 떠 보였음(49회차 CI 사진) → 글쓰기 입력칸과 같은 연회색 칸.
+  // 연회색 칸(field) 안에 입력 + '등록'을 함께 둠(와이어프레임 메모 2026-12-19)
+  field: { flex: 1, flexDirection: "row", alignItems: "center", minHeight: 40, paddingLeft: 14, paddingRight: 4, borderRadius: corner.control, backgroundColor: ui.tint },
+  input: { flex: 1, minHeight: 40, paddingVertical: 8, color: kit.text1 },
+  sendBtn: { minWidth: 44, height: 40, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
   send: { fontWeight: type.t5.fontWeight },
 });

@@ -23,7 +23,7 @@ import type { Facility, FacilityKind } from "./hooks/useFacilities";
 // 편의시설 지도(코인락커·충전 등) — 일정 탭과 같은 지도 + 끌어올리는 시트.
 // 핀은 가까운 것끼리 묶음(domain/mapCluster). 묶음을 누르면 확대하고, 한 건물처럼 더 안 풀리는 묶음은 목록으로 보여줌.
 // 와이어프레임 ⑯ 「코인락커·충전 L2 · 지도 + 가장 가까운 곳」(2026-12-18 43회차):
-// SubTop(뒤로 + 제목) → 지도 위 종류 칩 → 시트 맨 위 가장 가까운 한 곳(라벨 t8 빨강 · 이름 t3 · 도보·거리 t7 · 길 찾기 빨강) → 다음으로 가까운 줄.
+// SubTop(뒤로 + 제목) → 지도 위 종류 칩 → 시트 맨 위 가장 가까운 한 곳(라벨 t8 빨강 · 이름 t3 + 오른쪽 길 찾기 빨강 · 도보·거리 t7 · 위치 t8) → 다음으로 가까운 줄.
 // 빨강은 가장 가까운 핀·라벨·길 찾기 세 곳만 짝으로. "N곳" 개수 머리는 뺌(가까운 순 정렬과 맨 위 강조가 대신) — 핀을 눌렀을 때만 "여기 N곳".
 const ANCHOR = { x: 0.5, y: 0.5 };
 const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
@@ -177,14 +177,24 @@ export default function FacilityScreenView({
           {/* 정보 구조(ia-audit 편의시설, 2026-12-03 15회차): 1순위는 '지금 나한테 가장 가까운 한 곳' — 목록 맨 위 고정 카드 + 걸어서 길찾기 */}
           {nearest ? (
             <View style={s.nearest}>
-              <Press onPress={() => onPressItem(nearest.id)}>
-                <Text style={[type.t8, { color: ui.red }]}>가장 가까운 곳</Text>
-                <Text style={[type.t3, s.gap4]} numberOfLines={2}>{nearest.name_ko || nearest.name}</Text>
-                <Text style={[type.t7, tabular, s.gap4]} numberOfLines={1}>
-                  {[`도보 ${walkMin(nearest.distance_m)}분`, distance(nearest.distance_m), koreanOnly(nearest.description)].filter(Boolean).join(" · ")}
-                </Text>
-              </Press>
-              <Button label="길 찾기" onPress={() => walkDirections(nearest)} style={s.nearestBtn} />
+              <Text style={[type.t8, { color: ui.red }]}>가장 가까운 곳</Text>
+              {/* 와이어프레임 메모(2026-12-19) "길찾기가 가운데에 있는 것도 이상해" → 길 찾기를 이름·거리 줄 오른쪽에 붙여
+                  제목과 한 덩어리로(예전엔 카드 아래 전체 폭 버튼이라 이름과 떨어져 가운데 떠 있었음) */}
+              <View style={s.nearestRow}>
+                <Press onPress={() => onPressItem(nearest.id)} outerStyle={s.grow}>
+                  <Text style={type.t3} numberOfLines={2}>{nearest.name_ko || nearest.name}</Text>
+                  <Text style={[type.t7, tabular, s.gap4]} numberOfLines={1}>
+                    {[`도보 ${walkMin(nearest.distance_m)}분`, distance(nearest.distance_m)].join(" · ")}
+                  </Text>
+                </Press>
+                <Button label="길 찾기" icon="navigate" size="s" variant="fill" onPress={() => walkDirections(nearest)} />
+              </View>
+              {/* 위치 설명은 보조 글자(t8) 한 줄로 아래에. 메모의 '소·중·대 라벨·운영 시간은 작게, 요금 숫자는 크게' 계층은
+                  지도 목록 API(/places/facilities)가 요금·크기·운영 시간을 내려주지 않아 여기선 적용할 값이 없음 — 데이터가 생기면
+                  요금 숫자 t4 + 위 줄 t8(소·중·대 · 운영 시간)로 */}
+              {koreanOnly(nearest.description) ? (
+                <Text style={type.t8} numberOfLines={1}>{koreanOnly(nearest.description)}</Text>
+              ) : null}
             </View>
           ) : null}
           {nearest ? null : cityChips}
@@ -260,9 +270,10 @@ const s = StyleSheet.create({
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
   cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
-  nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 12 },
+  nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 4 },
+  nearestRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  grow: { flex: 1, minWidth: 0 },
   gap4: { marginTop: 4 },
   footer: { marginTop: 32 },
   footerLabel: { paddingHorizontal: mix.gutter, marginBottom: 8 },
-  nearestBtn: { height: 48 },
 });

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { FlatList, Image, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MapView, { Region } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
@@ -18,8 +19,10 @@ import { koreanOnly } from "@/utils/korean";
 import { photoUrl } from "@/utils/photoUrl";
 
 // 저장한 곳 배치(와이어프레임 ⑮) — props만 받는다. 데이터·거르기는 FavoritesScreen.container.
-// 순위: 1 도시 칩 · 종류 칩 두 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
+// 순위: 1 도시 선택 줄("오사카 · 바꾸기") + 종류 칩 한 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
 // 빨강은 쓰지 않음(주 행동이 없는 모아보기 화면) — 지도 점·"상세보기"도 잉크로. 안내 문장·큰 제목 없음.
+// 2026-12-19 와이어프레임 메모: "똑같은 디자인의 칩으로 2단(도시+종류) 선택하게 하지 말 것" — 도시는 한 번 정하면 잘 안 바꾸는
+// 큰 범위라 선택 줄로 올리고(누르면 아래 시트에서 고름), 자주 바꾸는 종류만 칩으로 남김.
 
 export type FavCard = { id: number; name: string; sub: string; uri: string | null; category: string | null };
 
@@ -52,6 +55,38 @@ function ChipRow({ items, value, onChange }: { items: string[]; value: string; o
 }
 
 // 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
+// 도시 선택 줄 — 지금 도시(t5) · '바꾸기'(t7). 누르면 도시 고르기 시트
+function CityLine({ value, onPress }: { value: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} style={s.cityLine} accessibilityLabel={`도시 ${value}, 바꾸기`}>
+      <Text style={type.t5}>{value === "전체" ? "모든 도시" : value}</Text>
+      <Text style={type.t7}> · 바꾸기</Text>
+      <Ionicons name="chevron-down" size={iconSize.s} color={kit.text3} />
+    </Press>
+  );
+}
+
+// 도시 고르기 시트 — 일정 편집 ⋯ 메뉴와 같은 아래에서 올라오는 시트. 고른 도시엔 체크
+function CitySheet({ visible, items, value, onPick, onClose }: { visible: boolean; items: string[]; value: string; onPick: (v: string) => void; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityLabel="닫기" />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <Text style={[type.t4, s.sheetTitle]}>도시</Text>
+        <ScrollView style={s.sheetList}>
+          {items.map((x) => (
+            <Press key={x} onPress={() => onPick(x)} style={s.sheetRow}>
+              <Text style={[type.t5, { fontWeight: x === value ? "700" : "500" }]}>{x === "전체" ? "모든 도시" : x}</Text>
+              {x === value ? <Ionicons name="checkmark" size={iconSize.m} color={kit.text1} /> : null}
+            </Press>
+          ))}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
 const SavedMark = () => (
   <View style={s.mark}>
     <Ionicons name="heart" size={iconSize.s} color={colors.textInverse} />
@@ -59,6 +94,7 @@ const SavedMark = () => (
 );
 
 export default function FavoritesView(p: Props) {
+  const [picking, setPicking] = useState(false); // 도시 고르기 시트 — 화면 안에서만 쓰는 상태
   return (
     <View style={s.page}>
       <SubTop onBack={p.onBack} title="저장한 곳" background={ui.page} />
@@ -84,7 +120,7 @@ export default function FavoritesView(p: Props) {
             <View>
               {p.cities.length > 0 || p.categories.length > 0 ? (
                 <View style={s.filters}>
-                  <ChipRow items={p.cities} value={p.city} onChange={p.onCity} />
+                  {p.cities.length > 0 ? <CityLine value={p.city} onPress={() => setPicking(true)} /> : null}
                   <ChipRow items={p.categories} value={p.category} onChange={p.onCategory} />
                 </View>
               ) : null}
@@ -112,6 +148,16 @@ export default function FavoritesView(p: Props) {
           }
         />
       )}
+      <CitySheet
+        visible={picking}
+        items={p.cities}
+        value={p.city}
+        onPick={(v) => {
+          p.onCity(v);
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
+      />
     </View>
   );
 }
@@ -185,6 +231,12 @@ const s = StyleSheet.create({
   list: { paddingTop: 12, paddingBottom: 32 },
   filters: { gap: rhythm.inner, marginBottom: rhythm.block },
   chips: { paddingHorizontal: kit.gutter, gap: 8 },
+  cityLine: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: kit.gutter, minHeight: 44 },
+  sheetBack: { backgroundColor: colors.scrim },
+  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: kit.gutter },
+  sheetTitle: { marginBottom: 8 },
+  sheetList: { maxHeight: 420 },
+  sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
   count: { paddingHorizontal: kit.gutter, marginBottom: 12 },
   gridRow: { paddingHorizontal: kit.gutter, gap: 12, marginBottom: 16 },
   cell: { flex: 1, minWidth: 0 },
