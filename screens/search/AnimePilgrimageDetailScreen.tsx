@@ -192,14 +192,22 @@ export default function AnimePilgrimageDetailScreen() {
                 <Press onPress={() => pickSpot(sp)} scaleTo={0.985} pressedBg={kit.press} style={styles.spotRow}>
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={kitType.t5} numberOfLines={1}>{sp.name}</Text>
+                    {/* 장면 설명이 길면 한 줄 말줄임에 '출처 보기'까지 잘렸음(CI #504 "…출처 보기…") →
+                        장면만 줄이고 출처 링크는 따로 두어 항상 보이게(저작권상 출처를 숨기지 않음) */}
                     {sp.scene_reference || sp.source_url ? (
-                      <Text style={kitType.t7} numberOfLines={1}>
-                        {sp.scene_reference ?? ""}
-                        {sp.scene_reference && sp.source_url ? " · " : ""}
-                        {sp.source_url ? (
-                          <Text style={[kitType.t7, styles.sourceInline]} onPress={() => openLink(sp.source_url!)}>출처 보기 ↗</Text>
+                      <View style={styles.metaRow}>
+                        {sp.scene_reference ? (
+                          <Text style={[kitType.t7, styles.metaScene]} numberOfLines={1}>
+                            {sp.scene_reference}
+                            {sp.source_url ? " · " : ""}
+                          </Text>
                         ) : null}
-                      </Text>
+                        {sp.source_url ? (
+                          <Text style={[kitType.t7, styles.sourceInline]} onPress={() => openLink(sp.source_url!)} suppressHighlighting>
+                            출처 보기 ↗
+                          </Text>
+                        ) : null}
+                      </View>
                     ) : null}
                   </View>
                   {sp.place_id !== null ? (
@@ -299,7 +307,9 @@ const styles = StyleSheet.create({
   meta: { marginTop: 4 },
   chips: { gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
   spotRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 12 },
-  sourceInline: { fontWeight: "600", color: colors.primary },
+  sourceInline: { fontWeight: "600", color: colors.primary, flexShrink: 0 },
+  metaRow: { flexDirection: "row", alignItems: "center" },
+  metaScene: { flexShrink: 1 },
   mapLoading: { flex: 1, justifyContent: "center", alignItems: "center" },
   pin: {
     width: 16,
