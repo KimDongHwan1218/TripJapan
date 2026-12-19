@@ -101,6 +101,13 @@ export default function AnimePilgrimageDetailScreen() {
   // 씹히는 경우가 있어(특히 성지가 넓게 퍼진 작품) animated:false로 즉시 이동시킴.
   useEffect(() => {
     if (!mapReady || shownSpots.length === 0 || !mapRef.current) return;
+    // 도시 칩으로 한 도시씩 보게 된 뒤(⑱) 성지가 1곳인 도시가 흔함 — 점 하나에 fitToCoordinates를 쓰면
+    // 최대 확대(건물 한 채 크기)로 가서 주변이 안 보였음 → 한 곳이면 동네가 보이는 정도로 고정
+    if (shownSpots.length === 1) {
+      const [only] = shownSpots;
+      mapRef.current.animateToRegion({ latitude: only.latitude, longitude: only.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 0);
+      return;
+    }
     mapRef.current.fitToCoordinates(
       shownSpots.map((s) => ({ latitude: s.latitude, longitude: s.longitude })),
       { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: false }
