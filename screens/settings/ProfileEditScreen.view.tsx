@@ -58,12 +58,9 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
 
         {/* 닉네임 — 타비톡 글·댓글의 작성자 이름. 라벨 위, 옅은 칸(리뷰 쓰기 내용 칸과 같은 tint) */}
         <View style={s.field}>
-          <View style={s.labelRow}>
-            <Text style={[type.t8, { color: kit.text3 }]}>닉네임</Text>
-            <Text style={[type.t8, { color: nickname.length > NICK_MAX ? kit.red : kit.text3 }]}>
-              {nickname.length}/{NICK_MAX}
-            </Text>
-          </View>
+          <Text style={[type.t8, { color: kit.text3 }]}>닉네임</Text>
+          {/* 글자 수는 칸 안 오른쪽(와이어프레임 ⑲) — 라벨 줄 끝에 있으면 라벨과 같은 무게로 읽혔음 */}
+          <View style={s.nickBox}>
           <TextInput
             style={[type.t5, s.nickInput]}
             value={nickname}
@@ -74,6 +71,10 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
             autoCapitalize="none"
             returnKeyType="done"
           />
+          <Text style={[type.t7, s.count, { color: nickname.length > NICK_MAX ? kit.red : kit.text3 }]}>
+            {nickname.length}/{NICK_MAX}
+          </Text>
+          </View>
         </View>
 
         {/* 미리보기 — 카드 없이 줄 하나 */}
@@ -81,8 +82,9 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
           <Text style={[type.t8, { color: kit.text3 }]}>니루톡에 이렇게 보여요</Text>
           <View style={s.previewRow}>
             <Avatar uri={profileImage || null} size={28} />
-            <Text style={[type.t6, { color: kit.text1, fontWeight: "600" }]} numberOfLines={1}>
-              {nickname.trim() || "닉네임"}
+            {/* 니루톡 글 머리와 같은 한 줄(이름 · 시간 · 댓글) — 이름만 있으면 어디에 어떻게 보이는지 감이 안 왔음 */}
+            <Text style={[type.t8, { color: kit.text1, flexShrink: 1 }]} numberOfLines={1}>
+              {`${nickname.trim() || "닉네임"} · 방금 · 댓글 0`}
             </Text>
           </View>
         </View>
@@ -129,10 +131,11 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   center: { textAlign: "center", color: kit.text3 },
-  // 라벨과 칸 사이 4(묶음 안)
-  field: { gap: 4 },
-  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  nickInput: { color: kit.text1, paddingVertical: 12, paddingHorizontal: 16, borderRadius: corner.control, backgroundColor: ui.tint },
+  // 라벨과 칸 사이 8(와이어프레임 ⑲ 머리↔칸 8)
+  field: { gap: 8 },
+  nickBox: { flexDirection: "row", alignItems: "center", borderRadius: corner.control, backgroundColor: ui.tint, paddingRight: 16 },
+  nickInput: { flex: 1, color: kit.text1, paddingVertical: 12, paddingLeft: 16 },
+  count: { fontVariant: ["tabular-nums"] },
   previewRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
   // 라벨 왼쪽·이메일 오른쪽 한 줄(전엔 라벨 위 두 줄이라 화면 아래에서 잘림)
   account: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },

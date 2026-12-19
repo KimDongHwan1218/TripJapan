@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { kit, Press, SubTop } from "@/components/kit";
-import { mix, PhotoCard } from "@/components/mix";
+import { kit, Press, SubTop, type } from "@/components/kit";
+import { mix } from "@/components/mix";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -18,7 +18,8 @@ import EmptyState from "@/components/ui/EmptyState";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
 
-// 애니성지 — 작품 표지 카드. 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
+// 애니 성지 — 작품 줄 목록(와이어프레임 ⑰: 세로 포스터 + 이름 + 성지 수, 성지 많은 순). 예전엔 2열 표지 카드라 한 화면에 4편뿐이었음.
+// 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
 export default function AnimePilgrimageListScreen() {
   const navigation = useNavigation<Nav>();
   const { titles, loading, error, refresh } = useAnimeTitles(false);
@@ -29,7 +30,10 @@ export default function AnimePilgrimageListScreen() {
   // 목록은 이미 전부 받아 와서 앱 안에서 거름(띄어쓰기·대소문자 무시)
   const [q, setQ] = useState("");
   const norm = (v: string) => v.replace(/\s+/g, "").toLowerCase();
-  const shown = useMemo(() => (q.trim() ? titles.filter((t) => norm(t.title).includes(norm(q))) : titles), [titles, q]);
+  const shown = useMemo(
+    () => (q.trim() ? titles.filter((t) => norm(t.title).includes(norm(q))) : titles).slice().sort((a, b) => b.spot_count - a.spot_count),
+    [titles, q]
+  );
 
   // 작품별로 저장한 성지 id
   const savedByTitle = useMemo(() => {
@@ -75,7 +79,7 @@ export default function AnimePilgrimageListScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <SubTop onBack={() => navigation.goBack()} title="애니성지" background={mix.bg} />
+      <SubTop onBack={() => navigation.goBack()} title="애니 성지" background={mix.bg} />
       {loading && titles.length === 0 ? (
         <View style={s.center}>
           <Spinner />
@@ -83,11 +87,14 @@ export default function AnimePilgrimageListScreen() {
       ) : (
         <FlatList
           data={shown}
-          numColumns={2}
           keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={titles.length > 6 ? <View style={s.search}><SearchField placeholder="작품 이름으로 찾기" value={q} onChangeText={setQ} /></View> : null}
+          ListHeaderComponent={
+            <>
+              {titles.length > 6 ? <View style={s.search}><SearchField placeholder="작품 이름으로 찾기" value={q} onChangeText={setQ} /></View> : null}
+              {shown.length > 0 ? <Text style={[type.t8, s.head]}>성지 많은 순</Text> : null}
+            </>
+          }
           keyExtractor={(item) => item.id.toString()}
-          columnWrapperStyle={s.gridRow}
           contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
@@ -100,29 +107,31 @@ export default function AnimePilgrimageListScreen() {
           renderItem={({ item }) => {
             const saved = (savedByTitle.get(String(item.id)) ?? []).length >= item.spot_count && item.spot_count > 0;
             return (
-              <PhotoCard
-                style={{ flex: 1, maxWidth: "50%" }}
-                ratio={3 / 4}
-                uri={item.cover_image_url}
-                category="anime"
-                title={item.title}
-                sub={`성지 ${item.spot_count}곳`}
+              <Press
                 onPress={() => navigation.navigate("AnimePilgrimageDetail", { titleId: item.id, titleName: item.title })}
-                overlay={
-                  <Press
-                    onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
-                    style={s.save}
-                    scaleTo={0.85}
-                    accessibilityLabel={saved ? `${item.title} 저장 취소` : `${item.title} 성지 전체 저장`}
-                  >
-                    {busy === item.id ? (
-                      <ActivityIndicator size="small" color={ui.red} />
-                    ) : (
-                      <Ionicons name={saved ? "heart" : "heart-outline"} size={iconSize.m} color={saved ? ui.red : ui.ink} />
-                    )}
-                  </Press>
-                }
-              />
+                scaleTo={0.985}
+                pressedBg={kit.press}
+                style={s.row}
+              >
+                {/* 포스터가 없는 작품은 빈 회색 칸 대신 자리 자체를 뺌 */}
+                {item.cover_image_url ? <Image source={{ uri: item.cover_image_url }} style={s.poster} resizeMode="cover" /> : null}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={type.t5} numberOfLines={1}>{item.title}</Text>
+                  <Text style={type.t7}>{`성지 ${item.spot_count}곳`}</Text>
+                </View>
+                <Press
+                  onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
+                  style={s.save}
+                  scaleTo={0.85}
+                  accessibilityLabel={saved ? `${item.title} 저장 취소` : `${item.title} 성지 전체 저장`}
+                >
+                  {busy === item.id ? (
+                    <ActivityIndicator size="small" color={ui.red} />
+                  ) : (
+                    <Ionicons name={saved ? "heart" : "heart-outline"} size={iconSize.m} color={saved ? ui.red : ui.ink} />
+                  )}
+                </Press>
+              </Press>
             );
           }}
         />
@@ -133,7 +142,9 @@ export default function AnimePilgrimageListScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  search: { paddingHorizontal: kit.gutter, paddingBottom: 16 },
-  gridRow: { gap: 12, paddingHorizontal: kit.gutter, marginBottom: 20 },
-  save: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
+  search: { paddingHorizontal: kit.gutter, paddingBottom: 12 },
+  head: { paddingHorizontal: kit.gutter, paddingBottom: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 8 },
+  poster: { width: 52, height: 68, borderRadius: corner.thumb, backgroundColor: ui.line },
+  save: { width: 36, height: 36, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
 });
