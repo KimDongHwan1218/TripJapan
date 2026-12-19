@@ -20,7 +20,7 @@ import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 // 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17).
-// 위에서 아래로: 큰 제목 → 강조 카드 하나 → 첫날(오늘) 일정 → 환율·날씨 2칸 → (56) 표현 층(여행자 사진 → 가볼 곳).
+// 위에서 아래로: 큰 제목 → 강조 카드 하나 → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳).
 // - 여행 단계(없음/떠나기 전/여행 중/끝남)에 따라 바뀌는 건 강조 카드 한 칸뿐 — 예전엔 단계마다 제목·카드·버튼이 따로 바뀌어
 //   화면 뼈대가 흔들렸음. 단계 판정은 domain/tripPhase 그대로.
 // - "어디로 떠나볼까요?" 같은 인사·설명 문구는 뺌 — 카드의 숫자(D-12)와 버튼이 할 말을 대신함.
@@ -78,6 +78,20 @@ export default function HomeScreenView(p: HomeProps) {
   const states = p.dayDate ? scheduleItemStates(p.dayDate, p.todaySchedules) : [];
   const nextIdx = states.findIndex((st) => st === "now" || st === "later");
   const next = nextIdx >= 0 ? p.todaySchedules[nextIdx] : undefined;
+  // 작은 칸 중 단계와 상관없이 쓰는 셋 — 여행 중엔 자리만 바뀜
+  const weatherCell = (
+    <StatCell
+      label={`${getCityLabel(p.city)} 날씨`}
+      value={p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}
+      failed={p.temperature === null && !!p.weatherFailed}
+      // 실패면 날씨 그림(해·구름)이 "맑음"처럼 읽혀서 오프라인 그림으로(50회차 오프라인 CI 사진)
+      icon={p.temperature === null && p.weatherFailed ? "cloud-offline-outline" : weather.icon}
+      iconColor={kit.text3}
+      onPress={p.onPressWeather}
+    />
+  );
+  const translateCell = <StatCell label="번역" value="말·글·사진" icon="language-outline" iconColor={ui.body} onPress={p.onPressTranslation} />;
+  const alertCell = <StatCell label="여행 경보" value="확인하기" icon="shield-checkmark-outline" iconColor={tones.orange.fg} onPress={p.onPressTravelAlert} />;
   const season = seasonalCities(new Date().getMonth() + 1);
 
   // 단계별 제목 + 카드 내용(모양은 FocusCard 하나)
@@ -170,31 +184,40 @@ export default function HomeScreenView(p: HomeProps) {
           </FadeUp>
         ) : null}
 
-        {/* 환율·날씨 2칸(여행 도시 기준) + 번역·여행 경보 */}
+        {/* 작은 칸 2×2(여행 도시 기준). 떠나기 전·여행 없음: 환율·날씨 / 번역·여행 경보.
+            여행 중: 번역·긴급 연락처 / 날씨·여행 경보 — 와이어프레임 메모(2026-12-19): 여행 중에 환율을 보면 돈 생각이 나서,
+            그 자리엔 현지에서 바로 쓰는 번역·긴급 연락처를 올림(환율 상세는 홈 칸에서만 빠짐) */}
         <FadeUp index={2} style={[s.gutter, s.tools]}>
-          <View style={s.row}>
-            <StatCell
-              label="환율 100엔"
-              value={p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}
-              failed={p.exchangeRate === null && !!p.exchangeRateFailed}
-              icon="cash-outline"
-              iconColor={tones.green.fg}
-              onPress={p.onPressExchange}
-            />
-            <StatCell
-              label={`${getCityLabel(p.city)} 날씨`}
-              value={p.temperature !== null ? `${Math.round(p.temperature)}°` : "—"}
-              failed={p.temperature === null && !!p.weatherFailed}
-              // 실패면 날씨 그림(해·구름)이 "맑음"처럼 읽혀서 오프라인 그림으로(50회차 오프라인 CI 사진)
-              icon={p.temperature === null && p.weatherFailed ? "cloud-offline-outline" : weather.icon}
-              iconColor={kit.text3}
-              onPress={p.onPressWeather}
-            />
-          </View>
-          <View style={s.row}>
-            <StatCell label="번역" value="말·글·사진" icon="language-outline" iconColor={ui.body} onPress={p.onPressTranslation} />
-            <StatCell label="여행 경보" value="확인하기" icon="shield-checkmark-outline" iconColor={tones.orange.fg} onPress={p.onPressTravelAlert} />
-          </View>
+          {phase === "ONGOING" && trip ? (
+            <>
+              <View style={s.row}>
+                {translateCell}
+                <StatCell label="긴급 연락처" value="전화하기" icon="call-outline" iconColor={colors.danger} onPress={p.onPressEmergency} />
+              </View>
+              <View style={s.row}>
+                {weatherCell}
+                {alertCell}
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={s.row}>
+                <StatCell
+                  label="환율 100엔"
+                  value={p.exchangeRate !== null ? `${Math.round(p.exchangeRate)}원` : "—"}
+                  failed={p.exchangeRate === null && !!p.exchangeRateFailed}
+                  icon="cash-outline"
+                  iconColor={tones.green.fg}
+                  onPress={p.onPressExchange}
+                />
+                {weatherCell}
+              </View>
+              <View style={s.row}>
+                {translateCell}
+                {alertCell}
+              </View>
+            </>
+          )}
         </FadeUp>
 
         {/* 여기부터 표현 층(56) — 여행자 사진 → 가볼 곳 */}

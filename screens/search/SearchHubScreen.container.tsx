@@ -6,25 +6,27 @@ import { useFavorites } from "@/contexts/FavoritesContext";
 import { useTrip } from "@/contexts/TripContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { fmtTripRange } from "@/screens/home/homeShared";
-import SearchHubScreenView, { type HubCategory, type HubLink } from "./SearchHubScreen.view";
+import SearchHubScreenView, { type HubTile } from "./SearchHubScreen.view";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
 
-// 와이어프레임 v1「② 둘러보기 허브(L1)」(2026-12-17): 1 내 도시 사진 → 2 종류 4칸 + 칩 한 줄 → 3 저장한 곳.
+// 와이어프레임 v1「② 둘러보기 허브(L1)」(2026-12-17): 1 내 도시 사진 → 2 종류 칸 → 3 저장한 곳.
 // 예전 허브의 검색 알약·최근 본 곳·다른 도시 격자는 와이어프레임에 없어 뺌 — 검색은 상단 오른쪽 아이콘 하나로.
-const CATEGORIES: HubCategory[] = [
+// 종류 칸(와이어프레임 메모 2026-12-19): 예전엔 장소 종류 4칸 + 따로 가는 화면(애니 성지·코인락커·충전·편의점)은 칩 한 줄로
+// 모양을 갈랐는데, 사용자 판단 "조금 다르긴 해도 이렇게까지 나눌 필요는 없다" → 8개 전부 같은 칸, 4열×2줄 한 격자.
+// 가는 곳은 그대로: 장소 종류는 CategoryScreen, 나머지는 각자 화면(편의점은 준비 중 화면).
+// 코인락커·충전은 한 화면(FacilityScreen)이라 칸도 하나 — 7칸이 되지만 '더보기'로 갈 마땅한 화면이 없어 4+3으로 둠.
+const TILES: HubTile[] = [
   { key: "attraction", label: "관광" },
   { key: "restaurant", label: "맛집" },
   { key: "cafe", label: "카페" },
   { key: "shopping", label: "쇼핑" },
-];
-// 칩 한 줄: 장소 종류가 아니라 따로 가는 화면들. 예전엔 4칸과 같은 무게의 타일이라 6칸 격자가 3×2로 갈라졌음
-const LINKS: HubLink[] = [
   { key: "anime", label: "애니 성지" },
   { key: "facility", label: "코인락커·충전" },
   { key: "conbini", label: "편의점" },
 ];
+const LINK_KEYS = new Set(["anime", "facility", "conbini"]);
 
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const dx = (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180);
@@ -65,15 +67,14 @@ export default function SearchHubScreenContainer() {
       cityName={meta.label.ko}
       cityImage={meta.image}
       tripDates={myCity && activeTrip ? fmtTripRange(activeTrip) : null}
-      categories={CATEGORIES}
-      links={LINKS}
+      tiles={TILES}
       favorites={favs}
       onSearch={() => navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true })}
       onCity={() => navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: meta.label.ko, region: city })}
-      onCategory={(c) => navigation.navigate("CategoryScreen", { categoryKey: c.key, categoryLabel: c.label })}
-      onLink={(l) => {
-        if (l.key === "anime") return navigation.navigate("AnimePilgrimageList");
-        if (l.key === "facility") return navigation.navigate("FacilityScreen");
+      onTile={(t) => {
+        if (!LINK_KEYS.has(t.key)) return navigation.navigate("CategoryScreen", { categoryKey: t.key, categoryLabel: t.label });
+        if (t.key === "anime") return navigation.navigate("AnimePilgrimageList");
+        if (t.key === "facility") return navigation.navigate("FacilityScreen");
         navigation.navigate("ConbiniScreen");
       }}
       onFavorites={() => navigation.navigate("FavoritesScreen")}

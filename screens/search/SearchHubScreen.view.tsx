@@ -2,7 +2,7 @@ import React from "react";
 import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Chip, FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
+import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { colors } from "@/styles/colors";
 import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
@@ -10,8 +10,7 @@ import { spacing } from "@/styles/spacing";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
 import { photoUrl } from "@/utils/photoUrl";
 
-export type HubCategory = { key: string; label: string };
-export type HubLink = { key: "anime" | "facility" | "conbini"; label: string };
+export type HubTile = { key: string; label: string };
 
 // 종류 칸 아이콘 — 지도·목록의 장소 종류 아이콘과 같은 글리프(색은 CATEGORY_TONE)
 const CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -19,7 +18,22 @@ const CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   restaurant: "restaurant",
   cafe: "cafe",
   shopping: "bag-handle",
+  anime: "film",
+  facility: "briefcase",
+  conbini: "storefront",
 };
+// 한 줄 4칸 — 8개가 4×2, 7개면 4+3. 마지막 줄은 빈 칸(null)으로 채워 위 줄과 칸 너비를 맞춤
+// (flexWrap+% 너비는 칸 사이 간격(px)과 섞이면 오차가 나서 줄 단위 flex:1로)
+const COLS = 4;
+function rows<T>(items: T[]): (T | null)[][] {
+  const out: (T | null)[][] = [];
+  for (let i = 0; i < items.length; i += COLS) {
+    const row: (T | null)[] = items.slice(i, i + COLS);
+    while (row.length < COLS) row.push(null);
+    out.push(row);
+  }
+  return out;
+}
 
 // 와이어프레임 v1 규격(값은 전부 토큰에서): 도시 사진 200, 종류 칸 64, 저장한 곳 카드 120×90
 const CITY_H = 200;
@@ -31,13 +45,11 @@ type Props = {
   cityName: string;
   cityImage: ImageSourcePropType;
   tripDates: string | null;
-  categories: HubCategory[];
-  links: HubLink[];
+  tiles: HubTile[];
   favorites: FavoritePlace[];
   onSearch: () => void;
   onCity: () => void;
-  onCategory: (c: HubCategory) => void;
-  onLink: (l: HubLink) => void;
+  onTile: (t: HubTile) => void;
   onFavorites: () => void;
   onPlace: (placeId: number) => void;
 };
@@ -60,26 +72,27 @@ export default function SearchHubScreenView(p: Props) {
           </Press>
         </FadeUp>
 
-        {/* 2순위: 종류 4칸(설명 줄 없음) + 따로 가는 화면은 칩 한 줄 */}
+        {/* 2순위: 종류 칸 4열 한 격자(설명 줄 없음) — 장소 종류와 따로 가는 화면을 같은 칸으로(와이어프레임 메모 2026-12-19) */}
         <FadeUp index={1} style={[s.gutter, { marginTop: rhythm.block }]}>
           <View style={s.tiles}>
-            {p.categories.map((c) => {
-              const tone = tones[CATEGORY_TONE[c.key] ?? "blue"];
-              return (
-                <Press key={c.key} onPress={() => p.onCategory(c)} outerStyle={s.tileCell} scaleTo={0.94} accessibilityLabel={c.label}>
-                  <View style={s.tileBox}>
-                    <Ionicons name={CATEGORY_ICON[c.key] ?? "location"} size={iconSize.l} color={tone.fg} />
-                  </View>
-                  <Text style={[type.t6, s.tileLabel]} numberOfLines={1}>{c.label}</Text>
-                </Press>
-              );
-            })}
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={s.chipRow}>
-            {p.links.map((l) => (
-              <Chip key={l.key} label={l.label} onPress={() => p.onLink(l)} />
+            {rows(p.tiles).map((row, ri) => (
+              <View key={ri} style={s.tileRow}>
+                {row.map((c, ci) => {
+                  if (!c) return <View key={`empty-${ci}`} style={s.tileCell} />;
+                  const tone = tones[CATEGORY_TONE[c.key] ?? "blue"];
+                  return (
+                    <Press key={c.key} onPress={() => p.onTile(c)} outerStyle={s.tileCell} scaleTo={0.94} accessibilityLabel={c.label}>
+                      <View style={s.tileBox}>
+                        <Ionicons name={CATEGORY_ICON[c.key] ?? "location"} size={iconSize.l} color={tone.fg} />
+                      </View>
+                      {/* 4열이라 칸이 좁아 "코인락커·충전"(7자)이 잘릴 수 있음 → 한 줄 유지하고 글자만 조금 줄임 */}
+                      <Text style={[type.t6, s.tileLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.label}</Text>
+                    </Press>
+                  );
+                })}
+              </View>
             ))}
-          </ScrollView>
+          </View>
         </FadeUp>
 
         {/* 3순위: 저장한 곳 — 없으면 구역째 숨김(빈 구역 금지). 오른쪽 "N ›"이 저장 목록으로 */}
@@ -136,12 +149,11 @@ const s = StyleSheet.create({
   cityText: { padding: spacing.lg, gap: spacing.xxs },
   onPhoto: { color: colors.textInverse },
   num: { fontVariant: ["tabular-nums"] },
-  tiles: { flexDirection: "row", gap: spacing.sm },
+  tiles: { gap: spacing.md },
+  tileRow: { flexDirection: "row", gap: spacing.sm },
   tileCell: { flex: 1 },
   tileBox: { height: TILE_H, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
   tileLabel: { color: ui.ink, textAlign: "center", marginTop: spacing.xs },
-  chipRow: { marginTop: spacing.md, marginHorizontal: -kit.gutter },
-  chips: { gap: spacing.sm, paddingHorizontal: kit.gutter },
   count: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, paddingVertical: spacing.xs, paddingLeft: spacing.sm },
   favRow: { gap: spacing.md, paddingHorizontal: kit.gutter }, // 제목과의 8은 Section이 넣음
   favPhoto: { width: FAV_W, height: FAV_PHOTO_H, borderRadius: corner.thumb, backgroundColor: ui.tint },
