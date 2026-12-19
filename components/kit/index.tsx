@@ -45,6 +45,7 @@ export function Press({
   accessibilityLabel,
   hitSlop,
   testID,
+  selected,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -58,6 +59,8 @@ export function Press({
   hitSlop?: number;
   /** maestro CI가 찾는 이름(글자가 매번 다른 목록 칸 등) — 화면엔 영향 없음 */
   testID?: string;
+  /** 칩·탭처럼 '골라진' 상태가 있는 버튼 — 스크린리더가 "선택됨"을 읽음 */
+  selected?: boolean;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   // 배경색 보간은 네이티브 드라이버가 못 해서 pressedBg가 있을 때만 JS에서 계산 — 나머지(대부분)는 축소만이라 네이티브로.
@@ -75,7 +78,7 @@ export function Press({
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
       testID={testID}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled, selected }}
       style={outerStyle}
     >
       <Animated.View
@@ -386,9 +389,10 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 }
 
 // 필터 칩 — 선택은 잉크로 채움(탭 밑줄·날짜 선택과 같은 색)
-export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
+// a11y: 보이는 글자가 짧을 때(Day 칩 "12.29") 스크린리더용 이름을 따로. 선택 상태는 selected로 알림(예전엔 안 알림)
+export function Chip({ label, on, onPress, a11yLabel }: { label: string; on?: boolean; onPress: () => void; a11yLabel?: string }) {
   return (
-    <Press onPress={onPress} style={[s.chip, on && s.chipOn]} hitSlop={4}>
+    <Press onPress={onPress} style={[s.chip, on && s.chipOn]} hitSlop={4} selected={!!on} accessibilityLabel={a11yLabel}>
       <Text style={[type.t7, { color: on ? colors.textInverse : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
   );

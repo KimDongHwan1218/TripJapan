@@ -54,7 +54,6 @@ function ChipRow({ items, value, onChange }: { items: string[]; value: string; o
   );
 }
 
-// 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
 // 도시 선택 줄 — 지금 도시(t5) · '바꾸기'(t7). 누르면 도시 고르기 시트
 function CityLine({ value, onPress }: { value: string; onPress: () => void }) {
   return (
@@ -87,6 +86,7 @@ function CitySheet({ visible, items, value, onPick, onClose }: { visible: boolea
   );
 }
 
+// 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
 const SavedMark = () => (
   <View style={s.mark}>
     <Ionicons name="heart" size={iconSize.s} color={colors.textInverse} />

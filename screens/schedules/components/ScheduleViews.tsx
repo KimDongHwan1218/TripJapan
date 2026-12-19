@@ -84,7 +84,7 @@ export function TripMap(p: TripMapProps) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipsWrap} contentContainerStyle={s.chips}>
           {/* 날짜 칩은 날짜(12.29)만 — "1일 12.29"의 일차 표기는 날짜와 같은 말을 두 번 하는 셈(와이어프레임 메모 2026-12-19) */}
           {p.schedulesByDay.map((ds, i) => (
-            <Chip key={ds.day.id} label={md(ds.day.date)} on={i === p.currentDayIndex} onPress={() => p.onSelectDay(i)} />
+            <Chip key={ds.day.id} label={md(ds.day.date)} a11yLabel={`${i + 1}일째 ${md(ds.day.date)}`} on={i === p.currentDayIndex} onPress={() => p.onSelectDay(i)} />
           ))}
         </ScrollView>
         {/* 작은 지도: 스크롤 안이라 지도를 끌면 목록 스크롤과 다툼 → 손은 막고, 누르면 그날 편집 화면(큰 지도)으로 */}
