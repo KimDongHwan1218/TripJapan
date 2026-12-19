@@ -117,6 +117,14 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d07_anime
+# 작품 상세(와이어프레임 ⑱ 지도 머리 + 도시 칩)도 찍음 — 전엔 목록만 찍어 상세 변경을 비교할 수 없었음(2026-12-19 15:34 회차)
+- tapOn:
+    text: "성지 [0-9]+곳"
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d07b_anime_detail
 - tapOn:
     id: "tab-search"
 # 편의시설 '내 위치에서 가장 가까운 곳' 카드는 일본 안에서만 뜸 — 에뮬레이터 위치를 도쿄역으로(2026-12-03 15회차)
