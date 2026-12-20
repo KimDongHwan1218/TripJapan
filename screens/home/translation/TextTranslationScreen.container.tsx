@@ -26,6 +26,9 @@ export default function TextTranslationContainer() {
   const [inputText, setInputText] = useState("");
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
+  // 오류 문구는 결과(result)와 따로 — 예전엔 "⚠️ 번역하지 못했어요…"를 result에 넣어 결과 칸에 번역처럼 보였고
+  // '복사'를 누르면 그 오류 문구가 복사됐음(2026-12-20 버그 찾기). 결과 칸엔 진짜 번역만, 오류는 복사 버튼 없이 따로
+  const [error, setError] = useState("");
 
   const targetLang: Lang = sourceLang === "ja" ? "ko" : "ja";
 
@@ -38,6 +41,7 @@ export default function TextTranslationContainer() {
     setSourceLang((p) => (p === "ko" ? "ja" : "ko"));
     setInputText("");
     setResult("");
+    setError("");
   };
 
   const translate = async () => {
@@ -46,6 +50,7 @@ export default function TextTranslationContainer() {
     const my = ++seq.current;
     setLoading(true);
     setResult("");
+    setError("");
     try {
       const res = await fetch(`${SERVER_URL}/translate`, {
         method: "POST",
@@ -57,14 +62,15 @@ export default function TextTranslationContainer() {
       if (my !== seq.current) return; // 늦게 온 옛 응답이 새 결과를 덮지 않게
       // 서버 오류(요청 제한 429 등)도 "번역 결과가 없어요"로 보이던 것 — 다시 하라고 알려 줌
       if (!res.ok) {
-        setResult(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
+        setError(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
         return;
       }
       const out: string | undefined = data.translatedText;
-      setResult(out ?? "⚠️ 번역 결과가 없어요.");
+      if (out) setResult(out);
+      else setError("⚠️ 번역 결과가 없어요.");
       if (out) addRecent({ text, result: out, source: sourceLang });
     } catch {
-      if (my === seq.current) setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
+      if (my === seq.current) setError("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
       if (my === seq.current) setLoading(false);
     }
@@ -77,6 +83,7 @@ export default function TextTranslationContainer() {
     setSourceLang("ko");
     setInputText(p.ko);
     setResult(p.ja);
+    setError("");
     addRecent({ text: p.ko, result: p.ja, source: "ko" });
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
@@ -88,6 +95,7 @@ export default function TextTranslationContainer() {
     setSourceLang(r.source);
     setInputText(r.text);
     setResult(r.result);
+    setError("");
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
@@ -97,6 +105,7 @@ export default function TextTranslationContainer() {
       sourceLang={sourceLang}
       inputText={inputText}
       result={result}
+      error={error}
       loading={loading}
       groups={PHRASE_GROUPS}
       group={group}

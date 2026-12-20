@@ -19,6 +19,8 @@ type Props = {
   sourceLang: Lang;
   inputText: string;
   result: string;
+  /** 번역 실패 문구 — 결과 칸에 넣지 않고 복사 버튼 없이 보여 줌 */
+  error: string;
   loading: boolean;
   groups: PhraseGroup[];
   group: PhraseGroup;
@@ -75,7 +77,11 @@ export default function TextTranslationView(p: Props) {
           />
 
           {/* 결과 — 번역된 글(일본어가 보여도 되는 유일한 자리) */}
-          {p.loading || p.result ? (
+          {!p.loading && p.error ? (
+            <View style={s.result}>
+              <Text style={[type.t6, s.flex, { color: kit.text2 }]}>{p.error}</Text>
+            </View>
+          ) : p.loading || p.result ? (
             <View style={s.result}>
               {p.loading ? (
                 <ActivityIndicator color={kit.text3} />
