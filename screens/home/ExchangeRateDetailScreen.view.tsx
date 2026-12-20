@@ -26,6 +26,8 @@ type Props = {
 };
 
 const comma = (n: number) => Math.round(n).toLocaleString("ko-KR");
+// 결과가 1 미만(원 → 엔에서 9원 이하 등)이면 반올림해 "0"으로 보였음 → 소수 둘째 자리까지, 그보다 작으면 "0.01 미만"
+const resultText = (n: number) => (n > 0 && n < 1 ? (n < 0.01 ? "0.01 미만" : n.toFixed(2)) : comma(n));
 const BAR_AREA = 72; // 와이어프레임 ⑩ 7일 막대 높이
 
 // 와이어프레임 ⑩ 「환율 L2 · 계산기 먼저」(2026-12-17):
@@ -83,7 +85,7 @@ export default function ExchangeRateDetailView(p: Props) {
           </View>
           <Text style={type.t8}>{p.toUnit}</Text>
           <Text style={s.result} numberOfLines={1} adjustsFontSizeToFit>
-            {p.result === null ? "—" : comma(p.result)}
+            {p.result === null ? "—" : resultText(p.result)}
           </Text>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
