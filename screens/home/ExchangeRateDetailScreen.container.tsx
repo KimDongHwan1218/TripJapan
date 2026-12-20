@@ -20,8 +20,11 @@ export default function ExchangeRateDetailContainer() {
   const out = convertAmount(amount, exchangeRate !== null ? exchangeRate / 100 : null, dir);
 
   // 바꿀 때 지금 결과를 새 입력으로 — "3,000엔이면 몇 원" 다음에 바로 반대로 확인
+  // 결과가 0.5 미만(원 → 엔에서 4원 이하 등)이면 반올림하면 0이라, 예전엔 입력이 "0"으로 바뀌어 바꾼 뒤 결과도 0이 됐음
+  // (친 금액이 사라짐) → 그때는 입력을 그대로 두고 방향만 바꿈
   const swap = () => {
-    if (out !== null && amount > 0) setInput(String(Math.round(out)));
+    const next = out !== null ? Math.round(out) : 0;
+    if (amount > 0 && next > 0) setInput(String(next));
     setDir(dir === 0 ? 1 : 0);
   };
 
