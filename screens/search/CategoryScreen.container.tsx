@@ -42,6 +42,24 @@ export default function CategoryScreenContainer() {
   const [searchedAt, setSearchedAt] = useState<Region>(initialRegion);
   const [selected, setSelected] = useState<string | null>(null);
 
+  // 이 화면이 이미 스택에 있으면 navigate가 새로 쌓지 않고 같은 화면에 params만 바꿔 줌(홈 PICK '더보기'를 맛집→카페로 두 번,
+  // 허브 타일 등). useState 초기값은 처음 한 번만 쓰여 제목은 '카페'인데 지도는 이전 카테고리·검색어·도시 그대로였음
+  // → 들어온 값이 바뀌면 칩·검색어·지도 영역을 새 값으로 맞춤(첫 렌더는 초기값과 같으니 건너뜀)
+  const paramsKey = `${categoryKey}|${initialQuery ?? ""}|${regionParam ?? ""}`;
+  const lastParams = useRef(paramsKey);
+  useEffect(() => {
+    if (lastParams.current === paramsKey) return;
+    lastParams.current = paramsKey;
+    setSelected(null);
+    setCat(categoryKey);
+    setInput(initialQuery ?? "");
+    setQuery(initialQuery ?? "");
+    setRegion(initialRegion);
+    setBounds(toBounds(initialRegion));
+    setSearchedAt(initialRegion);
+    mapRef.current?.animateToRegion(initialRegion, 0);
+  }, [paramsKey, categoryKey, initialQuery, initialRegion]);
+
   // 입력하는 대로(잠깐 멈추면) 찾기, 한 글자는 결과가 너무 많아 2글자부터
   useEffect(() => {
     const q = input.trim();
