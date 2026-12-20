@@ -66,7 +66,9 @@ export default function CategoryScreenContainer() {
   // 제목은 들어온 타일 이름 그대로(칩을 바꿔도 제목은 그대로 — 와이어프레임 ③ SubTop).
   // categoryKey로만 찾으면 허브 도시 사진(categoryKey "attraction", categoryLabel "도쿄")이 '관광'으로 나왔음(47회차 코드 리뷰)
   const title = categoryLabel || CATS.find((c) => c.key === categoryKey)?.label || "둘러보기";
-  const count = places.length >= 100 ? "100곳+" : `${places.length}곳`;
+  // 받는 중·실패인데 아직 핀이 없으면 개수 대신 상태 — 예전엔 처음 받는 동안(잠든 서버 30~60초)·실패 때도
+  // 시트 머리에 "도쿄 0곳"이 떠서 그 지역에 정말 없는 것처럼 읽혔음
+  const count = !places.length && loading ? "찾는 중" : !places.length && error ? "" : places.length >= 100 ? "100곳+" : `${places.length}곳`;
 
   return (
     <CategoryScreenView
@@ -81,7 +83,7 @@ export default function CategoryScreenContainer() {
       cat={cat}
       input={input}
       autoFocus={!!autoFocusSearch}
-      headline={query ? `'${query}' ${count}` : `${area} ${count}`}
+      headline={(query ? `'${query}' ${count}` : `${area} ${count}`).trim()}
       title={title}
       showRedo={moved}
       selected={selected}
