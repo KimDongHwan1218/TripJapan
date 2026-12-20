@@ -96,6 +96,10 @@ export default function NotificationSettingsScreen() {
     });
   }, []);
 
+  // 비로그인: 알림은 서버에 폰 토큰을 올려야 오는데(registerPushToken은 로그인 토큰 필요) 예전엔 스위치가 그대로 켜고 꺼져
+  // 켠 것처럼 보여도 아무 데도 등록되지 않았음(2026-12-20 버그 찾기) → 스위치를 막고 로그인하면 쓸 수 있다고 알림
+  const guest = !user || !accessToken;
+
   async function update(key: keyof NotifSettings, value: boolean) {
     const next = { ...settings, [key]: value };
     setSettings(next);
@@ -141,8 +145,9 @@ export default function NotificationSettingsScreen() {
           <NotifRow
             label="앱 푸시 알림"
             description="끄면 아래 알림이 모두 오지 않아요"
-            value={settings.push}
+            value={!guest && settings.push}
             onValueChange={(v) => update("push", v)}
+            disabled={guest}
           />
         </View>
 
@@ -152,29 +157,31 @@ export default function NotificationSettingsScreen() {
           <NotifRow
             label="여행 소식 알림"
             description="새로운 여행지, 이벤트 소식"
-            value={settings.push && settings.travel}
+            value={!guest && settings.push && settings.travel}
             onValueChange={(v) => update("travel", v)}
-            disabled={!settings.push}
+            disabled={guest || !settings.push}
           />
           <View style={styles.divider} />
           <NotifRow
             label="이벤트 / 혜택 알림"
             description="할인, 프로모션 정보"
-            value={settings.push && settings.event}
+            value={!guest && settings.push && settings.event}
             onValueChange={(v) => update("event", v)}
-            disabled={!settings.push}
+            disabled={guest || !settings.push}
           />
           <View style={styles.divider} />
           <NotifRow
             label="커뮤니티 알림"
             description="내 게시글 댓글, 좋아요"
-            value={settings.push && settings.community}
+            value={!guest && settings.push && settings.community}
             onValueChange={(v) => update("community", v)}
-            disabled={!settings.push}
+            disabled={guest || !settings.push}
           />
         </View>
 
-        {!settings.push && (
+        {guest ? (
+          <Text style={styles.disabledNote}>로그인하면 알림을 받을 수 있어요.</Text>
+        ) : !settings.push && (
           <Text style={styles.disabledNote}>
             앱 푸시 알림이 꺼져 있어서 아무 알림도 오지 않아요.
           </Text>
