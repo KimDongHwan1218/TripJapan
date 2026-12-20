@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import React, { useCallback, useMemo, useState } from "react";
+import { BackHandler } from "react-native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { useFavorites, FavoritePlace } from "@/contexts/FavoritesContext";
@@ -32,6 +33,17 @@ export default function FavoritesContainer() {
   const { favorites, loadState, reload } = useFavorites();
   const { activeTrip } = useTrip();
   const [view, setView] = useState<"list" | "map">("list");
+  // 폰 뒤로 버튼도 SubTop 뒤로와 같게 — 지도 보기면 목록으로. 예전엔 하드웨어 뒤로가 바로 허브로 나갔음(2026-12-20 버그 찾기)
+  useFocusEffect(
+    useCallback(() => {
+      if (view !== "map") return undefined;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setView("list");
+        return true;
+      });
+      return () => sub.remove();
+    }, [view]),
+  );
   const [city, setCity] = useState(ALL);
   const [category, setCategory] = useState(ALL);
 

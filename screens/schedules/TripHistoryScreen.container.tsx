@@ -14,6 +14,8 @@ import TripHistoryView, { type HistoryItem } from "./TripHistoryScreen.view";
 
 const dot = (v: string, withYear: boolean) => {
   const d = localDay(v);
+  // 날짜가 비거나 깨진 여행(getTripPhase가 '시작 전'으로 분류)은 "NaN.NaN.NaN"으로 보였음(2026-12-20 버그 찾기)
+  if (Number.isNaN(d.getTime())) return "날짜 없음";
   return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 };
 
@@ -75,7 +77,7 @@ export default function TripHistoryContainer() {
     .sort(byStart)
     .map((x) => {
       const d = Math.round((localDay(x.start_date).getTime() - today) / 86400000);
-      return item(x, range(x), d > 0 ? `D-${d}` : "D-DAY", () => openUpcoming(x));
+      return item(x, range(x), !Number.isFinite(d) ? null : d > 0 ? `D-${d}` : "D-DAY", () => openUpcoming(x));
     });
 
   // 와이어프레임은 오른쪽에 "리뷰 N"(남긴 리뷰 수)인데 여행별 리뷰 수를 주는 API가 없어 비움 — 지어내지 않음

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ENV } from "@/config/env";
 import type { Schedule } from "@/contexts/TripContext";
 
@@ -9,6 +9,10 @@ const cache = new Map<string, string | null>();
 
 export function useScheduleCategories(schedules: Schedule[] | undefined) {
   const [, bump] = useState(0);
+  // 일시 실패 뒤 다시 시도할 차례. 예전엔 effect가 [key]에만 걸려 실패해도 key가 같아 다시 돌지 않았고
+  // (주석의 "다음에 다시 그릴 때 또 시도"와 달리) 화면을 다시 열 때까지 종류 줄이 비었음(2026-12-20 버그 찾기)
+  const [retry, setRetry] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ids = [...new Set((schedules ?? []).map((s) => s.place_id).filter((x): x is string => x != null).map(String))];
   const missing = ids.filter((id) => !cache.has(id));
   const key = missing.join(",");
@@ -29,14 +33,20 @@ export function useScheduleCategories(schedules: Schedule[] | undefined) {
           const d = await res.json();
           cache.set(id, d?.category ?? null);
         } catch {
-          // 네트워크 실패는 캐시에 넣지 않음 — 다음에 화면을 다시 그릴 때 또 시도
+          // 네트워크 실패는 캐시에 넣지 않음 — 아래에서 5초 뒤 다시 시도(최대 3번)
         }
       })
-    ).then(() => alive && bump((n) => n + 1));
+    ).then(() => {
+      if (!alive) return;
+      bump((n) => n + 1);
+      const left = key.split(",").some((id) => !cache.has(id));
+      if (left && retry < 3) timer.current = setTimeout(() => setRetry((n) => n + 1), 5000);
+    });
     return () => {
       alive = false;
+      if (timer.current) clearTimeout(timer.current);
     };
-  }, [key]);
+  }, [key, retry]);
 
   return (s: Schedule) => (s.place_id != null ? cache.get(String(s.place_id)) ?? null : null);
 }
