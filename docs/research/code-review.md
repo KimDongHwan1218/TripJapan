@@ -8,6 +8,14 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 일정 편집 죽은 화면·자정 넘김 (2026-12-20 오토파일럿 23:34 회차, 버그 찾기 20·21차 부산물)
+
+결재 전 제안만 — 코드는 안 바꿈.
+
+- `screens/schedules/TripEditScreen.view.tsx`(427줄): `TripEditScreen.view.search.tsx`가 `React.ComponentProps<typeof TripEditScreenView>` **타입으로만** 씀. 화면에는 안 그려지는 죽은 코드이고, 안의 `formatDate`가 `new Date(dateStr)`(UTC 자정)라 살리면 UTC 서쪽에서 하루 전 날짜가 나옴. 제안: props 타입만 `.view.search.tsx`(또는 types 파일)로 옮기고 파일 삭제.
+- 앱을 켜 둔 채 자정을 넘기면: 오늘 탭 `todayStr`은 다시 그릴 때만 계산, 일정 화면은 처음 고른 Day가 남음(pickedFor 키가 여행 id·일수뿐). 제안: AppState 'active' 복귀·자정 타이머로 '오늘' 값을 갱신하는 공통 훅(`useToday`) 하나를 두고 두 화면이 씀.
+- 여행 만들기 중 달력·도시 '변경'이 눌림(보낸 값과 화면 값이 잠깐 다름) — 보내는 중엔 막기. 만드는 중 로그아웃하면 응답이 빈 화면에 새 여행을 넣음 — createTrip에 세션 확인(sessionRef) 추가.
+
 ## design-loop 999db78~7a79683 검토 (2026-12-20 오토파일럿 04:34 회차)
 
 홈 2×2 칸(여행 중 번역·긴급 연락처)·저장한 곳 도시 시트·편의시설 가까운 곳·댓글 칸·날짜 칩·애니 성지 목록/작품 상세 diff 직접 읽음. 큰 버그 없음(라우트 이름·import·스타일 키 확인).
