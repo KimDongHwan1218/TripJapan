@@ -58,7 +58,9 @@ export default function ProfileEditScreenContainer() {
     setSaving(true);
     try {
       await updateProfile({ nickname: nickname.trim(), profile_image: profileImage });
-      navigation.goBack();
+      // 저장이 오래 걸리는 사이(잠든 서버 30~60초) 뒤로 가서 이미 떠났으면, 늦게 온 성공이 goBack을 한 번 더 불러
+      // 내 정보 화면까지 닫혔음(리뷰 쓰기 useReviewWrite와 같은 문제, 2026-12-20 버그 찾기 13차) → 떠났으면 안 부름
+      if (alive.current) navigation.goBack();
     } catch {
       if (alive.current) Alert.alert("저장하지 못했어요", "잠시 후 다시 해 주세요.");
     } finally {
