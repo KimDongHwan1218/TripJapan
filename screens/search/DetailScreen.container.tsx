@@ -18,6 +18,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { getTripPhase, localDay } from "@/domain/tripPhase";
 import { addRecentPlace } from "@/hooks/useRecentPlaces";
 import { errorText } from "@/utils/korean";
+import { authFetch } from "@/utils/authFetch";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
 // 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
@@ -63,7 +64,7 @@ export default function DetailScreenContainer() {
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, refreshAccessToken } = useAuth();
 
   const favorited = !isYoutuberPlace && typeof placeId === "number" && isFavorite(placeId);
 
@@ -124,10 +125,15 @@ export default function DetailScreenContainer() {
         style: "destructive",
         onPress: async () => {
           try {
-            const res = await fetch(`${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${accessToken}` },
-            });
+            // 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch). 예전엔 토큰 하나로 그냥 보내서, 며칠 만에 연 앱에서
+            // 백그라운드 갱신이 끝나기 전에 지우면 "유효하지 않거나 만료된 토큰" 실패만 뜨고 다시 해도 같았음
+            // (리뷰 쓰기 useReviewWrite는 이미 이렇게 함, 2026-12-20 버그 찾기 13차)
+            const res = await authFetch(
+              `${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}`,
+              { method: "DELETE" },
+              { token: accessToken },
+              refreshAccessToken,
+            );
             if (!res.ok) {
               const body = await res.json().catch(() => null);
               throw new Error(body?.message);
@@ -145,11 +151,12 @@ export default function DetailScreenContainer() {
   const handleReportReview = (reviewId: number) => {
     const submitReport = async (reason: string) => {
       try {
-        const res = await fetch(`${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}/report`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-          body: JSON.stringify({ reason }),
-        });
+        const res = await authFetch(
+          `${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}/report`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) },
+          { token: accessToken },
+          refreshAccessToken,
+        );
         if (!res.ok) {
           const body = await res.json().catch(() => null);
           throw new Error(body?.message);
