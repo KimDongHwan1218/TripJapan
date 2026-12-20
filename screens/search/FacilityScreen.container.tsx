@@ -5,8 +5,10 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as Location from "expo-location";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { useTrip } from "@/contexts/TripContext";
+import { useFavorites } from "@/contexts/FavoritesContext";
+import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { MapCenter, useFacilities, useFacilityKinds } from "./hooks/useFacilities";
+import { MapCenter, useFacilities, useFacilityKinds, type Facility } from "./hooks/useFacilities";
 import FacilityScreenView from "./FacilityScreen.view";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FacilityScreen">;
@@ -25,6 +27,8 @@ export default function FacilityScreenContainer() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SearchStackParamList, "FacilityScreen">>();
   const { activeTrip } = useTrip();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { showToast } = useToast();
   // 종류 목록을 못 받으면(서버 깨는 중) 예전엔 '이 근처에는 없어요'만 뜨고 다시 시도가 없었음 → 오류·다시 시도로 넘김(2026-12-04 25회차)
   const { data: kinds, error: kindsError, refresh: refreshKinds } = useFacilityKinds();
   const mapRef = useRef<MapView>(null);
@@ -105,6 +109,20 @@ export default function FacilityScreenContainer() {
     mapRef.current?.animateToRegion(initialRegion, 0);
   }, [initialRegion]);
 
+  // 예전엔 view가 useFavorites를 직접 쓰고 실패를 .catch(() => {})로 삼켜서, 서버 저장이 실패하면 하트만 조용히 되돌아갔음
+  // (눌렀는데 안 눌린 것처럼 보임) → 컨테이너로 옮기고 장소 상세처럼 실패 토스트
+  const handleToggleFavorite = (item: Facility) => {
+    toggleFavorite({
+      id: item.id,
+      name: item.name_ko || item.name,
+      address: item.address,
+      thumbnail_url: "",
+      latitude: item.latitude,
+      longitude: item.longitude,
+      category: kind?.key ?? null,
+    }).catch(() => showToast("즐겨찾기 저장에 실패했어요. 다시 시도해주세요.", "error"));
+  };
+
   return (
     <FacilityScreenView
       kinds={kinds ?? []}
@@ -129,6 +147,8 @@ export default function FacilityScreenContainer() {
       onRegionChange={handleRegionChange}
       onRetry={retryAll}
       onPressItem={(id) => navigation.navigate("DetailScreen", { placeId: id })}
+      isFavorite={isFavorite}
+      onToggleFavorite={handleToggleFavorite}
     />
   );
 }

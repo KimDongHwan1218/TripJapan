@@ -13,7 +13,6 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
-import { useFavorites } from "@/contexts/FavoritesContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { distanceKm } from "@/domain/geo";
 import { corner, float, iconSize, tabular, ui } from "@/styles/foundation";
@@ -53,6 +52,8 @@ export default function FacilityScreenView({
   onRegionChange,
   onRetry,
   onPressItem,
+  isFavorite,
+  onToggleFavorite,
 }: {
   kinds: FacilityKind[];
   kind: FacilityKind | null;
@@ -73,9 +74,10 @@ export default function FacilityScreenView({
   onRegionChange: (r: Region, details?: { isGesture?: boolean }) => void;
   onRetry: () => void;
   onPressItem: (id: number) => void;
+  isFavorite: (id: number) => boolean;
+  onToggleFavorite: (item: Facility) => void;
 }) {
   const [h, setH] = useState(0);
-  const { isFavorite, toggleFavorite } = useFavorites();
   const clusters = useMemo(() => clusterPoints(items, region), [items, region]);
   // 내 위치가 있으면(일본 안) 거리를 내 위치 기준으로 다시 재고 가까운 순 — 서버 distance_m은 지도 가운데 기준
   // 다른 도시 칩을 누르거나 멀리 끌어 간 지도면(가운데가 내 위치에서 5km 밖) 서버 거리(지도 가운데 기준) 그대로 —
@@ -213,17 +215,7 @@ export default function FacilityScreenView({
                 right={
                   <View style={s.right}>
                     <Press
-                      onPress={() =>
-                        toggleFavorite({
-                          id: item.id,
-                          name: item.name_ko || item.name,
-                          address: item.address,
-                          thumbnail_url: "",
-                          latitude: item.latitude,
-                          longitude: item.longitude,
-                          category: kind?.key ?? null,
-                        }).catch(() => {})
-                      }
+                      onPress={() => onToggleFavorite(item)}
                       style={s.save}
                       scaleTo={0.85}
                       accessibilityLabel="저장"
