@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { BottomCTA, Button, kit, Press, SubTop, type } from "@/components/kit";
 import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import { useRoute, useNavigation } from "@react-navigation/native";
+import { useRoute, useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
@@ -70,6 +70,24 @@ export default function PastTripScreen() {
   useEffect(() => {
     loadTrip();
   }, [loadTrip]);
+
+  // 이미 리뷰를 쓴 장소 — 예전엔 모든 장소에 '리뷰 쓰기'가 보여 이미 쓴 곳을 누르면 서버 409
+  // "이미 이 장소에 리뷰를 작성하셨습니다"만 떴음(2026-12-20 버그 찾기). 서버 /visited-places의 reviewed를 씀.
+  // 리뷰를 쓰고 돌아오면 바로 '작성 완료'가 되게 화면에 올 때마다 다시 받음. 실패하면 예전처럼 버튼만 보임
+  const [reviewedIds, setReviewedIds] = useState<Set<number>>(new Set());
+  const reviewedReq = useRef(0);
+  const loadReviewed = useCallback(() => {
+    const my = ++reviewedReq.current;
+    if (!accessToken) return;
+    fetch(`${ENV.API_BASE_URL}/trips/${tripId}/visited-places`, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (my !== reviewedReq.current || !Array.isArray(data)) return;
+        setReviewedIds(new Set(data.filter((p: { reviewed?: boolean }) => p.reviewed).map((p: { id: number }) => Number(p.id))));
+      })
+      .catch(() => {});
+  }, [tripId, accessToken]);
+  useFocusEffect(loadReviewed);
 
   const nights = (() => {
     try {
@@ -159,7 +177,9 @@ export default function PastTripScreen() {
                       <Text style={styles.activity}>{s.activity}</Text>
                       {getScheduleSubtitle(s) ? <Text style={styles.place}>{getScheduleSubtitle(s)}</Text> : null}
                     </View>
-                    {s.place_id && Number.isFinite(Number(s.place_id)) ? (
+                    {s.place_id && reviewedIds.has(Number(s.place_id)) ? (
+                      <Text style={[type.t8, styles.reviewed]}>작성 완료</Text>
+                    ) : s.place_id && Number.isFinite(Number(s.place_id)) ? (
                       <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
                         <Text style={[type.t8, { color: kit.text1 }]}>리뷰 쓰기</Text>
                       </Press>
@@ -210,6 +230,7 @@ const styles = StyleSheet.create({
   pills: { gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12 },
   pill: { height: 32, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: kit.weak, justifyContent: "center" },
   pillOn: { backgroundColor: colors.textPrimary },
+  reviewed: { color: kit.text3, alignSelf: "center" },
   reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
 
   daySection: {
