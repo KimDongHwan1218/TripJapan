@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useCallback } from "react";
 import HomeScreenView from "./HomeScreen.view";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
@@ -23,8 +23,15 @@ export default function HomeScreenContainer() {
   const { user } = useAuth();
   const { activeTrip, tripDays, schedules, tripsState, activeTripState, loadTrips } = useTrip();
   const city = activeTrip?.city ?? "Tokyo";
-  const { weatherCode, temperature, failed: weatherFailed } = useWeather(city);
-  const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed } = useExchangeRate();
+  const { weatherCode, temperature, failed: weatherFailed, refreshIfStale: refreshWeather } = useWeather(city);
+  const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed, refreshIfStale: refreshRate } = useExchangeRate();
+  // 홈은 탭이라 계속 마운트돼 있어 아침에 받은 환율·날씨가 저녁까지 그대로였음 → 돌아올 때 오래됐으면 다시 받음
+  useFocusEffect(
+    useCallback(() => {
+      refreshWeather();
+      refreshRate();
+    }, [refreshWeather, refreshRate]),
+  );
 
   const todayStr = ymd(new Date());
   // 여행 중이면 오늘, 아직 떠나기 전이면 첫날 일정을 보여 줌(첫날에 장소가 있는데도 "일정을 채워보세요"가 떴음)

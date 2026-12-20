@@ -20,9 +20,17 @@ const CACHE_MS = 60 * 60 * 1000;
 let cached: { at: number; value: Rate } | null = null;
 const fresh = () => (cached && Date.now() - cached.at < CACHE_MS ? cached.value : null);
 
-async function loadRate(): Promise<Rate> {
+// 받는 중인 요청은 같이 기다림 — 홈 첫 진입 때 마운트 요청과 포커스 새로고침(refreshIfStale)이 겹쳐 두 번 나가지 않게
+let inflight: Promise<Rate> | null = null;
+
+function loadRate(): Promise<Rate> {
   const hit = fresh();
-  if (hit) return hit;
+  if (hit) return Promise.resolve(hit);
+  if (!inflight) inflight = requestRate().finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function requestRate(): Promise<Rate> {
   const from = new Date();
   from.setDate(from.getDate() - 7);
   const fromStr = from.toISOString().split("T")[0];
@@ -68,5 +76,10 @@ export function useExchangeRate() {
   }, [attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { exchangeRate, exchangeRateDiff, history, failed, retry };
+  // 홈 탭은 언마운트되지 않아 처음 받은 환율이 하루 종일 그대로였음 → 화면에 다시 들어올 때
+  // 캐시(CACHE_MS)가 지났으면 다시 받는다. 캐시 안이면 아무것도 안 함(탭 오갈 때마다 요청 X).
+  const refreshIfStale = useCallback(() => {
+    if (!fresh() && !inflight) setAttempt((n) => n + 1);
+  }, []);
+  return { exchangeRate, exchangeRateDiff, history, failed, retry, refreshIfStale };
 }
