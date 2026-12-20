@@ -59,6 +59,8 @@ export type CommentType = {
 
 function formatRelativeDate(dateStr?: string | null): string {
   if (!dateStr) return "";
+  // 못 읽는 날짜(T 없는 "YYYY-MM-DD HH:mm" 등 — Hermes)면 'NaN.NaN.NaN' 대신 숨김(2026-12-20 버그 찾기 6차, 공지 Invalid Date와 같은 계열)
+  if (Number.isNaN(new Date(dateStr).getTime())) return "";
   const diff = Date.now() - new Date(dateStr).getTime();
   const min = Math.floor(diff / 60000);
   if (min < 1) return "방금";
