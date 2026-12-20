@@ -289,7 +289,9 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await withAuth((h) => axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: h }));
       // 서버는 { message, schedule }을 돌려줌 — res.data를 그대로 넣으면 일정 한 칸이 깨짐
-      setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? res.data.schedule : sch));
+      // 순서(sort_order)는 기기 값을 유지 — 이 PATCH는 순서를 바꾸지 않는데(서버가 지움), 끌어서 옮긴 직후 시간·이름을 바꾸면
+      // 순서 저장(/reorder, 요청이 더 많아 늦게 끝남)보다 먼저 끝난 응답이 옛 순서를 들고 와 그 일정이 원래 자리로 튀었음(16차 버그 찾기)
+      setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? { ...res.data.schedule, sort_order: sch.sort_order } : sch));
     }
     catch (e) {
       console.error("스케줄 수정 실패", e);
