@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { CITY_META } from "@/constants/cities";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { getTripPhase, localDay } from "@/domain/tripPhase";
+import { useReturnToTab } from "@/hooks/useReturnToTab";
 import TripHistoryView, { type HistoryItem } from "./TripHistoryScreen.view";
 
 // 여행 기록 — 데이터는 여기, 배치는 view(와이어프레임 ⑭ 「여행 기록 L2」, 2026-12-18).
@@ -32,6 +33,9 @@ export default function TripHistoryContainer() {
   const navigation = useNavigation<any>();
   const [creating, setCreating] = useState(false);
   const { trips, tripsState, deleteTrip, loadTrips, setActiveTripById } = useTrip();
+  // 내 정보에서 왔으면 뒤로 = 내 정보 탭(예전엔 일정 탭 스택에 깔려 일정 화면으로 감, 2026-12-20 버그 찾기).
+  // 새 여행 시트가 열려 있을 땐 폰 뒤로를 시트가 먼저 받게 끔
+  const backToTab = useReturnToTab(!creating);
 
   const cityName = (trip: Trip) => CITY_META[trip.city]?.label.ko ?? trip.city;
 
@@ -102,7 +106,7 @@ export default function TripHistoryContainer() {
       upcoming={upcoming}
       past={past}
       creating={creating}
-      onBack={() => navigation.goBack()}
+      onBack={backToTab ?? (() => navigation.goBack())}
       onRetry={() => loadTrips()}
       onCreate={() => setCreating(true)}
       onCloseCreate={() => setCreating(false)}
