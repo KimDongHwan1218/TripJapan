@@ -151,8 +151,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     authFailed.current = true;
     return false;
   };
+  // 지금 받는 중인 상세의 여행 id — 아래 deleteTrip 참고
+  const loadingTripId = useRef<number | null>(null);
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
     const my = ++loadSeq.current;
+    loadingTripId.current = tripId;
     if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
     const used = tokenRef.current;
     try {
@@ -331,9 +334,23 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
     setTrips((prev) => prev.filter((t) => t.id !== tripId));
     setTripDays((prev) => prev.filter((d) => d.trip_id !== tripId));
-    if (!wasActive) return;
+    if (!wasActive) {
+      // 여행 기록에서 예정 여행 B를 눌러 상세를 받는 중(잠든 서버면 30초+)에 돌아와 B를 지우면, 늦게 온 B 상세가 그대로
+      // 반영돼 지운 여행이 일정 화면의 '보던 여행'으로 살아났음(추가·수정은 전부 404) → 그 요청을 버리고 로딩 표시도 되돌림
+      if (loadingTripId.current === tripId) {
+        loadSeq.current++;
+        loadingTripId.current = null;
+        const cur = activeTripRef.current;
+        setActiveTripState(cur ? { status: "success", data: cur } : { status: "idle", data: null });
+      }
+      return;
+    }
 
+    // 지운 여행의 상세 요청(앱 시작 때 조용한 새로 고침 등)이 늦게 와도 되살리지 않게 버림
+    loadSeq.current++;
+    activeTripRef.current = null;
     setActiveTrip(null);
+    setActiveTripState({ status: "idle", data: null });
     setSchedules([]);
     // 남은 여행 중 진행중/예정인 여행이 없으면 activeTrip은 null로 유지 (이미 끝난 여행을 다시 active로 잡지 않음)
     const next = pickClosestUpcomingTrip(remaining);
