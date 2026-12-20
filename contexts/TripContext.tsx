@@ -203,6 +203,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           if (next) {
             await loadTripFull(next.id, { silent: opts?.silent });
           } else {
+            // 앱 시작 때 저장본의 여행(어제 끝난 여행 등) 상세를 목록과 동시에 받는데, 여기서 비운 뒤 그 상세 응답이 늦게 오면
+            // 요청 번호가 그대로라 끝난 여행이 다시 '보던 여행'으로 살아났음(홈·일정에 지난 여행, 저장본에도 다시 기록 —
+            // 다음 실행 때 또 반복). 다음 여행이 있을 땐 loadTripFull이 번호를 올려 괜찮았고, 비울 때만 빠져 있었음 → 여기서도 올림
+            loadSeq.current++;
+            activeTripRef.current = null;
             setActiveTrip(null);
             setTripDays([]);
             setSchedules([]);
