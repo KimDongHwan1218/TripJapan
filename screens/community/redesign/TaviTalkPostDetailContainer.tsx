@@ -70,7 +70,13 @@ export default function TaviTalkPostDetailContainer() {
     });
   };
 
+  // 지우는 중 다시 지우기 막기 — 잠든 서버면 삭제 응답이 30초+ 걸려 그동안 ⋯ 메뉴에서 다시 '삭제'를 누를 수 있었고,
+  // 두 번째 DELETE는 서버가 이미 없는 글을 403으로 거절해 글은 지워졌는데 '게시글 삭제에 실패했어요'가 같이 떴음
+  // (2026-12-20 버그 찾기 15차, 댓글 삭제 deletingComments와 같은 문제)
+  const deletingPost = useRef(false);
   const handleDelete = async () => {
+    if (deletingPost.current) return;
+    deletingPost.current = true;
     try {
       const res = await send(`${API_BASE}/community/posts/${postId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("삭제 실패");
@@ -79,6 +85,8 @@ export default function TaviTalkPostDetailContainer() {
       navigation.goBack();
     } catch {
       showToast("게시글 삭제에 실패했어요.", "error");
+    } finally {
+      deletingPost.current = false;
     }
   };
 
