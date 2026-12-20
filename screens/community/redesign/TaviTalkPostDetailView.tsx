@@ -228,7 +228,8 @@ export default function TaviTalkPostDetailView({
       <SubTop
         onBack={onGoBack}
         background={ui.page}
-        right={failed ? null : <IconBtn icon="ellipsis-horizontal" label={isMyPost ? "글 수정·삭제" : "신고"} onPress={showMore} />}
+        // 글을 받기 전(로딩 중)엔 내 글인지 모름(isMyPost=false) — 그때 누르면 내 글에도 '신고' 시트가 떴음 → 글이 있을 때만
+        right={!post ? null : <IconBtn icon="ellipsis-horizontal" label={isMyPost ? "글 수정·삭제" : "신고"} onPress={showMore} />}
       />
 
       {loading ? (
