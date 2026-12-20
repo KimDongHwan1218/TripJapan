@@ -82,6 +82,7 @@ type CommunityContextType = {
   loadMoreFailed: (category: string) => boolean;
   getError: (category: string) => string | null;
   removePost: (postId: number) => void;
+  patchPostCounts: (postId: number, patch: { likesCount?: number; commentsCount?: number }) => void;
   markAllStale: () => void;
 };
 
@@ -185,6 +186,28 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
+  // 상세에서 좋아요·댓글 수가 바뀌면 받아 둔 목록에도 반영 — 예전엔 상세에서 하트를 누르거나 댓글을 달고 돌아와도
+  // 목록 카드 숫자가 그대로였음(받아 둔 목록은 새로고침 전까지 다시 안 받음). 바뀐 게 없으면 상태를 건드리지 않음
+  const patchPostCounts = useCallback((postId: number, patch: { likesCount?: number; commentsCount?: number }) => {
+    setStateByCategory((prev) => {
+      let changed = false;
+      const next: Record<string, CategoryState> = {};
+      for (const [c, s] of Object.entries(prev)) {
+        const i = s.posts.findIndex((p) => p.id === postId);
+        const p = i >= 0 ? s.posts[i] : null;
+        if (!p || ((patch.likesCount ?? p.likesCount) === p.likesCount && (patch.commentsCount ?? p.commentsCount) === p.commentsCount)) {
+          next[c] = s;
+          continue;
+        }
+        changed = true;
+        const posts = s.posts.slice();
+        posts[i] = { ...p, ...patch };
+        next[c] = { ...s, posts };
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
     if (stale.current.delete(category)) return fetchPosts(category);
     if (stateByCategory[category]?.posts.length) return;
@@ -273,8 +296,9 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     loadMoreFailed,
     getError,
     removePost,
+    patchPostCounts,
     markAllStale,
-  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, loadMoreFailed, getError, removePost, markAllStale]);
+  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, loadMoreFailed, getError, removePost, patchPostCounts, markAllStale]);
 
   return (
     <CommunityContext.Provider value={value}>

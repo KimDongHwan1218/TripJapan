@@ -42,7 +42,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 시작 때 백그라운드 갱신이 잠든 서버 때문에 늦으면 만료 토큰으로 나가 댓글 등록·하트가 계속 '실패'만 했음
   const send = (url: string, init: RequestInit) => authFetch(url, init, { token: accessToken }, refreshAccessToken);
   // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
-  const { findPost } = useCommunity();
+  const { findPost, patchPostCounts } = useCommunity();
   const seed = useRef(findPost(postId)).current;
   const [post, setPost] = useState<PostType | null>((seed as unknown as PostType) ?? null);
   const [images, setImages] = useState<string[]>(seed?.image_urls ?? []);
@@ -86,6 +86,15 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     }
     loadAll();
   }, [postId]);
+
+  // 좋아요·댓글 수를 목록에도 반영(CommunityContext.patchPostCounts) — 댓글 수는 실제로 받은 뒤에만(받기 전 []로 0을 덮지 않게)
+  useEffect(() => {
+    if (!postId || Number.isNaN(postId)) return;
+    patchPostCounts(postId, {
+      ...(likesCount !== null ? { likesCount } : null),
+      ...(commentsLoaded ? { commentsCount: comments.length } : null),
+    });
+  }, [postId, likesCount, commentsLoaded, comments.length, patchPostCounts]);
 
   async function loadAll() {
     const seq = ++loadSeq.current;
