@@ -178,7 +178,7 @@ export default function DetailScreenContainer() {
 
   // 일정에 담기(정보 구조 공통, 2026-12-03 사용자 #50·#51): 둘러보는 쪽 어디에도 "내 여행으로" 출구가 없었음.
   // 다녀오기 전 여행(PRE·ONGOING)이 있고 좌표가 있는 장소면 주 버튼이 담기, 리뷰 쓰기는 리뷰 구역 글자 버튼으로
-  const { activeTrip, tripDays, schedules, addSchedule, tripsState } = useTrip();
+  const { activeTrip, tripDays, schedules, addSchedule, tripsState, activeTripState } = useTrip();
   const canPlan = !!activeTrip && getTripPhase(activeTrip).status !== "POST" && !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
   const plannable = !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
   const placeName = place?.name_ko || place?.name || "";
@@ -214,8 +214,10 @@ export default function DetailScreenContainer() {
       // 담을 수 있는 장소인데 다녀오기 전 여행이 없으면 — 담을 날이 없어 일정 탭(여행 만들기)으로 보냄.
       // 예전엔 이때 주 버튼이 리뷰 쓰기로 바뀌어 "이 장소를 내 여행에"라는 출구가 사라졌음
       // 여행 목록을 받는 중(서버 콜드스타트 30~60초)엔 activeTrip이 아직 null이라 여행이 있어도 "먼저 만들라"가 떴음(2026-12-20 버그 찾기)
+      // 목록은 받았는데 보여줄 여행 상세(/trips/:id/full)를 받는 중일 때도 activeTrip이 null — 처음 로그인(저장본 없음)하면
+      // 목록 응답 뒤 상세가 올 때까지 여행이 있어도 '먼저 만들라'며 일정 탭으로 보냈음(17차 버그 찾기) → 상세 받는 중도 기다림
       onGoPlan={
-        !canPlan && plannable && tripsState.status !== "loading"
+        !canPlan && plannable && tripsState.status !== "loading" && activeTripState.status !== "loading"
           ? () => {
               showToast("여행을 먼저 만들면 일정에 담을 수 있어요", "info");
               navigation.getParent()?.navigate("일정" as never);
