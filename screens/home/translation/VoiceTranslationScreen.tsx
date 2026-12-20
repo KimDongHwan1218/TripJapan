@@ -155,7 +155,8 @@ export default function VoiceTranslationScreen() {
       if (!sttRes.ok) throw new Error("STT failed");
 
       const { text } = await sttRes.json();
-      if (my !== reqNo.current) return;
+      // 인식 중에 뒤로 가면 아래 '알아듣지 못했어요' Alert가 홈 위에 떴음 — 실패 Alert만 막고 이 경로는 빠져 있었음(버그 찾기 13차)
+      if (my !== reqNo.current || unmountedRef.current) return;
       // 말소리를 못 알아들으면 서버가 200 + 빈 글자를 줌 → 예전엔 빈 글자로 번역을 불러 400 → "음성 인식에 실패했어요"만 떴음
       if (typeof text !== "string" || !text.trim()) {
         Alert.alert("알아듣지 못했어요", "조용한 곳에서 조금 더 또렷하게 다시 말해 주세요.");
