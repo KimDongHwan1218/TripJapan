@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { openLink } from "@/utils/openLink";
 import { Ionicons } from "@expo/vector-icons";
@@ -38,25 +38,35 @@ export default function TravelAlertDetailScreen() {
   const cityCheck = cityKo ? cityInAlerts(alerts, cityKo) : "unknown";
   const cityHit = cityCheck === "hit";
 
+  // 서버가 자고 있으면(콜드스타트 30~60초) 8초 뒤 스피너의 "다시 시도"를 누르게 돼 요청이 두 개 겹침.
+  // 예전엔 늦게 끝난 쪽이 무조건 덮어써서, 새 요청이 경보를 받아 그린 뒤 먼저 보낸 요청이 실패로 끝나면
+  // 화면이 "불러오지 못했어요"로 바뀌었음. 화면을 나간 뒤 끝난 요청도 상태를 건드렸음 → 마지막 요청만 반영(2026-12-20 버그 찾기 9차)
+  const reqId = useRef(0);
   const load = useCallback(async () => {
+    const id = ++reqId.current;
     setLoading(true);
     setError(false);
     try {
       const res = await fetch(`${ENV.API_BASE_URL}/travel-alerts/japan`);
       if (!res.ok) throw new Error(`여행경보 조회 실패: ${res.status}`);
       const data: AlertItem[] = await res.json();
+      if (id !== reqId.current) return;
       setAlerts(data);
       if (data.length === 1) setOpen(data[0].id); // 하나뿐이면 바로 펼침
     } catch (err) {
+      if (id !== reqId.current) return;
       console.error("[TravelAlertDetailScreen] 여행경보 조회 실패", err);
       setError(true);
     } finally {
-      setLoading(false);
+      if (id === reqId.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     load();
+    return () => {
+      reqId.current++; // 나간 뒤 끝난 응답은 버림
+    };
   }, [load]);
 
   const call = () => openLink(`tel:${CONSULAR.number}`, `이 기기에서는 전화를 걸 수 없어요. ${CONSULAR.number} 로 걸어 주세요.`);
