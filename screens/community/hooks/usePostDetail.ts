@@ -4,6 +4,7 @@ import { Alert } from "react-native";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { mergeLoadedComments } from "@/domain/comments";
+import { authFetch } from "@/utils/authFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 const viewedPosts = new Set<number>(); // 앱을 켠 동안 조회수를 이미 올린 글
@@ -36,7 +37,10 @@ type CommentType = {
 
 export function usePostDetail(postId: number, onInvalidId: () => void, userId?: number) {
   // 쓰기 API(댓글/좋아요)는 서버가 토큰으로 작성자를 판단함
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, refreshAccessToken } = useAuth();
+  // 댓글·좋아요는 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch) — 예전엔 맨 fetch라, 며칠 안 켠 앱에서
+  // 시작 때 백그라운드 갱신이 잠든 서버 때문에 늦으면 만료 토큰으로 나가 댓글 등록·하트가 계속 '실패'만 했음
+  const send = (url: string, init: RequestInit) => authFetch(url, init, { token: accessToken }, refreshAccessToken);
   // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
   const { findPost } = useCommunity();
   const seed = useRef(findPost(postId)).current;
@@ -142,9 +146,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     commentBusy.current = true;
     setSubmittingComment(true);
     try {
-      const res = await fetch(`${API_BASE}/community/comments`, {
+      const res = await send(`${API_BASE}/community/comments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ post_id: postId, user_id: userId, content: input.trim() }),
       });
       if (!res.ok) throw new Error(`comment post failed ${res.status}`);
@@ -178,9 +182,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     setLikesCount(nextLiked ? prevCount + 1 : Math.max(0, prevCount - 1));
 
     try {
-      const res = await fetch(`${API_BASE}/community/posts/${postId}/like-toggle`, {
+      const res = await send(`${API_BASE}/community/posts/${postId}/like-toggle`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: userId }),
       });
       if (!res.ok) throw new Error(`like-toggle failed ${res.status}`);
@@ -208,5 +212,5 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     setComments((prev) => prev.filter((c) => c.id !== commentId));
   };
 
-  return { post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
+  return { send, post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
 }

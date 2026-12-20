@@ -25,10 +25,11 @@ export default function TaviTalkPostDetailContainer() {
   const rawId = route.params?.postId;
   const postId = typeof rawId === "number" ? rawId : Number(rawId);
 
-  const { user, accessToken } = useAuth();
+  const { user } = useAuth();
   const [input, setInput] = useState("");
 
   const {
+    send,
     post,
     images,
     comments,
@@ -71,10 +72,7 @@ export default function TaviTalkPostDetailContainer() {
 
   const handleDelete = async () => {
     try {
-      const res = await fetch(`${API_BASE}/community/posts/${postId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await send(`${API_BASE}/community/posts/${postId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("삭제 실패");
       showToast("게시글이 삭제됐어요.", "info");
       removePost(postId); // 목록에 남아 다시 누르면 오류였음(8회차)
@@ -86,10 +84,7 @@ export default function TaviTalkPostDetailContainer() {
 
   const handleDeleteComment = async (commentId: number) => {
     try {
-      const res = await fetch(`${API_BASE}/community/comments/${commentId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await send(`${API_BASE}/community/comments/${commentId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("댓글 삭제 실패");
       removeComment(commentId);
       showToast("댓글이 삭제됐어요.", "info");
@@ -104,9 +99,9 @@ export default function TaviTalkPostDetailContainer() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/community/posts/${postId}/report`, {
+      const res = await send(`${API_BASE}/community/posts/${postId}/report`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         // 신고자는 서버가 토큰에서 판단함(reporter_id는 구버전 서버 호환용)
         body: JSON.stringify({ reporter_id: Number(user.id), reason }),
       });
