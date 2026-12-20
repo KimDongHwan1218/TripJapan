@@ -199,17 +199,24 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       if (!res.ok) throw new Error(`like-toggle failed ${res.status}`);
       const tJson = await res.json();
       if (typeof tJson.liked === "boolean") setLiked(tJson.liked); // 서버가 판단한 실제 상태로 맞춤
-
-      // 서버 실제 카운트로 동기화
-      const lRes = await fetch(`${API_BASE}/community/posts/${postId}/likes-count`);
-      if (lRes.ok) {
-        const lJson = await lRes.json();
-        setLikesCount(typeof lJson.count === "number" ? lJson.count : prevCount);
-      }
     } catch {
       // 실패 시 rollback
       setLiked(prevLiked);
       setLikesCount(prevCount);
+      likeBusy.current = false;
+      return;
+    }
+
+    // 서버 실제 카운트로 동기화 — 좋아요 저장은 이미 끝났으니 숫자 받기가 실패해도 되돌리지 않음.
+    // 예전엔 같은 try 안이라 숫자 요청이 끊기면 저장된 좋아요까지 '취소'로 되돌려 하트·숫자가 서버와 어긋났음(16차 버그 찾기)
+    try {
+      const lRes = await fetch(`${API_BASE}/community/posts/${postId}/likes-count`);
+      if (lRes.ok) {
+        const lJson = await lRes.json();
+        if (typeof lJson.count === "number") setLikesCount(lJson.count);
+      }
+    } catch {
+      // 숫자만 못 받음 — 누른 뒤 숫자(+1/-1)를 그대로 둠
     } finally {
       likeBusy.current = false;
     }
