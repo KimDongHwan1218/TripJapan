@@ -151,6 +151,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     authFailed.current = true;
     return false;
   };
+  // 여행 목록을 기기에서 바꾼 횟수(만들기·복사·지우기). 목록 요청을 보낸 뒤 바뀌었으면 그 응답은 옛 목록 — 아래 loadTrips 참고
+  const tripsEditSeq = useRef(0);
   // 지금 받는 중인 상세의 여행 id — 아래 deleteTrip 참고
   const loadingTripId = useRef<number | null>(null);
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
@@ -192,9 +194,17 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       if (!opts?.silent) setTripsState({ status: "loading", data: null });
       const used = tokenRef.current;
       const session = sessionRef.current;
+      const edit = tripsEditSeq.current;
       try {
         const res = await axios.get(`${API_BASE}/trips`, { headers: headers() });
         if (session !== sessionRef.current) return;
+        // 앱 시작 때 조용히 받는 목록(잠든 서버라 30~60초)이 오기 전에 여행을 만들면, 만들기 전 목록이 늦게 와 방금 만든 여행을
+        // 목록에서 지우고 '가장 가까운 여행'을 옛 목록으로 다시 골라 일정 화면이 새 여행에서 다른 여행으로 바뀌었음(지운 여행도
+        // 같은 식으로 되살아남, 20차 버그 찾기) → 그사이 기기에서 목록을 바꿨으면 이 응답은 버리고 지금 목록을 그대로 둠
+        if (edit !== tripsEditSeq.current) {
+          if (!opts?.silent) setTripsState({ status: "success", data: tripsRef.current });
+          return;
+        }
         const list: Trip[] = res.data;
         setTrips(list);
         setTripsState({ status: "success", data: list });
@@ -252,6 +262,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     // 서버가 { trip, trip_days } 반환
     const newTrip: Trip = res.data.trip;
     const newTripDays: TripDay[] = res.data.trip_days ?? [];
+    tripsEditSeq.current++;
     setTrips((prev) => [...prev, newTrip]);
     // 생성 즉시 active로 설정 (loadTripFull 없이)
     // 요청 번호도 올림 — 앱 시작·목록 새로 고침 때 보낸 상세 요청(잠든 서버라 늦음)이 만들기 뒤에 도착하면 방금 만든 여행을
@@ -268,6 +279,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const copyTrip = async (tripId: number, start_date: string): Promise<Trip> => {
     const res = await postTripWithRefresh(`/trips/${tripId}/copy`, { start_date });
     const newTrip: Trip = res.data.trip;
+    tripsEditSeq.current++;
     setTrips((prev) => [...prev, newTrip]);
     // 복사된 일정까지 받아야 해서 full로 다시 읽음
     await loadTripFull(newTrip.id);
@@ -332,6 +344,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     const wasActive = activeTripRef.current?.id === tripId;
     const remaining = tripsRef.current.filter((t) => t.id !== tripId);
 
+    tripsEditSeq.current++;
     setTrips((prev) => prev.filter((t) => t.id !== tripId));
     setTripDays((prev) => prev.filter((d) => d.trip_id !== tripId));
     if (!wasActive) {
