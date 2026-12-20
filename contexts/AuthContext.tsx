@@ -92,6 +92,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // 200인데 accessToken이 없으면(서버 응답 형식 변경·프록시 오류 페이지 등) 예전엔 undefined를 그대로 저장해
       // 다음 요청이 "Bearer undefined"로 나가 전부 401이 났음(코드 리뷰) → 실패로 보고 기존 세션은 건드리지 않음
       if (typeof data?.accessToken !== "string" || !data.accessToken) return null;
+      // 본문(res.json)을 읽는 사이에도 로그아웃할 수 있음 — 위 검사만으론 로그아웃한 뒤 옛 토큰이 다시 들어가
+      // 로그인된 척 남았음(2026-12-20 버그 찾기 8차) → 저장하기 직전에 한 번 더 확인
+      if ((await AsyncStorage.getItem("refreshToken")) !== savedRefresh) return null;
       setAccessToken(data.accessToken);
       await AsyncStorage.setItem("accessToken", data.accessToken);
       if (data.refreshToken) await AsyncStorage.setItem("refreshToken", data.refreshToken);
