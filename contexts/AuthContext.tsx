@@ -196,7 +196,9 @@ const deleteAccount = async () => {
 
   // 프로필 업데이트
   const updateProfile = async (payload: UpdateProfilePayload) => {
-    if (!user || !accessToken) return;
+    // 토큰이 없으면 말없이 return해서, 프로필 편집은 성공으로 알고 화면을 닫았는데 바뀐 게 없었음
+    // (2026-12-20 버그 찾기 14차) → 실패로 던져 화면이 알림을 띄우게
+    if (!user || !accessToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
     const auth = { token: accessToken };
 
     // 1️⃣ users 업데이트
@@ -211,7 +213,7 @@ const deleteAccount = async () => {
         auth
       );
 
-      if (!res.ok) throw new Error("유저 정보 업데이트 실패");
+      if (!res.ok) throw new Error("잠시 후 다시 해 주세요.");
     }
 
     // 2️⃣ profiles 업데이트 (userId 기준)
@@ -228,7 +230,7 @@ const deleteAccount = async () => {
         auth
       );
 
-      if (!res.ok) throw new Error("프로필 업데이트 실패");
+      if (!res.ok) throw new Error("잠시 후 다시 해 주세요.");
     }
 
     // 3️⃣ 로컬 상태 병합 (ID 오염 없음)

@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "@/contexts/AuthContext";
+import { errorText } from "@/utils/korean";
 import { uploadProfileImage } from "./hooks/useProfileUpload";
 import ProfileEditScreenView from "./ProfileEditScreen.view";
 
@@ -61,8 +62,9 @@ export default function ProfileEditScreenContainer() {
       // 저장이 오래 걸리는 사이(잠든 서버 30~60초) 뒤로 가서 이미 떠났으면, 늦게 온 성공이 goBack을 한 번 더 불러
       // 내 정보 화면까지 닫혔음(리뷰 쓰기 useReviewWrite와 같은 문제, 2026-12-20 버그 찾기 13차) → 떠났으면 안 부름
       if (alive.current) navigation.goBack();
-    } catch {
-      if (alive.current) Alert.alert("저장하지 못했어요", "잠시 후 다시 해 주세요.");
+    } catch (err) {
+      // 로그인 만료 같은 이유는 그대로 보여 줌(영어 오류는 errorText가 걸러 냄)
+      if (alive.current) Alert.alert("저장하지 못했어요", errorText(err, "잠시 후 다시 해 주세요."));
     } finally {
       if (alive.current) setSaving(false);
     }
