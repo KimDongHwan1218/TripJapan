@@ -44,13 +44,24 @@ export default function AnimePilgrimageListScreen() {
     return map;
   }, [favorites]);
 
+  // 작품별 저장할 수 있는 성지 수(place_id 있는 것) — 받아 본 작품만 앎.
+  // place_id 없는 성지(서버 syncAnimePlaces가 아직 places 행을 안 만든 곳)는 저장이 안 되는데 예전엔 '다 저장됨'을
+  // 전체 성지 수(spot_count)로 판단해서, 그런 성지가 섞인 작품은 저장해도 하트가 안 채워지고 다시 눌러도 또 '저장했어요'만
+  // 떠 뺄 수가 없었음. 전부 place_id가 없으면 "성지 0곳을 저장했어요"(2026-12-20 버그 찾기)
+  const [saveable, setSaveable] = useState<Record<number, number>>({});
+  const isTitleSaved = (id: number, count: number) => {
+    const n = (savedByTitle.get(String(id)) ?? []).length;
+    const need = saveable[id] ?? count;
+    return need > 0 && n >= need;
+  };
+
   const toggleTitle = async (id: number, title: string, count: number, cover: string | null) => {
     // 처리 중엔 다시 받지 않음 — 하트 연타 때 같은 작품 성지를 두 번 받아 저장/취소가 엇갈리고 토스트가 두 번 떴음
     if (busy !== null) return;
     const saved = savedByTitle.get(String(id)) ?? [];
     setBusy(id);
     try {
-      if (saved.length >= count) {
+      if (isTitleSaved(id, count)) {
         await removeFavorites(saved);
         showToast(`${title} 성지를 뺐어요.`);
         return;
@@ -68,7 +79,17 @@ export default function AnimePilgrimageListScreen() {
           category: "anime",
           title_id: String(id),
         }));
-      await addFavorites(places);
+      setSaveable((m) => ({ ...m, [id]: places.length }));
+      if (places.length === 0) {
+        showToast("이 작품의 성지는 아직 저장할 수 없어요.");
+        return;
+      }
+      const toAdd = places.filter((p) => !saved.includes(p.id));
+      if (toAdd.length === 0) {
+        showToast(`${title} 성지는 이미 모두 저장돼 있어요.`);
+        return;
+      }
+      await addFavorites(toAdd);
       showToast(`성지 ${places.length}곳을 저장했어요.`);
     } catch {
       showToast("저장하지 못했어요. 잠시 후 다시 해주세요.", "error");
@@ -105,7 +126,7 @@ export default function AnimePilgrimageListScreen() {
             )
           }
           renderItem={({ item }) => {
-            const saved = (savedByTitle.get(String(item.id)) ?? []).length >= item.spot_count && item.spot_count > 0;
+            const saved = isTitleSaved(item.id, item.spot_count);
             return (
               <Press
                 onPress={() => navigation.navigate("AnimePilgrimageDetail", { titleId: item.id, titleName: item.title })}
