@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CITY_META, DEFAULT_CITY, type TripCity } from "@/constants/cities";
@@ -37,7 +37,6 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 export default function SearchHubScreenContainer() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProps>();
-  const forwardedQuery = useRef(false);
   const { favorites } = useFavorites();
   const { activeTrip } = useTrip();
   // 여행이 없으면 기본(인기) 도시 사진 + 이름만 — "어디로 가볼까요?" 같은 질문 문구는 두지 않음(와이어프레임)
@@ -56,8 +55,10 @@ export default function SearchHubScreenContainer() {
   // 다른 탭에서 검색어를 들고 들어오면 허브를 거치지 않고 바로 검색 결과로
   useEffect(() => {
     const q = route.params?.query?.trim();
-    if (q && !forwardedQuery.current) {
-      forwardedQuery.current = true;
+    // 넘긴 뒤 query 파라미터를 지움 — 예전엔 ref를 true로 한 번 세우고 끝이라, 같은 세션에서 두 번째로
+    // 넘어온 검색어는 결과로 안 가고 허브에 머물렀음(버그 찾기 3차). 지우면 돌아와도 다시 넘기지 않음
+    if (q) {
+      navigation.setParams({ query: undefined });
       navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", initialQuery: q });
     }
   }, [route.params?.query, navigation]);
