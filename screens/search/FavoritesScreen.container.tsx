@@ -9,6 +9,7 @@ import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import { useTrip } from "@/contexts/TripContext";
 import { photoUrl } from "@/utils/photoUrl";
 import FavoritesView, { type FavCard } from "./FavoritesScreen.view";
+import { useReturnToTab } from "@/hooks/useReturnToTab";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FavoritesScreen">;
 
@@ -44,6 +45,8 @@ export default function FavoritesContainer() {
       return () => sub.remove();
     }, [view]),
   );
+  // 내 정보에서 왔으면 뒤로 = 내 정보 탭(예전엔 둘러보기 허브로 감). 지도 보기 땐 위 처리(목록으로)가 먼저
+  const backToTab = useReturnToTab(view !== "map");
   const [city, setCity] = useState(ALL);
   const [category, setCategory] = useState(ALL);
 
@@ -105,7 +108,7 @@ export default function FavoritesContainer() {
       cards={cards}
       mapItems={filtered}
       // 지도에서 뒤로 = 목록으로(지도는 목록의 다른 보기라 화면을 닫지 않음)
-      onBack={() => (view === "map" ? setView("list") : navigation.goBack())}
+      onBack={() => (view === "map" ? setView("list") : backToTab ? backToTab() : navigation.goBack())}
       onOpenMap={() => setView("map")}
       onRetry={reload}
       onPressPlace={(placeId) => navigation.navigate("DetailScreen", { placeId })}

@@ -87,8 +87,8 @@ export default function SettingsScreenContainer() {
       // 내 글의 작성자 이름을 누르는 것 말고는 길이 없었음 → 줄 하나로 되살림
       onMyProfile={user?.id != null ? () => navigation.navigate("타비톡", { screen: "ProfileScreen", params: { userId: Number(user.id) }, initial: false }) : null}
       onPastTrips={() => navigation.navigate("일정", { screen: "TripHistoryScreen", initial: false })}
-      onSaved={() => navigation.navigate("검색", { screen: "FavoritesScreen", initial: false })}
-      onMyPosts={() => navigation.navigate("타비톡", { screen: "MyPostsScreen", initial: false })}
+      onSaved={() => navigation.navigate("검색", { screen: "FavoritesScreen", params: { returnTo: "설정" }, initial: false })}
+      onMyPosts={() => navigation.navigate("타비톡", { screen: "MyPostsScreen", params: { returnTo: "설정" }, initial: false })}
       onNotification={() => navigation.navigate("NotificationSettingsScreen")}
       onEmergency={() => navigation.navigate("EmergencyContactsScreen")}
       onNotice={() => navigation.navigate("NoticeScreen")}

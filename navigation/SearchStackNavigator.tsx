@@ -23,7 +23,7 @@ export type SearchStackParamList = {
     region?: TripCity; // 도시 카드로 들어왔을 때 지역 필터 초기값
   };
   AnimePilgrimageList: undefined;
-  FavoritesScreen: undefined;
+  FavoritesScreen: { returnTo?: string } | undefined; // returnTo: 다른 탭에서 왔으면 뒤로 = 그 탭(hooks/useReturnToTab)
   ConbiniScreen: undefined;
   FacilityScreen: { kind?: string } | undefined;
   DetailScreen: { placeId: number | string; source?: "youtuber" };
