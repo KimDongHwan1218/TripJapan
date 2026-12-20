@@ -82,7 +82,13 @@ export default function TaviTalkPostDetailContainer() {
     }
   };
 
+  // 지우는 중인 댓글 id — 잠든 서버면 삭제 응답이 30초+ 걸리는데 그동안 댓글이 그대로 보여 다시 지우면
+  // DELETE가 두 번 나갔고, 늦게 끝난 쪽은 서버가 이미 없는 댓글을 403으로 거절해 지워졌는데도 '삭제에 실패했어요'가 떴음
+  // (일정 삭제와 같은 문제. 서버는 없는 댓글과 남의 댓글을 구분하지 않아 응답으로는 못 가림 → 앱에서 두 번 안 보냄)
+  const deletingComments = useRef(new Set<number>());
   const handleDeleteComment = async (commentId: number) => {
+    if (deletingComments.current.has(commentId)) return;
+    deletingComments.current.add(commentId);
     try {
       const res = await send(`${API_BASE}/community/comments/${commentId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("댓글 삭제 실패");
@@ -90,6 +96,8 @@ export default function TaviTalkPostDetailContainer() {
       showToast("댓글이 삭제됐어요.", "info");
     } catch {
       showToast("댓글 삭제에 실패했어요.", "error");
+    } finally {
+      deletingComments.current.delete(commentId);
     }
   };
 
