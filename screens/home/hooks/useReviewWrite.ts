@@ -17,12 +17,18 @@ type ExistingReview = {
   image_urls: string[];
 };
 
-export function useReviewWrite(placeId: number, existingReview?: ExistingReview) {
+const REVIEW_EDIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function useReviewWrite(placeId: number, existingReview?: ExistingReview, onAlreadyWritten?: () => void) {
   const { user, accessToken, refreshAccessToken } = useAuth();
   // 사진 올리기·저장은 길어서(콜드스타트 30~60초) 그사이 갱신된 토큰을 쓰도록 ref로 읽음
   const tokenRef = useRef(accessToken);
   tokenRef.current = accessToken;
-  const isEditMode = !!existingReview;
+  // 일정·지난 여행·여행 후기에서 들어오면 existingReview 없이 열려, 이미 리뷰를 쓴 장소도 새로 쓰기로 열렸고
+  // 다 쓰고 올리면 그제야 409 "이미 이 장소에 리뷰를 작성하셨습니다"가 떴음(2026-12-20 버그 찾기 14차)
+  // → 열 때 내 리뷰가 있는지 확인해 고치기로 바꾸고, 7일이 지나 못 고치면 바로 알려 줌
+  const [editTarget, setEditTarget] = useState<ExistingReview | undefined>(existingReview);
+  const isEditMode = !!editTarget;
   const [rating, setRating] = useState(existingReview?.rating ?? 0);
   const [title, setTitle] = useState(existingReview?.title ?? "");
   const [content, setContent] = useState(existingReview?.content ?? "");
@@ -37,6 +43,42 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (existingReview || !user) return;
+    let alive = true;
+    fetch(`${API_BASE}/places/${placeId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!alive || !data) return;
+        const mine = (data.reviews ?? []).find((r: any) => String(r.user_id) === String(user.id));
+        if (!mine) return;
+        if (Date.now() - new Date(mine.created_at).getTime() >= REVIEW_EDIT_WINDOW_MS) {
+          Alert.alert("이미 리뷰를 썼어요", "이 장소엔 리뷰를 남겼어요. 쓴 지 7일이 지나 고칠 수 없어요.", [
+            { text: "확인", onPress: () => onAlreadyWritten?.() },
+          ]);
+          return;
+        }
+        const target: ExistingReview = {
+          id: mine.id,
+          rating: mine.rating,
+          title: mine.title ?? null,
+          content: mine.content ?? "",
+          image_urls: mine.image_urls ?? [],
+        };
+        setEditTarget(target);
+        // 확인하는 사이 이미 쓰기 시작했으면 쓴 내용은 그대로 둠
+        setRating((v) => v || target.rating);
+        setTitle((v) => v || (target.title ?? ""));
+        setContent((v) => v || target.content);
+        setImages((v) => (v.length ? v : target.image_urls));
+      })
+      .catch(() => {}); // 확인 실패는 무시 — 올릴 때 서버가 다시 막아 줌
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeId, user?.id]);
 
   // 남은 칸만큼만 고르게(글쓰기 usePostCreate와 같은 규칙). 예전엔 늘 10장까지 골라져 넘친 사진이 말없이 잘렸고
   // 같은 사진을 또 고르면 두 번 들어갔음(2026-12-18 버그 찾기)
@@ -119,7 +161,7 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview)
       }
 
       const url = isEditMode
-        ? `${API_BASE}/places/${placeId}/reviews/${existingReview!.id}`
+        ? `${API_BASE}/places/${placeId}/reviews/${editTarget!.id}`
         : `${API_BASE}/places/${placeId}/reviews`;
 
       // 작성도 토큰으로(서버가 작성자를 토큰에서 정함 — 본문 user_id는 예전 서버 호환용, 2026-12-02 보안 리뷰)

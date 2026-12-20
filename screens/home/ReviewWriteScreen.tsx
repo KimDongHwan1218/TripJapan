@@ -37,6 +37,7 @@ export default function ReviewWriteScreen() {
   const { isEditMode, rating, setRating, content, setContent, images, maxImages, loading, pickImages, removeImage, submit } = useReviewWrite(
     placeId,
     existingReview,
+    () => navigation.goBack(),
   );
   const ready = rating > 0 && content.trim().length > 0;
   // 일본어 이름은 보여 주지 않음(화면에 일본어 금지 — 마クドナルド가 떴음)
