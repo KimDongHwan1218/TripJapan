@@ -15,6 +15,7 @@ import { iconSize } from "@/styles/foundation";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BackButton, Chip, Press, type } from "@/components/kit";
+import EmptyState from "@/components/ui/EmptyState";
 import { colors, spacing, radius } from "@/styles";
 import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -195,6 +196,8 @@ export default function AnimePilgrimageDetailScreen() {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 24 }}
               initialNumToRender={15}
+              // 성지가 0곳인 작품은 목록 자리가 빈 흰 화면으로만 남았음(2026-12-20 버그 찾기 14차) → 빈 화면 안내
+              ListEmptyComponent={<EmptyState compact icon="film-outline" title="아직 등록된 성지가 없어요" description="성지를 모으는 중이에요" />}
               renderItem={({ item: sp }) => (
                 <Press onPress={() => pickSpot(sp)} scaleTo={0.985} pressedBg={kit.press} style={styles.spotRow}>
                   <View style={{ flex: 1, gap: 4 }}>
