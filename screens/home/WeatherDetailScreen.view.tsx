@@ -61,7 +61,9 @@ export default function WeatherDetailView(p: Props) {
   const first = p.rows[0]?.date;
   const last = p.rows[p.rows.length - 1]?.date;
   // 기간: 여행 예보가 있으면 여행 기간 전체, 없으면 받은 날짜 범위
-  const period = p.onTrip && p.range ? `${md(p.range.start)} – ${md(p.range.end)}` : first && last ? `${md(first)} – ${md(last)}` : "";
+  // 당일치기(시작=끝)면 '12.17 – 12.17'처럼 같은 날짜가 두 번 나와서 하나만
+  const span = (a: string, b: string) => (md(a) === md(b) ? md(a) : `${md(a)} – ${md(b)}`);
+  const period = p.onTrip && p.range ? span(p.range.start, p.range.end) : first && last ? span(first, last) : "";
   const label = p.onTrip ? "내 여행 날짜" : "오늘부터";
   // 여행은 있는데 아직 예보 범위 밖이면 그 사실만 한 줄로(목록은 오늘부터)
   const note = p.onTrip
