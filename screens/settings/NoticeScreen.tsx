@@ -21,16 +21,23 @@ type Notice = {
   isNew?: boolean;
 };
 
+// 공지 날짜 → [연, 월, 일]. 예전엔 new Date(...).toLocaleDateString만 썼는데, Date가 못 읽는 값(빈 값·
+// 서버 created_at 형식이 기기 JS 엔진과 안 맞을 때)은 throw 없이 Invalid Date가 돼 try/catch를 지나
+// 화면에 'Invalid Date'가 그대로 찍혔음(2026-12-20 버그 찾기). Hermes Intl 출력 차이도 피하려고 직접 조립,
+// 못 읽으면 문자열 앞 YYYY-MM-DD를 쓰고 그것도 없으면 날짜를 안 보여 줌
+export function noticeDateParts(dateStr?: string | null): [number, number, number] | null {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (!Number.isNaN(d.getTime())) return [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
 function formatDate(dateStr: string) {
-  try {
-    return new Date(dateStr).toLocaleDateString("ko-KR", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-  } catch {
-    return dateStr;
-  }
+  const p = noticeDateParts(dateStr);
+  if (!p) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${p[0]}.${pad(p[1])}.${pad(p[2])}`;
 }
 
 export default function NoticeScreen() {

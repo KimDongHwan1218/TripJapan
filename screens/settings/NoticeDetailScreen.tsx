@@ -7,6 +7,7 @@ import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
 import EmptyState from "@/components/ui/EmptyState";
+import { noticeDateParts } from "./NoticeScreen";
 
 type RouteProps = RouteProp<SettingsStackParamList, "NoticeDetailScreen">;
 
@@ -14,6 +15,8 @@ export default function NoticeDetailScreen() {
   const { params } = useRoute<RouteProps>();
   const { notice } = params;
   const navigation = useNavigation();
+  // 못 읽는 날짜면 'Invalid Date' 대신 날짜 줄을 숨김(NoticeScreen noticeDateParts)
+  const date = noticeDateParts(notice.createdAt);
 
   const [content, setContent] = useState(notice.content ?? "");
   const [loading, setLoading] = useState(!notice.content);
@@ -53,15 +56,7 @@ export default function NoticeDetailScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[kitType.t2, styles.title]}>{notice.title}</Text>
-        {notice.createdAt ? (
-          <Text style={styles.date}>
-            {new Date(notice.createdAt).toLocaleDateString("ko-KR", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </Text>
-        ) : null}
+        {date ? <Text style={styles.date}>{`${date[0]}년 ${date[1]}월 ${date[2]}일`}</Text> : null}
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
         ) : failed ? (
