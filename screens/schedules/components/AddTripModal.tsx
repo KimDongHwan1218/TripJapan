@@ -102,6 +102,17 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
   }, [visible, initialCity, copyFrom]);
   const copyDays = copyFrom ? dayCount(copyFrom.start_date, copyFrom.end_date) : 0;
 
+  // 만드는 중(잠든 서버면 30~60초)에 '취소'·뒤로로 닫아도 요청은 그대로 가서 여행이 생겼고, 응답이 오면 resetAndClose(true)가
+  // 다시 불려 그사이 새로 연 만들기 창이 저절로 닫히며 앞 여행으로 이동했음(홈에서 온 경우엔 홈으로 돌아간 뒤 몰래 생김, 20차 버그 찾기)
+  // → 보내는 중엔 닫지 않고 기다려 달라고 알림(이미 보낸 요청은 되돌릴 수 없어 '취소'가 거짓말이 됨)
+  const cancelFlow = (back: () => void) => {
+    if (submittingRef.current) {
+      showToast("여행을 만드는 중이에요. 잠시만 기다려 주세요.", "info");
+      return;
+    }
+    back();
+  };
+
   const resetAndClose = (created = false) => {
     setStep(1);
     setSelectedCity(null);
@@ -183,11 +194,11 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
         : `${dotDate(start)} – ${dotDate(end)} · ${calcNights(start, end)}`;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={handleBack}>
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={() => cancelFlow(handleBack)}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <View style={[styles.container, { paddingTop: insets.top }]}>
           {/* '취소'는 단계와 상관없이 만들기 흐름 전체를 닫음. 하드웨어 뒤로(onRequestClose)만 한 단계씩 */}
-          <FlowHeader step={step} onCancel={() => resetAndClose()} />
+          <FlowHeader step={step} onCancel={() => cancelFlow(() => resetAndClose())} />
           {step === 1 ? (
             <CityStep
               onPick={(c) => {
