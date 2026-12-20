@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CITY_META } from "@/constants/cities";
 import { fetchWeather } from "@/utils/weatherApi";
 import { useTrip } from "@/contexts/TripContext";
-import { DayWeather, summarizeTripWeather } from "@/domain/weather";
+import { DayWeather, roundTemp, summarizeTripWeather } from "@/domain/weather";
 import WeatherDetailView, { type NowWeather } from "./WeatherDetailScreen.view";
 
 // 날씨 상세 — 데이터는 여기, 배치는 view(와이어프레임 ⑨ 「날씨 상세 L2 · 여행 날짜 축」, 2026-12-17).
@@ -52,8 +52,8 @@ export default function WeatherDetailContainer({ route }: Props) {
         setDays(
           d.time.map((t: string, i: number) => ({
             date: t,
-            maxTemp: Math.round(d.temperature_2m_max[i]),
-            minTemp: Math.round(d.temperature_2m_min[i]),
+            maxTemp: roundTemp(d.temperature_2m_max?.[i]),
+            minTemp: roundTemp(d.temperature_2m_min?.[i]),
             code: d.weather_code[i],
             rainProb: d.precipitation_probability_max?.[i] ?? null,
           }))

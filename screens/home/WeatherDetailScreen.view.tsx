@@ -6,7 +6,7 @@ import Spinner from "@/components/ui/Spinner";
 import { Chip, kit, Press, Section, SubTop, type } from "@/components/kit";
 import { iconSize, medium, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
-import { DayWeather, getWeatherInfo, weatherIconColor, WET_PROB } from "@/domain/weather";
+import { DayWeather, getWeatherInfo, tempText, weatherIconColor, WET_PROB } from "@/domain/weather";
 
 export type NowWeather = { temp: number; code: number | null };
 
@@ -71,7 +71,7 @@ export default function WeatherDetailView(p: Props) {
     : p.range ? `여행 날짜(${md(p.range.start)} – ${md(p.range.end)}) 예보는 2주 전부터 나와요.` : null;
 
   const nowInfo = getWeatherInfo(p.now?.code ?? p.today?.code ?? null);
-  const nowLine = [nowInfo.label, p.today ? `최저 ${p.today.minTemp}° 최고 ${p.today.maxTemp}°` : null].filter(Boolean).join(" · ");
+  const nowLine = [nowInfo.label, p.today ? `최저 ${tempText(p.today.minTemp)} 최고 ${tempText(p.today.maxTemp)}` : null].filter(Boolean).join(" · ");
 
   return (
     <View style={s.screen}>
@@ -138,9 +138,9 @@ function DayRow({ d, isToday, isLast }: { d: DayWeather; isToday: boolean; isLas
         {d.rainProb !== null ? `강수 ${d.rainProb}%` : ""}
       </Text>
       <Text style={[type.t6, tabular]}>
-        <Text style={type.t7}>{d.minTemp}°</Text>
+        <Text style={type.t7}>{tempText(d.minTemp)}</Text>
         {" / "}
-        <Text style={[type.t6, s.strong]}>{d.maxTemp}°</Text>
+        <Text style={[type.t6, s.strong]}>{tempText(d.maxTemp)}</Text>
       </Text>
     </View>
   );
