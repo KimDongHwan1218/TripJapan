@@ -19,6 +19,7 @@ import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { errorText } from "@/utils/korean";
+import { authFetch } from "@/utils/authFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -47,7 +48,11 @@ export default function TripReviewComposeScreen() {
   const navigation = useNavigation<NavProp>();
   const insets = useSafeAreaInsets();
   const { trips, tripsState, loadTrips } = useTrip();
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, refreshAccessToken } = useAuth();
+  // 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch) — 예전엔 맨 fetch라, 며칠 만에 연 앱에서 시작 때 백그라운드
+  // 갱신이 잠든 서버 때문에 늦으면 만료 토큰으로 나가 장소 목록은 '불러오지 못했어요', 게시는 "만료된 토큰" 오류만 떴고
+  // 다시 눌러도 같았음(2026-12-20 버그 찾기 15차 — 일반 글쓰기 usePostCreate는 고쳤는데 여행후기는 그대로였음)
+  const send = (url: string, init: RequestInit) => authFetch(url, init, { token: accessToken }, refreshAccessToken);
   const { showToast } = useToast();
 
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
@@ -77,9 +82,7 @@ export default function TripReviewComposeScreen() {
     setPlacesLoading(true);
     setPlacesError(false);
     try {
-      const res = await fetch(`${API_BASE}/trips/${trip.id}/visited-places`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await send(`${API_BASE}/trips/${trip.id}/visited-places`, {});
       // 서버 오류·401도 예전엔 []로 바꿔 "일정에 등록된 장소가 없어요"로 보였음 → 실패는 실패로
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -119,9 +122,9 @@ export default function TripReviewComposeScreen() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/community/posts`, {
+      const res = await send(`${API_BASE}/community/posts`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: Number(user.id),
           category: "review",
