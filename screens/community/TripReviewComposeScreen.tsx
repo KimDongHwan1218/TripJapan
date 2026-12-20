@@ -12,7 +12,7 @@ import { spacing } from "@/styles/spacing";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import { getTripPhase, localDay } from "@/domain/tripPhase";
+import { isInTripReviewWindow, localDay } from "@/domain/tripPhase";
 import { CITY_META } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import Spinner from "@/components/ui/Spinner";
@@ -22,7 +22,6 @@ import { errorText } from "@/utils/korean";
 import { authFetch } from "@/utils/authFetch";
 
 const API_BASE = ENV.API_BASE_URL;
-const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 type VisitedPlace = {
   id: number;
@@ -63,13 +62,8 @@ export default function TripReviewComposeScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const eligibleTrips = useMemo(() => {
-    return trips.filter((t) => {
-      const phase = getTripPhase(t);
-      return (
-        phase.status === "POST" &&
-        Date.now() - new Date(t.end_date).getTime() < TRIP_REVIEW_WINDOW_MS
-      );
-    });
+    // 일정 화면의 리뷰 목록과 같은 기준(domain) — 예전엔 UTC 자정으로 따로 재서 시간대에 따라 몇 시간 어긋났음
+    return trips.filter((t) => isInTripReviewWindow(t));
   }, [trips]);
 
   // 요청 번호 — 여행 칩을 빨리 바꿔 누르면 먼저 고른 여행의 늦은 응답이 나중 것을 덮어서, B 여행을 골랐는데

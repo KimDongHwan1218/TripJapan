@@ -4,7 +4,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view";
 import { useTrip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { getTripPhase, localDay } from "@/domain/tripPhase";
+import { getTripPhase, isInTripReviewWindow, localDay } from "@/domain/tripPhase";
 import { groupSchedulesByDay } from "@/domain/schedule";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
@@ -24,7 +24,6 @@ type DaySchedule = {
 
 type NavProp = NativeStackNavigationProp<ScheduleStackParamList>;
 
-const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 여행 종료 후 7일 이내에만 방문 장소 리뷰쓰기 노출
 
 export default function SchedulingScreenContainer() {
   const navigation = useNavigation<NavProp>();
@@ -66,9 +65,7 @@ export default function SchedulingScreenContainer() {
     if (activeTrip) return null;
     // 서버 목록은 시작일 오름차순이라 find는 '가장 오래된' 여행을 골랐음 — 일주일 안에 짧은 여행을 두 번 다녀오면
     // 방금 다녀온 여행 대신 그 전 여행의 장소가 리뷰 목록에 떴음 → 끝난 날이 가장 늦은 여행. 날짜는 기기 자정 기준(localDay)
-    const ended = trips.filter(
-      (t) => getTripPhase(t).status === "POST" && Date.now() - localDay(t.end_date).getTime() < TRIP_REVIEW_WINDOW_MS
-    );
+    const ended = trips.filter((t) => isInTripReviewWindow(t));
     if (ended.length === 0) return null;
     return ended.reduce((a, b) => (localDay(b.end_date).getTime() > localDay(a.end_date).getTime() ? b : a));
   }, [trips, activeTrip]);

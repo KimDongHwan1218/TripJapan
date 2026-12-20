@@ -53,3 +53,12 @@ export function pickClosestUpcomingTrip(trips: Trip[], now = new Date()): Trip |
   if (candidates.length === 0) return null;
   return [...candidates].sort((a, b) => localDay(a.start_date).getTime() - localDay(b.start_date).getTime())[0];
 }
+
+// 끝난 여행의 방문 장소 리뷰를 받는 기간 — 마지막 날(기기 자정)부터 7일. 일정 화면은 localDay로, 여행후기 쓰기는
+// new Date(end_date)(UTC 자정)로 따로 재서 한국에선 후기 쓰기만 9시간 더 열려 있고, UTC 서쪽(미국 등)에선 8시간 먼저 닫혀
+// 일정 화면엔 리뷰 목록이 있는데 여행후기 쓰기엔 그 여행이 없었음(2026-12-20 버그 찾기 21차) → 두 화면이 이 함수 하나를 씀
+export const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+export function isInTripReviewWindow(trip: Trip, now = new Date()): boolean {
+  if (getTripPhase(trip, now).status !== "POST") return false;
+  return now.getTime() - localDay(trip.end_date).getTime() < TRIP_REVIEW_WINDOW_MS;
+}

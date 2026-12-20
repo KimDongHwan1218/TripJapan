@@ -1,4 +1,4 @@
-import { getTripPhase, pickClosestUpcomingTrip } from "@/domain/tripPhase";
+import { getTripPhase, isInTripReviewWindow, pickClosestUpcomingTrip } from "@/domain/tripPhase";
 import type { Trip } from "@/contexts/TripContext";
 
 // 기기 시간대가 UTC보다 서쪽(미국 등)이면 "2026-12-10"을 UTC 자정으로 읽어 현지 전날(12/9 16시)이 되고,
@@ -46,5 +46,20 @@ describe("pickClosestUpcomingTrip", () => {
   it("여행이 없거나 다 끝났으면 null", () => {
     expect(pickClosestUpcomingTrip([], new Date(2026, 11, 12))).toBeNull();
     expect(pickClosestUpcomingTrip([t(1, "2026-12-01", "2026-12-03")], new Date(2026, 11, 12))).toBeNull();
+  });
+});
+
+// 리뷰 기간은 마지막 날 기기 자정부터 7일 — 일정 화면·여행후기 쓰기가 같은 기준(21차: 후기 쓰기만 UTC 자정으로 재서 어긋났음)
+describe("isInTripReviewWindow", () => {
+  const t = trip("2026-12-10", "2026-12-12");
+  it("여행 중(마지막 날 저녁)엔 아직 아님", () => {
+    expect(isInTripReviewWindow(t, new Date(2026, 11, 12, 23, 0))).toBe(false);
+  });
+  it("끝난 다음 날 아침부터 열림", () => {
+    expect(isInTripReviewWindow(t, new Date(2026, 11, 13, 0, 30))).toBe(true);
+  });
+  it("마지막 날 자정 + 7일 직전까지 열려 있고 그 뒤 닫힘(시간대와 무관)", () => {
+    expect(isInTripReviewWindow(t, new Date(2026, 11, 18, 23, 59))).toBe(true);
+    expect(isInTripReviewWindow(t, new Date(2026, 11, 19, 0, 0))).toBe(false);
   });
 });
