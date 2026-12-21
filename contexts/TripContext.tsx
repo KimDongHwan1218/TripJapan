@@ -165,19 +165,39 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const tripsEditSeq = useRef(0);
   // 지금 받는 중인 상세의 여행 id — 아래 deleteTrip 참고
   const loadingTripId = useRef<number | null>(null);
+  // 일정 쓰기(추가·수정·삭제·순서) 시작 횟수와 진행 중 개수. 앱 시작·복귀 때 조용히 받는 상세(잠든 서버면 30~60초)가 보낸 뒤에
+  // 일정을 고치면, 고치기 전 일정을 들고 늦게 와 방금 추가한 장소가 화면에서 사라지고(서버엔 있어 다시 추가하면 중복)
+  // 끌어 옮긴 순서가 원래대로 튀었음(28차 버그 찾기) → 그런 응답은 보던 여행의 일정만 버리고 다음 복귀·탭 진입 때 다시 받음
+  const schedWriteSeq = useRef(0);
+  const schedWritesPending = useRef(0);
+  const trackWrite = async <T,>(run: () => Promise<T>): Promise<T> => {
+    schedWriteSeq.current++;
+    schedWritesPending.current++;
+    try {
+      return await run();
+    } finally {
+      schedWritesPending.current--;
+    }
+  };
   const loadTripFull = useCallback(async (tripId: number, opts?: { silent?: boolean }) => {
     const my = ++loadSeq.current;
     loadingTripId.current = tripId;
     if (!opts?.silent) setActiveTripState({ status: "loading", data: null });
     const used = tokenRef.current;
+    const writes = schedWriteSeq.current;
+    const pendingAtSend = schedWritesPending.current;
     try {
       const res = await axios.get(`${API_BASE}/trips/${tripId}/full`, { headers: headers() });
       if (my !== loadSeq.current) return;
       const { trip, trip_days, schedules } = res.data;
+      // 위 schedWriteSeq 참고 — 보내기 전·후에 이 여행 일정을 고쳤으면 기기 쪽 일정이 더 새것
+      const stale =
+        activeTripRef.current?.id === tripId && (writes !== schedWriteSeq.current || pendingAtSend > 0);
 
       setActiveTrip(trip);
       setTripDays(trip_days);
-      setSchedules(schedules);
+      if (stale) syncFailed.current = true;
+      else setSchedules(schedules);
 
       setActiveTripState({ status: "success", data: trip });
     } catch (e) {
@@ -300,7 +320,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     return newTrip;
   };
 
-  const addSchedule = async (tripdayid: number, payload: any) => {//trip은 activeTrip
+  const addSchedule = (tripdayid: number, payload: any) => trackWrite(async () => {//trip은 activeTrip
     try {
       const res = await withAuth((h) => axios.post(`${API_BASE}/schedules`, {
         trip_day_id: tripdayid,
@@ -312,9 +332,9 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       console.error("스케줄 추가 실패", e?.response?.data ?? e?.message);
       throw e;
     }
-  };
+  });
 
-  const updateSchedule = async (scheduleid: number, payload: any) => {
+  const updateSchedule = (scheduleid: number, payload: any) => trackWrite(async () => {
     try {
       const res = await withAuth((h) => axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: h }));
       // 서버는 { message, schedule }을 돌려줌 — res.data를 그대로 넣으면 일정 한 칸이 깨짐
@@ -326,13 +346,17 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       console.error("스케줄 수정 실패", e);
       throw e;
     }
-  };
+  });
 
   // 드래그한 순서 저장. 화면은 바로 바꾸고 서버에 저장, 실패하면 되돌림.
   // 예전엔 편집 화면 상태에만 있어서 일정 화면으로 돌아가면 시간순으로 초기화됨(2026-11-26 박현욱 제보)
   // 같은 날을 연달아 옮기면 마지막 저장만 실패 시 되돌림 — 앞 요청이 늦게 실패해 뒤에 옮긴 순서까지 되돌리지 않게
   const reorderSeq = useRef(new Map<number, number>());
-  const reorderSchedules = async (tripDayId: number, ids: number[]) => {
+  // 같은 날 순서 저장은 앞 요청이 끝난 뒤에 보냄. 연달아 두 번 끌면 두 요청이 동시에 서버로 가는데, 서버는 일정마다 sort_order를
+  // 따로 update(Promise.all)라 두 요청의 update가 섞이거나 앞 요청이 나중에 처리돼, 화면은 마지막 순서인데 서버엔 앞 순서·뒤섞인
+  // 순서가 남았음 — 다시 들어오면 순서가 바뀌어 있음(28차 버그 찾기)
+  const reorderChain = useRef(new Map<number, Promise<unknown>>());
+  const reorderSchedules = (tripDayId: number, ids: number[]) => {
     const before = schedulesRef.current;
     const my = (reorderSeq.current.get(tripDayId) ?? 0) + 1;
     reorderSeq.current.set(tripDayId, my);
@@ -340,14 +364,20 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       const rank = new Map(ids.map((id, i) => [id, i]));
       return prev.map((s) => (rank.has(s.id) ? { ...s, sort_order: rank.get(s.id)! } : s));
     });
-    try {
-      await withAuth((h) => axios.patch(`${API_BASE}/schedules/reorder`, { trip_day_id: tripDayId, ids }, { headers: h }));
-    } catch (e: any) {
-      console.error("순서 저장 실패", e?.response?.data ?? e?.message);
-      // 목록 통째(before)가 아니라 옮긴 일정의 순서만 되돌림 — 그사이 추가·수정한 일정이 사라지지 않게(domain/schedule)
-      if (reorderSeq.current.get(tripDayId) === my) setSchedules((prev) => restoreSortOrder(prev, before, ids));
-      throw e;
-    }
+    const prevSave = reorderChain.current.get(tripDayId) ?? Promise.resolve();
+    const save = trackWrite(async () => {
+      await prevSave.catch(() => {});
+      try {
+        await withAuth((h) => axios.patch(`${API_BASE}/schedules/reorder`, { trip_day_id: tripDayId, ids }, { headers: h }));
+      } catch (e: any) {
+        console.error("순서 저장 실패", e?.response?.data ?? e?.message);
+        // 목록 통째(before)가 아니라 옮긴 일정의 순서만 되돌림 — 그사이 추가·수정한 일정이 사라지지 않게(domain/schedule)
+        if (reorderSeq.current.get(tripDayId) === my) setSchedules((prev) => restoreSortOrder(prev, before, ids));
+        throw e;
+      }
+    });
+    reorderChain.current.set(tripDayId, save);
+    return save;
   };
 
   const deleteTrip = async (tripId: number) => {
@@ -386,7 +416,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const deleteSchedule = async (scheduleid: number) => {
+  const deleteSchedule = (scheduleid: number) => trackWrite(async () => {
     try {
       await withAuth((h) => axios.delete(`${API_BASE}/schedules/${scheduleid}`, { headers: h }));
       setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
@@ -401,7 +431,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       console.error("스케줄 삭제 실패", e);
       throw e; // 화면이 실패를 알 수 있게(삭제 실패 알림이 한 번도 안 떴음)
     }
-  };
+  });
 
   // 앱 시작(또는 로그인한 사용자 변경) 시: 저장해 둔 여행을 먼저 보여주고, 목록과 (저장된) 상세를 동시에 새로 받음
   useEffect(() => {
