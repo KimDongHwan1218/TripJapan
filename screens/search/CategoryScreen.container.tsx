@@ -101,6 +101,8 @@ export default function CategoryScreenContainer() {
       cat={cat}
       input={input}
       autoFocus={!!autoFocusSearch}
+      paramsKey={paramsKey}
+      openSearch={!!autoFocusSearch || !!initialQuery}
       headline={(query ? `'${query}' ${count}` : `${area} ${count}`).trim()}
       title={title}
       showRedo={moved}
