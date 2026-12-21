@@ -8,6 +8,16 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 날짜·시간대 경계 (2026-12-21 버그 찾기 28차 B)
+
+고친 것: **니루톡 글·댓글 시각이 한국 폰에서 9시간 밀림**. 서버 DB `posts`·`comments`의 `created_at`이 timestamp without time zone이라 `"2026-12-10T15:07:01.690403"`처럼 시간대 없이 UTC로 옴(실서버 /community/posts 응답과 글 사진 파일 이름의 Date.now()를 대조해 UTC 확인). `new Date()`는 이걸 기기 현지 시각으로 읽어, 한국 폰에선 방금 쓴 글·댓글이 "9시간 전", 하루 넘은 글 날짜도 9시간 앞당겨 보였음(CI 에뮬레이터는 UTC라 안 드러남). → `domain/serverTime.ts` `parseServerTime`(시간대 표시 없으면 UTC로)을 목록 `timeAgo`(sections/shared.tsx)·글 상세 `formatRelativeDate`(TaviTalkPostDetailView.tsx)에 씀. 테스트 `__tests__/domain/serverTime.test.ts`(Seoul·LA·UTC에서 통과).
+
+문제없던 것: tripPhase·D-day·여행 기록 D-숫자·리뷰 기간(localDay, 56회차·21차에 고친 그대로), scheduleStatus 오늘·다음 갈 곳(ymd 기기 날짜), 여행 만들기 달력(minDate·기간 표시·박수 — 로컬 날짜·Date.UTC 일수, 월말·연말·윤년 안전), 날씨 날짜 축(서버 Asia/Tokyo 날짜, 요일은 로컬 `T00:00:00`), 장소 리뷰 7일 수정 제한(place_reviews는 timestamptz), 이벤트 마감 D-숫자(timestamptz), 최근 번역 오늘/어제(기기 날짜), 서머타임 하루 23·25시간(round).
+
+결재 전 제안만:
+1. 해외 로밍(폰 시간대 ≠ +9)에서 '오늘'은 폰 날짜 기준 — 미국 시간대 폰은 일본 날짜보다 하루 늦게 여행 중으로 바뀜. 일본 여행 앱이라 '오늘'을 Asia/Tokyo로 고정할지 기획 결정(ymd·localDay·getTripPhase 전체에 걸림). 영향: 작다(한국·일본 폰은 같은 날짜).
+2. 서버 쪽 근본 해결은 posts·comments(·profiles·users) `created_at`을 timestamptz로 바꾸는 마이그레이션(`ALTER ... TYPE timestamptz USING created_at AT TIME ZONE 'UTC'`). 그러면 앱의 parseServerTime은 그대로 둬도 무해. 영향: 작다.
+
 ## 22~26차 수정 교차 검토 (2026-12-21 오토파일럿 01:34 회차, 27차)
 
 하위 에이전트가 0440849·972747a·baf31fa·30465ce·0cda382를 읽기만 하고 검토 → 요청 폭주·무한 반복은 없음. 고친 것(27차 커밋):
