@@ -68,6 +68,10 @@ type Props = {
   cat: string;
   input: string;
   autoFocus: boolean;
+  /** 들어온 값(종류·검색어·도시)이 바뀌면 달라지는 키 — 같은 화면이 새 값으로 다시 쓰일 때 검색창 펼침을 새로 정함 */
+  paramsKey: string;
+  /** 검색창을 펼친 채로 시작할지(검색으로 들어왔거나 검색어를 들고 옴) */
+  openSearch: boolean;
   headline: string;
   // 들어온 타일 이름("맛집") — 위 SubTop 제목
   title: string;
@@ -119,7 +123,14 @@ export default function CategoryScreenView(p: Props) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
   // 검색은 제목 줄 오른쪽 돋보기로 펼침(와이어프레임 ③ 위 줄은 뒤로 + 제목). 검색어를 들고 왔거나 검색으로 들어오면 처음부터 펼침
-  const [searching, setSearching] = useState(p.autoFocus || !!p.input);
+  const [searching, setSearching] = useState(p.openSearch);
+  // 이 화면이 스택에 있는 채로 홈 '더보기'가 새 종류로 다시 쓰면(container의 paramsKey 처리) 검색어는 비워지는데
+  // 펼친 검색창은 그대로라, 제목('카페') 대신 빈 검색칸이 남았음(29차 버그 찾기) → 들어온 값이 바뀌면 다시 정함
+  const [seenKey, setSeenKey] = useState(p.paramsKey);
+  if (seenKey !== p.paramsKey) {
+    setSeenKey(p.paramsKey);
+    setSearching(p.openSearch);
+  }
   const key = useCallback((x: Place) => String(x.id), []);
   const { me, onOpen } = p;
   const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);

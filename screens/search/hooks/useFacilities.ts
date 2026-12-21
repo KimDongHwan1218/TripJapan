@@ -61,6 +61,9 @@ export function useFacilities(kind: string | null, center: MapCenter | null) {
     }
     let alive = true;
     setLoading(true);
+    // 받기 시작할 때 이전 실패를 지움 — 예전엔 성공해야만 풀려서, 실패 뒤 '다시 시도'·종류 바꾸기·지도 옮기기로 다시 받는 동안에도
+    // '불러오지 못했어요'가 그대로 떠 있었음(다른 종류를 눌러도 그 종류가 실패한 것처럼 보임, 29차 버그 찾기)
+    setError(false);
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`${API_BASE}/places/facilities?kind=${kind}&lat=${center.lat}&lng=${center.lng}&radius=${center.radius}`);
