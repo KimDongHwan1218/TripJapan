@@ -40,7 +40,9 @@ export default function SchedulingScreenContainer() {
     setCreateCity(city);
     navigation.setParams({ createCity: undefined, from: undefined } as any);
   }, [route.params?.createCity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips, resyncIfFailed } = useTrip();
+  // 오프라인으로 켠 뒤 저장본만 보이던 일정을, 네트워크가 돌아온 뒤 이 탭에 들어오면 다시 받음(실패했을 때만 — TripContext 참고)
+  useFocusEffect(resyncIfFailed);
   const { user, accessToken } = useAuth();
   const { showToast } = useToast();
 

@@ -8,6 +8,18 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 오프라인·서버 콜드스타트·푸시 알림 (2026-12-21 버그 찾기 25차)
+
+고친 것(design-loop): 오프라인으로 켜서 기기 저장본을 먼저 보인 뒤 받기가 실패하면 니루톡 목록·홈 미리보기가 당겨서 새로고침 전까지 옛 글(CommunityContext fetchPostsIfNeeded가 실패 상태면 다시 받기), 일정·여행 목록도 앱을 껐다 켜기 전까지 저장본 그대로(TripContext resyncIfFailed — 앱 복귀·일정 탭 진입 때 실패했을 때만 다시 받기).
+문제없던 것: 우리 서버 fetch·axios 90초 제한(콜드스타트보다 넉넉), 날씨 40초+직접 호출, 여행 경보·공지·애니 성지 실패 문구와 다시 시도, 로그인 폴링(일시 오류는 계속 폴링), 로그인·로그아웃 때 푸시 토큰 등록·해제 순서(serial).
+결재 전 제안만 — 코드는 안 바꿈.
+
+- 알림을 눌러 앱을 열어도 어느 화면으로도 안 감(`App.tsx` addNotificationResponseReceivedListener가 빈 함수, 앱이 꺼져 있을 때의 getLastNotificationResponseAsync도 없음). 관리자 사이트도 data를 안 보내서 지금은 '앱 열기'만 됨. 제안: data에 `{ screen: "NoticeDetail", id }` 같은 약속을 정하고 navigationRef로 이동(차가운 시작은 NavigationContainer onReady 뒤). 영향: 중간(기능 결정).
+- 오프라인에서 로그아웃하면 DELETE /push/token이 실패하고, 토큰이 지워져 다시 시도할 길이 없어 로그아웃한 폰으로 이전 계정 알림이 계속 감(`services/notifications.ts` doUnregister). 서버가 refreshToken을 거절해 생긴 자동 로그아웃도 만료 토큰이라 401로 같은 결과. 제안: 서버 DELETE를 토큰만으로(인증 없이, 토큰 모양 검사) 받거나, 앱이 '지울 토큰'을 남겨 다음 시작 때 다시 보냄. 영향: 작음~중간.
+- 일정 장소 번역(`utils/koreanize.ts`) 시간 제한 2.5초 — 서버가 자고 있으면 늘 시간 초과라 일본어 주소가 빈 칸으로 들어감. 의도된 선택(선택을 막지 않음)이지만 나중에 다시 번역하는 곳이 없음. 영향: 작음.
+- 공지사항 목록(`NoticeScreen.tsx`)은 기본 스피너라 잠든 서버에서 최대 90초 '다시 시도' 없이 돔(다른 화면은 Spinner onRetry 8초). 영향: 작음.
+- 홈 여행 카드는 앱 복귀(AppState)로만 다시 받음 — 앱 안에서 네트워크가 돌아오면 일정 탭에 들어가야 갱신. NetInfo를 붙이면 바로 가능(패키지 추가라 결정). 영향: 작음.
+
 ## 니루톡 글쓰기·글 검색·내 글·로그아웃/탈퇴 (2026-12-21 버그 찾기 24차)
 
 고친 것(design-loop): 여행후기 올린 뒤 '후기' 게시판에 안 보임(markAllStale 빠짐), 글 검색 결과에서 글을 지우거나 고치고 돌아오면 옛 결과가 남음(다시 받기).

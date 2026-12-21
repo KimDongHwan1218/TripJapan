@@ -210,7 +210,12 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
 
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
     if (stale.current.delete(category)) return fetchPosts(category);
-    if (stateByCategory[category]?.posts.length) return;
+    // 지난번 받기가 실패했으면(오프라인·잠든 서버) 목록이 있어도 다시 받음 — 예전엔 기기 저장본·'전체'에서 고른 글로
+    // 먼저 채운 뒤 실패하면 글이 '있다'고 보고 건너뛰어서, 네트워크가 돌아와도 당겨서 새로고침 전까지 니루톡 목록·홈 미리보기가
+    // 옛 글 그대로였음(실패 문구도 목록이 비었을 때만 보임, 2026-12-21 버그 찾기 25차). 받는 동안은 지금 목록을 그대로 보여 줌
+    const cur = stateByCategory[category];
+    if (cur?.error && !cur.loading) return fetchPosts(category);
+    if (cur?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
     // '전체' 첫 진입(앱 시작)은 기기 저장본을 먼저 보여 줌
     const seed = category === "전체" ? await readSavedAll() : (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useCallback, useRef, useState } from "react";
+import { AppState } from "react-native";
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { TripCity } from "@/constants/cities";
@@ -62,6 +63,7 @@ type TripContextType = {
 
   loadTrips: (opts?: { silent?: boolean }) => Promise<void>;
   loadTripFull: (tripId: number, opts?: { silent?: boolean }) => Promise<void>;
+  resyncIfFailed: () => void;
   setActiveTripById: (tripId: number) => Promise<void>;
 };
 
@@ -151,6 +153,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     authFailed.current = true;
     return false;
   };
+  // 저장본을 보여 준 채 조용히 받기(silent)가 네트워크 문제로 실패했는지 — 아래 resyncIfFailed 참고
+  const syncFailed = useRef(false);
   // 여행 목록을 기기에서 바꾼 횟수(만들기·복사·지우기). 목록 요청을 보낸 뒤 바뀌었으면 그 응답은 옛 목록 — 아래 loadTrips 참고
   const tripsEditSeq = useRef(0);
   // 지금 받는 중인 상세의 여행 id — 아래 deleteTrip 참고
@@ -172,6 +176,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       setActiveTripState({ status: "success", data: trip });
     } catch (e) {
       if (my === loadSeq.current && markAuth(e, used, () => loadTripFull(tripId, opts))) return;
+      if (opts?.silent && my === loadSeq.current && (e as any)?.response?.status !== 401) syncFailed.current = true;
       if (opts?.silent || my !== loadSeq.current) return;
       setActiveTripState({
         status: "error",
@@ -230,7 +235,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         if (session !== sessionRef.current) return;
         if (markAuth(e, used, () => loadTrips(opts))) return;
-        if (opts?.silent) return;
+        if (opts?.silent) {
+          if ((e as any)?.response?.status !== 401) syncFailed.current = true;
+          return;
+        }
         setTripsState({
           status: "error",
           data: null,
@@ -437,6 +445,25 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken]);
 
+  // 오프라인(지하철·비행기 모드)으로 앱을 켜면 저장본을 보여 준 채 조용히 받기가 실패하는데, 예전엔 그 뒤 다시 받는 곳이 없어
+  // (401만 토큰 바뀔 때 다시 받음) 네트워크가 돌아와도 앱을 껐다 켜기 전까지 다른 기기에서 고친 일정·새 여행이 안 보였음
+  // (화면엔 실패 표시도 없음, 2026-12-21 버그 찾기 25차) → 앱으로 돌아올 때(AppState active)·일정 탭에 들어올 때 한 번 더 조용히 받음.
+  // 실패한 적이 없으면 아무것도 안 함(탭 오갈 때마다 요청 X)
+  const resyncBusy = useRef(false);
+  const resyncIfFailed = useCallback(() => {
+    if (!syncFailed.current || resyncBusy.current || !tokenRef.current) return;
+    syncFailed.current = false;
+    resyncBusy.current = true;
+    const activeId = activeTripRef.current?.id;
+    Promise.all([loadTrips({ silent: true }), activeId != null ? loadTripFull(activeId, { silent: true }) : null]).finally(() => {
+      resyncBusy.current = false;
+    });
+  }, [loadTrips, loadTripFull]);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => st === "active" && resyncIfFailed());
+    return () => sub.remove();
+  }, [resyncIfFailed]);
+
   // 바뀔 때마다 기기에 저장(짧게 모아서) — 다음 실행 때 바로 보여줄 데이터
   useEffect(() => {
     if (!cacheKey || tripsState.status !== "success") return;
@@ -455,6 +482,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     if (!accessToken) {
       sessionRef.current++;
       loadSeq.current++; // 진행 중인 상세 요청(loadTripFull)도 버림
+      syncFailed.current = false; // 이전 계정의 실패로 다음 사람 화면을 다시 받지 않게
       setTrips([]);
       setTripsState({ status: "idle", data: null });
       setActiveTrip(null);
@@ -485,6 +513,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         reorderSchedules,
         loadTrips,
         loadTripFull,
+        resyncIfFailed,
         setActiveTripById,
       }}
     >
