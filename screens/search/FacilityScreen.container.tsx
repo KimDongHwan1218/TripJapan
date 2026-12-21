@@ -36,7 +36,9 @@ export default function FacilityScreenContainer() {
   const [picked, setPicked] = useState<string | null>(route.params?.kind ?? null);
   const kind = kinds?.find((k) => k.key === picked) ?? kinds?.[0] ?? null;
 
-  const startCity = (activeTrip?.city ?? "Tokyo") as TripCity;
+  // 서버는 여행 도시 값을 검사하지 않음 — 표(CITY_META)에 없는 도시면 아래 center에서 화면이 죽어서 허브·카테고리처럼 도쿄로(29차 버그 찾기)
+  const tripCity = activeTrip?.city as TripCity | undefined;
+  const startCity: TripCity = tripCity && CITY_META[tripCity] ? tripCity : "Tokyo";
   const [city, setCity] = useState<TripCity | null>(startCity);
   const [initialRegion] = useState(() => toRegion(CITY_META[startCity].center.lat, CITY_META[startCity].center.lng));
   const [center, setCenter] = useState<MapCenter>({ lat: initialRegion.latitude, lng: initialRegion.longitude, radius: radiusOf(initialRegion) });
