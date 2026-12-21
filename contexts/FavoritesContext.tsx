@@ -50,6 +50,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const serverLoadedFor = useRef<string | number | null>(null);
   // 받는 동안 기기에서 누른 것(id → 넣은 장소 / null=뺌). 받는 중이 아니면 null
   const pendingOps = useRef<Map<number, FavoritePlace | null> | null>(null);
+  const pendingFor = useRef<string | number | null>(null); // 위 기록이 누구 것인지(다른 계정 목록에 섞이지 않게)
   const [loadState, setLoadState] = useState<FavoritesContextType["loadState"]>("idle");
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => {
@@ -62,6 +63,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     if (!user && lastUserId.current != null) {
       lastUserId.current = null;
       serverLoadedFor.current = null;
+      pendingOps.current = null;
       setFavorites([]);
       AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
       return;
@@ -82,7 +84,12 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       return [...added, ...rest];
     };
     const load = async () => {
-      pendingOps.current = new Map();
+      // 앞선 받기가 끝나기 전에 다시 받게 되면(시작 때 백그라운드 갱신으로 토큰이 바뀌는 경우 — 잠든 서버면 흔함)
+      // 예전엔 여기서 기록을 새로 비워, 그 사이 누른 하트가 사라지고 늦게 온 목록이 하트를 껐음(23차 버그 찾기)
+      // → 같은 사용자면 이어서 씀. 기록은 받기가 실제로 끝났을 때(alive)만 비워짐
+      const uid = user?.id ?? null;
+      if (!pendingOps.current || pendingFor.current !== uid) pendingOps.current = new Map();
+      pendingFor.current = uid;
       if (user && accessToken) {
         setLoadState("loading");
         try {

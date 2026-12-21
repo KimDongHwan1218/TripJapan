@@ -60,7 +60,7 @@ function NotifRow({
 
 export default function NotificationSettingsScreen() {
   const [settings, setSettings] = useState<NotifSettings>(DEFAULT);
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, refreshAccessToken } = useAuth();
   // 휴대폰(OS) 알림 권한 — 여기서 앱 스위치를 켜도 OS에서 꺼져 있으면 아무것도 안 옴(정보 구조 점검 2026-12-03 ia-audit 알림 설정).
   // 설정 앱에 다녀오면 바로 다시 확인(AppState active)
   const [osOff, setOsOff] = useState(false);
@@ -73,7 +73,7 @@ export default function NotificationSettingsScreen() {
   const checkOs = useCallback(() => {
     Notifications.getPermissionsAsync()
       .then((p) => {
-        if (p.granted && wasOff.current && accessToken) void syncPushTokenSilently(accessToken);
+        if (p.granted && wasOff.current && accessToken) void syncPushTokenSilently(accessToken, refreshAccessToken);
         wasOff.current = !p.granted;
         setOsOff(!p.granted);
         setCanAsk(!p.granted && p.canAskAgain);
@@ -107,12 +107,12 @@ export default function NotificationSettingsScreen() {
 
     // 푸시를 끄면 서버에서 이 폰 토큰도 지움(안 지우면 꺼 둔 폰으로 알림이 계속 감, 20회차 #147)
     if (key === "push" && !value) {
-      void unregisterPushToken(accessToken); // 기다리지 않음(잠든 서버)
+      void unregisterPushToken(accessToken, refreshAccessToken); // 기다리지 않음(잠든 서버)
     }
     if (key === "push" && value && user && accessToken) {
       const granted = await requestNotificationPermission();
       if (granted) {
-        await registerPushToken(accessToken);
+        await registerPushToken(accessToken, refreshAccessToken);
       } else {
         const denied = { ...next, push: false };
         setSettings(denied);

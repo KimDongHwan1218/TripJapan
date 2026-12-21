@@ -35,8 +35,9 @@ export default function NoticeDetailScreen() {
         if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
         if (!alive) return;
-        if (data.content) setContent(data.content);
-        else setFailed(true);
+        // 본문이 빈 공지(제목만 있는 공지)도 서버는 200으로 줌 — 예전엔 이걸 실패로 봐서 '불러오지 못했어요'와
+        // 다시 시도만 끝없이 떴음(23차 버그 찾기) → 받았으면 빈 본문 그대로
+        setContent(typeof data?.content === "string" ? data.content : "");
       } catch {
         if (alive) setFailed(true);
       } finally {

@@ -120,7 +120,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (savedUser && savedAccess) {
           setUser(JSON.parse(savedUser));
           setAccessToken(savedAccess);
-          void syncPushTokenSilently(savedAccess); // 권한이 이미 있을 때만, 창 없이(#147)
+          void syncPushTokenSilently(savedAccess, refreshAccessToken); // 만료 토큰이면 진행 중 갱신을 같이 기다려 다시 보냄. 권한이 이미 있을 때만, 창 없이(#147)
           // 저장된 토큰으로 일단 화면부터 띄우고, 갱신은 백그라운드에서 조용히 진행.
           // 예전엔 이 갱신이 끝날 때까지 스플래시에서 기다렸는데, 백엔드가 콜드스타트
           // 상태(무료 서버 슬립)면 이 요청 하나 때문에 앱이 30~60초씩 안 뜨는 문제가 있었음.
