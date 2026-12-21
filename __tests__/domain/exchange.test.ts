@@ -30,6 +30,10 @@ describe("parseAmountInput 붙여넣기", () => {
     expect(parseAmountInput("¥３,０００")).toBe(3000);
     expect(parseAmountInput("１２８０．５")).toBe(1280);
   });
+  it("숫자 앞의 마침표는 소수점이 아님", () => {
+    expect(parseAmountInput("Approx. ¥3,000")).toBe(3000);
+    expect(parseAmountInput("約．３，０００円")).toBe(3000);
+  });
 });
 
 describe("swapInput", () => {

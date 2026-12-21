@@ -12,12 +12,16 @@ import { ENV } from "@/config/env";
 import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
 import EmptyState from "@/components/ui/EmptyState";
+import { parseServerTime } from "@/domain/serverTime";
 
 type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 
 function formatDate(dateStr: string) {
   try {
-    const d = new Date(dateStr);
+    // 글 created_at은 시간대 없는 UTC — new Date로 읽으면 한국 폰에서 9시간 앞당겨져 오전 9시 전 글이 전날로 보임(domain/serverTime, 30차)
+    const t = parseServerTime(dateStr);
+    if (Number.isNaN(t)) return "";
+    const d = new Date(t);
     return d.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" }).replace(". ", ".").replace(".", "");
   } catch {
     return "";

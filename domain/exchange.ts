@@ -10,7 +10,8 @@ export const MAX_AMOUNT_DIGITS = 12;
 // 일본 쇼핑 사이트 가격("¥３,０００" 전각 숫자)은 숫자가 하나도 없다고 0이 됐음 → 전각 숫자·소수점을 반각으로 바꿔 읽음.
 export function parseAmountInput(text: string): number {
   const half = text.replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-  const digits = half.split(".")[0].replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "").slice(0, MAX_AMOUNT_DIGITS);
+  // 소수점은 첫 숫자 뒤에서만 끊음 — 앞에 마침표가 있는 붙여넣기("Approx. ¥3,000", "No.1 ¥1,980")가 0으로 읽혔음(30차)
+  const digits = half.replace(/^[^0-9]*/, "").split(".")[0].replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "").slice(0, MAX_AMOUNT_DIGITS);
   return Number(digits) || 0;
 }
 
