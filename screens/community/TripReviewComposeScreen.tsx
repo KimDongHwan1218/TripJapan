@@ -12,6 +12,7 @@ import { spacing } from "@/styles/spacing";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useCommunity } from "@/contexts/CommunityContext";
 import { isInTripReviewWindow, localDay } from "@/domain/tripPhase";
 import { CITY_META } from "@/constants/cities";
 import { ENV } from "@/config/env";
@@ -53,6 +54,7 @@ export default function TripReviewComposeScreen() {
   // 다시 눌러도 같았음(2026-12-20 버그 찾기 15차 — 일반 글쓰기 usePostCreate는 고쳤는데 여행후기는 그대로였음)
   const send = (url: string, init: RequestInit) => authFetch(url, init, { token: accessToken }, refreshAccessToken);
   const { showToast } = useToast();
+  const { markAllStale } = useCommunity();
 
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
   const [visitedPlaces, setVisitedPlaces] = useState<VisitedPlace[]>([]);
@@ -133,6 +135,9 @@ export default function TripReviewComposeScreen() {
         const body = await res.json().catch(() => null);
         throw new Error(body?.message ?? "여행후기 게시에 실패했어요.");
       }
+      // 받아 둔 게시판 목록(특히 '후기')도 다음에 열 때 새로 — 일반 글쓰기(PostCreate)만 하고 여기선 빠져서,
+      // 후기 게시판을 보다가 후기를 올리고 돌아오면 방금 올린 후기가 안 보였음(버그 찾기 24차)
+      markAllStale();
       showToast("여행후기가 등록됐어요.", "success");
       navigation.navigate("CommunityScreen", { fromCreate: true });
     } catch (err: any) {

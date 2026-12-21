@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ENV } from "@/config/env";
 import type { Post } from "@/contexts/CommunityContext";
@@ -20,6 +20,21 @@ export default function PostSearchScreenContainer() {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
+
+  // 결과에서 글을 열어 지우거나 고치고 돌아와도 결과를 다시 안 받아서, 지운 글이 남아 누르면 오류·고친 제목은 옛것이었음
+  // (버그 찾기 24차 — 내 글 화면은 2026-12-03에 같은 방식으로 고침) → 두 번째 포커스부터 같은 검색어로 다시 받음.
+  // 받는 동안 지금 결과는 그대로 두고 위에 작은 스피너만(뷰의 ListHeader)
+  const [reloadKey, setReloadKey] = useState(0);
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      setReloadKey((k) => k + 1);
+    }, [])
+  );
 
   useEffect(() => {
     const term = query.trim();
@@ -57,7 +72,7 @@ export default function PostSearchScreenContainer() {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, reloadKey]);
 
   return (
     <PostSearchView
