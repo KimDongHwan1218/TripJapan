@@ -8,6 +8,16 @@
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
 
+## 28·29차 교차 검토·애니 성지 상세·프로필 고치기 (2026-12-21 버그 찾기 30차)
+
+고친 것(design-loop, 결재 #306): 환율 붙여넣기 앞에 마침표가 있으면 0("Approx. ¥3,000" — 29차가 만든 것), 인기글 날짜 9시간 밀림(28차에서 빠진 HotPostsScreen, 지금은 들어가는 길 없음), 애니 성지 '출처 보기'가 주소 두 개 붙은 성지 11곳에서 안 열림(useAnimeSpots firstUrl).
+보고만:
+- 서버 scripts/importAnimePilgrimage.js:47 — 원본 '발견출처'의 " ; "로 붙은 주소를 나눠 넣기(syncAnimePlaces.js sources도 같음). 앱은 첫 주소만 씀. 영향 작다.
+- contexts/TripContext.tsx — 일정 쓰기 axios에 timeout 없음 → 응답 없이 걸린 쓰기가 있으면 그동안 조용한 상세가 전부 '오래된 응답'으로 버려짐. timeout 15초 제안. 영향 중간.
+- 같은 날 순서 저장 1·2번이 둘 다 실패하면 화면은 1번 순서, 서버는 원래 순서(28차 전부터). 영향 작다.
+- CategoryScreen.container.tsx:48 — paramsKey에 autoFocusSearch 없음(같은 종류·검색어로 '검색으로 열기'만 바뀌면 펼침 안 바뀜). 영향 작다.
+- 프로필 닉네임: 이미 20자 넘는 이름(구글 실명)이면 Android maxLength와 상태가 어긋날 수 있음 — 처음 값을 20자로 자를지 정하기, 실기기 확인. 키보드 열릴 때 아래 고정 저장 버튼 위치도 실기기 확인.
+
 ## 환율·날씨 상세 (2026-12-21 버그 찾기 29차 C)
 
 범위: 와이어프레임 ⑩ 환율(`ExchangeRateDetailScreen.container`·`.view`, `hooks/useExchangeRate.ts`, `domain/exchange.ts`)과 ⑨ 날씨 상세(`WeatherDetailScreen.container`·`.view`, `domain/weather.ts`, `utils/weatherApi.ts`).
