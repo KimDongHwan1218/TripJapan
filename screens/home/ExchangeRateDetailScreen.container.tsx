@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 import ExchangeRateDetailView from "./ExchangeRateDetailScreen.view";
-import { convertAmount, parseAmountInput } from "@/domain/exchange";
+import { convertAmount, parseAmountInput, swapInput } from "@/domain/exchange";
 
 // 환율 상세 — 데이터·계산은 여기, 배치는 view(와이어프레임 ⑩ 「환율 L2 · 계산기 먼저」, 2026-12-17).
 // 예전 위계: "1일본 엔 당 N원 입니다"(가장 큼, 홈은 100엔 기준인데 여기만 1엔) → 전일 대비 → 계산기(기본값 1엔, 결과 소수 둘째 자리).
@@ -21,10 +21,10 @@ export default function ExchangeRateDetailContainer() {
 
   // 바꿀 때 지금 결과를 새 입력으로 — "3,000엔이면 몇 원" 다음에 바로 반대로 확인
   // 결과가 0.5 미만(원 → 엔에서 4원 이하 등)이면 반올림하면 0이라, 예전엔 입력이 "0"으로 바뀌어 바꾼 뒤 결과도 0이 됐음
-  // (친 금액이 사라짐) → 그때는 입력을 그대로 두고 방향만 바꿈
+  // (친 금액이 사라짐) → 그때는 입력을 그대로 두고 방향만 바꿈. 12자리를 넘는 결과도 같음(domain/exchange swapInput)
   const swap = () => {
-    const next = out !== null ? Math.round(out) : 0;
-    if (amount > 0 && next > 0) setInput(String(next));
+    const next = swapInput(amount, out);
+    if (next !== null) setInput(next);
     setDir(dir === 0 ? 1 : 0);
   };
 

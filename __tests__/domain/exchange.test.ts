@@ -1,4 +1,4 @@
-import { convertAmount, MAX_AMOUNT_DIGITS, parseAmountInput } from "@/domain/exchange";
+import { convertAmount, MAX_AMOUNT_DIGITS, parseAmountInput, swapInput } from "@/domain/exchange";
 
 describe("parseAmountInput", () => {
   it("쉼표·빈칸을 빼고 정수로", () => {
@@ -18,6 +18,32 @@ describe("parseAmountInput", () => {
     const n = parseAmountInput(typed);
     expect(String(n)).toBe("9".repeat(MAX_AMOUNT_DIGITS));
     expect(Number.isSafeInteger(n)).toBe(true);
+  });
+});
+
+describe("parseAmountInput 붙여넣기", () => {
+  it("소수점 뒤는 버림(100배로 읽지 않게)", () => {
+    expect(parseAmountInput("1,280.50")).toBe(1280);
+    expect(parseAmountInput("1.5")).toBe(1);
+  });
+  it("전각 숫자(일본 사이트 가격)", () => {
+    expect(parseAmountInput("¥３,０００")).toBe(3000);
+    expect(parseAmountInput("１２８０．５")).toBe(1280);
+  });
+});
+
+describe("swapInput", () => {
+  it("결과를 반올림해 새 입력으로", () => {
+    expect(swapInput(3000, 27123.6)).toBe("27124");
+  });
+  it("입력이 없거나 결과가 0으로 반올림되면 그대로(null)", () => {
+    expect(swapInput(0, 0)).toBeNull();
+    expect(swapInput(4, 0.43)).toBeNull();
+    expect(swapInput(1000, null)).toBeNull();
+  });
+  it("12자리를 넘는 결과는 잘리지 않게 그대로(null)", () => {
+    expect(swapInput(999999999999, 9300000000000)).toBeNull();
+    expect(swapInput(100000000000, 930000000000)).toBe("930000000000");
   });
 });
 
