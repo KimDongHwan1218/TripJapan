@@ -20,6 +20,8 @@ export default function PostSearchScreenContainer() {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
+  // 마지막으로 결과를 받은 검색어 — 같은 검색어 다시 받기(포커스)가 실패하면 보던 결과를 비우지 않으려고(27차 검토)
+  const shownTerm = useRef<string | null>(null);
 
   // 결과에서 글을 열어 지우거나 고치고 돌아와도 결과를 다시 안 받아서, 지운 글이 남아 누르면 오류·고친 제목은 옛것이었음
   // (버그 찾기 24차 — 내 글 화면은 2026-12-03에 같은 방식으로 고침) → 두 번째 포커스부터 같은 검색어로 다시 받음.
@@ -40,6 +42,7 @@ export default function PostSearchScreenContainer() {
     const term = query.trim();
     const my = ++seq.current;
     if (term.length < MIN_LEN) {
+      shownTerm.current = null;
       setPosts([]);
       setLoading(false);
       setFailed(false);
@@ -60,9 +63,13 @@ export default function PostSearchScreenContainer() {
           .filter((p: any) => `${p.title ?? ""} ${p.content ?? ""}`.toLowerCase().includes(lower))
           .map((p: any) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));
         setPosts(list);
+        shownTerm.current = term;
         setFailed(false);
       } catch {
         if (my !== seq.current) return;
+        // 같은 검색어를 다시 받다(글 상세에서 돌아옴) 실패한 거면 보던 결과를 그대로 둠 — 24차에서 다시 받기를 넣은 뒤
+        // 지하철 등 오프라인에서 돌아오면 보던 결과가 통째로 사라지고 실패 문구로 바뀌었음(27차 검토)
+        if (shownTerm.current === term) return;
         // 앞 검색어 결과를 비움 — 안 비우면 목록이 있어 실패 문구(빈 목록 자리)가 안 보이고,
         // 옛 검색어 결과가 새 검색어 결과처럼 남았음(53회차 버그 찾기)
         setPosts([]);

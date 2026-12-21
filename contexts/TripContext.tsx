@@ -155,6 +155,12 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   };
   // 저장본을 보여 준 채 조용히 받기(silent)가 네트워크 문제로 실패했는지 — 아래 resyncIfFailed 참고
   const syncFailed = useRef(false);
+  // 응답이 없거나(오프라인) 5xx(잠든 서버)일 때만 다시 받을 실패로 셈 — 404(다른 기기에서 지운 여행) 등은 다시 받아도 같아서
+  // 앱 복귀·일정 탭마다 헛요청이 났음(27차 검토)
+  const isRetryable = (e: unknown) => {
+    const st = (e as any)?.response?.status;
+    return st == null || st >= 500;
+  };
   // 여행 목록을 기기에서 바꾼 횟수(만들기·복사·지우기). 목록 요청을 보낸 뒤 바뀌었으면 그 응답은 옛 목록 — 아래 loadTrips 참고
   const tripsEditSeq = useRef(0);
   // 지금 받는 중인 상세의 여행 id — 아래 deleteTrip 참고
@@ -176,7 +182,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       setActiveTripState({ status: "success", data: trip });
     } catch (e) {
       if (my === loadSeq.current && markAuth(e, used, () => loadTripFull(tripId, opts))) return;
-      if (opts?.silent && my === loadSeq.current && (e as any)?.response?.status !== 401) syncFailed.current = true;
+      if (opts?.silent && my === loadSeq.current && isRetryable(e)) syncFailed.current = true;
       if (opts?.silent || my !== loadSeq.current) return;
       setActiveTripState({
         status: "error",
@@ -236,7 +242,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         if (session !== sessionRef.current) return;
         if (markAuth(e, used, () => loadTrips(opts))) return;
         if (opts?.silent) {
-          if ((e as any)?.response?.status !== 401) syncFailed.current = true;
+          if (isRetryable(e)) syncFailed.current = true;
           return;
         }
         setTripsState({

@@ -94,7 +94,9 @@ async function doUnregister(accessToken: string | null, refresh: Refresh = noRef
   let token: string | null = null;
   try {
     token = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
-    if (!token || !accessToken) return;
+    if (!token) return;
+    // 로그인 토큰 없이 로그아웃된 경우(세션 거절·만료)도 로그인 없는 길로 나중에 지움(27차 검토)
+    if (!accessToken) return savePendingUnregister(token);
     const res = await authFetch(
       `${ENV.API_BASE_URL}/push/token`,
       { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) },
@@ -106,44 +108,47 @@ async function doUnregister(accessToken: string | null, refresh: Refresh = noRef
       await AsyncStorage.removeItem(PENDING_UNREGISTER_KEY);
     } else {
       console.warn("Push token removal failed:", res.status);
-      // 잠든 서버·일시 오류(5xx)면 다음 시작 때 다시 보냄. 4xx(만료 토큰 등)는 다시 보내도 같아서 남기지 않음
-      if (res.status >= 500) await savePendingUnregister(token, accessToken);
+      // 잠든 서버·일시 오류(5xx)면 다음 시작 때 다시 보냄. 4xx(만료 토큰 등)는 같은 요청을 다시 보내도 같아서
+      // 로그인 없이 지우는 길(release)로 다시 보냄 — 서버가 세션을 거절해 자동 로그아웃된 경우도 여기
+      await savePendingUnregister(token);
     }
   } catch (e) {
     console.warn("Push token removal failed:", e);
     // 오프라인에서 로그아웃하면 여기로 옴 — 예전엔 그냥 넘어가고 로그아웃이 토큰을 지워 다시 보낼 길이 없어,
-    // 로그아웃한 폰으로 이전 계정 알림이 계속 갔음(25차 버그 찾기) → '지울 토큰'과 그때의 로그인 토큰을 남겨 둠
-    if (token && accessToken) await savePendingUnregister(token, accessToken).catch(() => {});
+    // 로그아웃한 폰으로 이전 계정 알림이 계속 갔음(25차 버그 찾기) → '지울 알림 토큰'만 남겨 둠
+    if (token && accessToken) await savePendingUnregister(token).catch(() => {});
   }
 }
 
-// 못 지운 토큰 기록 — { token, accessToken }. 서버 DELETE가 로그인 토큰을 요구하고(routes/push.js requireAuth,
-// user_id까지 맞아야 지움) 로그아웃하면 기기의 로그인 토큰이 지워지므로, 그때의 토큰을 같이 남겨야 나중에 지울 수 있음
+// 못 지운 알림 토큰 기록 — { token, at }. 26차에선 그때의 로그인 토큰(7일짜리, API 전체 권한)까지 기기에 남겼는데,
+// 로그아웃하면 인증 정보가 지워진다는 기대와 어긋나서(27차 검토) 알림 토큰만 남기고 서버의 로그인 없는
+// POST /push/token/release(at 이전에 등록된 것만 지움)로 다시 지움. 30일이 지난 기록은 버림
 const PENDING_UNREGISTER_KEY = "push_unregister_pending";
-async function savePendingUnregister(token: string, accessToken: string): Promise<void> {
-  await AsyncStorage.setItem(PENDING_UNREGISTER_KEY, JSON.stringify({ token, accessToken }));
+const PENDING_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+async function savePendingUnregister(token: string): Promise<void> {
+  await AsyncStorage.setItem(PENDING_UNREGISTER_KEY, JSON.stringify({ token, at: new Date().toISOString() }));
 }
 
-// 앱 시작·로그인 때 못 지운 토큰을 다시 지움. 등록과 같은 줄(serial)에 세워, 같은 폰으로 새로 로그인해 등록하는 것보다 먼저 감.
-// authFetch가 아닌 그냥 fetch — authFetch는 401이면 저장된 accessToken으로 다시 보내는데, 그건 지금 로그인한
-// (다른) 계정 토큰이라 새 계정의 등록을 지울 수 있음. 서버는 user_id가 맞는 것만 지우므로 새 계정 등록은 안전
+// 앱 시작 때 못 지운 토큰을 다시 지움. 등록과 같은 줄(serial)에 세워, 같은 폰으로 새로 로그인해 등록하는 것보다 먼저 감.
+// 서버는 at 이후에 다시 등록된 줄(같은 폰으로 다시 로그인)은 지우지 않음
 export function retryPendingPushUnregister(): Promise<void> {
   return serial(async () => {
     try {
       const raw = await AsyncStorage.getItem(PENDING_UNREGISTER_KEY);
       if (!raw) return;
-      const pending = JSON.parse(raw) as { token?: string; accessToken?: string };
-      if (!pending?.token || !pending?.accessToken) {
-        await AsyncStorage.removeItem(PENDING_UNREGISTER_KEY);
+      const pending = JSON.parse(raw) as { token?: string; at?: string };
+      const at = pending?.at ? Date.parse(pending.at) : NaN;
+      if (!pending?.token || !Number.isFinite(at) || Date.now() - at > PENDING_MAX_AGE_MS) {
+        await AsyncStorage.removeItem(PENDING_UNREGISTER_KEY); // 26차 모양(로그인 토큰 포함) 기록도 여기서 지워짐
         return;
       }
-      const res = await fetch(`${ENV.API_BASE_URL}/push/token`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${pending.accessToken}` },
-        body: JSON.stringify({ token: pending.token }),
+      const res = await fetch(`${ENV.API_BASE_URL}/push/token/release`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: pending.token, before: pending.at }),
       });
-      // 성공·4xx(그 사이 토큰 만료 등 — 다시 보내도 같음)면 기록을 지움. 5xx면 다음 시작 때 또
-      if (res.status < 500) await AsyncStorage.removeItem(PENDING_UNREGISTER_KEY);
+      // 성공·400(모양 오류 — 다시 보내도 같음)이면 기록을 지움. 404(서버가 아직 이 길이 없음)·5xx면 다음 시작 때 또
+      if (res.ok || res.status === 400) await AsyncStorage.removeItem(PENDING_UNREGISTER_KEY);
       // PUSH_TOKEN_KEY는 건드리지 않음 — 그 사이 같은 폰으로 다시 로그인해 새 계정에 등록됐을 수 있음
     } catch (e) {
       console.warn("Pending push token removal failed:", e); // 아직 오프라인 — 기록을 남겨 다음에
