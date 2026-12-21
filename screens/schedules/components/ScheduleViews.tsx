@@ -28,7 +28,9 @@ const md = (x: string) => { const d = localDay(x); return `${d.getMonth() + 1}.$
 // 시간 열 폭 48(와이어프레임 .time). 시간 열은 항상 두고, 시간 없는 줄엔 연회색 '–'(다음 갈 곳이면 빨강 '다음')를 넣어 세로 정렬을 지킴.
 // 예전(46회차까지)엔 그날 시간이 하나도 없으면 열을 통째로 뺐는데, Day 칩을 바꿀 때마다 장소명 시작선·이동 구간 들여쓰기가
 // 왔다 갔다 하고 '다음' 표시도 이름 아래로 옮겨 다녀서 날마다 모양이 달랐음(47회차). 빈 48 칸 문제는 '–'로 채워 해결.
-// 순번 숫자는 지도 핀 번호와 겹쳐 보이지만 좌표 없는 일정이 섞이면 번호가 어긋나서(ScheduleMap 17회차 주석) 쓰지 않음
+// 시간 없는 줄은 '–' 대신 지도 핀과 같은 번호 원(2026-12-21 디자인 깎기 — 에뮬레이터에서 '–'만 세로로 서 있어 빈칸처럼 보였고,
+// 바로 위 지도엔 1·2 핀이 있는데 목록과 이어 주는 표시가 없었음). 좌표 없는 일정이 섞여도 번호가 어긋나지 않게
+// 지도에 numberOf로 '목록 순번'을 넘김(예전엔 지도가 좌표 있는 것만 1부터 세서 목록과 달라질 수 있어 번호를 안 썼음 — 17회차)
 const TIME_W = spacing.xxxl;
 // 작은 지도 높이 — 목록이 첫 화면에 4줄은 보이게(와이어프레임 120)
 const MAP_H = 120;
@@ -60,6 +62,8 @@ export function TripMap(p: TripMapProps) {
   const list = cur?.schedules ?? [];
   // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus) — 핀이 빠진 대신 시간 글자 색으로
   const states = cur ? scheduleItemStates(cur.day.date, list) : [];
+  // 지도 핀 번호 = 목록 순번(시간 없는 줄의 번호 원과 같은 숫자)
+  const pinNumber = (sc: Schedule) => list.findIndex((x) => x.id === sc.id) + 1;
   // 가볼 곳 사진 줄: 일정 아래에서 둘러보다 이 날에 담는 흐름(빈 날일수록 중요) — 와이어프레임 밖(첫 화면 아래)이라 그대로 둠
   const { places, openPlace } = useTaviPick(p.activeTrip.city);
   // 사진 있는 곳만(더미 dummy.image 주소는 photoUrl이 거름 — 39회차 회색 칸) — 사진 없는 곳까지 넣으면 큰 회색 칸에 아이콘만 줄지어 나왔음(38회차 CI ci_t3b_schedule_items).
@@ -90,7 +94,7 @@ export function TripMap(p: TripMapProps) {
         {/* 작은 지도: 스크롤 안이라 지도를 끌면 목록 스크롤과 다툼 → 손은 막고, 누르면 그날 편집 화면(큰 지도)으로 */}
         <Press onPress={edit} scaleTo={1} outerStyle={s.mapWrap} accessibilityLabel="지도 크게 보기">
           <View pointerEvents="none" style={s.map}>
-            <ScheduleMap ref={p.mapRef} schedules={p.mapSchedules} routePoints={p.routeInfo?.polylinePoints} city={p.activeTrip.city} height={MAP_H} fitPadding={FIT} />
+            <ScheduleMap ref={p.mapRef} schedules={p.mapSchedules} routePoints={p.routeInfo?.polylinePoints} city={p.activeTrip.city} height={MAP_H} fitPadding={FIT} numberOf={pinNumber} />
           </View>
         </Press>
         <View>
@@ -106,7 +110,15 @@ export function TripMap(p: TripMapProps) {
                 {/* 이동 구간이 붙는 쪽만 세로 여백을 2로 줄여 두 장소를 한 묶음으로. 예전엔 구간 줄에 음수 여백(-10)을 줘서
                     다음 줄(Press 배경)이 구간 글자를 덮고 위 줄 주소와도 겹쳐 반쯤 잘렸음(2026-12-17 에뮬레이터) */}
                 <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={[s.row, !!prevMove && s.rowAfterMove, !!move && s.rowBeforeMove]}>
-                  <Text style={[s.time, !time(item) && s.timeDone, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? (st === "now" ? "다음" : "–")}</Text>
+                  {time(item) || st === "now" ? (
+                    <Text style={[s.time, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? "다음"}</Text>
+                  ) : (
+                    <View style={s.numCol}>
+                      <View style={[s.num, st === "done" && s.numDone]}>
+                        <Text style={[type.t8, tabular, s.numText]}>{i + 1}</Text>
+                      </View>
+                    </View>
+                  )}
                   <View style={s.rowText}>
                     <Text style={[type.t5, st === "done" && s.timeDone]} numberOfLines={2}>{item.activity}</Text>
                     {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
@@ -235,6 +247,11 @@ const s = StyleSheet.create({
   time: { ...type.t6, ...tabular, ...medium, lineHeight: type.t5.lineHeight, width: TIME_W, color: ui.ink },
   timeNow: { color: ui.red },
   timeDone: { color: ui.sub },
+  // 번호 원 — 시간 열(48) 안 왼쪽에 지도 핀과 같은 먹색 원, 장소명 첫 줄 높이에 맞춤
+  numCol: { width: TIME_W, height: type.t5.lineHeight, justifyContent: "center" },
+  num: { width: 20, height: 20, borderRadius: 10, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
+  numDone: { backgroundColor: ui.sub },
+  numText: { color: ui.page, lineHeight: 14 },
   rowAfterMove: { paddingTop: spacing.xxs },
   rowBeforeMove: { paddingBottom: spacing.xxs },
   // 이동 구간: 장소명 시작선(48 + 12)에 맞춘 보통 흐름의 한 줄 — 겹침 없이 위아래 줄 패딩(2)만으로 붙임
