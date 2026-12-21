@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-21: (오토파일럿 13:34 KST 회차) 사용자 #231·#232 — 회의록 작업 중 우리 몫은 ④ 탈퇴 확인·⑤ 사진·⑥ 신고·차단·그 밖에 정리만(W1~W3·①②③ 닫음). ④ 코드 확인: 프로필·임시저장 글 사진 파일이 Storage에 남던 것 → 서버 autopilot/withdraw-files(12d50fd, 결재). 관리자 회원 삭제 없음, /delete-account 페이지 파일 없음(404), deleted_at SQL 확인은 할 일 카드.
 - 2026-12-21: (오토파일럿) 출시 준비 — 권한·데이터 흐름·Play 데이터 보안 답변 초안·위험 목록을 docs/research/data-flow.md로 정리(코드 수정 없음).
 - 2026-12-18: (오토파일럿 20:34 회차) Render 서버가 20:35~20:48 UTC 내내 503(x-render-routing: hibernate-wake-error, 처음엔 429)이라 inbox·대시보드 못 씀. main 최신 cc2cacc는 로컬에서 정상 기동·테스트 83 통과 → 코드가 아니라 Render 쪽(무료 한도 또는 장애) 추정, 사용자에게 알림. 와이어프레임 메모 아티팩트엔 반영할 메모 없음. 다른 작업 없음.
 - 2026-12-17: (오토파일럿 35회차) 승인 #243·#259·#260 서버 main 배포(023590e, 테스트 63 — 클라우드 push 성공). #163 메모로 고치는 와이어프레임 아티팩트(https://claude.ai/artifact/CaafmTLJWPukmunf5ymRxs, artifact+sample 기능). 배포된 GET /autopilot/shot-file로 design-loop 에뮬레이터 스크린샷을 관리자가 직접 봄 → 첫 탭 홈→오늘(design-loop 165c9b1), 34회차에 push 안 된 장소 상세·일정 Day 다시 코딩(하위 에이전트).

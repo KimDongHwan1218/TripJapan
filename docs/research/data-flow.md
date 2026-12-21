@@ -68,7 +68,7 @@
 | 전체 오류 객체 로그 | `console.error('❌ ERROR:', err)` — 오류 객체 통째. DB 오류 detail에 입력값이 섞일 수 있음 | `server/middlewares/errorHandler.js:7` |
 | 로그 보관 | Render 플랜 기본값(확인 못 함) | 사용자 확인 필요 |
 | 탈퇴 | 개인 표(likes·favorites·push_tokens·bookings·trips·auth_providers) 삭제, users의 email·name·phone, profiles의 닉네임·사진·소개 비움, 임시저장 글 삭제. 올린 글·댓글·리뷰는 익명으로 남음 | `server/utils/withdrawUser.js`. 웹 탈퇴 안내 `server.js:50`(/delete-account) |
-| 업로드 사진 정리 | 탈퇴 시 Storage 파일 경로 파싱 함수 있음 | `server/utils/accountDeletion.js` |
+| 업로드 사진 정리 | 지금 main: 프로필 사진은 주소만 비우고 **파일은 Storage에 남음**(옛 공개 주소로 열림). 서버 autopilot/withdraw-files(결재 대기)가 탈퇴 때 프로필·임시저장 글 사진 파일을 지움. 올린 글·리뷰 사진은 글과 함께 남김 | `server/utils/accountDeletion.js`, `server/routes/users.js` |
 
 ## 5. Play 데이터 보안 답변 초안
 
@@ -92,6 +92,7 @@
 | 금융·건강·연락처·메시지·캘린더·파일 | — | 아니요 | — | — | — |
 
 공통 답변: 전송 중 암호화 **예**(HTTPS). 삭제 요청 방법 **예**(앱 탈퇴 + 웹 `/delete-account`). 광고 **없음**.
+⚠️ 웹 `/delete-account`는 server.js가 연결만 하고 `public/delete-account` 폴더가 없어 지금 404(2026-12-21 확인) — Play 제출 전 페이지 필요. 관리자 사이트에도 회원 삭제 기능 없음.
 
 ## 6. 위험·정리할 것
 
