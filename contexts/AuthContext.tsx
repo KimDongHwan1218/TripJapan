@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
-import { syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
+import { retryPendingPushUnregister, syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
 import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 
 
@@ -113,6 +113,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const startedAt = Date.now();
 
     const loadAuth = async () => {
+      // 오프라인 로그아웃 등으로 서버에서 못 지운 이 폰 알림 토큰을 먼저 다시 지움(25차 버그 찾기) — 기다리지 않음.
+      // 아래 등록(syncPushTokenSilently)과 같은 줄에 서서 등록보다 먼저 감
+      void retryPendingPushUnregister();
       try {
         const savedUser = await AsyncStorage.getItem("user");
         const savedAccess = await AsyncStorage.getItem("accessToken");

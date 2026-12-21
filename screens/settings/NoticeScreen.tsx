@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { View, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { SubTop, kit, type } from "@/components/kit";
@@ -10,6 +10,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
 import EmptyState from "@/components/ui/EmptyState";
+import Spinner from "@/components/ui/Spinner";
 import { useToast } from "@/contexts/ToastContext";
 
 type NavigationProp = NativeStackNavigationProp<SettingsStackParamList, "NoticeScreen">;
@@ -51,20 +52,27 @@ export default function NoticeScreen() {
 
   // 예전엔 서버 실패·0건이면 가짜 공지(MOCK, "이용약관 개정 안내" NEW)를 보여 줬음 — 눌러도 상세를 못 불러옴(2026-12-02 코드 리뷰).
   // 실패는 오류+다시 시도, 0건은 빈 상태로
+  // 요청 번호 — 로딩 중 '다시 시도'를 누르면 요청이 두 개 뜨는데, 늦게 온 앞 요청의 실패가 뒤 요청의 성공을 덮지 않게
+  const reqId = useRef(0);
   async function fetchNotices(isRefresh = false) {
+    const id = ++reqId.current;
     try {
       const res = await fetch(`${ENV.API_BASE_URL}/notices`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
+      if (id !== reqId.current) return;
       setNotices(Array.isArray(data) ? data : []);
       setError(false);
     } catch {
+      if (id !== reqId.current) return;
       setError(true);
       // 목록이 이미 있을 때 당겨서 새로고침이 실패하면 옛 목록 그대로 아무 말이 없어 최신인 줄 알았음(54회차 버그 찾기) → 알려 줌
       if (isRefresh) showToast("공지사항을 새로 불러오지 못했어요", "error");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (id === reqId.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }
 
@@ -87,8 +95,10 @@ export default function NoticeScreen() {
       <SubTop title="공지사항" background={ui.page} />
 
       {loading ? (
+        // 예전엔 기본 스피너만 — 잠든 서버(30~60초, 최대 90초 제한)에서 '다시 시도' 없이 돌기만 했음(25차 버그 찾기).
+        // 다른 화면처럼 Spinner onRetry(8초 뒤 다시 불러오기)
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner onRetry={retry} />
         </View>
       ) : error && notices.length === 0 ? (
         <EmptyState
