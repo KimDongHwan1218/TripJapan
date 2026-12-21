@@ -299,6 +299,12 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d19_profile_edit
+# 프로필 고치기는 탭 바를 숨김(⑲, 2026-12-21) → 열려 있으면 뒤로 나와서 탭을 누름
+- runFlow:
+    when:
+      visible: "니루톡에 이렇게 보여요"
+    commands:
+      - back
 - tapOn:
     id: "tab-settings"
 - tapOn:

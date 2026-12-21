@@ -49,7 +49,8 @@ const TAB_TEST_ID: Record<keyof MainTabParamList, string> = { 홈: "home", 일�
 
 // 작성·편집 화면은 입력에 집중하도록 탭바를 숨김
 // 장소 상세는 와이어프레임 ④대로 탭 바 자리에 "일정에 담기" 고정 버튼(L3 상세), 니루톡 글 상세는 ⑪대로 댓글 입력
-const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen", "DetailScreen", "PostDetailScreen"]);
+// 프로필 고치기는 ⑲대로 탭 바 대신 아래 고정 저장(2026-12-21 CI 사진에서 탭 바 위에 저장 버튼이 떠 있어 버튼 두 줄처럼 보였음)
+const HIDE_TABBAR = new Set(["PostCreateScreen", "ReviewWrite", "TripEditScreen", "DetailScreen", "PostDetailScreen", "ProfileEditScreen"]);
 
 export default function MainTabs() {
   const insets = useSafeAreaInsets();

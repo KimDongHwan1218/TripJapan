@@ -98,7 +98,7 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
         ) : null}
       </ScrollView>
 
-      <BottomCTA background={ui.page}>
+      <BottomCTA safe background={ui.page}>
         <View style={{ flex: 1 }}>
           <Button label="저장" onPress={onSave} disabled={!canSave || uploading} loading={saving} />
         </View>
