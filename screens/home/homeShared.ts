@@ -32,7 +32,7 @@ export type HomeProps = {
   onPressExchange: () => void;
   onPressTranslation: () => void;
   onPressTravelAlert: () => void;
-  onPressEmergency: () => void; // 여행 중 작은 칸 → 내 정보 탭의 긴급 연락처
+  onPressEmergency: () => void; // 여행 중 작은 칸 → 긴급 연락처(오늘 스택 안)
   onPressTaviTalk: () => void;
   onPressTaviTalkPost: (postId: number) => void;
 };

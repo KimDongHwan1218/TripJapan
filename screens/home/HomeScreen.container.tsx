@@ -78,8 +78,8 @@ export default function HomeScreenContainer() {
       onPressExchange={() => stackNavigation.navigate("ExchangeRateDetail")}
       onPressTranslation={() => stackNavigation.navigate("TextTranslation")}
       onPressTravelAlert={() => stackNavigation.navigate("TravelAlertDetail")}
-      // 긴급 연락처 화면은 내 정보(설정) 스택에만 있음 — initial:false로 뒤로 가면 내 정보 첫 화면
-      onPressEmergency={() => tabNavigation.navigate("설정", { screen: "EmergencyContactsScreen", initial: false } as any)}
+      // 오늘 스택 안에서 엶 — 내 정보 탭으로 건너가면 뒤로가 내 정보 첫 화면이었음(HomeStackNavigator 참고, 버그 찾기 22차)
+      onPressEmergency={() => stackNavigation.navigate("EmergencyContacts")}
       onPressTaviTalk={() => tabNavigation.navigate("타비톡")}
       onPressTaviTalkPost={(postId) =>
         tabNavigation.navigate("타비톡", { screen: "PostDetailScreen", params: { postId }, initial: false } as any)
