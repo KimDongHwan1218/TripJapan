@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|
 | 소셜 로그인 정보 | 로그인 | 카카오(kapi.kakao.com) / 구글(oauth2·googleapis userinfo) → **우리 서버** → Supabase | 이름(카카오 닉네임·구글 name), 이메일(제공·인증된 경우만), 제공자 사용자 ID, **제공자 access_token** | `users`(email, name), `profiles`(nickname 자동 생성, profile_image), `auth_providers`(provider_user_id, access_token, refresh_token 칸) | `server/routes/auth.js:35-85,215-223,323,357-365,418-430`, `server/docs/DB.schema.md`(auth_providers·users) |
 | 우리 서비스 토큰 | 로그인 후 | 기기 AsyncStorage | accessToken(7일)·refresh | 기기 | CLAUDE.md 인증 항목 |
-| 전화번호 | 프로필 수정 API로 보낼 때만 | 우리 서버 → Supabase `users.phone` | phone | 저장 | `contexts/AuthContext.tsx:195`, `server/routes/users.js:61-68`. 앱 화면에서 입력받는 곳은 못 찾음 → 확인 필요 |
+| 전화번호 | 프로필 수정 API로 보낼 때만 | 우리 서버 → Supabase `users.phone` | phone | 저장 | `contexts/AuthContext.tsx:195`, `server/routes/users.js:61-68`. 앱 화면에서 입력받는 곳 없음(12-22 screens·components·hooks 전체 검색 — 타입·API 칸만 있음) → 칸·API를 빼거나 방침에서 제외 제안 |
 | 프로필(닉네임·소개·사진) | 프로필 편집 | 우리 서버(서명 업로드 URL) → Supabase Storage `profile-images`(**공개 버킷**) | 닉네임, bio, 이미지 | 저장 | `server/routes/profiles.js:11`, DB.schema.md 버킷 목록 |
 | 여행·일정 | 일정 탭 | 우리 서버 → Supabase | 도시, 날짜, 장소명·좌표·메모 | `trips`, `schedules`(latitude/longitude, notes) | DB.schema.md |
 | 커뮤니티 글·댓글·좋아요·신고 | 니루톡 | 우리 서버 → Supabase, 사진은 `post-images`(**공개**) | 제목·본문·사진·(선택)여행 일정 공개 | 저장. 탈퇴해도 글·댓글은 남고 작성자명만 '탈퇴한 사용자' | `server/routes/community.js:82,244,471,548,615`, `server/utils/withdrawUser.js:1-16` |
@@ -81,7 +81,7 @@
 | 개인 정보 | 이름 | 예 | 아니요 | 필수(로그인) | 계정 관리 |
 | 개인 정보 | 이메일 주소 | 예(제공자가 준 경우) | 아니요 | 필수(로그인 시 자동) | 계정 관리 |
 | 개인 정보 | 사용자 ID | 예(내부 ID·소셜 ID) | 아니요 | 필수 | 계정 관리 |
-| 개인 정보 | 전화번호 | 화면 입력 경로 확인 후 결정 | 아니요 | 선택 | 계정 관리 |
+| 개인 정보 | 전화번호 | 수집 안 함(입력 화면 없음, 12-22 확인) | 아니요 | 선택 | 계정 관리 |
 | 사진·동영상 | 사진 | 예(번역은 일시 처리, 글·리뷰·프로필은 저장) | 아니요 | 선택 | 앱 기능 |
 | 오디오 | 음성 녹음 | 예(일시 처리, 저장 안 함) | 아니요 | 선택 | 앱 기능 |
 | 앱 활동 | 기타 사용자 생성 콘텐츠(글·댓글·리뷰·일정) | 예 | 아니요(공개 게시는 사용자 본인 행위) | 선택 | 앱 기능 |
@@ -97,11 +97,11 @@
 ## 6. 위험·정리할 것
 
 - **`auth_providers.access_token`에 카카오·구글 access_token을 평문 저장**(`server/routes/auth.js:79-83`). 탈퇴 때 연결 해제에 쓰는 용도지만, 방침에 적거나 암호화·만료 후 삭제를 검토.
-- **번역 API에 로그인 검사 없음**: 앱은 토큰을 붙이지만(`TextTranslationScreen.tsx:24`) 서버 `/translate`, `/translate/stt`, `/translate/image`에 requireAuth가 없음(`server/routes/translation.js:1-21`). 개인정보 문제는 아니고 비용 남용 문제. 주석의 `autopilot/translate-login` 브랜치가 아직 main에 없는 것으로 보임.
-- **전체 오류 객체 로그** `server/middlewares/errorHandler.js:7` — DB 오류 detail에 이메일 등 입력값이 섞여 Render 로그에 남을 수 있음. `err.code`·`err.message`만 남기도록 줄이는 걸 제안.
-- **SYSTEM_ALERT_WINDOW·READ/WRITE_EXTERNAL_STORAGE** 가 출시 빌드에 들어감 — Play 검토에서 사유를 묻거나 경고가 뜰 수 있음. `app.config.js` `android.blockedPermissions`로 빼는 걸 제안(사진은 Android 13+ 사진 선택기로 동작).
+- **번역 API에 로그인 검사 없음**: 앱은 토큰을 붙이지만(`TextTranslationScreen.tsx:24`) 서버 `/translate`, `/translate/stt`, `/translate/image`에 requireAuth가 없음(`server/routes/translation.js:1-21`). 개인정보 문제는 아니고 비용 남용 문제. 서버 `autopilot/translate-login`(IP·사람당 제한 + 로그인만 허용 스위치, 91611c0)은 12-22 기준 main에 없음 — 반려 #37 커밋이 아래에 쌓여 고르기 #155 뒤로 미뤄진 것.
+- **전체 오류 객체 로그** `server/middlewares/errorHandler.js:7` — DB 오류 detail에 이메일 등 입력값이 섞여 Render 로그에 남을 수 있음. → 서버 autopilot/error-log-trim(055d05c, 결재 대기): 상태·경로(쿼리 뺌)·code·message만, 따옴표·괄호 안 값은 가림.
+- **SYSTEM_ALERT_WINDOW·READ/WRITE_EXTERNAL_STORAGE** 가 출시 빌드에 들어감 — Play 검토에서 사유를 묻거나 경고가 뜰 수 있음. `app.config.js` `android.blockedPermissions`로 빼는 걸 제안(사진은 Android 13+ 사진 선택기로 동작). 12-22 기준 app.config.js에 blockedPermissions 없음 — master 동결(#150)이라 코드 재개 때.
 - **공개 버킷**: `profile-images`, `post-images`는 URL만 알면 누구나 봄. 커뮤니티 성격상 의도된 것이나 방침에 "게시물·프로필 사진은 공개" 명시.
-- **업로드 사진 EXIF(GPS)**: 앱이 서명 URL로 Supabase에 바로 올림. image-picker 재압축으로 EXIF가 빠지는지, 서버 `utils/shrinkImages.js`(sharp, 기본은 메타데이터 제거)가 모든 사진에 도는지 **확인 못 함**. 사진 속 촬영 위치가 공개 버킷에 남을 수 있어 확인 필요.
+- **업로드 사진 EXIF(GPS)**: 앱이 서명 URL로 Supabase에 바로 올림. image-picker 재압축으로 EXIF가 빠지는지, 서버 `utils/shrinkImages.js`는 작은 사진을 건너뛰어 EXIF가 남을 수 있었음 → 서버 autopilot/photo-exif(51a482b, #309 결재 대기)가 EXIF 있으면 크기와 상관없이 다시 인코딩. 남은 틈은 docs/research/photo-access.md.
 - **Directions에 기기 좌표 직접 전송** — 저장은 없지만 개인정보처리방침의 "처리 위탁/국외 이전(Google, 미국)"에 적어야 함. Google Cloud·Supabase·Render·Expo 모두 국외 이전 항목 대상.
 - 장소 검색어·번역 글·음성·사진은 Google로 넘어감 → 방침에 Google Cloud(Translation·Speech-to-Text·Vision·Maps Platform) 명시.
 
@@ -109,7 +109,7 @@
 
 1. Render 서비스 지역, 로그 보관 기간.
 2. Supabase 프로젝트 지역, 플랜·백업(PITR) 여부와 보관 기간.
-3. 전화번호(`users.phone`)를 실제로 받는 화면이 있는지 — 없으면 API·칸을 없애고 방침에서 빼는 게 간단.
+3. ~~전화번호 입력 화면~~ — 없음 확인(12-22). 방침에서 빼면 됨(칸·API 삭제는 코드 재개 때).
 4. 출시 빌드의 FCM 설정(EAS 자격증명) — 푸시가 실제 빌드에서 오는지.
 5. 카카오 동의 항목(닉네임·이메일)과 구글 scope(`openid profile email`, `server/routes/auth.js:323`)가 방침의 수집 항목과 맞는지.
 6. Google Directions 좌표 전송을 Play에서 "일시적 처리"로 답할지.
