@@ -56,3 +56,12 @@ export function useHotpepperPhotos<T extends P>(places: T[]): (T & { photo_credi
     [places, tick]
   );
 }
+
+// 사진 있는 곳 먼저(같은 그룹 안 순서는 그대로) — 2026-12-23 사용자: "목록은 사진 있는 곳 위주로".
+// 지도 핀은 전부 그리고, 목록·추천 카드에만 쓴다.
+export function photoFirst<T extends { thumbnail_url?: string | null }>(list: T[]): T[] {
+  const yes: T[] = [];
+  const no: T[] = [];
+  for (const p of list) (photoUrl(p.thumbnail_url) ? yes : no).push(p);
+  return yes.length && no.length ? [...yes, ...no] : list;
+}
