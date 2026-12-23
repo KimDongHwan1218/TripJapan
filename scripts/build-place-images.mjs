@@ -1,4 +1,4 @@
-// 장소 사진 연결표 만들기 — DB는 읽기만 하고, 결과는 data/placeImages.json(이 브랜치 파일)에 쓴다.
+// 장소 사진 연결표 만들기 — DB는 읽기만 하고, 결과는 data/placeImages.json에 쓴다(이후 apply-place-photos.mjs로 DB에 넣고, 출처는 data/commonsCredits.json).
 // 2026-12-23 사용자: "저작권 문제 없는 범위에서, 링크로 로딩해도 좋으니 이미지 채우기. 되돌리기 쉽게, DB는 건드리지 말 것."
 //
 // 흐름: OSM(Overpass로 미리 받은 JSON들)에서 우리 장소 osm_id에 붙은 wikidata·wikimedia_commons·image 태그
