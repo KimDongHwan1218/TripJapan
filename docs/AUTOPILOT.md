@@ -79,6 +79,9 @@
    서버·대시보드처럼 에뮬레이터가 없는 변경은 Playwright로 그린 전후 그림을 `POST /autopilot/shots`(PNG)로 올리고 받은 경로를 `images`에.
    **지금 하는 일 한 줄**(사용자 #18): 일을 바꿀 때마다 `PUT /state {activity: "무엇을 하는 중", activity_at: 지금}` — 대시보드 위 '지금: …' 줄(10초마다 읽음). 칸은 SQL 실행 후에만 보낼 것(전엔 500).
    전후 비교의 "전"은 `autopilot/baseline`(= master를 그대로 올린 브랜치) 실행 — master push는 빌드까지만(Gradle·npm 캐시 채우기, 에뮬레이터·스크린샷 없음 — ci-gradle-retry 브랜치 이후). master가 바뀌면 baseline도 다시 push.
+   **빠른 반복 도구(사용자 #239, 2026-12-23 시험 후 도입 — 반복은 웹·테스트로, 결재 카드엔 에뮬레이터 사진 한 번)**:
+   ① 웹 모드 — `node scripts/web-peek.js [--build] [--login] [--text] [--shot] [/경로] [눌러볼 글자 ...]`: expo export -p web(6~7초, 캐시 없으면 24초) → Playwright로 접근성 트리를 글로 출력하고 글자로 눌러 이동(2~3초). `--login`은 가짜 저장 세션(localStorage)으로 탭 화면부터(인증 API는 401). 지도는 metro.config.js가 웹일 때만 stubs/web/react-native-maps.tsx(회색 상자)로 바꿈. .env 없으면 가짜 Supabase 값으로 빌드. 지도·그림자·글꼴은 안드로이드와 다름.
+   ② 컴포넌트 테스트 — `npm run test:ci`(jest-expo + @testing-library/react-native, `__tests__/**/*.test.tsx`, 2~6초): view는 props로 로딩·빈·오류·다시 시도, container는 fetch 목으로 401·500. 화면 하나에 목 5~6개(safe-area·AsyncStorage·config/env·supabaseClient·useNavigation·vector-icons) — 늘리면 jest setupFiles로 모을 것. 예: __tests__/screens/ProfileScreen.test.tsx. unit.yml이 screens/components/contexts/hooks 변경에도 돔.
    **자동 판정(Job summary, 보고만·CI 실패 안 시킴)**: ③ 구조 판정 — 흐름마다 `maestro hierarchy`를 저장(scripts/ci-run-flows.sh)해 scripts/ci-hierarchy-check.js가 기대 글자·일본어(가나)·누름 영역 겹침·화면 밖을 표로. ④ 사진 비교 — baseline 실행이 비공개 Supabase `autopilot/baseline/`에 사진을 덮어 올리고, 다른 브랜치는 같은 이름끼리 scripts/ci-screenshot-diff.js(pixelmatch)로 바뀐 비율을 요약, 차이 이미지는 `runs/<실행번호>/diff/diff_*.png`(바뀐 곳 빨강). 흐름 끝 화면이 바뀌면 ci-hierarchy-check.js의 EXPECTED도 고칠 것.
    **결재 요청은 스크린샷과 함께**(2026-12-02 사용자 지시, 이후 모든 작업): 코드를 고쳐 브랜치에 push → CI 스크린샷이 나오면 전(master 실행)·후(브랜치 실행) 비교를
    `POST /assets`(시안·스크린샷 탭)로 올리고 그 메시지에 승인/반려를 건다. CI가 아직이면 그 회차엔 결재 요청을 미루고 다음 회차에. 반려 = 원상회복(브랜치 삭제, 이미 합쳤으면 revert).

@@ -4,7 +4,7 @@
 
 ## 작업 로그
 
-- 2026-12-23: 에뮬레이터 CI에 ③ 구조 판정(maestro hierarchy → ci-hierarchy-check.js)·④ 사진 비교(baseline 대비 pixelmatch, ci-screenshot-diff.js) 추가 — 둘 다 Job summary 보고만. 브랜치 autopilot/ci-structure-diff, 자세한 건 AUTOPILOT.md.
+- 2026-12-23: (오토파일럿 09:34 KST 회차) 사용자 #239 작업 방식 개선 4가지 시험(하위 에이전트 3개 병렬) → 모두 도입. ① 웹 모드+Playwright scripts/web-peek.js(빌드 7초+확인 3초, --login으로 탭 화면까지, 지도는 웹 대체) ② RNTL 컴포넌트 테스트 10개(내가 쓴 글·프로필, 401 포함, 2초) ③ 에뮬레이터 CI 구조 판정(maestro hierarchy → 기대 글자·가나·겹침·화면 밖 표, 실제 실행 51210336740에서 확인) ④ baseline 대비 사진 픽셀 비교(baseline 재실행 뒤부터). 자세한 건 AUTOPILOT.md 관리자 루프 3번.
 - 2026-12-22: (오토파일럿 19:34 KST 회차, 절약 모드) 새 메시지 없음. 사용자가 08:41~08:46 UTC에 승인한 design-loop 버그 찾기·디자인 깎기 25건(#279~#308)은 이미 autopilot/design-loop에 있어 완료 처리(master는 디자인 깎기 기간이라 그대로). #302 서버 autopilot/push-release(a082c02, 로그인 없는 POST /push/token/release)를 main에 빨리 감기 배포(테스트 84 통과).
 - 2026-12-22: (오토파일럿 09:34 KST 회차, 절약 모드) 새 메시지 없음. 출시 ⑥ 신고·차단 코드 확인(#317): 글·리뷰 신고·관리자 신고 확인·리뷰 숨기기는 있음, 사용자 차단·댓글 신고·관리자 댓글 삭제 없음(차단 필요 여부 사용자에게 질문). 숨긴 리뷰가 여행후기에 보이던 것·신고된 글 작성자 삭제 실패 가능 → 서버 autopilot/report-check(9cac8f7, 결재), 테스트 83 통과.
 - 2026-12-21: (오토파일럿 19:34 KST 회차, 사용량 절약 모드) 새 메시지 없음. 출시 ⑤ 사진 서명 주소 1단계(이중 읽기) → 서버 autopilot/photo-sign-read(b3c5a96, 결재 #325): utils/signPhotos.js — 비공개 버킷 경로면 서명 주소, 옛 공개 주소는 그대로. 글 목록·인기글·상세에 적용, 지금은 행동 변화 없음. 테스트 87 통과. 다음 단계는 고르기 #322 뒤.
