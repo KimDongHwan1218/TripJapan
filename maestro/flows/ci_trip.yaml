@@ -18,21 +18,32 @@ appId: com.hwan1218.tripjapan
     timeout: 90000
 - tapOn:
     id: "tab-schedule"
-# 여행이 있으면 지도 위 '여행기록' 알약, 없으면 빈 화면의 '여행기록' 줄 — 둘 다 같은 글자
-- tapOn: "여행기록"
-# 지난 실행이 남긴 여행 정리(휴지통 → 확인 창 '지우기'), 많아야 5개
-- repeat:
-    times: 5
-    while:
-      visible: "여행 지우기"
+# 지난 실행이 남긴 여행이 있으면 정리(여행기록 → 휴지통 → 확인 창 '지우기'), 많아야 5개.
+# 2026-12-23 고침: 정보 구조 변경으로 여행이 없으면 빈 화면에 '여행기록' 줄이 아예 없음(ScheduleViews EmptyTrip, hasTrips일 때만)
+# → 깨끗한 계정에선 첫 tapOn "여행기록"에서 멈췄음. 정리는 '여행기록'이 보일 때만, 새 여행은 빈 화면의 도시 사진 '오사카'로 바로(날짜 단계부터 열림).
+- runFlow:
+    when:
+      visible: "여행기록"
     commands:
+      - tapOn: "여행기록"
+      - repeat:
+          times: 5
+          while:
+            visible: "여행 지우기"
+          commands:
+            - tapOn:
+                text: "여행 지우기"
+                index: 0
+            - tapOn: "지우기"
+            - waitForAnimationToEnd:
+                timeout: 5000
       - tapOn:
-          text: "여행 지우기"
-          index: 0
-      - tapOn: "지우기"
-      - waitForAnimationToEnd:
-          timeout: 5000
-- tapOn: "새 여행 만들기"
+          id: "tab-schedule"
+      - tapOn:
+          id: "tab-schedule"
+- extendedWaitUntil:
+    visible: "오사카"
+    timeout: 15000
 - tapOn: "오사카"
 - takeScreenshot: ci_t1_trip_dates
 # 날짜: '오늘'을 두 번 눌러 당일치기. 숫자("29")로 찾으면 달력 앞줄에 보이는 지난달 29일(선택 불가)을 눌러서
