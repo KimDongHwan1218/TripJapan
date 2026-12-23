@@ -19,7 +19,7 @@ import { koreanOnly } from "@/utils/korean";
 import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
 import { HotpepperCredit } from "@/components/HotpepperCredit";
-import { photoUrl } from "@/utils/photoUrl";
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
 
 type DetailProps = {
   // 내 위치 → 장소 도보 경로(5km 이내일 때만). 없으면 거리만 또는 아무것도 없음
@@ -162,7 +162,7 @@ export default function DetailView(p: DetailProps) {
         {/* 사진 머리 — 상태바까지 덮음. 사진이 없으면 지도, 둘 다 없으면 회색 면 */}
         <View style={[s.hero, { height: HERO_H + insets.top }]}>
           {hero ? (
-            <Image source={{ uri: hero }} style={s.fill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [hero]: true }))} />
+            <Image source={imgSrc(hero)} style={s.fill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [hero]: true }))} />
           ) : map ? (
             map
           ) : (
@@ -221,7 +221,7 @@ export default function DetailView(p: DetailProps) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip}>
             {photos.map((u, i) => (
               <Press key={`${u}-${i}`} onPress={() => setHeroIndex(i)} scaleTo={0.97} accessibilityLabel={`사진 ${i + 1} 크게 보기`}>
-                <Image source={{ uri: u }} style={[s.thumb, u === hero && s.thumbOn]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [u]: true }))} />
+                <Image source={imgSrc(u)} style={[s.thumb, u === hero && s.thumbOn]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [u]: true }))} />
               </Press>
             ))}
           </ScrollView>

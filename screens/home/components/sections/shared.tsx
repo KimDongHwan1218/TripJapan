@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { imgSrc } from "@/utils/photoUrl";
 import { View, Image, InteractionManager, StyleProp, ViewStyle, ImageStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -115,7 +116,7 @@ export function PlaceThumb({
   const tone = tones[CATEGORY_TONE[category ?? ""] ?? "blue"];
   if (uri && !broken) {
     return <Image
-        source={{ uri }}
+        source={imgSrc(uri)}
         style={style as StyleProp<ImageStyle>}
         resizeMode="cover"
         onError={() => {

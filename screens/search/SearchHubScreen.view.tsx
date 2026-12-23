@@ -8,7 +8,7 @@ import { colors } from "@/styles/colors";
 import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
-import { photoUrl } from "@/utils/photoUrl";
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { categoryArt } from "@/constants/categoryArt";
 
 export type HubTile = { key: string; label: string };
@@ -122,7 +122,7 @@ function FavPhoto({ uri, category }: { uri?: string | null; category?: string | 
   // 더미 주소(dummy.image)·http는 사진 없음으로 — 에뮬레이터에선 onError가 늦어 회색 칸으로 남았음(홈 PhotoTile과 같은 처리)
   const src = photoUrl(uri);
   if (src && !broken) {
-    return <Image source={{ uri: src }} style={s.favPhoto} resizeMode="cover" onError={() => setBroken(true)} />;
+    return <Image source={imgSrc(src)} style={s.favPhoto} resizeMode="cover" onError={() => setBroken(true)} />;
   }
   return (
     <View style={[s.favPhoto, s.favEmpty]}>

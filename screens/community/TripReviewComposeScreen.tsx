@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { imgSrc } from "@/utils/photoUrl";
 import { BottomCTA, Button, Press, kit, type } from "@/components/kit";
 import { View, TouchableOpacity, ScrollView, Image, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
@@ -215,7 +216,7 @@ export default function TripReviewComposeScreen() {
                 {visitedPlaces.map((place, i) => (
                   <View key={place.id} style={[styles.placeRow, i > 0 && styles.placeRowLine]}>
                     {place.thumbnail_url ? (
-                      <Image source={{ uri: place.thumbnail_url }} style={styles.placeThumb} />
+                      <Image source={imgSrc(place.thumbnail_url)} style={styles.placeThumb} />
                     ) : (
                       <View style={[styles.placeThumb, styles.placeThumbPlaceholder]}>
                         <Ionicons name="location-outline" size={20} color={colors.neutral300} />

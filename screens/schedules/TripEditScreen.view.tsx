@@ -1,4 +1,5 @@
 import React from "react";
+import { imgSrc } from "@/utils/photoUrl";
 import { View, TouchableOpacity, ScrollView, StyleSheet, FlatList, Image, ActivityIndicator } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -114,7 +115,7 @@ export default function TripEditScreenView({
                 activeOpacity={0.7}
               >
                 {item.thumbnail_url ? (
-                  <Image source={{ uri: item.thumbnail_url }} style={styles.resultThumb} />
+                  <Image source={imgSrc(item.thumbnail_url)} style={styles.resultThumb} />
                 ) : (
                   <View style={[styles.resultThumb, styles.resultThumbPlaceholder]}>
                     <Ionicons name="location-outline" size={20} color={colors.neutral300} />

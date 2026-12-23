@@ -11,3 +11,11 @@ export function photoUrl(url?: string | null): string | null {
   if (FAKE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) return null;
   return u;
 }
+
+// <Image source>용. 위키미디어는 User-Agent가 없거나 기본값(okhttp)이면 403이라 안드로이드에서 회색 칸만 남았음(2026-12-23 실기기).
+// 위키미디어 UA 정책대로 앱 이름과 연락처(공개 저장소)를 밝힌다. 다른 주소는 그대로.
+const WIKIMEDIA = /^https:\/\/(commons|upload)\.wikimedia\.org\//;
+const UA = "niru/1.0 (https://github.com/KimDongHwan1218/TripJapan)";
+export function imgSrc(uri: string): { uri: string; headers?: Record<string, string> } {
+  return WIKIMEDIA.test(uri) ? { uri, headers: { "User-Agent": UA } } : { uri };
+}
