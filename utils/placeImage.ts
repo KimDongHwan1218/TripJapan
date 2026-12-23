@@ -8,7 +8,8 @@ import { photoUrl } from "@/utils/photoUrl";
 // { placeId: [공용 파일명, 작가, 라이선스] }
 const TABLE = require("@/data/placeImages.json") as Record<string, [string, string, string]>;
 
-export type PhotoCredit = { author: string; license: string; pageUrl: string };
+// text가 있으면 그 문구 그대로 표시(핫페퍼: 「画像提供：ホットペッパー グルメ」), 없으면 "사진 작가 · 라이선스 · Wikimedia Commons"
+export type PhotoCredit = { author: string; license: string; pageUrl: string; text?: string };
 
 export function commonsThumb(file: string, width = 640): string {
   return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, "_"))}?width=${width}`;

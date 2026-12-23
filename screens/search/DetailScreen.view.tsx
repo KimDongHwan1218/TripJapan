@@ -18,6 +18,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
 import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
+import { HotpepperCredit } from "@/components/HotpepperCredit";
 import { photoUrl } from "@/utils/photoUrl";
 
 type DetailProps = {
@@ -173,7 +174,7 @@ export default function DetailView(p: DetailProps) {
           {hero && place.photo_credit && hero === place.thumbnail_url ? (
             <Pressable style={s.credit} onPress={() => Linking.openURL(place.photo_credit!.pageUrl)} accessibilityRole="link" accessibilityLabel="사진 출처 보기">
               <Text style={s.creditText} numberOfLines={1}>
-                사진 {place.photo_credit.author} · {place.photo_credit.license} · Wikimedia Commons
+                {place.photo_credit.text ?? `사진 ${place.photo_credit.author} · ${place.photo_credit.license} · Wikimedia Commons`}
               </Text>
             </Pressable>
           ) : null}
@@ -318,6 +319,7 @@ export default function DetailView(p: DetailProps) {
             </View>
           </View>
         ) : null}
+        {place.photo_credit?.text ? <HotpepperCredit /> : null}
       </ScrollView>
 
       {/* 떠 있는 뒤로 — 사진 위라 흰 원(BackButton floating) */}

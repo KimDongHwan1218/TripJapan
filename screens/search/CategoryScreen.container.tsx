@@ -8,6 +8,7 @@ import { useMyLocation } from "@/hooks/useMyLocation";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import CategoryScreenView, { CATS } from "./CategoryScreen.view";
 import type { Place } from "./hooks/usePlaces";
+import { useHotpepperPhotos } from "@/hooks/useHotpepperPhotos";
 import { usePlacesInBounds, toBounds, categoryStartRegion, type Bounds } from "./hooks/usePlacesInBounds";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
@@ -68,7 +69,9 @@ export default function CategoryScreenContainer() {
     return () => clearTimeout(timer);
   }, [input]);
 
-  const { places, loading, error, retry } = usePlacesInBounds(bounds, cat, query);
+  const { places: rawPlaces, loading, error, retry } = usePlacesInBounds(bounds, cat, query);
+  // 맛집·카페는 핫페퍼 가게 사진을 뒤이어 채움(목록은 기다리지 않음)
+  const places = useHotpepperPhotos(rawPlaces);
 
   // 찾은 곳에서 화면 너비의 30% 넘게 움직였거나 많이 확대·축소하면 "이 지역 다시 찾기"
   const moved =

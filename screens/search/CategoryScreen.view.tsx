@@ -19,6 +19,7 @@ import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { photoUrl } from "@/utils/photoUrl";
+import { HotpepperCredit } from "@/components/HotpepperCredit";
 import EmptyState from "@/components/ui/EmptyState";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
@@ -221,6 +222,8 @@ export default function CategoryScreenView(p: Props) {
               ListEmptyComponent={p.error ? <EmptyState compact title="불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={p.onRetry} /> : <EmptyState compact icon="map-outline" title="이 지역엔 찾는 곳이 없어요" description="지도를 옮겨 보세요" />}
               showsVerticalScrollIndicator={false}
               initialNumToRender={6}
+              // 핫페퍼 사진이 하나라도 있으면 목록 끝에 출처(약관: 画像提供 명기 + Powered by 표시)
+              ListFooterComponent={p.places.some((x) => (x as { photo_credit?: { text?: string } }).photo_credit?.text) ? <HotpepperCredit /> : null}
             />
           )}
         </SnapSheet>
