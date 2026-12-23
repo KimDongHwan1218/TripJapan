@@ -1,15 +1,15 @@
 import React from "react";
-import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
-import { colors } from "@/styles/colors";
 import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { categoryArt } from "@/constants/categoryArt";
+import CityPager, { type PagerCity } from "./components/CityPager";
 
 export type HubTile = { key: string; label: string };
 
@@ -29,41 +29,34 @@ function rows<T>(items: T[]): (T | null)[][] {
   return out;
 }
 
-// 와이어프레임 v1 규격(값은 전부 토큰에서): 도시 사진 200, 종류 칸 64, 저장한 곳 카드 120×90
-const CITY_H = 200;
+// 와이어프레임 v1 규격(값은 전부 토큰에서): 도시 사진 200(CityPager), 종류 칸 64, 저장한 곳 카드 120×90
 const TILE_H = 64;
 const FAV_W = 120;
 const FAV_PHOTO_H = 90;
 
 type Props = {
-  cityName: string;
-  cityImage: ImageSourcePropType;
-  tripDates: string | null;
+  cities: PagerCity[];
+  cityIndex: number;
+  active: boolean; // 화면이 보이는 중(CityPager 참고)
+  onCityChange: (index: number) => void;
   tiles: HubTile[];
   favorites: FavoritePlace[];
   onSearch: () => void;
-  onCity: () => void;
+  onCity: (key: string) => void;
   onTile: (t: HubTile) => void;
   onFavorites: () => void;
   onPlace: (placeId: number) => void;
 };
 
-// 둘러보기 첫 화면 — 와이어프레임 v1「② 둘러보기 허브(L1)」. 위에서부터 1 내 도시 2 종류 3 저장한 곳, 구역 사이는 rhythm.block(32)만.
+// 둘러보기 첫 화면 — 와이어프레임 v1「② 둘러보기 허브(L1)」. 위에서부터 1 지역(2026-12-23 한 장 → 넘기는 카드) 2 종류 3 저장한 곳, 구역 사이는 rhythm.block(32)만.
 export default function SearchHubScreenView(p: Props) {
   return (
     <View style={s.screen}>
       <Top background={ui.page} right={<IconBtn icon="search-outline" label="장소 찾기" onPress={p.onSearch} />} />
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        {/* 1순위: 내 도시 — 사진 위 이름(t2)과 여행 날짜. 날짜는 여행이 있을 때만 */}
-        <FadeUp index={0} style={s.gutter}>
-          <Press onPress={p.onCity} scaleTo={0.98} accessibilityLabel={`${p.cityName} 둘러보기`} style={s.city}>
-            <Image source={p.cityImage} style={s.fill} resizeMode="cover" />
-            <View style={s.scrim} />
-            <View style={s.cityText}>
-              <Text style={[type.t2, s.onPhoto]} numberOfLines={1}>{p.cityName}</Text>
-              {p.tripDates ? <Text style={[type.t7, s.onPhoto, s.num]}>{p.tripDates}</Text> : null}
-            </View>
-          </Press>
+        {/* 1순위: 지역 고르기 — 도시 사진을 가로로 넘기고 점 인디케이터로 위치 표시. 고른 지역이 아래 종류 칸으로 이어짐 */}
+        <FadeUp index={0}>
+          <CityPager cities={p.cities} index={p.cityIndex} onChange={p.onCityChange} onPress={p.onCity} active={p.active} />
         </FadeUp>
 
         {/* 2순위: 종류 칸 4열 한 격자(설명 줄 없음) — 장소 종류와 따로 가는 화면을 같은 칸으로(와이어프레임 메모 2026-12-19) */}
@@ -135,12 +128,6 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   scroll: { paddingTop: spacing.sm, paddingBottom: rhythm.block },
   gutter: { paddingHorizontal: kit.gutter },
-  // 사진 큰 카드는 corner.card(lg 20) — 와이어프레임 16은 토큰 단계에 없어 가장 가까운 카드 모서리로
-  city: { height: CITY_H, borderRadius: corner.card, overflow: "hidden", backgroundColor: ui.tint, justifyContent: "flex-end" },
-  fill: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
-  cityText: { padding: spacing.lg, gap: spacing.xxs },
-  onPhoto: { color: colors.textInverse },
   num: { fontVariant: ["tabular-nums"] },
   tiles: { gap: spacing.md },
   tileRow: { flexDirection: "row", gap: spacing.sm },

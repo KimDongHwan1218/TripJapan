@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-23: (오토파일럿 #252, 브랜치 autopilot/explore-region — feat/place-images 기준, 안 합침) 둘러보기 지역 진입 화면: 허브 도시 사진 한 장 → CITY_META 16곳 가로 넘기는 카드 + 점 인디케이터(점 눌러 건너뛰기). 지역 규칙은 domain/exploreCity + hooks/useExploreCity 하나(고른 도시 > 여행 도시 > 지난번 고른 도시(AsyncStorage) > 도쿄) — 관광·맛집·카페·쇼핑 지도와 코인락커 첫 도시가 같은 값. 웹은 가려진 화면이 돌아올 때 가로 스크롤이 0이 되며 도쿄로 돌아가던 것 막음(CityPager active). 실기기 미확인.
 - 2026-12-23: (사용자 지시) 맛집이 체인 두세 개로 차던 문제 → 서버 main 2ef4744(지도 목록 핫페퍼→개별 사진→브랜드 번갈아→없음, 핫페퍼 이름에서 음식 종류 말 빼고 비교 — 키지 사진 붙음). 여행 없으면 도쿄 밖 검색 불가 → 도시 이름 검색 시 이동·0곳이면 전국 검색(앱 f65feaf). 슌사이·요시노야는 핫페퍼에 없음. 둘러보기 지역 진입 화면·추천 알고리즘 공부·사진 없는 체인 50개는 오토파일럿 #252. 서버 배포는 묻지 않고 해도 됨(사용자).
 - 2026-12-23: (사용자 지시) 장소 사진 채우기 — 앱 브랜치 feat/place-images(master 안 합침). 둘러보기 칸 3D 아이콘(Fluent Emoji MIT). 위키미디어 공용 자유 라이선스 사진을 DB thumbnail_url에 넣음(비어 있는 곳만): 관광지 524곳 + 체인 브랜드 59개(눈으로 골라 17,034곳). 출처는 data/commonsCredits.json(파일명 기준), 되돌리기는 scripts/apply-place-photos.mjs --revert + 백업 파일(PC Documents/TripJapan_backups). 더미 장소 150곳 삭제(백업 같은 폴더). 서버 main 400b276 배포: 목록 사진 있는 곳 먼저(빈 글자 '' 정렬 문제) + 핫페퍼 /places/photos(24시간 메모리 캐시, DB 저장 안 함 — Render에 HOTPEPPER_API_KEY 넣어야 동작). 사진 비율 맛집 7.6%·카페 12.1%·쇼핑 18.7%(핫페퍼 별도).
 - 2026-12-23: (사용자 지시) Expo Go가 와이어프레임과 다르고 탭이 4개 — 원인은 클라우드 master push가 막혀 디자인 깎기(12-17~21, 커밋 약 300개)가 autopilot/design-loop에만 있었던 것, 4탭은 12-04 시안 D 합침 때부터. design-loop를 master에 합침(5e2fc5d, 5탭 복귀, 충돌 8곳 정리), tsc·jest 94 통과. 앞으로 오토파일럿은 master 기준으로 작업.

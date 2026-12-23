@@ -4,6 +4,8 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { useTrip } from "@/contexts/TripContext";
+import { isTripCity } from "@/domain/exploreCity";
+import { useExploreCity } from "@/hooks/useExploreCity";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import CategoryScreenView, { CATS } from "./CategoryScreen.view";
@@ -29,11 +31,11 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "CategoryScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
 
 // 검색 카테고리 = 지도 + 사진 시트(아티팩트 3차 "검색 — 지도 + 사진 시트", 2026-11-16 사용자 "이름 목록은 멍청해. 지도에서의 위치와 사진이 중요").
-// 지역 고르기 대신 지도를 움직이고 "이 지역 다시 찾기". 처음엔 여행 중인 도시(없으면 도쿄)
+// 지역 고르기 대신 지도를 움직이고 "이 지역 다시 찾기". 처음엔 둘러보기에서 고른 지역(hooks/useExploreCity)
 export default function CategoryScreenContainer() {
   const navigation = useNavigation<Nav>();
   const { categoryKey, categoryLabel, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
-  const { activeTrip, tripDays, schedules } = useTrip();
+  const { tripDays, schedules } = useTrip();
   // 내 일정 장소를 지도에 'N일' 딱지로 — 일차는 여행 날짜 순서
   const myPlan = useMemo(() => {
     const order = [...tripDays].sort((a, b) => a.date.localeCompare(b.date)).map((d) => d.id);
@@ -43,8 +45,11 @@ export default function CategoryScreenContainer() {
       .filter((x) => x.day > 0);
   }, [tripDays, schedules]);
   const me = useMyLocation();
-  const city = (regionParam ?? activeTrip?.city ?? "Tokyo") as TripCity;
-  const meta = CITY_META[city] ?? CITY_META.Tokyo;
+  // 들어온 도시(허브에서 고른 지역) > 둘러보기 지역(useExploreCity: 고른 도시 > 여행 도시 > 지난번 > 도쿄).
+  // 예전엔 "여행 도시 ?? 도쿄"를 여기서 따로 정해서 여행이 없으면 관광·맛집·카페가 늘 도쿄였음(2026-12-23 사용자)
+  const { city: exploreCity } = useExploreCity();
+  const city = isTripCity(regionParam) ? regionParam : exploreCity;
+  const meta = CITY_META[city];
   // 처음 보이는 영역은 홈 미리 받기와 같아야 캐시가 맞음(usePlacesInBounds)
   const initialRegion = useMemo<Region>(() => categoryStartRegion(meta.key), [meta]);
 
