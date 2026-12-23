@@ -141,6 +141,7 @@
 ### 2단계 — 신호 되살리기 + 전체 순서를 DB에서 (1~2주)
 
 1. **OSM 태그 되살리기**: `importOsmPlaces.js`가 버린 `brand`, `brand:wikidata`, `wikidata`, `wikipedia`, `opening_hours`, `cuisine`, `amenity`(fast_food 구분)를 `extra`에 넣어 다시 임포트(기존 행은 osm_id로 갱신만). 효과: 체인 판별이 추정 → 정확, 관광지는 "위키백과 문서 있음 = 유명" 가산(+1.0), 맛집은 fast_food 감점(−0.5), "지금 영업 중" 가산.
+   → **구현(2026-12-23, 서버 autopilot/ranking-v2-tags 1618969, 결재 대기)**: 태그는 `extra.osm` 아래에 보존(extra 최상위는 시설 CSV 칸이라 앱 상세가 그대로 그림 — 상세 응답에선 extra.osm을 뗌). 다시 돌려도 안전(기존 행은 extra.osm만 합침, `--update-tags-only`는 새 행 없이 태그만), 옛 스크립트가 thumbnail_url·view/review_count를 덮던 문제도 고침. 브랜드 판별 순서 brand:wikidata → brand → 1단계 추정. 점수: 관광 wikidata/wikipedia +1.0, 맛집 fast_food −0.5, 지금(일본 시간) 영업 중 +0.3(utils/openingHours.js가 확실히 읽는 꼴만 — PH·sunrise 등은 모름=가산 없음). 태그 없으면 1단계와 같은 순서. 재임포트는 main 반영 뒤에만(사용자가 .env 있는 곳에서 실행). 아래 SQL의 `extra ? 'wikidata'`는 `(extra->'osm') ? 'wikidata' or (extra->'osm') ? 'wikipedia'`로.
 2. **DB 점수 열**(사용자 할 일 — 아래 SQL을 Supabase SQL 편집기에서 실행, Claude는 실행 안 함):
 
 ```sql
