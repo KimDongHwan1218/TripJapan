@@ -107,7 +107,8 @@ jobs:
           # ci_trip이 멈추면 그 화면의 글자·id를 로그에 찍음(클라우드 관리자는 스크린샷을 못 봐서 원인 찾기용, 9회차)
           # 세 번째 바퀴(ci_deep: 홈 도구·검색 안쪽·글 상세)도 같음. 두 번째 바퀴(ci_trip: 여행 만들어 일정 화면 찍고 지움)는 실패해도 첫 바퀴 결과로 판정(2026-12-02 오토파일럿)
           # 네 번째 바퀴(ci_offline): 와이파이·데이터를 끄고 다시 켠 앱을 찍음 — 실패해도 무시, 끝나면 인터넷 다시 켬(22회차)
-          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/release/app-release.apk && if echo "$GITHUB_REF_NAME" | grep -q font-scale; then adb shell settings put system font_scale 1.6; fi && maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml && (maestro test --test-output-dir=shots maestro/flows/ci_trip.yaml || (echo "ci_trip 실패(무시) — 멈춘 화면의 글자들:"; maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|resource-id)"[ :]+"[^"]+"' | sort -u | head -80)) && (maestro test --test-output-dir=shots maestro/flows/ci_deep.yaml || echo "ci_deep 실패(무시)") && (adb shell svc wifi disable; adb shell svc data disable; maestro test --test-output-dir=shots maestro/flows/ci_offline.yaml || echo "ci_offline 실패(무시)"; adb shell svc wifi enable; adb shell svc data enable)
+          # 흐름 실행은 scripts/ci-run-flows.sh로 옮김(흐름마다 hierarchy 저장 추가, 예전 한 줄과 동작 같음)
+          script: bash scripts/ci-run-flows.sh
 
       - name: 스크린샷을 비공개 Supabase로
         if: always() && github.ref != 'refs/heads/master'
@@ -134,5 +135,53 @@ jobs:
               --data-binary "@$f") || code="curl$?"
             echo "$name $code"
             case "$code" in 2*) ;; *) fail=1 ;; esac
+            # autopilot/baseline 실행이면 사진 비교 기준으로도 올림(baseline/<이름>, 덮어쓰기).
+            # 공개 저장소라 GitHub 아티팩트(로그인한 누구나 받음)로는 안 올리고 같은 비공개 버킷에 둠
+            if [ "$GITHUB_REF_NAME" = "autopilot/baseline" ]; then
+              curl -s -o /dev/null -w "baseline/$name %{http_code}\n" -X POST -m 60 \
+                --retry 3 --retry-all-errors --retry-delay 3 \
+                "$SUPA_URL/storage/v1/object/autopilot/baseline/$name" \
+                -H "Authorization: Bearer $SERVICE_KEY" \
+                -H "Content-Type: image/png" -H "x-upsert: true" \
+                --data-binary "@$f" || echo "baseline/$name 실패(무시)"
+            fi
           done
           exit $fail
+
+      # ③ 구조 판정: 흐름마다 저장한 hierarchy(shots/hier/*.json)를 글자로 판정 → Job summary. 보고만, 실패 안 시킴
+      - name: 구조 판정(hierarchy)
+        if: always() && github.ref != 'refs/heads/master'
+        continue-on-error: true
+        run: node scripts/ci-hierarchy-check.js shots/hier
+
+      # ④ 사진 비교: 기준(autopilot/baseline 실행이 올린 비공개 Supabase baseline/)과 같은 이름끼리 픽셀 비교.
+      # 바뀐 비율은 Job summary에, 차이 이미지(diff_*.png)는 비공개 runs/<실행번호>/diff/로. 보고만, 실패 안 시킴
+      - name: 사진 비교(기준과)
+        if: always() && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/autopilot/baseline'
+        continue-on-error: true
+        env:
+          SUPA_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RUN: ${{ github.run_id }}
+        run: |
+          # Maestro가 사진을 shots/ 밖에 둔 적이 있어 업로드 단계와 같은 방식으로 찾아 한 폴더에 모음
+          mkdir -p ci-current ci-baseline ci-diff
+          for f in $(find . -name 'ci_*.png' -not -path './node_modules/*' -not -path './android/*' -not -path './ci-*'); do
+            name=$(basename "$f")
+            cp "$f" "ci-current/$name"
+            code=$(curl -s -o "ci-baseline/$name" -w "%{http_code}" -m 60 --retry 2 --retry-delay 3 \
+              "$SUPA_URL/storage/v1/object/autopilot/baseline/$name" \
+              -H "Authorization: Bearer $SERVICE_KEY") || code="curl$?"
+            case "$code" in 2*) ;; *) rm -f "ci-baseline/$name" ;; esac
+          done
+          echo "기준 사진 $(ls ci-baseline | wc -l)장 받음"
+          node scripts/ci-screenshot-diff.js ci-baseline ci-current ci-diff
+          for f in ci-diff/diff_*.png; do
+            [ -e "$f" ] || continue
+            name=$(basename "$f")
+            curl -s -o /dev/null -w "$name %{http_code}\n" -X POST -m 60 --retry 3 --retry-all-errors --retry-delay 3 \
+              "$SUPA_URL/storage/v1/object/autopilot/runs/$RUN/diff/$name" \
+              -H "Authorization: Bearer $SERVICE_KEY" \
+              -H "Content-Type: image/png" -H "x-upsert: true" \
+              --data-binary "@$f" || echo "$name 업로드 실패(무시)"
+          done
