@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ENV } from "@/config/env";
 import { supabase } from "@/utils/supabaseClient";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -103,7 +104,7 @@ export function usePlaceDetail(placeId: number | string, source?: "youtuber") {
           ratingNote: data.rating_note,
         });
       } else {
-        const res = await fetch(`${API_BASE}/places/${placeId}`);
+        const res = await sessionFetch(`${API_BASE}/places/${placeId}`);
         if (!res.ok) throw new Error(`장소 조회 실패: ${res.status}`);
         const data = await res.json();
         if (stale()) return;

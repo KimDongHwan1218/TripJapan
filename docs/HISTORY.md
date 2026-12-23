@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-23: (오토파일럿, 사진 접근 ③④) 앱 autopilot/photo-path-app — 업로드 응답 path 저장(옛 서버면 공개 주소), 읽기 GET에 토큰(PHOTO_MEMBERS_ONLY 켜기 전 필요), 경로 미리보기 깨짐 방지. 서버 autopilot/photo-migrate — 옛 공개 사진 → user-photos 복사 스크립트(--dry-run 기본, EXIF 제거, 매핑·SQL 출력), 쓰기에 돌아온 서명 주소를 경로로. ⑤ SQL은 photo-access.md 7절. 실기기·실데이터 미확인.
 - 2026-12-23: (오토파일럿 19:34 KST 회차) 승인 반영 — 서버 main에 #325·#309(EXIF)·#316·#326·#317 합쳐 배포(9d34c58, 테스트 92, 배포 뒤 응답 200), 앱 master에 #328·#318·#309 문서 합침(클라우드 master push 성공). #244 디자인 계획 와이어프레임 칸 통합 페이지(https://claude.ai/artifact/CQxMSPT5ch2CfwA2rut8R3, asset #56, 중복 그림 행 43개 archive). #243 사진 회원 한정 막는 순서 계획(photo-access.md 7절, 결재 #329). #247 장소 이름 루프를 '한국 사람이 실제로 부르는 이름' 기준으로(AUTOPILOT.md), 예시 20개 메시지(클라우드 웹 검색은 되지만 미국 기준이라 한국 결과 적음). 사진 ①+② 서버 autopilot/photo-members(eafe1c4, 결재 #330, 테스트 102 — 비로그인 숨김은 PHOTO_MEMBERS_ONLY=1일 때만, 앱 읽기가 토큰 없이 불러서), 버킷 SQL 사용자 할 일 #331. baseline 브랜치를 master로 갱신.
 - 2026-12-23: (사용자 지시) Expo Go가 와이어프레임과 다르고 탭이 4개 — 원인은 클라우드 master push가 막혀 디자인 깎기(12-17~21, 커밋 약 300개)가 autopilot/design-loop에만 있었던 것, 4탭은 12-04 시안 D 합침 때부터. design-loop를 master에 합침(5e2fc5d, 5탭 복귀, 충돌 8곳 정리), tsc·jest 94 통과. 앞으로 오토파일럿은 master 기준으로 작업.
 - 2026-12-23: (오토파일럿 13:34 KST 회차, 절약 모드) 새 메시지 없음, 메모 와이어프레임 변화 없음. 에뮬레이터 ci_trip이 '여행기록'에서 멈추던 원인 = 일정 빈 화면의 '여행기록' 줄이 여행 있을 때만 보임(흐름 끝에서 여행을 지워 늘 0개) → 정리는 보일 때만, 새 여행은 '오사카' 사진으로(autopilot/ci-trip-empty, 결재 #328).

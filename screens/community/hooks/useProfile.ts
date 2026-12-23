@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ENV } from "@/config/env";
 import type { ProfileData } from "../ProfileScreen.view";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 // 프로필 자료: 서버 /community/users/:id/profile(뱃지 = 다녀온 도시, utils/badges.js) + 그 사람 글 중 사진.
 // 타비톡 프로필 화면과 내 정보 '프로필형'(정보 구조 B) 첫 화면이 같이 씀 — 화면마다 같은 요청을 따로 쓰지 않으려고 훅으로.
@@ -26,11 +27,11 @@ export function useProfile(userId: number | string | null | undefined) {
     setFailed(false);
     Promise.all([
       // 프로필 실패를 null로 삼키면 "여행자 · 다녀온 도시가 없어요"가 사실처럼 보였음(2026-12-02 오토파일럿 8회차) → 실패로 던짐
-      fetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`).then((r) => {
+      sessionFetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`).then((r) => {
         if (!r.ok) throw new Error(`profile ${r.status}`);
         return r.json();
       }),
-      fetch(`${ENV.API_BASE_URL}/community/posts?user_id=${userId}&limit=60&offset=0`)
+      sessionFetch(`${ENV.API_BASE_URL}/community/posts?user_id=${userId}&limit=60&offset=0`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
     ])

@@ -5,6 +5,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 import { errorText } from "@/utils/korean";
+import { storedPhotoValue } from "@/utils/uploadedPhoto";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAX_IMAGES = 10;
@@ -18,6 +19,10 @@ export function usePostCreate(initialImages: string[] = []) {
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<string[]>(initialImages);
   const busy = useRef(false);
+  // 고른 사진(로컬 uri) → 이미 올려 저장할 값. 일부만 실패해 다시 누를 때 올린 건 재사용.
+  // 예전엔 images를 올린 주소로 바꿔 두고 "http로 시작하면 올린 것"으로 봤는데, 새 서버는 주소가 아닌 경로(u1/post/….jpg)를 줘서
+  // 그 방식이면 경로를 다시 올리려 하고(로컬 파일이 아님) 미리보기도 깨짐(사진 접근 7절 ③) → 리뷰 쓰기(useReviewWrite)처럼 지도 따로
+  const uploaded = useRef(new Map<string, string>());
 
   // 고른 사진은 뒤에 붙임(10장까지). 예전엔 통째로 바꿔서 다시 고르면 앞서 고른 사진이, 수정 모드에선 원래 글 사진까지
   // 사라졌음(2026-12-02 오토파일럿)
@@ -53,11 +58,12 @@ export function usePostCreate(initialImages: string[] = []) {
     const presigned = await send(`${API_BASE}/community/upload-url`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename }),
+      body: JSON.stringify({ filename, kind: "post" }),
     });
 
     // 실패(로그인 만료 등)면 "Presigned URL 에러" 같은 개발용 문구가 그대로 보였음
-    const { url, path } = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string });
+    const presign = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string; bucket?: string });
+    const { url } = presign;
     if (!url) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
 
     const file = await fetch(uri);
@@ -71,7 +77,8 @@ export function usePostCreate(initialImages: string[] = []) {
 
     if (!uploadRes.ok) throw new Error("이미지 업로드 실패");
 
-    return `https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/post-images/${path}`;
+    // 새 서버면 비공개 버킷 경로만, 옛 서버면 예전처럼 공개 주소(utils/uploadedPhoto, 사진 접근 7절 ③)
+    return storedPhotoValue(presign, "post-images");
   }
 
   async function submitPost(params: {
@@ -98,12 +105,17 @@ export function usePostCreate(initialImages: string[] = []) {
 
       // 이미 업로드된 이미지(수정 모드의 기존 URL)는 다시 올리지 않음. 한 장씩 차례로 올리던 것을 동시에(순서는 유지)
       // 일부만 실패하면 올라간 사진은 주소로 바꿔 둠 — 예전엔 Promise.all이라 성공한 것도 버려져 다시 누르면 전부 다시 올렸음
-      const settled = await Promise.allSettled(images.map((uri) => (uri.startsWith("http") ? Promise.resolve(uri) : uploadSingleImage(uri, send))));
-      const uploadedUrls = settled.map((r, i) => (r.status === "fulfilled" ? r.value : images[i]));
+      const settled = await Promise.allSettled(
+        images.map((uri) => {
+          if (uri.startsWith("http")) return Promise.resolve(uri);
+          const done = uploaded.current.get(uri);
+          return done ? Promise.resolve(done) : uploadSingleImage(uri, send).then((v) => (uploaded.current.set(uri, v), v));
+        })
+      );
       if (settled.some((r) => r.status === "rejected")) {
-        setImages(uploadedUrls);
         throw new Error("사진 일부를 올리지 못했어요. 다시 눌러 주세요.");
       }
+      const uploadedUrls = settled.map((r) => (r as PromiseFulfilledResult<string>).value);
 
       const payload = { category: boardType, title: title.trim(), content: body.trim(), image_urls: uploadedUrls };
       // 수정이면 PATCH — 예전엔 글 상세의 "수정"이 빈 작성 화면을 열어서 저장하면 새 글이 하나 더 생겼음

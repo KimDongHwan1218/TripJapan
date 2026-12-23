@@ -5,6 +5,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { mergeLoadedComments } from "@/domain/comments";
 import { authFetch } from "@/utils/authFetch";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 const viewedPosts = new Set<number>(); // 앱을 켠 동안 조회수를 이미 올린 글
@@ -103,8 +104,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       if (!seed) setLoading(true);
 
       const [pRes, cRes, lRes] = await Promise.all([
-        fetch(`${API_BASE}/community/posts/${postId}`),
-        fetch(`${API_BASE}/community/posts/${postId}/comments`),
+        sessionFetch(`${API_BASE}/community/posts/${postId}`),
+        sessionFetch(`${API_BASE}/community/posts/${postId}/comments`),
         // user_id를 넘기면 서버가 내가 눌렀는지(liked)도 알려줌 — 예전엔 liked가 항상 false로 시작해서
         // 이미 좋아요한 글이 빈 하트로 보이고, 누르면 서버는 취소인데 하트는 채워지는 식으로 뒤집혀 있었음
         fetch(`${API_BASE}/community/posts/${postId}/likes-count${userId ? `?user_id=${userId}` : ""}`),

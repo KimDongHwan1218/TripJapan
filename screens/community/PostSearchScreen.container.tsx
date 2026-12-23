@@ -5,6 +5,7 @@ import { ENV } from "@/config/env";
 import type { Post } from "@/contexts/CommunityContext";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import PostSearchView from "./PostSearchScreen.view";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 type Nav = NativeStackNavigationProp<CommunityStackParamList>;
 
@@ -52,7 +53,7 @@ export default function PostSearchScreenContainer() {
     setFailed(false); // 앞 검색어 실패 문구가 새 검색어를 받는 동안 스피너 밑에 남지 않게
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`${ENV.API_BASE_URL}/community/posts?q=${encodeURIComponent(term)}&limit=${PAGE}`);
+        const res = await sessionFetch(`${ENV.API_BASE_URL}/community/posts?q=${encodeURIComponent(term)}&limit=${PAGE}`);
         if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
         if (my !== seq.current) return;

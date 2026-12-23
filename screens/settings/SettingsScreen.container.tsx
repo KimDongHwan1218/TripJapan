@@ -3,6 +3,7 @@ import { realProfileImage } from "@/constants/profile";
 import { Alert } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { ENV } from "@/config/env";
+import { sessionFetch } from "@/utils/sessionFetch";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrip } from "@/contexts/TripContext";
 import { useFavorites } from "@/contexts/FavoritesContext";
@@ -32,6 +33,8 @@ export default function SettingsScreenContainer() {
   // 와이어프레임 ⑧은 "내 글 5 ›"인데 개수 API를 몰라 화살표만 두었었음(41회차). 탭 루트라 안 내려가므로 돌아올 때마다 다시 받음(글 쓰고 오면 바뀜).
   // 실패하면 null — 개수를 숨기고 화살표만(틀린 0을 보여 주지 않음)
   const [postCount, setPostCount] = useState<number | null>(null);
+  // 프로필 API가 준 아바타(서명 주소, 1시간) — 로컬에 저장된 user.profile_image는 경로이거나 만료된 서명 주소일 수 있음(사진 접근 7절 ③)
+  const [freshAvatar, setFreshAvatar] = useState<string | null>(null);
   const userId = user?.id;
   useFocusEffect(
     useCallback(() => {
@@ -40,10 +43,12 @@ export default function SettingsScreenContainer() {
         return;
       }
       let alive = true;
-      fetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`)
+      sessionFetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (alive) setPostCount(typeof d?.post_count === "number" ? d.post_count : null);
+          if (!alive) return;
+          setPostCount(typeof d?.post_count === "number" ? d.post_count : null);
+          setFreshAvatar(typeof d?.profile_image_url === "string" ? d.profile_image_url : null);
         })
         .catch(() => alive && setPostCount(null));
       return () => {
@@ -77,7 +82,7 @@ export default function SettingsScreenContainer() {
   return (
     <SettingsScreenView
       name={user ? user.nickname || user.name || "" : null}
-      avatarUri={realProfileImage(user?.profile_image)}
+      avatarUri={realProfileImage(freshAvatar ?? user?.profile_image)}
       tripCount={tripsReady ? trips.length : null}
       pastCount={pastCount}
       savedCount={savedCount}
