@@ -1,8 +1,8 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Button, FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
+import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
 import { mix, PhotoCard } from "@/components/mix";
 import { CITY_META, getCityLabel } from "@/constants/cities";
 import { getWeatherInfo } from "@/domain/weather";
@@ -19,8 +19,8 @@ import { photoUrl } from "@/utils/photoUrl";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
-// 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17).
-// 위에서 아래로: 큰 제목 → 강조 카드 하나 → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳).
+// 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17) + 주인공 구역 시안 v2 A안(2026-12-23 사용자 메모로 채택).
+// 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳).
 // - 여행 단계(없음/떠나기 전/여행 중/끝남)에 따라 바뀌는 건 강조 카드 한 칸뿐 — 예전엔 단계마다 제목·카드·버튼이 따로 바뀌어
 //   화면 뼈대가 흔들렸음. 단계 판정은 domain/tripPhase 그대로.
 // - "어디로 떠나볼까요?" 같은 인사·설명 문구는 뺌 — 카드의 숫자(D-12)와 버튼이 할 말을 대신함.
@@ -31,15 +31,28 @@ function hhmm(time?: string | null) {
   return time.slice(0, 5);
 }
 
-// 강조 카드 — 단계별 내용만 받아 모양은 하나
-function FocusCard({ big, line, meta, action, onPress }: { big?: string; line?: string; meta?: string; action: string; onPress: () => void }) {
+// 주인공 사진 — 단계별 내용만 받아 모양은 하나(시안 v2 A「내 여행 사진」).
+// 예전엔 사진 없는 빨간 테두리 카드라 아래 2×2 칸·가볼 곳 사진과 무게가 같아 눈이 어디서 시작할지 몰랐음(11-26 리듬 점검)
+// → 여행 도시 사진 한 장 위에 글자를 모두 올려 화면에서 가장 무거운 덩어리 하나로. 사진은 여행 표지가 없어 CITY_META 도시 사진.
+// 카드 전체가 한 번의 누름(할 일)이고, 아래 알약은 그 할 일을 글로 보여 주는 자리.
+function HeroCard({ image, eyebrow, title, big, meta, action, onPress }: {
+  image: ImageSourcePropType; eyebrow?: string; title?: string; big?: string; meta?: string; action: string; onPress: () => void;
+}) {
   return (
-    <View style={s.focus}>
-      {big ? <Text style={figure.hero} numberOfLines={1} adjustsFontSizeToFit>{big}</Text> : null}
-      {line ? <Text style={[type.t5, tabular, big ? s.focusLine : null]} numberOfLines={1}>{line}</Text> : null}
-      {meta ? <Text style={[type.t7, s.focusMeta]} numberOfLines={1}>{meta}</Text> : null}
-      <Button label={action} onPress={onPress} style={s.focusBtn} />
-    </View>
+    <Press onPress={onPress} outerStyle={s.heroOuter} style={s.hero} scaleTo={0.98} accessibilityLabel={[eyebrow, title, big, action].filter(Boolean).join(", ")}>
+      <Image source={image} style={s.heroImg} resizeMode="cover" />
+      <View style={s.heroScrim} />
+      <View style={s.heroBody}>
+        {eyebrow ? <Text style={[type.t6, tabular, s.onPhoto]} numberOfLines={1}>{eyebrow}</Text> : null}
+        {title ? <Text style={[type.t2, s.onPhoto, eyebrow ? s.heroGap : null]} numberOfLines={2}>{title}</Text> : null}
+        {big ? <Text style={[figure.hero, s.onPhoto]} numberOfLines={1} adjustsFontSizeToFit>{big}</Text> : null}
+        {meta ? <Text style={[type.t7, s.onPhotoSub]} numberOfLines={1}>{meta}</Text> : null}
+        <View style={s.heroPill}>
+          <Text style={[type.t6, tabular, s.onPhoto, s.heroPillText]} numberOfLines={1}>{action}</Text>
+          <Ionicons name="chevron-forward" size={iconSize.s} color={colors.surface} />
+        </View>
+      </View>
+    </Press>
   );
 }
 
@@ -94,50 +107,54 @@ export default function HomeScreenView(p: HomeProps) {
   const alertCell = <StatCell label="여행 경보" value="확인하기" icon="shield-checkmark-outline" iconColor={tones.orange.fg} onPress={p.onPressTravelAlert} />;
   const season = seasonalCities(new Date().getMonth() + 1);
 
-  // 단계별 제목 + 카드 내용(모양은 FocusCard 하나)
-  let title = "";
+  // 단계별 주인공 사진 내용(모양은 HeroCard 하나). 여행이 있으면 그 도시 사진, 없거나 못 불러왔으면 이맘때 도시 첫 장 사진
+  // — 여행 없음·오류도 같은 자리·같은 사진 모양이라 화면 뼈대가 흔들리지 않음(예전엔 사진 없는 흰 카드로 빈약해 보였음)
+  const heroImage = trip ? CITY_META[trip.city].image : CITY_META[season[0]?.city ?? "tokyo"].image;
+  const range = trip ? `${cityLabel} · ${fmtTripRange(trip)}` : "";
+  const nextName = next ? next.activity || next.place_name : "";
   let card: React.ReactNode = null;
   if (trip && phase === "PRE") {
     const d = daysUntil(trip.start_date);
-    title = `${cityLabel} 여행까지`;
+    const first = p.todaySchedules[0];
     card = (
-      <FocusCard
+      <HeroCard
+        image={heroImage}
+        eyebrow={range}
         big={d > 0 ? `D-${d}` : "D-DAY"}
-        line={`${cityLabel} · ${fmtTripRange(trip)}`}
         meta={`${totalDays}일 중 ${p.filledDays}일 채움`}
-        action="일정 채우기"
+        // 첫날 일정이 있으면 시안처럼 첫 일정을, 없으면 할 일(채우기)을 알약에
+        action={first ? `첫 일정 · ${first.activity || first.place_name}${hhmm(first.time) ? ` ${hhmm(first.time)}` : ""}` : "일정 채우기"}
         onPress={p.onPressMyTrip}
       />
     );
   } else if (trip && phase === "ONGOING") {
-    title = `${cityLabel} 여행 중`;
     card = (
-      <FocusCard
+      <HeroCard
+        image={heroImage}
+        eyebrow={range}
         big={`${p.tripPhase?.dayNumber ?? 1}일차`}
-        line={next ? `다음 · ${next.activity || next.place_name}` : `${cityLabel} · ${fmtTripRange(trip)}`}
-        meta={next ? `${scheduleTime(next) ?? "시간 미정"} · 오늘 ${p.todaySchedules.length}곳 중 ${nextIdx + 1}번째` : "오늘 남은 일정이 없어요"}
-        action="오늘 일정 보기"
+        meta={next ? `오늘 ${p.todaySchedules.length}곳 중 ${nextIdx + 1}번째` : "오늘 남은 일정이 없어요"}
+        action={next ? `다음 · ${nextName} ${scheduleTime(next) ?? "시간 미정"}` : "오늘 일정 보기"}
         onPress={p.onPressMyTrip}
       />
     );
   } else if (trip && phase === "POST") {
-    title = `${cityLabel} 여행 끝`;
     card = (
-      <FocusCard
+      <HeroCard
+        image={heroImage}
+        eyebrow={range}
+        title={`${cityLabel} 여행 끝`}
         big={`${totalDays}일`}
-        line={`${cityLabel} · ${fmtTripRange(trip)}`}
         meta={p.plannedCount ? `${p.plannedCount}곳을 다녀왔어요` : undefined}
         action="후기 남기기"
         onPress={p.onPressReview}
       />
     );
   } else if (p.tripLoadFailed) {
-    title = "내 여행";
-    card = <FocusCard line="여행을 불러오지 못했어요" meta="잠시 후 다시 시도해 주세요" action="다시 시도" onPress={p.onRetryTrip} />;
+    card = <HeroCard image={heroImage} eyebrow="내 여행" title="여행을 불러오지 못했어요" meta="잠시 후 다시 시도해 주세요" action="다시 시도" onPress={p.onRetryTrip} />;
   } else if (!p.tripLoading) {
-    // 여행이 없을 때도 같은 자리·같은 모양 — 할 일은 "만들기" 하나
-    title = "다음 여행";
-    card = <FocusCard line="아직 만든 여행이 없어요" meta="도시와 날짜만 고르면 시작돼요" action="새 여행 만들기" onPress={p.onPressMyTrip} />;
+    // 여행이 없을 때 — 할 일은 "만들기" 하나
+    card = <HeroCard image={heroImage} eyebrow="다음 여행" title="아직 만든 여행이 없어요" meta="도시와 날짜만 고르면 시작돼요" action="새 여행 만들기" onPress={p.onPressMyTrip} />;
   }
 
   // 담은 곳이 없으면 일정 구역은 숨김 — 위 카드가 이미 "오늘 남은 일정이 없어요"·버튼으로 말해서, 아래 빈 구역에
@@ -153,10 +170,7 @@ export default function HomeScreenView(p: HomeProps) {
             // 저장한 여행을 읽는 중 — 카드 자리만 비워 둬서 뜬 뒤에 아래가 밀리지 않게
             <View style={s.focusSkeleton} />
           ) : (
-            <>
-              <Text style={type.t2}>{title}</Text>
-              {card}
-            </>
+            card
           )}
         </FadeUp>
 
@@ -267,12 +281,23 @@ export default function HomeScreenView(p: HomeProps) {
 
 const s = StyleSheet.create({
   gutter: { paddingHorizontal: kit.gutter },
-  // 강조 카드: 2px 레드 테두리 — 화면에서 단 하나뿐인 테두리 칸이라 다른 칸(회색 면)과 섞이지 않음
-  focus: { marginTop: spacing.sm, padding: spacing.lg, borderWidth: 2, borderColor: colors.primary, borderRadius: corner.card },
-  focusLine: { marginTop: spacing.xs },
-  focusMeta: { marginTop: spacing.xs },
-  focusBtn: { marginTop: spacing.md },
-  focusSkeleton: { height: 220, borderRadius: corner.card, backgroundColor: ui.tint },
+  // 주인공 사진: 정사각에 가까운 한 장(시안 v2 A). 글자는 아래쪽에 모아 사진 윗부분(건물·하늘)이 보이게
+  heroOuter: { marginTop: spacing.sm },
+  hero: { aspectRatio: 1, borderRadius: corner.card, overflow: "hidden", justifyContent: "flex-end", backgroundColor: ui.tint },
+  // 폭·높이를 100%로 — absoluteFill만 주면 웹에서 사진이 원래 크기로 그려져 오른쪽·아래가 비었음(전후 사진)
+  heroImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  heroScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrimHero },
+  heroBody: { padding: spacing.lg },
+  heroGap: { marginTop: spacing.xs },
+  onPhoto: { color: colors.surface },
+  onPhotoSub: { color: colors.surface, opacity: 0.85, marginTop: spacing.xs },
+  heroPill: {
+    marginTop: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.xs,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: corner.card, backgroundColor: colors.glass,
+  },
+  heroPillText: { flex: 1 },
+  // 읽는 중 자리 — 주인공 사진과 같은 크기라 뜬 뒤에 아래가 밀리지 않음
+  focusSkeleton: { marginTop: spacing.sm, aspectRatio: 1, borderRadius: corner.card, backgroundColor: ui.tint },
   plans: { paddingHorizontal: kit.gutter, gap: spacing.md },
   plan: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   planTime: { width: 48 },
