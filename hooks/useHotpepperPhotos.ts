@@ -14,7 +14,8 @@ type HP = { photo: string; credit: string; shopUrl?: string | null };
 const known = new Map<string, HP | null>(); // 앱이 켜져 있는 동안만(서버가 24시간 캐시)
 const CATS = new Set(["restaurant", "cafe"]);
 
-type P = { id?: unknown; category?: string | null; thumbnail_url?: string | null };
+// hotpepper: 지도 영역 목록은 서버가 핫페퍼 사진을 미리 붙여 보냄(thumbnail_url에도 들어 있음) → 출처만 달면 됨
+type P = { id?: unknown; category?: string | null; thumbnail_url?: string | null; hotpepper?: HP | null };
 
 async function ask(ids: string[]): Promise<void> {
   for (let i = 0; i < ids.length; i += 60) {
@@ -47,7 +48,7 @@ export function useHotpepperPhotos<T extends P>(places: T[]): (T & { photo_credi
   return useMemo(
     () =>
       places.map((p) => {
-        const hp = p.id != null && !photoUrl(p.thumbnail_url) ? known.get(String(p.id)) : null;
+        const hp = p.hotpepper ?? (p.id != null && !photoUrl(p.thumbnail_url) ? known.get(String(p.id)) : null);
         return hp
           ? { ...p, thumbnail_url: hp.photo, photo_credit: { author: "ホットペッパー グルメ", license: "", pageUrl: hp.shopUrl || HOTPEPPER_SITE, text: HOTPEPPER_CREDIT } }
           : p;
