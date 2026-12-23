@@ -91,6 +91,7 @@
 6. 한도가 가까우면 하던 일을 커밋하고 `PUT /state` → limited, next_resume_at. 일이 없으면 idle.
 
 클라우드 세션의 한계(2026-12-02 4회차 확인): Supabase에 직접 못 붙음(프록시 차단 — 스크린샷 서명 주소도 못 열어서 그림은 대시보드에서만 보임), DB 키 없음(→ 장소 이름 재번역은 서버 `/autopilot/place-names` 경유, 결재 #26), 브랜치 삭제는 권한 거부(반려 브랜치는 남겨 두고 작업을 done 처리). 서브에이전트로 코드 리뷰를 돌릴 땐 작업 폴더 브랜치를 바꾸지 말고 git worktree로 따로 작업.
+2026-12-23 23:34 회차 확인: commons.wikimedia.org·query.wikidata.org·namu.wiki·google은 프록시 403(WebSearch는 됨, arxiv·medium 본문 WebFetch도 막힘) — 사진 후보·위키데이터 일은 사용자 허용(할 일 #336) 전엔 못 함. 서버 main push는 자동 모드가 막을 수 있음 → 그땐 결재 카드로.
 23회차 확인: npm 저장소는 열려 있어서 `npm ci --ignore-scripts`(앱 12초·서버 3초)로 node_modules를 깔고 tsc·jest·서버 테스트(node --test)를 직접 돌릴 수 있음
 (가짜 환경값으로 서버도 켜서 경로 확인 가능). `npx -y`로 새 도구를 받아 실행하는 건 권한에서 막힘. 서버 main 직접 push도 막혀서 장소 이름 사전도 브랜치 + 결재로.
 
