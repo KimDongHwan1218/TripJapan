@@ -15,6 +15,329 @@
 - `middlewares/requireAuth.js`: 로그인 필요한 **모든 요청마다** `users` 한 번 조회(탈퇴 토큰 막기). Render 무료+Supabase 왕복이라 요청당 수십 ms 늘어남. 제안: userId별 60초 메모리 캐시(탈퇴 때 캐시에서 지움) 또는 탈퇴 시각보다 먼저 발급된 토큰만 막기(`iat` 비교).
 - `routes/users.js` DELETE: 남의 글이 같은 사진을 쓰는지 보려고 `profiles`·`posts`·`place_reviews` **전체를 1000행씩 훑음** — 글이 늘면 탈퇴 한 번이 수십 초. 사진 경로가 `user_id/...`로 서버가 정하게 바뀐 뒤(#180)라면 공유될 일이 없어 훑기 자체를 뺄 수 있음.
 - 사진 삭제 실패 시 계정은 남기고 오류(재시도 가능) — 좋음. OAuth 연결 해제·신고 기록 정리는 #243 방식으로 가도 살릴 부분.
+## 28·29차 교차 검토·애니 성지 상세·프로필 고치기 (2026-12-21 버그 찾기 30차)
+
+고친 것(design-loop, 결재 #306): 환율 붙여넣기 앞에 마침표가 있으면 0("Approx. ¥3,000" — 29차가 만든 것), 인기글 날짜 9시간 밀림(28차에서 빠진 HotPostsScreen, 지금은 들어가는 길 없음), 애니 성지 '출처 보기'가 주소 두 개 붙은 성지 11곳에서 안 열림(useAnimeSpots firstUrl).
+보고만:
+- 서버 scripts/importAnimePilgrimage.js:47 — 원본 '발견출처'의 " ; "로 붙은 주소를 나눠 넣기(syncAnimePlaces.js sources도 같음). 앱은 첫 주소만 씀. 영향 작다.
+- contexts/TripContext.tsx — 일정 쓰기 axios에 timeout 없음 → 응답 없이 걸린 쓰기가 있으면 그동안 조용한 상세가 전부 '오래된 응답'으로 버려짐. timeout 15초 제안. 영향 중간.
+- 같은 날 순서 저장 1·2번이 둘 다 실패하면 화면은 1번 순서, 서버는 원래 순서(28차 전부터). 영향 작다.
+- CategoryScreen.container.tsx:48 — paramsKey에 autoFocusSearch 없음(같은 종류·검색어로 '검색으로 열기'만 바뀌면 펼침 안 바뀜). 영향 작다.
+- 프로필 닉네임: 이미 20자 넘는 이름(구글 실명)이면 Android maxLength와 상태가 어긋날 수 있음 — 처음 값을 20자로 자를지 정하기, 실기기 확인. 키보드 열릴 때 아래 고정 저장 버튼 위치도 실기기 확인.
+
+## 환율·날씨 상세 (2026-12-21 버그 찾기 29차 C)
+
+범위: 와이어프레임 ⑩ 환율(`ExchangeRateDetailScreen.container`·`.view`, `hooks/useExchangeRate.ts`, `domain/exchange.ts`)과 ⑨ 날씨 상세(`WeatherDetailScreen.container`·`.view`, `domain/weather.ts`, `utils/weatherApi.ts`).
+고친 것(`domain/exchange.ts`, 환율 container, 테스트 `__tests__/domain/exchange.test.ts`):
+- 계산기에 가격을 붙여넣으면 소수점 뒤 숫자까지 이어 붙여 "1,280.50"이 128,050엔(100배)으로 계산됨 → 소수점 앞만 읽음. 일본 사이트 가격 "¥３,０００"(전각 숫자)은 0이 됨 → 전각 숫자·소수점을 반각으로.
+- 엔 → 원 결과가 12자리를 넘을 때(1,000억 엔대) 바꾸기를 누르면 입력 12자리 제한에 잘려 10분의 1인 다른 금액이 새 입력이 됨 → `swapInput`: 그때는 입력을 그대로 두고 방향만 바꿈(0으로 반올림되는 경우와 같은 처리).
+문제없던 것: 빈칸·0으로 시작·쉼표·12자리 제한(51회차), 환율 실패 → 다시 시도, 캐시 1시간·동시 요청 합치기, 1엔 미만 결과 표시, 날씨 칩 빠르게 바꿀 때 alive 플래그·로딩 중 칩 유지, 실패 → 다시 시도, 여행 없음·끝난 여행·예보 범위 밖(안내 문구)·일부만 안(남은 N일)·여행 중(지난 날 빼고 오늘부터)의 날짜 축, 기온 빈 날 '—', 응답 모양이 깨져도 실패 화면(then 안 throw도 catch), 화면 글자에 일본어·영어 없음.
+결재 전 제안만:
+- 환율 '오늘' 줄과 '전날보다'는 실제로 마지막 두 영업일(ECB) 비교라, 주말·월요일 낮엔 금요일 환율을 '오늘', 금요일 대비 목요일 변동을 '전날보다'로 보임(작다) — history 마지막 날짜가 오늘이 아니면 'M.D 기준'으로 적을지 문구 결정.
+## 둘러보기 허브·목록·도시 바꾸기 (2026-12-21 버그 찾기 29차 D)
+
+범위: 둘러보기 허브(내 도시 사진·종류 타일·저장한 곳 줄), 카테고리 지도+시트(`CategoryScreen.*`·`usePlacesInBounds`·`usePlaces`), 코인락커·충전(`FacilityScreen.*`·`useFacilities`), 저장한 곳 도시 줄·도시 시트. 서버 places·favorites·trips 대조(읽기만).
+고친 것:
+- 코인락커·충전(`useFacilities.ts`): 실패한 뒤 '다시 시도'·다른 종류·지도 옮기기로 다시 받는 동안에도 '불러오지 못했어요'가 그대로 떠, 새로 누른 종류까지 실패한 것처럼 보임(성공해야만 풀렸음) → 받기 시작할 때 실패 표시를 지움.
+- 카테고리 지도(`CategoryScreen.view.tsx`·`.container.tsx`): 검색으로 연 화면이 스택에 남은 채 홈 '더보기'로 다른 종류가 다시 쓰이면 검색어는 비는데 펼친 검색창이 남아 제목('카페') 대신 빈 검색칸이 보임 → 들어온 값이 바뀌면 검색창 펼침을 새로 정함.
+문제없던 것: 늦은 응답 버리기(usePlacesInBounds·useFacilities alive), 종류 바꿀 때 지난 핀·시설 지움, 여행 없을 때 허브·목록·코인락커 모두 도쿄로 같음, 허브 타일은 region 없이 여행 도시(허브 사진과 같은 도시), 저장한 곳 0개면 허브 구역 숨김·더미 사진은 photoUrl로 회색 칸, 도시 시트 닫기·폰 뒤로(Modal onRequestClose), 목록 실패·빈 결과 문구와 다시 시도. 카테고리 지도는 영역 150곳 한 번 받기라 페이지네이션 없음(usePlaces는 홈 PICK만 씀, e5e4b75에서 초기화 확인).
+결재 전 제안만:
+- 저장한 곳·카테고리·코인락커 이름이 `name_ko || name`이라 한국어 이름 없는 곳은 일본어가 보임(서버 favorites도 같은 대체) — 장소 데이터 품질은 그대로 두기로 한 항목이라 보고만(작다).
+- (고침, 관리자 직접) 코인락커 `startCity`가 `CITY_META[...]`를 바로 읽어 TripCity 밖 도시로 된 여행이면 화면이 죽던 것 → 표에 없으면 도쿄(허브·카테고리와 같게). 남은 것: 서버 POST/PATCH /trips가 도시 값을 검사하지 않음(작다).
+
+## 일정 편집 (2026-12-21 버그 찾기 28차 A)
+
+범위: 일정 Day·편집 화면(추가·삭제·시간·이름·드래그), 이동 구간, TripContext 일정 쓰기, 서버 routes/schedules.js·trips.js 대조(읽기만).
+고친 것(`contexts/TripContext.tsx`):
+- 앱 시작·복귀·토큰 갱신 때 조용히 받는 여행 상세(잠든 서버면 30~60초)가 보낸 뒤 일정을 고치면, 고치기 전 일정을 들고 늦게 와 방금 추가한 장소가 화면에서 사라지고(서버엔 있어 다시 추가하면 중복) 끌어 옮긴 순서가 되돌아감 → 일정 쓰기 시작 횟수·진행 중 개수를 세어, 보낸 뒤 쓰기가 있었거나 보낼 때 진행 중이던 응답은 보던 여행의 일정만 버리고(여행·Day는 반영) 다음 복귀·일정 탭 진입 때 다시 받음(syncFailed).
+- 같은 날을 연달아 두 번 끌면 순서 저장 두 개가 동시에 나가, 서버가 일정마다 따로 update(Promise.all)라 두 요청이 섞이거나 앞 요청이 나중에 처리돼 서버엔 다른 순서가 남음(다시 들어오면 순서가 바뀜) → 같은 날 순서 저장은 앞 요청이 끝난 뒤 보냄.
+문제없던 것: 일정 쓰기 Bearer + 401 한 번 갱신 재시도, 삭제 연타·404, 추가 연타(addingRef), 순서 실패 때 옮긴 일정만 되돌림, 이동 구간이 좌표 없는 일정 건너뛰기, 수정 응답이 sort_order 유지. 여행 날짜 줄이기·다른 Day로 옮기기는 앱에 기능이 없음(서버 PATCH /trips/:id는 도시만).
+결재 전 제안만:
+- 같은 일정의 시간을 빠르게 두 번 바꾸면(잠든 서버) 두 PATCH 응답 순서대로 화면이 바뀌어 마지막 고른 시간이 아닌 값이 보일 수 있음(작다) — 일정별 요청 번호로 마지막 응답만 반영.
+- 지우는 중인 일정이 든 채로 순서를 바꾸면 삭제가 먼저 끝날 때 서버가 400('이 날의 일정이 아닌 항목') → 순서 전체가 되돌아가고 '순서를 저장하지 못했어요'(작다) — 보낼 때 지우는 중인 id 빼기.
+## 날짜·시간대 경계 (2026-12-21 버그 찾기 28차 B)
+
+고친 것: **니루톡 글·댓글 시각이 한국 폰에서 9시간 밀림**. 서버 DB `posts`·`comments`의 `created_at`이 timestamp without time zone이라 `"2026-12-10T15:07:01.690403"`처럼 시간대 없이 UTC로 옴(실서버 /community/posts 응답과 글 사진 파일 이름의 Date.now()를 대조해 UTC 확인). `new Date()`는 이걸 기기 현지 시각으로 읽어, 한국 폰에선 방금 쓴 글·댓글이 "9시간 전", 하루 넘은 글 날짜도 9시간 앞당겨 보였음(CI 에뮬레이터는 UTC라 안 드러남). → `domain/serverTime.ts` `parseServerTime`(시간대 표시 없으면 UTC로)을 목록 `timeAgo`(sections/shared.tsx)·글 상세 `formatRelativeDate`(TaviTalkPostDetailView.tsx)에 씀. 테스트 `__tests__/domain/serverTime.test.ts`(Seoul·LA·UTC에서 통과).
+
+문제없던 것: tripPhase·D-day·여행 기록 D-숫자·리뷰 기간(localDay, 56회차·21차에 고친 그대로), scheduleStatus 오늘·다음 갈 곳(ymd 기기 날짜), 여행 만들기 달력(minDate·기간 표시·박수 — 로컬 날짜·Date.UTC 일수, 월말·연말·윤년 안전), 날씨 날짜 축(서버 Asia/Tokyo 날짜, 요일은 로컬 `T00:00:00`), 장소 리뷰 7일 수정 제한(place_reviews는 timestamptz), 이벤트 마감 D-숫자(timestamptz), 최근 번역 오늘/어제(기기 날짜), 서머타임 하루 23·25시간(round).
+
+결재 전 제안만:
+1. 해외 로밍(폰 시간대 ≠ +9)에서 '오늘'은 폰 날짜 기준 — 미국 시간대 폰은 일본 날짜보다 하루 늦게 여행 중으로 바뀜. 일본 여행 앱이라 '오늘'을 Asia/Tokyo로 고정할지 기획 결정(ymd·localDay·getTripPhase 전체에 걸림). 영향: 작다(한국·일본 폰은 같은 날짜).
+2. 서버 쪽 근본 해결은 posts·comments(·profiles·users) `created_at`을 timestamptz로 바꾸는 마이그레이션(`ALTER ... TYPE timestamptz USING created_at AT TIME ZONE 'UTC'`). 그러면 앱의 parseServerTime은 그대로 둬도 무해. 영향: 작다.
+
+## 22~26차 수정 교차 검토 (2026-12-21 오토파일럿 01:34 회차, 27차)
+
+하위 에이전트가 0440849·972747a·baf31fa·30465ce·0cda382를 읽기만 하고 검토 → 요청 폭주·무한 반복은 없음. 고친 것(27차 커밋):
+- 26차 알림 토큰 재해제가 로그아웃 뒤에도 옛 로그인 토큰(7일, API 전체 권한)을 기기에 평문으로 남김 → 알림 토큰과 시각만 남기고, 서버 새 길 `POST /push/token/release`(로그인 없음, 그 시각 이전 등록만 지움, 서버 autopilot/push-release)로 다시 지움. 로그인 토큰 없이 로그아웃된 경우(세션 거절·만료)도 같은 길. 서버 배포 전엔 404라 기록을 남겨 두고 다음 시작 때 또.
+- 24차 글 검색 다시 받기가 오프라인에서 실패하면 보던 결과가 사라짐 → 같은 검색어 다시 받기 실패는 결과 유지.
+- 25차 일정 다시 받기가 404 등도 실패로 셈 → 응답 없음·5xx만.
+- 26차 번역이 요청을 안 끊게 바뀐 뒤 같은 글자 요청이 겹침 → 받는 중인 글자는 빼고 보냄.
+남은 것(낮음): 로그아웃 doUnregister의 authFetch가 401이면 기기에 저장된 accessToken으로 다시 보냄(주석과 다름, 지금은 해 없음). 다른 계정으로 로그인했는데 알림 권한이 없으면 못 지운 기록이 다음 시작까지 남음.
+
+## 오프라인·서버 콜드스타트·푸시 알림 (2026-12-21 버그 찾기 25차)
+
+고친 것(design-loop): 오프라인으로 켜서 기기 저장본을 먼저 보인 뒤 받기가 실패하면 니루톡 목록·홈 미리보기가 당겨서 새로고침 전까지 옛 글(CommunityContext fetchPostsIfNeeded가 실패 상태면 다시 받기), 일정·여행 목록도 앱을 껐다 켜기 전까지 저장본 그대로(TripContext resyncIfFailed — 앱 복귀·일정 탭 진입 때 실패했을 때만 다시 받기).
+문제없던 것: 우리 서버 fetch·axios 90초 제한(콜드스타트보다 넉넉), 날씨 40초+직접 호출, 여행 경보·공지·애니 성지 실패 문구와 다시 시도, 로그인 폴링(일시 오류는 계속 폴링), 로그인·로그아웃 때 푸시 토큰 등록·해제 순서(serial).
+26차에서 고친 것(design-loop): 오프라인 로그아웃 때 못 지운 푸시 토큰을 '지울 토큰 + 그때의 로그인 토큰'으로 남겨 다음 앱 시작 때 다시 지움(services/notifications.ts retryPendingPushUnregister, 다시 등록되면 기록 버림), 공지사항 목록 로딩을 Spinner onRetry로(8초 뒤 다시 불러오기, 요청 번호로 늦은 응답 무시), 일정 장소 번역은 2.5초 뒤에도 요청을 끊지 않아 늦은 번역이 기기 저장에 들어감(다음 검색부터 한국어).
+결재 전 제안만 — 코드는 안 바꿈.
+
+- 알림을 눌러 앱을 열어도 어느 화면으로도 안 감(`App.tsx` addNotificationResponseReceivedListener가 빈 함수, 앱이 꺼져 있을 때의 getLastNotificationResponseAsync도 없음). 관리자 사이트도 data를 안 보내서 지금은 '앱 열기'만 됨. 제안: data에 `{ screen: "NoticeDetail", id }` 같은 약속을 정하고 navigationRef로 이동(차가운 시작은 NavigationContainer onReady 뒤). 영향: 중간(기능 결정).
+- (26차 일부 고침) 오프라인·잠든 서버(5xx) 로그아웃은 다음 시작 때 다시 지움. **남은 것**: 서버가 refreshToken을 거절해 생긴 자동 로그아웃·7일 넘게 안 켠 폰은 로그인 토큰도 만료라 DELETE /push/token이 401(routes/push.js requireAuth + user_id 일치) → 앱만으로는 못 지움. 서버 제안: DELETE를 인증 없이 토큰만으로(토큰 모양 검사, 토큰을 아는 건 그 폰뿐) 받기. 영향: 작음.
+- (26차 일부 고침) 일정 장소 번역(`utils/koreanize.ts`) 2.5초 — 이제 요청은 끊지 않아 늦은 번역이 기기 저장에 들어가 같은 장소를 다시 고르면 한국어. **남은 것**: 이미 일정에 빈 주소로 들어간 장소를 나중에 다시 번역해 채우는 곳은 없음(일정 항목 수정 API를 거쳐야 해서 결정). 영향: 작음.
+- 홈 여행 카드는 앱 복귀(AppState)로만 다시 받음 — 앱 안에서 네트워크가 돌아오면 일정 탭에 들어가야 갱신. NetInfo를 붙이면 바로 가능(패키지 추가라 결정). 영향: 작음.
+
+## 니루톡 글쓰기·글 검색·내 글·로그아웃/탈퇴 (2026-12-21 버그 찾기 24차)
+
+고친 것(design-loop): 여행후기 올린 뒤 '후기' 게시판에 안 보임(markAllStale 빠짐), 글 검색 결과에서 글을 지우거나 고치고 돌아오면 옛 결과가 남음(다시 받기).
+문제없던 것: 글쓰기 연타·401 재시도·사진 일부 실패, 검색 늦은 응답, 내 글 요청 번호, 로그아웃(메인 화면이 통째로 내려가 화면 상태가 남지 않음), 탈퇴 실패 알림.
+결재 전 제안만 — 코드는 안 바꿈.
+
+- 글쓰기·여행후기 '취소'가 쓴 내용이 있어도 묻지 않고 닫음(`PostCreateScreen.container.tsx` onCancel). 제안: 제목·본문·사진이 있으면 '나갈까요?' 한 번. 영향: 작음(결정).
+- 여행후기 화면은 토큰이 갱신되면(accessToken 바뀜) 포커스 효과가 다시 돌아 장소 목록을 한 번 더 받음(`TripReviewComposeScreen.tsx` useFocusEffect 의존성). 제안: 토큰은 ref로 읽고 의존성에서 뺌. 영향: 작음(요청 1번 더).
+- 내 정보 '내 글' 개수(`SettingsScreen.container.tsx`)는 포커스마다 받는데 실패해도 다시 시도가 없음(숨김만). 영향: 작음.
+- CommunityContext 기기 저장본의 게시판 목록은 로그아웃해도 남음 — 공개 글이라 개인정보는 아니지만, 다른 계정으로 들어가면 이전 계정이 보던 목록이 잠깐 보임. 영향: 작음.
+
+## 일정 편집 죽은 화면·자정 넘김 (2026-12-20 오토파일럿 23:34 회차, 버그 찾기 20·21차 부산물)
+
+결재 전 제안만 — 코드는 안 바꿈.
+
+- `screens/schedules/TripEditScreen.view.tsx`(427줄): `TripEditScreen.view.search.tsx`가 `React.ComponentProps<typeof TripEditScreenView>` **타입으로만** 씀. 화면에는 안 그려지는 죽은 코드이고, 안의 `formatDate`가 `new Date(dateStr)`(UTC 자정)라 살리면 UTC 서쪽에서 하루 전 날짜가 나옴. 제안: props 타입만 `.view.search.tsx`(또는 types 파일)로 옮기고 파일 삭제.
+- 앱을 켜 둔 채 자정을 넘기면: 오늘 탭 `todayStr`은 다시 그릴 때만 계산, 일정 화면은 처음 고른 Day가 남음(pickedFor 키가 여행 id·일수뿐). 제안: AppState 'active' 복귀·자정 타이머로 '오늘' 값을 갱신하는 공통 훅(`useToday`) 하나를 두고 두 화면이 씀.
+- 여행 만들기 중 달력·도시 '변경'이 눌림(보낸 값과 화면 값이 잠깐 다름) — 보내는 중엔 막기. 만드는 중 로그아웃하면 응답이 빈 화면에 새 여행을 넣음 — createTrip에 세션 확인(sessionRef) 추가.
+
+## design-loop 999db78~7a79683 검토 (2026-12-20 오토파일럿 04:34 회차)
+
+홈 2×2 칸(여행 중 번역·긴급 연락처)·저장한 곳 도시 시트·편의시설 가까운 곳·댓글 칸·날짜 칩·애니 성지 목록/작품 상세 diff 직접 읽음. 큰 버그 없음(라우트 이름·import·스타일 키 확인).
+1. 애니 성지 목록(`AnimePilgrimageListScreen`): 포스터 없는 작품은 포스터 자리를 통째로 빼서, 포스터 있는 줄과 제목 시작 위치가 52+12px 어긋남(목록이 지그재그로 보임).
+   제안: 같은 크기의 연회색 칸 + 작은 아이콘으로 자리 유지. 영향: 작음(포스터 없는 작품 비율에 따라). 디자인 판단이라 와이어프레임 ⑰과 함께 결정.
+
+## 59회차 — 둘러보기 허브 사진 (2026-12-18 오토파일럿 59회차, CI 50317543086 사진)
+
+1. 둘러보기 허브 맨 위 '도쿄' 사진(`assets/cities/tokyo.jpg`)이 야마나시 아라쿠라야마 츄레이토 탑 + 후지산이라 도쿄가 아님. 크기도 275×183이라 허브 큰 사진(높이 200, 폭 전체)에서 흐림. 다른 14장도 출처 기록 없음(CREDITS.md).
+   제안: 위키미디어 공용 CC 사진(도쿄는 시부야·도쿄 타워 등)으로 바꾸고 CREDITS.md에 적기 — 사용자가 사진을 구하는 중이라 결정 대기. 영향: 중간(첫인상, 도시 이름과 사진이 어긋남).
+
+## 57회차 — 56회차 남은 것 정리 (2026-12-18 오토파일럿 57회차, 서브에이전트 2개)
+
+고친 것(design-loop): 56회차 5번 authFetch 두 벌 → 실제로는 세 벌(useReviewWrite 포함), utils/authFetch.ts 하나로(refresh를 인자로 받아 순환 import 없음). 55회차 2번 일정 편집 '추가' 실패 때 시간 지워짐(원인은 view.search). 56회차 3번 날짜 빈 여행 NaN일차 → PRE·totalDays 0. 56회차 4번 LA 시간대 jest를 CI unit.yml에(npm run test:tz).
+남은 결정은 56·55회차 목록 그대로(리뷰 기간 7일 기준, 서버 공개 번역 API 등).
+
+## 56회차 — 공통 Context·도메인 날짜·서버 라우트 (2026-12-18 오토파일럿 56회차, 서브에이전트 3개)
+
+고친 것(design-loop): 로그아웃 뒤 늦게 온 이전 계정 여행 목록(7e7c4fd), 기기 시간대가 UTC 서쪽이면 여행 단계·홈 날짜·D-day·마지막 날 활성 여행이 하루 어긋남(f706062·487b805·2e79961, domain/tripPhase localDay). 서버는 autopilot/server-bugs-56(결재).
+
+결정 대기(코드 안 바꿈):
+1. ~~남은 UTC 날짜 읽기~~ → 70076b2에서 고침(TripReviewComposeScreen.tsx:65 리뷰 기간 계산만 2번과 함께 남음).
+2. 리뷰 작성 기간 7일을 마지막 날 0시(UTC)부터 셈(SchedulingScreen.container.tsx:72, TripReviewComposeScreen.tsx:65) — 의도 확인 필요.
+3. getTripPhase에 날짜가 비면 NaN 일차. (mapCluster delta 0은 b652a95에서 고침)
+4. jest는 Seoul 고정 — CI에 `TZ=America/Los_Angeles npx jest` 한 번 더 돌리기 제안.
+5. ~~401 재시도 없음·refreshOnce undefined 저장~~ → b59ff8a·566184a에서 고침(authFetch가 Auth·Favorites에 두 벌 — 나중에 하나로). 남은 것: 로그인 전 누른 하트가 로그인하면 사라짐(정책).
+6. 서버: 번역·STT·Vision 경로가 인증 없는 공개 API(구글 비용) → requireAuth 또는 IP 제한, 안 쓰는 /speech-to-text 삭제. 로그인 콜백 실패 페이지에 err.message(auth.js:260·398). /posts/:id/likes-count?user_id=로 남의 좋아요 여부 조회 가능(community.js:584). like-toggle이 임시저장 글 확인 안 함(542). 프로필 upload-url 인증 없음. (닉네임 검사·개인정보 로그·임시저장 글 좋아요는 서버 autopilot/server-bugs-56b 결재) 구글 네이티브 로그인은 id 토큰을 access_token 칸에 저장해 탈퇴 때 연결 해제 실패(auth.js:429, 지금 안 씀).
+
+## 55회차 — 여행 만들기·일정 편집·니루톡 게시판·여행후기·약관·저장한 곳 (2026-12-18 오토파일럿 55회차, 서브에이전트 3개)
+
+범위: TripEditScreen·AddTripModal·TripContext.createTrip, 니루톡 BoardScreen·HotPosts·ProfileScreen·TripReviewCompose, 설정 긴급 연락처·고객센터·약관·공지 상세, 저장한 곳·편의점·인트로·권한 안내.
+바로 고친 것(design-loop 9커밋): 여행 만들기 '완료' 연타 두 여행, 일정 편집 '추가' 연타 두 번 들어감·늦은 장소 좌표가 새 선택 덮음(떠난 뒤 알림창), 늦은 옛 여행 상세가 방금 만든 여행 덮음, 여행후기 여행 빨리 바꾸면 앞 여행 장소가 덮음·게시 연타 두 번, 게시판 다음 쪽 실패가 말없이 목록 끝(→ '다시 시도'), 약관 줄 연타 두 겹, 저장한 곳 지도에서 저장 푼 곳 카드가 남음.
+문제없던 것: 긴급 연락처·고객센터 전화/메일(openLink가 실패 알림), 공지 상세, 즐겨찾기 인증 헤더·연타, 인트로·권한 안내·편의점.
+
+1. **여행 만들기 중 '취소'해도 서버에서 만들어지면 일정 화면으로 이동** (작다, 결정) — `screens/schedules/components/AddTripModal.tsx`. 막을지(만들어진 여행은 목록에만) 그대로 둘지.
+2. **일정 편집 '추가' 실패 때 골라 둔 시간이 지워짐** (작다) — `TripEditScreen.container.tsx`. 다시 시도할 때 시간을 남기는 게 자연스러움.
+3. **게시판 당겨서 새로고침 실패 → 보이던 목록이 전체 오류 화면으로** (작다, 결정) — `contexts/CommunityContext.tsx` refreshPosts. 목록 유지 + 토스트 제안. 메인 피드(CommunityScreen) 다음 쪽 '다시 시도' 줄은 관리자가 같은 회차에 넣음(fe03b28).
+4. **마감 지난 이벤트 게시판에 [참여하기] 버튼이 남음** (작다, 결정) — BoardScreen 이벤트 머리. '마감됨' 표시 제안.
+5. **저장한 곳 서버 목록 실패 때 기기 목록만 말없이 보임** (작다) — 오래된 목록 안내 한 줄 제안. 그리고 name_ko 없는 장소는 일본어 이름이 보임(장소 데이터 품질은 그대로 두기로 한 것과 연결).
+6. **긴급 연락처 '일본어로 말하기' 문장** — 일부러 일본어를 보여 주는 기능. DESIGN.md 일본어 금지 규칙의 예외로 적을지.
+
+7. **서버: 아직 안 끝난 여행에도 여행후기를 쓸 수 있음** (작다, 결정) — 서버 `routes/community.js` POST /posts(category=review)는 '종료 후 7일 이내'만 보고 종료 전인지는 안 봄.
+8. **서버: GET /community/posts/:id/likes-count?user_id= 로 로그인 없이 남이 어떤 글에 좋아요했는지 알 수 있음** (작다, 결정) — 토큰 기준으로 바꾸기 제안.
+9. **서버: 장소 리뷰 작성의 '토큰 없으면 본문 user_id를 믿음' 임시 허용** — 코드 주석대로 다음 앱 빌드 뒤 막을 것(빌드 때 같이 기억).
+서버 바로 고친 것(결재 #269, autopilot/server-bugs-55 00b30db): 리뷰 작성 잘못된 입력 500·DB 오류 문구 노출 → 400, 댓글 수정 빈 내용 허용·숫자 내용 500 → 400. 테스트 68.
+
+10. **일정: 여행 바꾸는 중 '다시 시도'는 loadTrips라 고른 여행이 아니라 가장 가까운 예정 여행으로 바뀔 수 있음** (작다, 결정) — TripContext에 '고른 여행 다시 받기'를 둘지.
+11. **일정: 시간·이름 바꾸기에 낙관적 반영 없음** — 잠든 서버면 30초+ 예전 값. 낙관적 반영 vs 진행 중 표시.
+일정 바로 고친 것(design-loop): 여행기록에서 고른 여행을 받는 동안 예전 여행 일정이 보이고 실패해도 말 없음(→ 스피너·토스트), 일정 줄 장소 종류가 5xx 한 번이면 세션 내내 안 나옴(404만 캐시), 일정 삭제 연타 DELETE 두 번·404를 '삭제 실패'로.
+
+12. **서버: 번역 /speech-to-text·/stt·/image와 프로필 /upload-url이 인증 없이 열려 있음** (중간, 결정) — 외부 API 비용·악용. 토큰을 보내는 앱 빌드 뒤 막기. translation.js 500 응답의 `details: err.message`(외부 API 문구)도 앱이 안 쓰면 빼기.
+13. **서버: GET /places/:id는 DB 오류(시간 초과)도 404 'Place not found'** (작다) — 앱이 '없는 장소'로 보여 줌. 오류는 500으로 나누기 제안.
+14. **서버: 리뷰 신고 reason·프로필 nickname/bio·users.phone 길이·형식 검사 없음** (작다), routes/images.js는 server.js에 연결 안 된 죽은 코드(지울지).
+서버 장소 목록 고친 것(결재 #270, autopilot/server-bugs-55b c5bc534 — #269 위에 쌓임): DB 오류 문구 노출, 소수·무한대 limit/offset 500. 테스트 71.
+
+## 54회차 — 애니 성지·설정 하위·로그인·리뷰 쓰기 (2026-12-18 오토파일럿 54회차, 서브에이전트)
+
+범위: 와이어프레임 밖 화면 — 애니 성지 목록·상세, 지난 여행, 알림 설정·공지·긴급 연락처·고객센터·약관·프로필 편집, 로그인(OAuth 폴링)·AuthContext, 장소 리뷰 쓰기. 서버 anime-pilgrimage·profiles·push·auth·places 대조(읽기만).
+바로 고친 것(design-loop): 애니 성지 하트 연타 두 번 처리, 알림 설정 '허용하기' 뒤 토큰 미등록, 공지 새로고침 실패 무안내, 프로필 편집 떠난 뒤 알림창·저장 중 사진 바꾸기, 리뷰 쓰기 401 재시도(authFetch)·떠난 뒤 goBack이 상세까지 닫음·연타 409와 사진 재업로드, 로그인 연타 브라우저 두 번·떠난 뒤 알림창, 리뷰 사진 고르기를 남은 칸만큼(관리자). (지난 여행 늦은 응답은 이미 design-loop에 있었음)
+문제없던 것: 서버 /auth/refresh(에이전트는 DB 오류도 401이라 했지만 isWithdrawn이 오류 때 false를 돌려줘 401 안 남 — 관리자 확인), 애니 성지 API 대조·실패/빈 상태 구분, 공지 상세, 긴급 연락처(일본어 문장은 의도), 약관, 프로필 저장 Bearer, AuthContext 갱신 공유·시작 진입, 리뷰 7일 판정(UTC, 앱·서버 같은 식).
+
+1. **알림 종류 스위치(이벤트/혜택 등)가 서버에 안 감 → 꺼도 광고성 푸시를 받음** (크다, 결정) — `screens/settings/NotificationSettingsScreen.tsx` 알림 종류 묶음, 서버 `routes/push.js`
+   - 왜: 설정이 폰에만 저장되고 관리자 푸시는 종류를 보지 않고 전원에게 보냄. 광고성 수신 동의 문제(정보통신망법)도 걸림.
+   - 고치기: 안 1 서버에 종류 설정 저장 + 보낼 때 거르기 / 안 2 당분간 종류 스위치를 숨기고 전체 스위치만.
+3. **애니 성지 '다 저장' 판정이 저장할 수 없는 성지까지 셈** (작다, 결정) — `screens/search/AnimePilgrimageListScreen.tsx:48,102`
+   - 왜: spot_count는 전체 성지, 저장은 place_id 있는 성지만 → 하나라도 place_id가 없으면 하트가 안 차고 취소가 안 됨. 실제 데이터에 그런 행이 있는지는 미확인.
+   - 고치기: 서버 /titles가 savable_count를 같이 주고 앱이 그 수로 판정.
+4. **프로필 저장 401이면 갱신 재시도 없음** (작다) — `contexts/AuthContext.tsx:231`. 리뷰 쓰기에 넣은 authFetch를 공통 도우미(utils)로 올려 프로필·다른 화면에도 쓸지 결정(기존 authFetch 제안과 같은 일).
+5. **서버 프로필 PATCH 닉네임 검증 없음·/upload-url 인증 없음** (작다, 서버 결재) — `routes/profiles.js`. trim 뒤 1~20자, upload-url requireAuth.
+7. **리뷰 저장 중 떠나면 저장은 되지만 안내 없음** (작다, 기획) — 토스트 띄울지.
+8. 그 밖: 애니 성지 상세 하트 연타(중복 저장은 서버가 거름, 해 작음), `useProfileUpload.ts:26` Supabase 공개 주소 하드코딩, 리뷰 POST의 토큰 없는 옛 앱 호환 분기·consume secret 필수화(새 빌드 퍼진 뒤, 기존 항목).
+
+## 53회차 — 니루톡 목록·내 정보 (2026-12-18 오토파일럿 53회차, 서브에이전트)
+
+범위: 와이어프레임 ⑦·⑧ — `CommunityScreen.*`·`PostSearchScreen`·`useMyPosts`, `contexts/CommunityContext`, `SettingsScreen.*`·프로필 편집·탈퇴, 서버 community·users 대조.
+바로 고친 것(design-loop): 내 정보 — 저장한 곳을 받기 전·실패 때 "저장 0"(숨김으로). 내 글 — 늦게 온 첫 목록이 지운 글을 되살리고 로딩을 먼저 끔(마지막 요청만). 글 검색 — 실패하면 앞 검색어 결과가 그대로 남음(비우고 실패 문구).
+문제없던 것: 목록 늦은 '더 보기'·연타, 게시판 캐시 먼저, 지운 글 목록·저장본에서 빠짐, 사진 칩 빈/실패 화면, 내 글 개수 기준, 로그아웃·탈퇴 순서, 알림 끄기·켜기 푸시 토큰. 401 재시도 없음은 기존 authFetch 제안과 같음.
+
+1. **니루톡 목록 당겨서 새로고침이 실패하면 안내 없음** (작다, 디자인) — `contexts/CommunityContext.tsx` fetchPosts catch, `CommunityScreen.view.tsx` empty
+   - 왜: 오류는 목록이 비었을 때만 보임. 글이 있으면 스피너만 멈추고 옛 목록이 최신처럼 남음.
+   - 고치기: 토스트 "새로 불러오지 못했어요" 또는 목록 위 띠 — 결정 필요.
+
+## 53회차 — 오늘·일정 Day·여행 만들기 (2026-12-18 오토파일럿 53회차, 서브에이전트)
+
+범위: 와이어프레임 ①·⑤·⑥ — `HomeScreen.*`, 일정 Day·편집 화면, `contexts/TripContext`, `domain/tripPhase`·`schedule`, 서버 trips·schedules 대조.
+바로 고친 것(design-loop): 오늘 — 여행을 못 불러오면(저장본 없는 첫 실행·서버 장애) '아직 만든 여행이 없어요'+도시 사진이 뜸 → "여행을 불러오지 못했어요 · 다시 시도"(CHECKLIST 홈 ❌ 칸). 일정 편집 — 순서 저장 실패가 목록 통째를 되돌려 그사이 추가·수정한 일정까지 지움 → 옮긴 일정 순서만 되돌림(`domain/schedule` restoreSortOrder, jest 4), 날마다 마지막 저장만.
+문제없던 것: D-N·며칠차(한국 시간), 홈 첫날 일정 정렬, 날씨 도시 바뀔 때 늦은 응답, Day 칩 오늘 맞춤·이동 구간·경로 늦은 응답, 일정 쓰기 Bearer + 401 재시도, 서버 sort_order·90일 상한, 당일치기·겹침 경고.
+
+1. **여행을 만드는 사이 늦게 온 여행 목록이 방금 만든 여행을 지울 수 있음** (작다, 결재) — `contexts/TripContext.tsx` loadTrips·createTrip
+   - 왜: 앱을 켤 때 받는 목록이 만들기(POST)보다 늦게 오면 새 여행이 빠진 목록으로 덮고, 예정 여행이 없으면 activeTrip=null. 잠든 서버·401 재시도가 겹칠 때 드묾.
+   - 고치기: tripsSeq를 create·copy·delete가 올리고 그 뒤 도착한 목록은 버림. createTrip에서 `++loadSeq.current`.
+2. **지난 여행 복사 뒤 상세 불러오기가 실패해도 '완료'로 넘어감** (작다, 결재) — `TripContext.tsx` copyTrip, `AddTripModal.tsx:122`
+   - 왜: loadTripFull이 오류를 삼켜 일정 화면에 이전 여행이 그대로 보이거나 '불러오지 못했어요'. '다시 시도'는 가장 가까운 여행을 골라 복사본이 안 나올 수 있음.
+   - 고치기: 상세 실패를 알 수 있게(throw 또는 새 id로 다시 시도) + 안내 문구 결정.
+
+## 53회차 — 둘러보기 허브·목록·장소 상세 (2026-12-18 오토파일럿 53회차, 서브에이전트)
+
+범위: 와이어프레임 ②~④ — `SearchHub`, `CategoryScreen.*`·`usePlacesInBounds`·`usePlaces`, `DetailScreen.*`·`placeActions`, `FavoritesContext`, 서버 places·reviews 대조. 코인락커는 52회차에 해서 뺌.
+바로 고친 것(design-loop): 장소 상세 — 돌아올 때마다 화면 전체 스피너·새로고침 실패면 보던 장소가 오류 화면, 공유하면 일본어 원래 이름이 나감. 목록 — '이 지역 다시 찾기' 실패 때 옛 핀이 "이 지역 N곳"으로 남고 다시 시도가 안 보임. 저장 하트 — 빨리 두 번 누르면 서버와 화면이 어긋남(가는 중이면 무시).
+문제없던 것: 장소 상세 늦은 응답(요청 번호)·리뷰 삭제·신고 인증 헤더·7일 지난 리뷰 수정 숨김·일정 담기 연타, 허브 도시 제목·저장한 곳 거리순, 목록 종류 바꿀 때 지난 핀 지움·캐시, 서버 응답 모양.
+
+1. **검색어가 지금 지도 영역 안에서만 찾아짐** (크다, 디자인) — `screens/search/CategoryScreen.container.tsx:53`
+   - 왜: 도쿄 지도에서 "후시미이나리"를 치면 0곳·"이 지역엔 찾는 곳이 없어요". 허브 검색으로 들어와도 시작 영역은 내 도시의 좁은 범위.
+   - 고치기: 검색어가 있으면 전국(또는 도시) 기준으로 찾고 결과로 지도를 옮기기, 또는 0곳일 때 "다른 지역에서 찾기" — 어느 쪽인지 결정 필요.
+2. **로그인 안 한 상태에서 리뷰 '신고'를 누르면 "인증이 필요합니다."만 뜸** (작다, 디자인) — `screens/search/DetailScreen.container.tsx:145,150`
+   - 왜: 토큰 없이 `Bearer null`로 보내 401. 로그인으로 가는 길 없음.
+   - 고치기: 토큰이 없으면 요청 전에 "로그인하면 신고할 수 있어요" + 로그인 버튼, 또는 신고 버튼 숨김.
+3. **`usePlaces` 다음 페이지 받는 중 요청이 바뀌면 `loadingMore`가 계속 true** (작다, 사소·지금은 안 드러남) — `screens/search/hooks/usePlaces.ts:203-205`
+   - 왜: 대체된 응답이 `setLoadingMore(false)` 전에 return. 지금은 `loadMore`를 쓰는 곳이 없음.
+   - 고치기: 리셋 경로에서 `setLoadingMore(false)` 또는 finally.
+
+## 52회차 — 여행기록·저장한 곳·코인락커 (2026-12-18 오토파일럿 52회차, 서브에이전트)
+
+범위: 와이어프레임 ⑭~⑯ — `TripHistoryScreen.container`·`PastTripScreen`, `FavoritesContext`·`FavoritesScreen.container`, `FacilityScreen.*`·`useFacilities`, 서버 trips·favorites·places(facilities) 대조. 0afb642에 적힌 것은 뺌.
+바로 고친 것(design-loop): 지난 여행 보기 — 만료 토큰으로 보낸 첫 요청(401)이 늦게 와 받은 일정을 '불러오지 못했어요'로 덮음 → 마지막 요청만 반영. 코인락커·충전 — 위치를 받는 사이 칩·지도를 만졌는데 늦게 온 위치가 지도를 끌고 가고 칩을 끔 → 손댄 뒤엔 거리 기준만.
+문제없던 것: 인증 헤더(지난 여행·즐겨찾기·삭제), 즐겨찾기 받는 중 하트·로그아웃·실패, 여행 삭제 후 목록, 시설 종류 바꿀 때 늦은 응답.
+
+1. **'가장 가까운 곳' 카드가 실제로 가장 가깝지 않을 수 있음** (작다, 결재) — `FacilityScreen.view.tsx:83-90`
+   - 왜: 목록은 지도 가운데 기준으로 받는데 '근처' 판정은 가운데가 내 위치 5km 안인지만 봄 → 확대 후 3~4km 옮기면 받은 범위 밖의 더 가까운 곳이 빠짐.
+   - 고치기: '근처' = 내 위치↔가운데 거리 + 3km ≤ 받은 반경, 또는 근처면 내 위치 중심으로 따로 받기.
+2. **시설 목록이 붐비는 곳에서 임의로 잘림** (작다, 결재·서버) — 서버 `routes/places.js` GET /facilities
+   - 왜: 상자 범위를 정렬 없이 `.limit(1000)` 읽고 거리순 300 → 도쿄(반경 약 6.6km)처럼 1000곳 넘으면 가까운 곳이 빠질 수 있음.
+   - 고치기: 페이지를 나눠 끝까지 읽거나 거리순 RPC.
+3. **위치 거부·못 받음에 안내 없음** (작다, 디자인) — `FacilityScreen.container.tsx` 위치 effect
+   - 왜: 조용히 도시 중심만 보여 '도보 N분'·'가장 가까운 곳'이 왜 없는지 모름.
+   - 고치기: 시트 위 "위치를 켜면 가까운 순으로 보여요" + 설정 열기 줄 — 디자인에서 결정.
+
+## 52회차 — 번역 (2026-12-18 오토파일럿 52회차, 서브에이전트)
+
+범위: 와이어프레임 ⑬ 번역 — `screens/home/translation/` 전체(글자·사진·음성, LanguageBar, useRecentTranslations), 서버 `routes/translation.js` 응답 대조.
+바로 고친 것(design-loop): 음성 번역 늦은 응답이 바뀐 언어를 덮음·못 알아들은 말이 '인식 실패'로 뜸, 마이크 거부 때 '설정 열기' 없음, 떠난 뒤 실패 창이 다른 화면에 뜸.
+
+1. **사진이 커도 "너무 커요" 안내가 안 나옴** (작다, 사소·서버) — `ImageTranslationScreen.tsx:93`, 서버 `routes/translation.js:9`
+   - 왜: multer 10MB 초과가 server.js에 오류 처리기가 없어 413이 아니라 기본 500(HTML)으로 옴 → 앱의 413 안내는 절대 안 나옴.
+   - 고치기: 서버에서 multer 오류를 413 JSON으로 바꾸는 오류 처리기.
+2. **번역 중에 입력을 고치면 옛 글 결과가 새 글 밑에 붙음** (작다, 동작 결정) — `TextTranslationScreen.container.tsx:57`
+   - 고치기: onChangeText에서 로딩 중이면 seq를 올리고 로딩 끔(또는 로딩 중 입력 막기 — 어느 쪽인지 결정 필요).
+3. **서버 사진 번역이 자기 자신을 HTTP로 부름(인증 헤더 없이)** (크다, 결재·서버) — 서버 `routes/translation.js:123`
+   - 왜: `/translate`에 로그인 검사(사용자 #62 계획)가 붙는 순간 사진 번역이 전부 401→500.
+   - 고치기: 번역 함수를 utils로 빼서 두 라우트가 직접 호출 — 로그인 검사 커밋과 함께.
+
+## 52회차 — 니루톡 글 상세·글쓰기 (2026-12-18 오토파일럿 52회차, 서브에이전트)
+
+범위: 와이어프레임 ⑪·⑫ — `redesign/TaviTalkPostDetail*`, `hooks/usePostDetail`, `PostCreateScreen.*`, `hooks/usePostCreate`, `contexts/CommunityContext`, 서버 `routes/community.js` 대조. 24·25회차에 고친 것은 뺌.
+바로 고친 것(design-loop): 늦게 온 댓글 목록이 방금 쓴 댓글을 지우고 지운 댓글을 되살림 → `domain/comments.ts` mergeLoadedComments + 마지막 불러오기만 반영(jest 4). 아래 1·2(좋아요)도 같은 회차에 고침.
+문제없던 것: 댓글 실패 때 입력 남음, 쓰기 요청 모두 Bearer, 수정 모드 게시판 고정·기존 사진 재업로드 안 함, 삭제 확인 창·목록에서 빠짐.
+
+1. **다시 불러오는 중 누른 좋아요를 늦은 응답이 되돌림** (작다, 사소) — `usePostDetail.ts:117, 158~191`
+   - 고치기: toggleLike 때 loadSeq를 올리거나 likeSeq를 두어 토글 뒤 도착한 불러오기는 liked·수를 덮지 않게.
+2. **좋아요 여부를 못 받았는데 하트가 열림** (작다, 사소) — `usePostDetail.ts:117`
+   - 왜: likes-count 실패에도 likeKnown=true → 이미 좋아요한 글을 누르면 서버가 '취소'로 처리.
+   - 고치기: likeKnown은 lRes.ok일 때만 true.
+3. **댓글을 쓰거나 지워도 댓글 수·목록 숫자가 그대로** (작다, 결재) — `TaviTalkPostDetailView.tsx:176`, `CommunityContext.tsx:124`
+   - 고치기: 컨텍스트에 updatePostCounts(postId, {comments, likes}), 받기 전 개수는 목록 값 ± 이 화면 변화. 목록 숫자를 언제 바꿀지 정해야 함.
+
+## 51회차 — 날씨·환율 (2026-12-18 오토파일럿 51회차)
+
+범위: 와이어프레임 ⑨ 날씨 상세(`screens/home/WeatherDetailScreen.container.tsx`·`.view.tsx`, `domain/weather.ts`, `utils/weatherApi.ts`)와 ⑩ 환율(`ExchangeRateDetailScreen.container.tsx`·`.view.tsx`, `hooks/useExchangeRate.ts`). 서버 `TripJapan_Server/routes/weather.js`와 대조.
+바로 고친 것(브랜치 dl-bugs-51): 환율 실패 때 다시 시도 없음 → 눌러서 다시 시도, 16자리 넘는 입력이 다른 숫자로 바뀜 → `domain/exchange.ts` 12자리 제한(jest).
+확인했지만 문제 없던 것: 여행이 예보 범위 밖·일부만 안·이미 시작한 경우의 날짜 축과 안내 문구, 요일 계산(로컬 자정), 서버·직접 호출 모두 timezone Asia/Tokyo(한국과 같은 날짜), 칩 빠르게 바꿀 때 alive 플래그, 실패 시 무한 로딩 없음, 인증이 필요한 fetch 없음, 환율 쉼표·빈칸·0 입력.
+
+1. **서버 날씨가 실패하면 기한 없는 지난 캐시를 줘서, 어제 받은 예보의 첫날이 "오늘"로 찍힘** (작다, 사소·서버) — `TripJapan_Server/routes/weather.js`(실패 분기 `if (hit) return res.json(hit.body)` 두 곳), 앱 `WeatherDetailScreen.container.tsx`의 `todayStr = days[0]?.date`
+   - 왜: Open-Meteo가 실패하면 서버는 나이와 상관없이 캐시를 200으로 돌려준다. 앱은 첫 날짜를 오늘로 보므로, 자정을 넘긴 캐시면 어제 줄에 "오늘"이 붙고 오늘 칸 최저·최고도 어제 값이다. 200이라 앱의 Open-Meteo 직접 호출(백업)도 안 탄다.
+   - 고치기: 서버 실패 분기에서 캐시 나이 상한(예: 6시간)을 두거나, 앱에서 `days`를 오늘(Asia/Tokyo 날짜) 이전 것은 걸러 `todayStr`을 실제 오늘로. 앱 쪽이 서버 배포 없이 되고 홈 날씨에도 같이 쓸 수 있음(`domain/weather`에 `dropPastDays(days, today)`).
+
+## 50회차 — 여행 경보 (2026-12-18 오토파일럿 50회차)
+
+범위: `screens/home/TravelAlertDetailScreen.tsx`(49회차 ba139ba에서 '내 여행 도시 답'을 새로 붙인 화면, 한 파일), 서버 응답 모양은 `TripJapan_Server/routes/travelAlerts.js:60-68`로 대조. 확신 있는 것만 적음. 코드는 안 바꿈.
+
+1. **나라(Nara) 여행이면 경보 본문에 '우리나라'만 있어도 "내 여행 도시가 경보 내용에 있어요"(빨강)** (크다, 사소(결재 후 바로)) — `TravelAlertDetailScreen.tsx:42`
+   - 왜: `\`${a.title} ${a.content}\`.includes(cityKo)`는 그냥 글자 포함 검사다. 도시 이름 '나라'는 외교부 본문에 흔한 '우리나라 국민'·'해당 나라'에 그대로 걸린다. 이 화면의 유일한 빨강 줄이 틀리게 뜨는 것이라 신뢰를 바로 깎는다(다른 도시 중 짧은 이름 '고베'·'교토'는 일반 낱말과 겹칠 일이 드묾).
+   - 고치기: 도시 이름 바로 앞 글자가 한글이면 맞지 않은 걸로 본다 — `new RegExp(\`(^|[^가-힣])${cityKo}\`).test(text)`. 뒤쪽은 '나라현'·'나라에'처럼 붙어도 되니 막지 않는다('우리나라'는 앞 글자 '리'라서 빠짐). 판정 함수는 `domain/`에 순수 함수로 빼고 jest에 '우리나라 국민'·'나라현' 두 줄 테스트.
+
+2. **본문이 없는 경보에도 "내 여행 도시는 경보 내용에 나오지 않아요"라고 답함** (작다, 사소) — `TravelAlertDetailScreen.tsx:90-94`
+   - 왜: 서버는 `remark`가 없으면 content를 `"상세 정보가 없습니다."`로 채운다(`travelAlerts.js:67`). 그러면 도시 이름이 나올 수가 없는데도 앱은 '나오지 않아요'로 안심시키는 문장을 보여 준다. 주석(38-39줄)의 '단정하지 않는다' 의도와 어긋난다.
+   - 고치기: 경보 중 본문이 비었거나 대체 문구인 게 하나라도 있으면(서버가 빈 문자열을 주도록 바꾸고 앱은 `!a.content`로 판단하는 게 깔끔) `!cityKo`일 때와 같은 "대개 일부 지역만이에요. 아래에서 지역을 확인해 주세요."로 떨어뜨린다. 대체 문구 비교를 앱에 박지 않으려면 서버 한 줄 수정이 같이 필요 — 서버는 별도 커밋.
+
+3. **영사콜센터 번호를 두 화면에 따로 박아 둠** (작다, 사소) — `TravelAlertDetailScreen.tsx:29`, `screens/settings/EmergencyContactsScreen.tsx:18`
+   - 왜: 주석으로 "같은 번호"라고만 묶어 둬서 한쪽만 바뀌면 어긋난다(규칙: 여러 곳에서 쓰는 건 `constants/`로).
+   - 고치기: `constants/emergency.ts`에 `CONSULAR_CALL = { label, number }` 하나 두고 두 화면이 가져다 쓴다.
+
+4. **조사 함수 `josa`가 화면 파일 안에만 있음** (작다, 사소) — `TravelAlertDetailScreen.tsx:24-27`
+   - 왜: 순수 함수인데 화면에 있어서 테스트도 재사용도 안 된다. 1번 판정 함수와 함께 `domain/`(또는 `utils/korean.ts`)으로 옮기면 1·4를 한 번에 jest로 묶을 수 있다. 동작 문제는 없음(받침 계산 맞음, 16개 도시 확인).
+
+5. **여백·크기 숫자 하드코딩** (작다, 사소) — `TravelAlertDetailScreen.tsx:85, 87`(인라인 `{ marginTop: 16 }`·`{ marginTop: 4 }`), `:132-137`(`paddingBottom: 48`·`paddingTop: 24`·`paddingVertical: 14`·`paddingBottom: 16`·배지 48/24)
+   - 고치기: `spacing.lg`(16)·`spacing.xl`(24)·`spacing.xxxl`(48)로, 인라인 두 개는 `styles.title`·`styles.sub`로 빼기(매 렌더 새 객체도 같이 없어짐). 14는 kit 행 높이 규격이 있으면 그걸로, 없으면 그대로.
+
+6. **container/view 분리 안 된 화면** (작다, 방향 결정 필요) — `TravelAlertDetailScreen.tsx` 전체(138줄)
+   - 왜: 코드 규칙은 새 화면도 `.container`/`.view`. 지금은 fetch·판정·UI가 한 파일. 다만 작고 단순해서 나누는 이득이 크지 않다 — 1·2번을 고칠 때 판정 로직만 `domain/`으로 빼고 화면은 그대로 둘지, 규칙대로 셋으로 나눌지 결정 필요.
+
+- 작은 것(적어만 둠): 경보 `id`가 서버에서 순번(`JP-${idx}`)이라 '다시 시도'로 순서가 바뀌면 펼쳐 둔 `open`이 다른 경보를 가리킬 수 있음(`:36, 52`) — 다시 불러올 때 `setOpen(null)` 후 1건이면 펼치기로 충분. `export type AlertItem`은 다른 파일에서 안 씀(`export` 빼도 됨).
+- 문제 없음: 인증 필요 없는 공개 경로라 Bearer 불필요, `res.ok` 확인·오류 화면·다시 시도 있음, 목록은 0~2건이라 `map`으로 충분(FlatList 불필요), 화면 글자에 일본어 없음, 도시 이름은 `getCityLabel`(CITY_META 단일 출처) 사용.
+
+## design-loop 12-17~18 변경 버그 찾기 (2026-12-18 오토파일럿 47회차)
+
+범위: `autopilot/design-loop` 038f64e~3bd76cb의 화면 변경(.ts/.tsx). 6건 모두 고침(2026-12-18). 확신 있는 것만 적음.
+
+1. **저장한 곳 — 고른 칩이 사라져도 필터가 남아 빈 목록** (작지 않다) — `screens/search/FavoritesScreen.container.tsx:150-151, 170-174` → 고침(7565887)
+   - 왜: `city`·`category` 상태는 칩 목록(`cities`·`categories`)이 다시 계산돼도 그대로다. 고른 도시·종류의 마지막 곳을 저장 해제하면 그 칩은 사라지는데 필터는 남는다. 칩 줄은 선택지가 2개 미만이면 통째로 숨겨지고(`[]`), view엔 `ListEmptyComponent`도 없다.
+   - 재현: 도쿄·오사카 두 곳 저장 → '오사카' 칩 → 장소 상세에서 저장 해제 → 뒤로. 칩 줄 없이 "0곳"과 빈 화면만 남고 '전체'로 돌아갈 방법이 없다(화면을 나갔다 와야 함).
+   - 고치기: 그릴 때 `const cityOn = cities.includes(city) ? city : ALL`처럼 맞춰 쓰기(category도 똑같이). 걸러서 0곳일 때 쓸 빈 문구도 둔다.
+
+2. **저장한 곳 — 더미 사진 주소를 거르지 않음(회색 칸 다시 생김)** (작다) — `screens/search/FavoritesScreen.container.tsx:180`, `FavoritesScreen.view.tsx:155` → 고침(7565887)
+   - 왜: 39회차에 `utils/photoUrl`을 만들어 `dummy.image`·http·빈 문자열은 사진 없음으로 보기로 했다(4f2c6f9·d51272b). 그런데 새로 쓴 카드는 `uri: f.thumbnail_url || null`, 지도 카드는 `selected.thumbnail_url`을 그대로 쓴다. 장소 상세에서 저장하면 thumbnail_url에 서버 더미 주소가 그대로 들어온다.
+   - 재현: 더미 사진이 있는 장소를 저장 → 저장한 곳. 에뮬레이터·느린 망에서는 onError가 늦게 와서 2열 카드가 회색 칸으로 남는다. 지도 보기에서 핀을 눌러도 같다.
+   - 고치기: `uri: photoUrl(f.thumbnail_url)`로 바꾸고, 지도 카드도 `photoUrl(selected.thumbnail_url)`로 판단한다.
+
+3. **프로필 편집 — 아래 여백 24라 '로그인 계정' 줄이 저장 버튼 밑에 깔림** (작다) — `screens/settings/ProfileEditScreen.view.tsx:107` → 고침(9176b86)
+   - 왜: kit `BottomCTA`는 `position: absolute`(kit `cta` 스타일)라서 스크롤 내용 아래를 버튼 높이만큼 비워야 한다. 예전 140을 24로 줄였다. 46회차에 안내 문구를 빼서 키 큰 폰에서는 안 보이지만, 낮은 화면이나 키보드가 열려 화면이 줄면 마지막 줄이 버튼 밑에 깔리고 스크롤해도 올라오지 않는다(46회차 CI에서 본 잘림과 같은 원인).
+   - 고치기: `paddingBottom: CTA_HEIGHT + insets.bottom + spacing.lg`(PostCreate·장소 상세와 같은 식). 같은 파일 46줄 `color="#FFFFFF"` 두 곳도 `colors.textInverse`로(전부터 있던 하드코딩).
+
+4. **코인락커·충전 — 내 위치 기준이 아닌 거리에도 "도보 N분"을 붙임** (작다) — `screens/search/FacilityScreen.view.tsx:200` (184도 같은 함수) → 고침(9176b86)
+   - 왜: `ranked`는 내 위치가 지도 가운데 5km 안일 때만 내 위치로 거리를 다시 잰다. 아니면(위치 권한 없음, 한국에서 준비 중, '다른 도시' 칩) 서버 `distance_m` = **지도 가운데 기준**이다. 새 줄 문구는 언제나 `도보 ${walkMin(distance_m)}분`이라서, 지도 가운데에서 잰 거리를 내가 걸어갈 시간처럼 보여 준다. 17회차에 '400km' 표시를 고친 의도와도 어긋난다.
+   - 재현: 위치 권한 끔(또는 한국에서) → 둘러보기 → 코인락커·충전 → 오사카 칩. 줄마다 "도보 7분 · 560m"처럼 나오는데, 이건 오사카역(지도 가운데)에서 잰 거리다.
+   - 고치기: `me && near`일 때만 "도보 N분"을 붙이고, 아니면 거리만(또는 "중심에서 560m") 보여 준다.
+
+5. **둘러보기 목록 — 제목이 들어온 이름(categoryLabel)을 무시함** (작다) — `screens/search/CategoryScreen.container.tsx:67` → 고침(f6147c2)
+   - 왜: 주석은 "들어온 타일 이름 그대로"인데, 코드는 `CATS`에서 `categoryKey`로 찾는다. 허브의 도시 사진(`onCity`, SearchHubScreen.container.tsx:72)은 `categoryKey: "attraction", categoryLabel: "도쿄"`로 들어오므로 제목이 '관광'이 된다. 검색 결과(`categoryKey: ""`)는 '둘러보기'가 된다. `categoryLabel` 파라미터는 이 파일 어디에서도 읽지 않는다.
+   - 재현: 둘러보기 → 맨 위 도시 사진 누르기 → 제목 '관광'(눌렀던 건 '도쿄').
+   - 고치기: `const title = route.params.categoryLabel || CATS.find(...)?.label || "둘러보기"`.
+
+6. **고객센터 FAQ 문구가 바뀐 화면과 다름** (작다) — `screens/settings/SupportScreen.tsx:24` → 고침(f6147c2)
+   - 왜: "글 상세 화면 오른쪽 위 '수정'·'삭제'"라고 안내하지만, 0a109ba(와이어프레임 ⑪)에서 글자 버튼이 ⋯ 하나(`IconBtn ellipsis-horizontal`, TaviTalkPostDetailView)로 바뀌었다. 안내대로 찾으면 그런 버튼이 없다.
+   - 고치기: "내 글 상세 화면 오른쪽 위 ⋯ 를 눌러 고치거나 지울 수 있어요."로 바꾼다.
+
+확인했지만 문제 없던 것: 날씨·환율·여행 기록·번역·내 정보 container 분리(훅 순서·early return 없음, 번역 Authorization 있음), useScheduleCategories(실패는 캐시 안 함, key 안정), SelectedPin mapReady 키, 글 상세 ⋯ 메뉴(Android 버튼 3개 이내), 탭 숨김 HIDE_TABBAR.
+
+## 내 정보 → 내 글이 니루톡 탭으로 넘어감 (2026-12-18 오토파일럿 45회차, CI 50205734968 ci_d20)
+
+- 위치 → `screens/settings/SettingsScreen.container.tsx` onMyPosts가 `navigate("타비톡", { screen: "MyPostsScreen" })` — 내 정보에서 눌렀는데 탭 바 강조가 니루톡으로 바뀌고, 뒤로 가면 니루톡 목록이 나옴. 시안 D(master)처럼 니루톡 탭을 숨기면 탭 강조도 없는 곳으로 감.
+- 제안 → SettingsStack에도 MyPostsScreen·PostDetailScreen을 등록해 내 정보 탭 안에서 열기(다른 탭으로 건너뛰지 않음). 내 글 → 글 상세 → 뒤로가 내 정보로 돌아옴.
+- 영향 → 작다(내비게이터 2줄 + 타입). 정보 구조(#50)와 겹쳐 결재 후 작업.
+
 ## 서버 타비톡·프로필·장소·번역·푸시 2차(서브에이전트, 2026-12-04 오토파일럿 26회차)
 
 확인 8건 중 3건은 서버 autopilot/community-fixes-26(#226, 결재 대기): **자유 글에 남의 trip_id를 넣어 그 여행 도시·날짜 공개** · 글 사진 업로드 경로·확장자를 사용자가 정함 · 글 많은 사진 번역 413.

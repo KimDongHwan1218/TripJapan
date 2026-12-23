@@ -97,6 +97,7 @@
 지키는 것: 앱 저장소는 공개 — 비밀값·스크린샷·실사용자 정보를 커밋·로그·메시지에 넣지 않는다. 서버 main push = 배포라 서버 변경은 승인 받고. 앱 빌드·스토어 배포는 하지 않는다. 실기기 확인이 필요한 건 "실기기 확인 대기"로 남긴다.
 
 ## 대기열이 비었을 때 가져올 일(사용자가 잠시 멈춰 둔 것, 위에서부터)
+**2026-12-21 사용자 #223: "버그는 이제 그만 찾아, 디자인 깎는 거 집중해".** 버그 찾기(하위 에이전트로 화면별 버그 찾기, 30차까지)는 하지 않는다. 대기열이 비면 design-loop CI 스크린샷을 와이어프레임(메모로 고치는 와이어프레임 https://claude.ai/artifact/CaafmTLJWPukmunf5ymRxs)과 화면별로 비교해 다른 곳을 고치는 일만 한다. 사용자가 직접 말한 버그만 고친다. (master의 AUTOPILOT.md에도 옮길 것 — 클라우드에서 master push가 막혀 design-loop에 먼저 적음)
 
 **2026-12-17 사용자 #150·#155: master는 당분간 바꾸지 않는다 — 디자인 깎기 루프.** ① 디자인을 스스로·사용자 피드백대로 와이어프레임·아티팩트로 다듬고(시안·스크린샷 탭 `POST /assets`) ② 디자인 브랜치(autopilot/design-loop, 시안 B autopilot/ia-b-sync에서 시작)에서 코딩 → 에뮬레이터 CI 스크린샷 → 와이어프레임과 최대한 같게, 다르면 이유 분석 후 다시 고침 — 이걸 반복. 기준 문서 docs/research/ux-diagnosis.md(F·G·H절), 와이어프레임 v1 https://claude.ai/artifact/CuMNnzq9PtXHhXh68wWWxH. **메모로 고치는 와이어프레임**(사용자 #163, 35회차): https://claude.ai/artifact/CaafmTLJWPukmunf5ymRxs — 사용자가 화면 아래 메모를 남기면 페이지가 직접 Claude에게 물어 고치고 새 판으로 저장(채팅·결재 없음). 관리자는 회차 시작 때 이 아티팩트를 read해서 맨 아래 「메모 기록」(state.memos 중 applied 칸 없는 것)과 바뀐 화면을 design-loop 코드에 옮기고, 옮긴 메모엔 applied(커밋)를 적어 다시 게시한다. 아래 목록의 다른 코드 작업은 보류.
 

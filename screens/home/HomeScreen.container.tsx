@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useCallback } from "react";
 import HomeScreenView from "./HomeScreen.view";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
@@ -21,10 +21,17 @@ export default function HomeScreenContainer() {
   const stackNavigation = useNavigation<HomeNav>();
   const tabNavigation = useNavigation<MainTabNav>();
   const { user } = useAuth();
-  const { activeTrip, tripDays, schedules, tripsState, activeTripState } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, activeTripState, loadTrips } = useTrip();
   const city = activeTrip?.city ?? "Tokyo";
-  const { weatherCode, temperature, failed: weatherFailed } = useWeather(city);
-  const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed } = useExchangeRate();
+  const { weatherCode, temperature, failed: weatherFailed, refreshIfStale: refreshWeather } = useWeather(city);
+  const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed, refreshIfStale: refreshRate } = useExchangeRate();
+  // 홈은 탭이라 계속 마운트돼 있어 아침에 받은 환율·날씨가 저녁까지 그대로였음 → 돌아올 때 오래됐으면 다시 받음
+  useFocusEffect(
+    useCallback(() => {
+      refreshWeather();
+      refreshRate();
+    }, [refreshWeather, refreshRate]),
+  );
 
   const todayStr = ymd(new Date());
   // 여행 중이면 오늘, 아직 떠나기 전이면 첫날 일정을 보여 줌(첫날에 장소가 있는데도 "일정을 채워보세요"가 떴음)
@@ -44,6 +51,9 @@ export default function HomeScreenContainer() {
       filledDays={tripDays.filter((d) => schedules.some((s) => s.trip_day_id === d.id)).length}
       dayDate={todayDay?.date ?? null}
       tripLoading={!activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading")}
+      // 일정 탭(21회차)처럼 실패는 실패로 — 예전엔 첫 실행·서버 장애 때 홈이 '아직 만든 여행이 없어요' + 도시 사진(새 여행 만들기)을 보여 줌(CHECKLIST 홈 ❌)
+      tripLoadFailed={!activeTrip && (tripsState.status === "error" || activeTripState.status === "error")}
+      onRetryTrip={() => loadTrips()}
       temperature={temperature}
       weatherCode={weatherCode}
       weatherFailed={weatherFailed}
@@ -51,6 +61,16 @@ export default function HomeScreenContainer() {
       exchangeRateFailed={exchangeRateFailed}
       exchangeRateDiff={exchangeRateDiff}
       onPressMyTrip={() => tabNavigation.navigate("일정")}
+      onPressSearch={() => tabNavigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any)}
+      onPressReview={() =>
+        activeTrip
+          ? tabNavigation.navigate("일정", {
+              screen: "PastTripScreen",
+              params: { tripId: activeTrip.id, city: activeTrip.city, start_date: activeTrip.start_date, end_date: activeTrip.end_date },
+              initial: false,
+            } as any)
+          : tabNavigation.navigate("일정")
+      }
       onPressCity={(createCity) =>
         tabNavigation.navigate("일정", { screen: "SchedulingScreen", params: { createCity, from: "home" } } as any)
       }
@@ -58,6 +78,8 @@ export default function HomeScreenContainer() {
       onPressExchange={() => stackNavigation.navigate("ExchangeRateDetail")}
       onPressTranslation={() => stackNavigation.navigate("TextTranslation")}
       onPressTravelAlert={() => stackNavigation.navigate("TravelAlertDetail")}
+      // 오늘 스택 안에서 엶 — 내 정보 탭으로 건너가면 뒤로가 내 정보 첫 화면이었음(HomeStackNavigator 참고, 버그 찾기 22차)
+      onPressEmergency={() => stackNavigation.navigate("EmergencyContacts")}
       onPressTaviTalk={() => tabNavigation.navigate("타비톡")}
       onPressTaviTalkPost={(postId) =>
         tabNavigation.navigate("타비톡", { screen: "PostDetailScreen", params: { postId }, initial: false } as any)

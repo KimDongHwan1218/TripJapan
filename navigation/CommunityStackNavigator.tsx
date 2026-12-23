@@ -35,8 +35,8 @@ export type CommunityStackParamList = {
   HotPostsScreen: undefined;
   PostSearchScreen: undefined;
   // 프로필(나·남 공용) — userId = users.id(posts.user_id)
-  ProfileScreen: { userId: number };
-  MyPostsScreen: undefined;
+  ProfileScreen: { userId: number; returnTo?: string }; // returnTo: hooks/useReturnToTab
+  MyPostsScreen: { returnTo?: string } | undefined; // returnTo: hooks/useReturnToTab
 
   PostCreateScreen: {
     // 일반 게시판 key 또는 이벤트 게시판 key(event_…)

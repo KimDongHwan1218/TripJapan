@@ -20,6 +20,8 @@ const mockNav = { goBack: jest.fn(), navigate: jest.fn() };
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => mockNav,
   useRoute: () => ({ params: { userId: 7 } }),
+  // design-loop에서 ProfileScreen이 useReturnToTab(useFocusEffect)을 쓰게 됨 — 테스트에선 뒤로 처리 불필요
+  useFocusEffect: () => {},
 }));
 
 const profile: ProfileData = { nickname: "도쿄러버", profile_image_url: null, post_count: 2, badges: [{ city: "tokyo", count: 2 }] };

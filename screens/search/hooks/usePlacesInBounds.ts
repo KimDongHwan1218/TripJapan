@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Region } from "react-native-maps";
 import { ENV } from "@/config/env";
 import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/cities";
@@ -80,6 +80,9 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
   // 종류·검색어가 바뀌면 지움. 안 지우면 '맛집'을 눌렀는데 관광 핀이 "맛집 30곳"으로 보였고,
   // 실패하면 그대로 남았음(20회차 버그 찾기)
   const shownWhat = useRef(`${category}|${query}`);
+  // 실패한 뒤 다시 받기 — 예전엔 지도를 움직여야만('이 지역 다시 찾기') 다시 받을 수 있었음(21회차 점검표)
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     if (!bounds) return;
@@ -99,13 +102,19 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
     setError(false);
     load(bounds, category, query)
       .then((p) => alive && setPlaces(p))
-      .catch(() => alive && !hit && setError(true))
+      // 받아 둔 게 없을 때 실패하면 남은 핀(이전 영역)도 지움 — '이 지역 다시 찾기'가 실패하면 옛 영역 핀이 "이 지역 N곳"으로
+      // 남고 목록이 비지 않아 실패 안내·다시 시도가 안 보였음(53회차 버그 찾기)
+      .catch(() => {
+        if (!alive || hit) return;
+        setPlaces([]);
+        setError(true);
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, attempt]);
 
-  return { places, loading, error };
+  return { places, loading, error, retry };
 }

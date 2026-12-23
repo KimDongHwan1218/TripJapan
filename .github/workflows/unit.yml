@@ -28,3 +28,5 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run test:ci
+      # 날짜 버그는 기기 시간대가 UTC 서쪽일 때만 드러남(56회차: 마지막 날이 '다녀옴'으로 나옴) — 같은 도메인 테스트를 LA 시간대로 한 번 더
+      - run: npm run test:tz

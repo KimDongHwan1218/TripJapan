@@ -17,7 +17,10 @@ export function sharePlace(place: PlaceDetail) {
     place.latitude != null && place.longitude != null
       ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`
       : "";
-  Share.share({ message: [place.name, place.address, url].filter(Boolean).join("\n") }).catch(() => {});
+  // 이름은 화면 제목과 같은 한국어 이름 먼저 — 예전엔 원래 이름(일본어)만 보내 받은 사람이 화면과 다른 이름을 봤음(53회차 버그 찾기).
+  // 주소는 원문 그대로(현지에서 지도·택시에 쓰는 값)
+  const name = place.name_ko || place.name;
+  Share.share({ message: [name, place.address, url].filter(Boolean).join("\n") }).catch(() => {});
 }
 
 export function copyAddress(place: PlaceDetail) {

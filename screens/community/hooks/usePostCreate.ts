@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
+import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 import { errorText } from "@/utils/korean";
 
 const API_BASE = ENV.API_BASE_URL;
@@ -10,7 +11,10 @@ const MAX_IMAGES = 10;
 
 // initialImages: 수정 모드에서 기존 글의 이미지 URL(이미 업로드된 것) — 새로 고르지 않으면 그대로 유지
 export function usePostCreate(initialImages: string[] = []) {
-  const { accessToken } = useAuth();
+  const { accessToken, refreshAccessToken } = useAuth();
+  // 사진 올리기·저장은 길어서(콜드스타트 30~60초) 그사이 갱신된 토큰을 쓰도록 ref로 읽음(리뷰 쓰기 useReviewWrite와 같은 규칙)
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<string[]>(initialImages);
   const busy = useRef(false);
@@ -36,12 +40,19 @@ export function usePostCreate(initialImages: string[] = []) {
     setImages((prev) => prev.filter((_, i) => i !== index));
   }
 
-  async function uploadSingleImage(uri: string): Promise<string> {
+  // 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch). 예전엔 며칠 만에 연 앱에서 백그라운드 갱신이 끝나기 전에
+  // 글을 올리면 "유효하지 않거나 만료된 토큰입니다."(사진이 있으면 "사진을 올리지 못했어요")만 뜨고 다시 눌러도 같았음
+  // — 리뷰 쓰기는 2026-12-18에 고쳤는데 글쓰기는 그대로였음(버그 찾기). 사진 여러 장이 동시에 401이어도 갱신 요청은 AuthContext가 하나로 묶고, 받은 새 토큰은 같은 auth로 뒤 요청(저장)이 이어 씀
+  function authed(auth: { token: string | null }) {
+    return (url: string, init: RequestInit) => sharedAuthFetch(url, init, auth, refreshAccessToken);
+  }
+
+  async function uploadSingleImage(uri: string, send: (url: string, init: RequestInit) => Promise<Response>): Promise<string> {
     const filename = `post_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
 
-    const presigned = await fetch(`${API_BASE}/community/upload-url`, {
+    const presigned = await send(`${API_BASE}/community/upload-url`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename }),
     });
 
@@ -83,10 +94,11 @@ export function usePostCreate(initialImages: string[] = []) {
     busy.current = true;
     try {
       setLoading(true);
+      const send = authed({ token: tokenRef.current });
 
       // 이미 업로드된 이미지(수정 모드의 기존 URL)는 다시 올리지 않음. 한 장씩 차례로 올리던 것을 동시에(순서는 유지)
       // 일부만 실패하면 올라간 사진은 주소로 바꿔 둠 — 예전엔 Promise.all이라 성공한 것도 버려져 다시 누르면 전부 다시 올렸음
-      const settled = await Promise.allSettled(images.map((uri) => (uri.startsWith("http") ? Promise.resolve(uri) : uploadSingleImage(uri))));
+      const settled = await Promise.allSettled(images.map((uri) => (uri.startsWith("http") ? Promise.resolve(uri) : uploadSingleImage(uri, send))));
       const uploadedUrls = settled.map((r, i) => (r.status === "fulfilled" ? r.value : images[i]));
       if (settled.some((r) => r.status === "rejected")) {
         setImages(uploadedUrls);
@@ -96,14 +108,14 @@ export function usePostCreate(initialImages: string[] = []) {
       const payload = { category: boardType, title: title.trim(), content: body.trim(), image_urls: uploadedUrls };
       // 수정이면 PATCH — 예전엔 글 상세의 "수정"이 빈 작성 화면을 열어서 저장하면 새 글이 하나 더 생겼음
       const res = editPostId
-        ? await fetch(`${API_BASE}/community/posts/${editPostId}`, {
+        ? await send(`${API_BASE}/community/posts/${editPostId}`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           })
-        : await fetch(`${API_BASE}/community/posts`, {
+        : await send(`${API_BASE}/community/posts`, {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ user_id: userId, ...payload }),
           });
 

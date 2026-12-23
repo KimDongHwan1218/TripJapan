@@ -41,15 +41,24 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
   const giveUp = (run: number) => {
     if (runRef.current !== run) return;
     runRef.current++;
+    busyRef.current = false;
     clearTimers();
     setLoading(false);
   };
 
+  // 진행 중인 회차가 있으면 무시 — loading은 다음 렌더에야 버튼을 막아서, 연타하면 세션이 둘 생기고 브라우저가 두 번 열렸으며
+  // 늦게 끝난 회차가 앱 상태 리스너를 덮어써 먼저 단 것이 지워지지 않고 남았음(2026-12-18 버그 찾기)
+  const busyRef = useRef(false);
+
   const start = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setLoading(true);
     cancelledRef.current = false;
     const run = ++runRef.current;
     clearTimers();
+    // 화면을 떠났으면(로그인 화면 언마운트) 타이머·리스너·브라우저·알림창을 더 만들지 않음
+    const stale = () => cancelledRef.current || runRef.current !== run;
 
     try {
       // redirectUri 없이 세션 생성 → 서버가 폴링 모드로 동작
@@ -58,6 +67,7 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
       if (!sessionRes.ok) throw new Error("서버가 깨어나는 중이에요. 잠시 후 다시 눌러 주세요.");
       // secret: 이 세션 결과는 이 비밀값을 아는 쪽(이 앱)만 가져가게(2026-12-02 보안 리뷰 — 남이 만든 세션으로 로그인시켜 토큰 가로채기)
       const { tempSessionId, secret } = await sessionRes.json();
+      if (stale()) return;
 
       // 5분 타임아웃
       timeoutRef.current = setTimeout(() => giveUp(run), 5 * 60 * 1000);
@@ -79,6 +89,7 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
       // 폴링 시작 (브라우저에서 로그인 완료되면 서버에 결과가 저장됨)
       poll(tempSessionId, secret, run);
     } catch (err: any) {
+      if (stale()) return;
       giveUp(run);
       onError?.(err);
       Alert.alert(`${label} 로그인 실패`, errorText(err, "인터넷 연결을 확인하고 다시 시도해 주세요."));

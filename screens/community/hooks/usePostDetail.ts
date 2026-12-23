@@ -3,6 +3,8 @@ import { useCommunity } from "@/contexts/CommunityContext";
 import { Alert } from "react-native";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
+import { mergeLoadedComments } from "@/domain/comments";
+import { authFetch } from "@/utils/authFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 const viewedPosts = new Set<number>(); // 앱을 켠 동안 조회수를 이미 올린 글
@@ -35,9 +37,12 @@ type CommentType = {
 
 export function usePostDetail(postId: number, onInvalidId: () => void, userId?: number) {
   // 쓰기 API(댓글/좋아요)는 서버가 토큰으로 작성자를 판단함
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, refreshAccessToken } = useAuth();
+  // 댓글·좋아요는 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch) — 예전엔 맨 fetch라, 며칠 안 켠 앱에서
+  // 시작 때 백그라운드 갱신이 잠든 서버 때문에 늦으면 만료 토큰으로 나가 댓글 등록·하트가 계속 '실패'만 했음
+  const send = (url: string, init: RequestInit) => authFetch(url, init, { token: accessToken }, refreshAccessToken);
   // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
-  const { findPost } = useCommunity();
+  const { findPost, patchPostCounts } = useCommunity();
   const seed = useRef(findPost(postId)).current;
   const [post, setPost] = useState<PostType | null>((seed as unknown as PostType) ?? null);
   const [images, setImages] = useState<string[]>(seed?.image_urls ?? []);
@@ -57,6 +62,13 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 화면과 서버가 어긋났음(2026-12-03 24회차 점검)
   const likeKnown = useRef(false);
   const commentBusy = useRef(false);
+  // 받는 중 쓰거나 지운 댓글 — 늦게 온 목록이 덮어 방금 쓴 댓글이 사라지고 지운 댓글이 되살아났음(52회차)
+  const addedIds = useRef(new Set<number>());
+  const removedIds = useRef(new Set<number>());
+  // 마지막으로 보낸 불러오기만 반영 — 다시 돌아옴·다시 시도가 겹치면 먼저 보낸 늦은 응답이 새 내용을 덮었음(52회차)
+  const loadSeq = useRef(0);
+  // 좋아요를 누를 때마다 올림 — 다시 불러오는 중 누른 좋아요를 그 전에 보낸 불러오기의 늦은 응답이 되돌렸음(52회차)
+  const likeSeq = useRef(0);
 
   // 조회수 — 서버 POST /posts/:id/view가 있는데 앱이 한 번도 안 불러서 모든 글이 조회 0('내가 쓴 글' 눈 아이콘),
   // 인기글 순위도 조회수를 못 썼음(23회차 서버·앱 API 대조). 앱을 켠 동안 같은 글은 한 번만 셈
@@ -75,7 +87,18 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     loadAll();
   }, [postId]);
 
+  // 좋아요·댓글 수를 목록에도 반영(CommunityContext.patchPostCounts) — 댓글 수는 실제로 받은 뒤에만(받기 전 []로 0을 덮지 않게)
+  useEffect(() => {
+    if (!postId || Number.isNaN(postId)) return;
+    patchPostCounts(postId, {
+      ...(likesCount !== null ? { likesCount } : null),
+      ...(commentsLoaded ? { commentsCount: comments.length } : null),
+    });
+  }, [postId, likesCount, commentsLoaded, comments.length, patchPostCounts]);
+
   async function loadAll() {
+    const seq = ++loadSeq.current;
+    const likeAt = likeSeq.current;
     try {
       if (!seed) setLoading(true);
 
@@ -89,6 +112,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
 
       if (!pRes.ok) throw new Error(`post fetch failed: ${pRes.status}`);
       const pJson: PostType = await pRes.json();
+      const cJson: CommentType[] | null = cRes.ok ? await cRes.json() : null;
+      const lJson = lRes.ok ? await lRes.json() : null;
+      if (seq !== loadSeq.current) return;
 
       const imgs: string[] = [];
       if (Array.isArray(pJson.image_urls) && pJson.image_urls.length > 0) {
@@ -101,12 +127,14 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       setCommentsLoaded(cRes.ok);
 
       // 댓글만 실패하면 글은 보여 주고 댓글만 비움 — 예전엔 글이 떠 있는데도 "게시글을 불러오는 중 오류" 창이 떴음
-      if (cRes.ok) setComments(await cRes.json());
+      if (cJson) setComments((prev) => mergeLoadedComments(cJson, prev, addedIds.current, removedIds.current));
       else console.error("comments fetch failed", cRes.status);
 
-      likeKnown.current = true;
-      if (lRes.ok) {
-        const lJson = await lRes.json();
+      if (likeAt !== likeSeq.current) {
+        // 받는 사이 사용자가 좋아요를 눌렀으면 그 결과(토글 응답)를 믿고 덮지 않음
+      } else if (lJson) {
+        // 내 좋아요 여부를 받았을 때만 하트를 염 — 실패해도 열면 liked=false로 시작해 이미 좋아요한 글을 누르면 서버가 '취소'했음(52회차)
+        likeKnown.current = typeof lJson.liked === "boolean" || !userId;
         setLikesCount(typeof lJson.count === "number" ? lJson.count : 0);
         if (typeof lJson.liked === "boolean") setLiked(lJson.liked);
       } else {
@@ -114,10 +142,11 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
         setLikesCount((pJson as any).likes_count ?? 0);
       }
     } catch (err: any) {
+      if (seq !== loadSeq.current) return;
       console.error("loadAll error", err);
       Alert.alert("오류", "게시글을 불러오는 중 오류가 생겼어요.");
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
 
@@ -126,13 +155,14 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     commentBusy.current = true;
     setSubmittingComment(true);
     try {
-      const res = await fetch(`${API_BASE}/community/comments`, {
+      const res = await send(`${API_BASE}/community/comments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ post_id: postId, user_id: userId, content: input.trim() }),
       });
       if (!res.ok) throw new Error(`comment post failed ${res.status}`);
       const newComment = await res.json();
+      if (typeof newComment?.id === "number") addedIds.current.add(newComment.id);
       // 서버는 comments 행만 돌려줘서(닉네임·사진 없음) 방금 쓴 댓글이 다시 들어올 때까지 '익명'으로 보였음 → 내 정보로 채움
       setComments((prev) => [...prev, { nickname: user?.nickname ?? null, profile_image: user?.profile_image ?? null, ...newComment }]);
       onSuccess();
@@ -145,8 +175,14 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   }
 
   async function toggleLike() {
-    if (likeBusy.current || !likeKnown.current) return;
+    if (likeBusy.current) return;
+    if (!likeKnown.current) {
+      // 내 좋아요 여부를 못 받았으면 다시 받아 봄 — 그래도 모르면 누르지 않음(모르는 채 누르면 서버가 '취소'로 처리할 수 있음)
+      loadAll();
+      return;
+    }
     likeBusy.current = true;
+    likeSeq.current++;
     // optimistic update: 즉시 UI 반영 (좋아요/취소 토글이므로 현재 liked 상태 기준으로 증감)
     const prevCount = likesCount ?? 0;
     const prevLiked = liked;
@@ -155,32 +191,42 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     setLikesCount(nextLiked ? prevCount + 1 : Math.max(0, prevCount - 1));
 
     try {
-      const res = await fetch(`${API_BASE}/community/posts/${postId}/like-toggle`, {
+      const res = await send(`${API_BASE}/community/posts/${postId}/like-toggle`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: userId }),
       });
       if (!res.ok) throw new Error(`like-toggle failed ${res.status}`);
       const tJson = await res.json();
       if (typeof tJson.liked === "boolean") setLiked(tJson.liked); // 서버가 판단한 실제 상태로 맞춤
-
-      // 서버 실제 카운트로 동기화
-      const lRes = await fetch(`${API_BASE}/community/posts/${postId}/likes-count`);
-      if (lRes.ok) {
-        const lJson = await lRes.json();
-        setLikesCount(typeof lJson.count === "number" ? lJson.count : prevCount);
-      }
     } catch {
       // 실패 시 rollback
       setLiked(prevLiked);
       setLikesCount(prevCount);
+      likeBusy.current = false;
+      return;
+    }
+
+    // 서버 실제 카운트로 동기화 — 좋아요 저장은 이미 끝났으니 숫자 받기가 실패해도 되돌리지 않음.
+    // 예전엔 같은 try 안이라 숫자 요청이 끊기면 저장된 좋아요까지 '취소'로 되돌려 하트·숫자가 서버와 어긋났음(16차 버그 찾기)
+    try {
+      const lRes = await fetch(`${API_BASE}/community/posts/${postId}/likes-count`);
+      if (lRes.ok) {
+        const lJson = await lRes.json();
+        if (typeof lJson.count === "number") setLikesCount(lJson.count);
+      }
+    } catch {
+      // 숫자만 못 받음 — 누른 뒤 숫자(+1/-1)를 그대로 둠
     } finally {
       likeBusy.current = false;
     }
   }
 
   // 댓글 삭제가 성공해도 목록에서 안 빠졌음(토스트만 뜨고 그대로 남아 다시 누르면 404) — 2026-12-02 코드 리뷰
-  const removeComment = (commentId: number) => setComments((prev) => prev.filter((c) => c.id !== commentId));
+  const removeComment = (commentId: number) => {
+    removedIds.current.add(commentId);
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+  };
 
-  return { post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
+  return { send, post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
 }

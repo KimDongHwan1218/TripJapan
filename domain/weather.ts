@@ -24,9 +24,10 @@ export function getWeatherInfo(code: number | null): WeatherInfo {
   return { icon: "thunderstorm", label: "뇌우", sentence: "천둥번개가 치고 있어요.", emoji: "⛈️" };
 }
 
-// 날씨 아이콘 색 — 해는 빨강, 비·눈은 파랑, 구름은 회색(토큰)
+// 날씨 아이콘 색 — 해는 노랑, 비·눈은 파랑, 구름은 회색(토큰).
+// 해를 빨강(primary)으로 칠했더니 날짜 줄마다 빨강이 깔려 "빨강은 주 행동·현재 위치만" 규칙(ux-diagnosis G절)을 깼음(43회차).
 export function weatherIconColor(icon: WeatherInfo["icon"]) {
-  if (icon === "sunny" || icon === "partly-sunny") return colors.primary;
+  if (icon === "sunny" || icon === "partly-sunny") return colors.warning;
   if (icon === "rainy" || icon === "snow") return colors.info;
   return colors.textTertiary;
 }
@@ -36,7 +37,13 @@ export function isWetCode(code: number) {
   return code >= 51;
 }
 
-export type DayWeather = { date: string; maxTemp: number; minTemp: number; code: number; rainProb: number | null };
+// 기온 null = 예보 모델이 그날 값을 안 줌(14일 끝쪽에 가끔). 예전엔 Math.round(null)=0이라 "0° / 0°"로 보였음 → null로 두고 화면은 '—'
+export type DayWeather = { date: string; maxTemp: number | null; minTemp: number | null; code: number; rainProb: number | null };
+
+// 'Math.round(null) = 0' 같은 지어낸 0을 막는 반올림. 숫자가 아니면 null
+export const roundTemp = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+// 화면 표기 — null이면 '—'
+export const tempText = (v: number | null) => (v === null ? "—" : `${v}°`);
 
 // 비 확률이 이 값 이상이면 '비 소식' — 요약 집계와 날짜 줄 강조가 같은 기준(예전 60/50 두 벌, 17회차)
 export const WET_PROB = 60;
@@ -45,6 +52,13 @@ export const isWetDay = (d: { code: number; rainProb?: number | null }) => isWet
 // 날씨 상세 1순위 "내 여행 기간 요약"(2026-12-03 정보 구조 ia-audit 날씨 상세).
 // 예보(최대 14일) 안에 들어온 여행 날만 센다. 여행 일부가 예보 밖이면 missing으로 알려 줌.
 // 여행 중이면 지난 날은 예보가 없으니 오늘(예보 첫날)부터 셈 — 안 그러면 지난 날을 "아직 예보가 없어요"로 셌음
+// 기온이 빠진 날은 빼고 최저·최고(Math.min에 null을 넣으면 0으로 셈). 하나도 없으면 null
+function minMax(days: DayWeather[]) {
+  const mins = days.map((d) => d.minTemp).filter((v): v is number => v !== null);
+  const maxs = days.map((d) => d.maxTemp).filter((v): v is number => v !== null);
+  return { min: mins.length ? Math.min(...mins) : null, max: maxs.length ? Math.max(...maxs) : null };
+}
+
 export function summarizeTripWeather(days: DayWeather[], start: string, end: string) {
   const first = days[0]?.date ?? "";
   const s = start.slice(0, 10) > first ? start.slice(0, 10) : first;
@@ -56,8 +70,7 @@ export function summarizeTripWeather(days: DayWeather[], start: string, end: str
     inTrip,
     totalDays,
     wetDays: inTrip.filter(isWetDay).length,
-    min: Math.min(...inTrip.map((d) => d.minTemp)),
-    max: Math.max(...inTrip.map((d) => d.maxTemp)),
+    ...minMax(inTrip),
     missing: totalDays - inTrip.length,
   };
 }

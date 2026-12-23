@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "@/contexts/AuthContext";
+import { errorText } from "@/utils/korean";
 import { uploadProfileImage } from "./hooks/useProfileUpload";
 import ProfileEditScreenView from "./ProfileEditScreen.view";
 
@@ -16,9 +17,16 @@ export default function ProfileEditScreenContainer() {
   const [profileImage, setProfileImage] = useState(user?.profile_image ?? "");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // 사진을 올리는 중에 뒤로 가면, 나중에 실패 알림창이 다른 화면 위에 떴음(36회차 버그 찾기) → 떠난 뒤엔 알림·상태 갱신 안 함
+  const alive = useRef(true);
+  useEffect(() => () => {
+    alive.current = false;
+  }, []);
   if (!user) return null;
 
   const handlePickImage = async () => {
+    // 저장 중에 사진을 바꾸면 저장된 건 옛 사진인데 화면은 새 사진으로 바뀌고 곧 닫힘 → 저장·업로드 중엔 막음
+    if (saving || uploading) return;
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       Alert.alert("사진 권한이 필요해요", "휴대폰 설정에서 niru의 사진 접근을 허용해 주세요.");
@@ -32,16 +40,16 @@ export default function ProfileEditScreenContainer() {
       quality: 0.8,
     });
 
-    if (result.canceled) return;
+    if (result.canceled || !alive.current) return;
 
     setUploading(true);
     try {
       const uploadedUrl = await uploadProfileImage(Number(user.id), result.assets[0].uri);
-      setProfileImage(uploadedUrl);
+      if (alive.current) setProfileImage(uploadedUrl);
     } catch {
-      Alert.alert("사진을 올리지 못했어요", "잠시 후 다시 해 주세요.");
+      if (alive.current) Alert.alert("사진을 올리지 못했어요", "잠시 후 다시 해 주세요.");
     } finally {
-      setUploading(false);
+      if (alive.current) setUploading(false);
     }
   };
 
@@ -51,11 +59,14 @@ export default function ProfileEditScreenContainer() {
     setSaving(true);
     try {
       await updateProfile({ nickname: nickname.trim(), profile_image: profileImage });
-      navigation.goBack();
-    } catch {
-      Alert.alert("저장하지 못했어요", "잠시 후 다시 해 주세요.");
+      // 저장이 오래 걸리는 사이(잠든 서버 30~60초) 뒤로 가서 이미 떠났으면, 늦게 온 성공이 goBack을 한 번 더 불러
+      // 내 정보 화면까지 닫혔음(리뷰 쓰기 useReviewWrite와 같은 문제, 2026-12-20 버그 찾기 13차) → 떠났으면 안 부름
+      if (alive.current) navigation.goBack();
+    } catch (err) {
+      // 로그인 만료 같은 이유는 그대로 보여 줌(영어 오류는 errorText가 걸러 냄)
+      if (alive.current) Alert.alert("저장하지 못했어요", errorText(err, "잠시 후 다시 해 주세요."));
     } finally {
-      setSaving(false);
+      if (alive.current) setSaving(false);
     }
   };
 

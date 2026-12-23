@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BottomCTA, Button, kit, Press, SubTop, type } from "@/components/kit";
 import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
-import { useRoute, useNavigation } from "@react-navigation/native";
+import { useRoute, useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { getScheduleSubtitle, sortSchedules } from "@/domain/schedule";
+import { localDay } from "@/domain/tripPhase";
 import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -35,7 +36,11 @@ export default function PastTripScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // 시작 때 저장된 토큰이 만료됐으면 첫 요청(401)이 백그라운드 갱신 뒤 새 토큰 요청보다 늦게 돌아와
+  // 받아 온 일정을 '불러오지 못했어요'로 덮고, 새 요청이 끝나기 전에 로딩도 꺼 버렸음 → 마지막 요청만 반영
+  const reqId = useRef(0);
   const loadTrip = useCallback(async () => {
+    const my = ++reqId.current;
     setLoading(true);
     setError(false);
     try {
@@ -46,6 +51,7 @@ export default function PastTripScreen() {
       });
       if (!res.ok) throw new Error(`지난 여행 조회 실패: ${res.status}`);
       const data = await res.json();
+      if (my !== reqId.current) return;
       setTrip(data.trip);
       const days: DaySchedule[] = (data.trip_days ?? []).map((day: TripDay) => ({
         day,
@@ -53,10 +59,11 @@ export default function PastTripScreen() {
       }));
       setSchedulesByDay(days);
     } catch (e) {
+      if (my !== reqId.current) return;
       console.error("PastTripScreen 로딩 실패", e);
       setError(true);
     } finally {
-      setLoading(false);
+      if (my === reqId.current) setLoading(false);
     }
   }, [tripId, accessToken]);
 
@@ -64,10 +71,28 @@ export default function PastTripScreen() {
     loadTrip();
   }, [loadTrip]);
 
+  // 이미 리뷰를 쓴 장소 — 예전엔 모든 장소에 '리뷰 쓰기'가 보여 이미 쓴 곳을 누르면 서버 409
+  // "이미 이 장소에 리뷰를 작성하셨습니다"만 떴음(2026-12-20 버그 찾기). 서버 /visited-places의 reviewed를 씀.
+  // 리뷰를 쓰고 돌아오면 바로 '작성 완료'가 되게 화면에 올 때마다 다시 받음. 실패하면 예전처럼 버튼만 보임
+  const [reviewedIds, setReviewedIds] = useState<Set<number>>(new Set());
+  const reviewedReq = useRef(0);
+  const loadReviewed = useCallback(() => {
+    const my = ++reviewedReq.current;
+    if (!accessToken) return;
+    fetch(`${ENV.API_BASE_URL}/trips/${tripId}/visited-places`, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (my !== reviewedReq.current || !Array.isArray(data)) return;
+        setReviewedIds(new Set(data.filter((p: { reviewed?: boolean }) => p.reviewed).map((p: { id: number }) => Number(p.id))));
+      })
+      .catch(() => {});
+  }, [tripId, accessToken]);
+  useFocusEffect(loadReviewed);
+
   const nights = (() => {
     try {
       const diff = Math.round(
-        (new Date(end_date).getTime() - new Date(start_date).getTime()) / (1000 * 60 * 60 * 24)
+        (localDay(end_date).getTime() - localDay(start_date).getTime()) / (1000 * 60 * 60 * 24)
       );
       return diff > 0 ? `${diff}박${diff + 1}일` : "당일치기";
     } catch { return ""; }
@@ -152,9 +177,11 @@ export default function PastTripScreen() {
                       <Text style={styles.activity}>{s.activity}</Text>
                       {getScheduleSubtitle(s) ? <Text style={styles.place}>{getScheduleSubtitle(s)}</Text> : null}
                     </View>
-                    {s.place_id && Number.isFinite(Number(s.place_id)) ? (
+                    {s.place_id && reviewedIds.has(Number(s.place_id)) ? (
+                      <Text style={[type.t8, styles.reviewed]}>작성 완료</Text>
+                    ) : s.place_id && Number.isFinite(Number(s.place_id)) ? (
                       <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
-                        <Text style={[type.t7, { color: kit.text1, fontWeight: "600" }]}>리뷰 쓰기</Text>
+                        <Text style={[type.t8, { color: kit.text1 }]}>리뷰 쓰기</Text>
                       </Press>
                     ) : null}
                   </View>
@@ -184,14 +211,14 @@ export default function PastTripScreen() {
 
 // "2026.11.14" / 끝 날짜는 "11.17"(같은 해면 연도 생략)
 function dotDate(v: string, withYear: boolean) {
-  const d = new Date(v);
+  const d = localDay(v);
   if (Number.isNaN(d.getTime())) return v;
   return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 function formatDate(dateStr: string) {
   try {
-    return new Date(dateStr).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
+    return localDay(dateStr).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
   } catch { return dateStr; }
 }
 
@@ -203,6 +230,7 @@ const styles = StyleSheet.create({
   pills: { gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12 },
   pill: { height: 32, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: kit.weak, justifyContent: "center" },
   pillOn: { backgroundColor: colors.textPrimary },
+  reviewed: { color: kit.text3, alignSelf: "center" },
   reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
 
   daySection: {

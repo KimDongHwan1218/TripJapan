@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { kit, Press, SubTop, type } from "@/components/kit";
-import { mix, PhotoCard } from "@/components/mix";
+import { mix } from "@/components/mix";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -14,10 +14,12 @@ import { corner, iconSize, ui } from "@/styles/foundation";
 import { useAnimeTitles } from "./hooks/useAnimeTitles";
 import { SearchField } from "@/components/mix/SearchField";
 import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
+import EmptyState from "@/components/ui/EmptyState";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
 
-// 애니성지 — 작품 표지 카드. 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
+// 애니 성지 — 작품 줄 목록(와이어프레임 ⑰: 세로 포스터 + 이름 + 성지 수, 성지 많은 순). 예전엔 2열 표지 카드라 한 화면에 4편뿐이었음.
+// 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
 export default function AnimePilgrimageListScreen() {
   const navigation = useNavigation<Nav>();
   const { titles, loading, error, refresh } = useAnimeTitles(false);
@@ -28,7 +30,10 @@ export default function AnimePilgrimageListScreen() {
   // 목록은 이미 전부 받아 와서 앱 안에서 거름(띄어쓰기·대소문자 무시)
   const [q, setQ] = useState("");
   const norm = (v: string) => v.replace(/\s+/g, "").toLowerCase();
-  const shown = useMemo(() => (q.trim() ? titles.filter((t) => norm(t.title).includes(norm(q))) : titles), [titles, q]);
+  const shown = useMemo(
+    () => (q.trim() ? titles.filter((t) => norm(t.title).includes(norm(q))) : titles).slice().sort((a, b) => b.spot_count - a.spot_count),
+    [titles, q]
+  );
 
   // 작품별로 저장한 성지 id
   const savedByTitle = useMemo(() => {
@@ -39,11 +44,24 @@ export default function AnimePilgrimageListScreen() {
     return map;
   }, [favorites]);
 
+  // 작품별 저장할 수 있는 성지 수(place_id 있는 것) — 받아 본 작품만 앎.
+  // place_id 없는 성지(서버 syncAnimePlaces가 아직 places 행을 안 만든 곳)는 저장이 안 되는데 예전엔 '다 저장됨'을
+  // 전체 성지 수(spot_count)로 판단해서, 그런 성지가 섞인 작품은 저장해도 하트가 안 채워지고 다시 눌러도 또 '저장했어요'만
+  // 떠 뺄 수가 없었음. 전부 place_id가 없으면 "성지 0곳을 저장했어요"(2026-12-20 버그 찾기)
+  const [saveable, setSaveable] = useState<Record<number, number>>({});
+  const isTitleSaved = (id: number, count: number) => {
+    const n = (savedByTitle.get(String(id)) ?? []).length;
+    const need = saveable[id] ?? count;
+    return need > 0 && n >= need;
+  };
+
   const toggleTitle = async (id: number, title: string, count: number, cover: string | null) => {
+    // 처리 중엔 다시 받지 않음 — 하트 연타 때 같은 작품 성지를 두 번 받아 저장/취소가 엇갈리고 토스트가 두 번 떴음
+    if (busy !== null) return;
     const saved = savedByTitle.get(String(id)) ?? [];
     setBusy(id);
     try {
-      if (saved.length >= count) {
+      if (isTitleSaved(id, count)) {
         await removeFavorites(saved);
         showToast(`${title} 성지를 뺐어요.`);
         return;
@@ -61,7 +79,17 @@ export default function AnimePilgrimageListScreen() {
           category: "anime",
           title_id: String(id),
         }));
-      await addFavorites(places);
+      setSaveable((m) => ({ ...m, [id]: places.length }));
+      if (places.length === 0) {
+        showToast("이 작품의 성지는 아직 저장할 수 없어요.");
+        return;
+      }
+      const toAdd = places.filter((p) => !saved.includes(p.id));
+      if (toAdd.length === 0) {
+        showToast(`${title} 성지는 이미 모두 저장돼 있어요.`);
+        return;
+      }
+      await addFavorites(toAdd);
       showToast(`성지 ${places.length}곳을 저장했어요.`);
     } catch {
       showToast("저장하지 못했어요. 잠시 후 다시 해주세요.", "error");
@@ -72,7 +100,7 @@ export default function AnimePilgrimageListScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <SubTop onBack={() => navigation.goBack()} title="애니성지" background={mix.bg} />
+      <SubTop onBack={() => navigation.goBack()} title="애니 성지" background={mix.bg} />
       {loading && titles.length === 0 ? (
         <View style={s.center}>
           <Spinner />
@@ -80,48 +108,51 @@ export default function AnimePilgrimageListScreen() {
       ) : (
         <FlatList
           data={shown}
-          numColumns={2}
           keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={titles.length > 6 ? <View style={s.search}><SearchField placeholder="작품 이름으로 찾기" value={q} onChangeText={setQ} /></View> : null}
+          ListHeaderComponent={
+            <>
+              {titles.length > 6 ? <View style={s.search}><SearchField placeholder="작품 이름으로 찾기" value={q} onChangeText={setQ} /></View> : null}
+              {shown.length > 0 ? <Text style={[type.t8, s.head]}>성지 많은 순</Text> : null}
+            </>
+          }
           keyExtractor={(item) => item.id.toString()}
-          columnWrapperStyle={s.gridRow}
           contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             error ? (
-              <Text style={s.empty} onPress={refresh} accessibilityRole="button">
-                작품 목록을 불러오지 못했어요{"\n"}눌러서 다시 시도
-              </Text>
+              <EmptyState compact title="작품 목록을 불러오지 못했어요" actionLabel="다시 시도" onAction={refresh} />
             ) : (
-              <Text style={s.empty}>{q.trim() ? `'${q.trim()}' 작품이 없어요` : "등록된 애니 성지가 없어요"}</Text>
+              <EmptyState compact icon="film-outline" title={q.trim() ? `'${q.trim()}' 작품이 없어요` : "아직 등록된 애니 성지가 없어요"} />
             )
           }
           renderItem={({ item }) => {
-            const saved = (savedByTitle.get(String(item.id)) ?? []).length >= item.spot_count && item.spot_count > 0;
+            const saved = isTitleSaved(item.id, item.spot_count);
             return (
-              <PhotoCard
-                style={{ flex: 1, maxWidth: "50%" }}
-                ratio={3 / 4}
-                uri={item.cover_image_url}
-                category="anime"
-                title={item.title}
-                sub={`성지 ${item.spot_count}곳`}
+              <Press
                 onPress={() => navigation.navigate("AnimePilgrimageDetail", { titleId: item.id, titleName: item.title })}
-                overlay={
-                  <Press
-                    onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
-                    style={s.save}
-                    scaleTo={0.85}
-                    accessibilityLabel={saved ? `${item.title} 저장 취소` : `${item.title} 성지 전체 저장`}
-                  >
-                    {busy === item.id ? (
-                      <ActivityIndicator size="small" color={ui.red} />
-                    ) : (
-                      <Ionicons name={saved ? "heart" : "heart-outline"} size={iconSize.m} color={saved ? ui.red : ui.ink} />
-                    )}
-                  </Press>
-                }
-              />
+                scaleTo={0.985}
+                pressedBg={kit.press}
+                style={s.row}
+              >
+                {/* 포스터가 없는 작품은 빈 회색 칸 대신 자리 자체를 뺌 */}
+                {item.cover_image_url ? <Image source={{ uri: item.cover_image_url }} style={s.poster} resizeMode="cover" /> : null}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={type.t5} numberOfLines={1}>{item.title}</Text>
+                  <Text style={type.t7}>{`성지 ${item.spot_count}곳`}</Text>
+                </View>
+                <Press
+                  onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
+                  style={s.save}
+                  scaleTo={0.85}
+                  accessibilityLabel={saved ? `${item.title} 저장 취소` : `${item.title} 성지 전체 저장`}
+                >
+                  {busy === item.id ? (
+                    <ActivityIndicator size="small" color={ui.red} />
+                  ) : (
+                    <Ionicons name={saved ? "heart" : "heart-outline"} size={iconSize.m} color={saved ? ui.red : ui.ink} />
+                  )}
+                </Press>
+              </Press>
             );
           }}
         />
@@ -132,8 +163,9 @@ export default function AnimePilgrimageListScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  search: { paddingHorizontal: kit.gutter, paddingBottom: 16 },
-  gridRow: { gap: 12, paddingHorizontal: kit.gutter, marginBottom: 20 },
-  empty: { ...type.t6, textAlign: "center", paddingVertical: 48 },
-  save: { width: 36, height: 36, margin: 4, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
+  search: { paddingHorizontal: kit.gutter, paddingBottom: 12 },
+  head: { paddingHorizontal: kit.gutter, paddingBottom: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 8 },
+  poster: { width: 52, height: 68, borderRadius: corner.thumb, backgroundColor: ui.line },
+  save: { width: 36, height: 36, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
 });

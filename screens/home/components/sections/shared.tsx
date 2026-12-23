@@ -9,6 +9,7 @@ import { prefetchCategoryMaps } from "@/screens/search/hooks/usePlacesInBounds";
 import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { parseServerTime } from "@/domain/serverTime";
 
 // 홈 시안 B·C·D의 타비 PICK / 실시간 타비톡 — 데이터·이동은 여기서 한 번만, 모양은 시안별 파일에서.
 // (A의 TaviPick·TaviTalkPreview와 로직이 겹침 — 시안 채택 시 A 쪽을 이 훅으로 합칠 것)
@@ -80,7 +81,8 @@ export function useLatestTalk(limit: number) {
 
 // "방금 / N분 전 / N시간 전 / 어제 / 26.04.02"
 export function timeAgo(dateStr: string) {
-  const t = new Date(dateStr).getTime();
+  // 글 created_at은 시간대 없는 UTC라 new Date로 읽으면 한국 폰에서 9시간 밀림(domain/serverTime)
+  const t = parseServerTime(dateStr);
   if (Number.isNaN(t)) return "";
   const m = Math.floor((Date.now() - t) / 60000);
   if (m < 1) return "방금";

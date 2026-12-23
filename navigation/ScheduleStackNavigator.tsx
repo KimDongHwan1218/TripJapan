@@ -25,7 +25,7 @@ export type ScheduleStackParamList = {
         from?: "home";
       }
     | undefined;
-  TripHistoryScreen: undefined;
+  TripHistoryScreen: { returnTo?: string } | undefined; // returnTo: hooks/useReturnToTab
   TripEditScreen: {
     tripDayId: number;
     date: string;

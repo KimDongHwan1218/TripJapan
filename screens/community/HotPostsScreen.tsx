@@ -1,22 +1,27 @@
 import React from "react";
-import { SubTop, Button, Press, kit } from "@/components/kit";
+import { SubTop, Press, kit, type } from "@/components/kit";
 import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
-import { layout, colors, spacing, radius, typography } from "@/styles";
+import { layout, colors, spacing, radius } from "@/styles";
 import { useCachedQuery } from "@/hooks/useCachedQuery";
 import { ENV } from "@/config/env";
 import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
+import EmptyState from "@/components/ui/EmptyState";
+import { parseServerTime } from "@/domain/serverTime";
 
 type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 
 function formatDate(dateStr: string) {
   try {
-    const d = new Date(dateStr);
+    // 글 created_at은 시간대 없는 UTC — new Date로 읽으면 한국 폰에서 9시간 앞당겨져 오전 9시 전 글이 전날로 보임(domain/serverTime, 30차)
+    const t = parseServerTime(dateStr);
+    if (Number.isNaN(t)) return "";
+    const d = new Date(t);
     return d.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" }).replace(". ", ".").replace(".", "");
   } catch {
     return "";
@@ -50,7 +55,7 @@ function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPres
         <View style={styles.metaRow}>
           <Ionicons name="heart" size={16} color={colors.primary} />
           <Text style={styles.metaNum}>{post.likesCount}</Text>
-          <Ionicons name="chatbubble-ellipses" size={16} color={colors.neutral500} />
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.neutral500} />
           <Text style={styles.metaNum}>{post.commentsCount}</Text>
           <Ionicons name="eye-outline" size={16} color={colors.neutral500} />
           <Text style={styles.metaNum}>{post.views ?? 0}</Text>
@@ -86,15 +91,11 @@ export default function HotPostsScreen() {
       </View>
 
       {loading && !data ? (
-        <View style={styles.empty}>
+        <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : error && !data ? (
-        <View style={styles.empty}>
-          <Ionicons name="cloud-offline-outline" size={44} color={colors.neutral300} />
-          <Text style={styles.emptyTitle}>인기글을 불러오지 못했어요</Text>
-          <Button label="다시 시도" onPress={refresh} />
-        </View>
+        <EmptyState icon="cloud-offline-outline" title="인기글을 불러오지 못했어요" description="네트워크를 확인하고 다시 시도해 주세요" actionLabel="다시 시도" onAction={refresh} />
       ) : (
       <FlatList
         data={hotPosts}
@@ -102,11 +103,7 @@ export default function HotPostsScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="flame-outline" size={44} color={colors.neutral300} />
-            <Text style={styles.emptyTitle}>아직 인기글이 없어요</Text>
-            <Text style={styles.emptyDesc}>게시글에 좋아요와 댓글을 남겨보세요!</Text>
-          </View>
+          <EmptyState icon="flame-outline" title="아직 인기글이 없어요" description="좋아요와 댓글이 많은 글이 여기에 모여요" />
         }
         renderItem={({ item, index }) => (
           <HotPostItem
@@ -122,6 +119,7 @@ export default function HotPostsScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { alignItems: "center", marginTop: 80 },
   container: { ...layout.screen },
 
   // 배너
@@ -180,7 +178,7 @@ const styles = StyleSheet.create({
   },
   categoryChipText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
 
-  date: { ...typography.caption, color: colors.neutral300 },
+  date: { ...type.t7, color: colors.neutral300 },
 
   title: {
     fontSize: 14,
@@ -196,12 +194,4 @@ const styles = StyleSheet.create({
   },
   metaNum: { fontSize: 12, fontWeight: "600", color: colors.textTertiary, marginRight: spacing.xs },
 
-  // 빈 상태
-  empty: {
-    alignItems: "center",
-    marginTop: 80,
-    gap: spacing.sm,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: colors.textSecondary },
-  emptyDesc: { fontSize: 12, color: colors.textTertiary },
 });

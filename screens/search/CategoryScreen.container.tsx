@@ -17,7 +17,7 @@ type RouteProps = RouteProp<SearchStackParamList, "CategoryScreen">;
 // 지역 고르기 대신 지도를 움직이고 "이 지역 다시 찾기". 처음엔 여행 중인 도시(없으면 도쿄)
 export default function CategoryScreenContainer() {
   const navigation = useNavigation<Nav>();
-  const { categoryKey, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
+  const { categoryKey, categoryLabel, initialQuery, autoFocusSearch, region: regionParam } = useRoute<RouteProps>().params;
   const { activeTrip, tripDays, schedules } = useTrip();
   // 내 일정 장소를 지도에 'N일' 딱지로 — 일차는 여행 날짜 순서
   const myPlan = useMemo(() => {
@@ -42,6 +42,24 @@ export default function CategoryScreenContainer() {
   const [searchedAt, setSearchedAt] = useState<Region>(initialRegion);
   const [selected, setSelected] = useState<string | null>(null);
 
+  // 이 화면이 이미 스택에 있으면 navigate가 새로 쌓지 않고 같은 화면에 params만 바꿔 줌(홈 PICK '더보기'를 맛집→카페로 두 번,
+  // 허브 타일 등). useState 초기값은 처음 한 번만 쓰여 제목은 '카페'인데 지도는 이전 카테고리·검색어·도시 그대로였음
+  // → 들어온 값이 바뀌면 칩·검색어·지도 영역을 새 값으로 맞춤(첫 렌더는 초기값과 같으니 건너뜀)
+  const paramsKey = `${categoryKey}|${initialQuery ?? ""}|${regionParam ?? ""}`;
+  const lastParams = useRef(paramsKey);
+  useEffect(() => {
+    if (lastParams.current === paramsKey) return;
+    lastParams.current = paramsKey;
+    setSelected(null);
+    setCat(categoryKey);
+    setInput(initialQuery ?? "");
+    setQuery(initialQuery ?? "");
+    setRegion(initialRegion);
+    setBounds(toBounds(initialRegion));
+    setSearchedAt(initialRegion);
+    mapRef.current?.animateToRegion(initialRegion, 0);
+  }, [paramsKey, categoryKey, initialQuery, initialRegion]);
+
   // 입력하는 대로(잠깐 멈추면) 찾기, 한 글자는 결과가 너무 많아 2글자부터
   useEffect(() => {
     const q = input.trim();
@@ -50,7 +68,7 @@ export default function CategoryScreenContainer() {
     return () => clearTimeout(timer);
   }, [input]);
 
-  const { places, loading, error } = usePlacesInBounds(bounds, cat, query);
+  const { places, loading, error, retry } = usePlacesInBounds(bounds, cat, query);
 
   // 찾은 곳에서 화면 너비의 30% 넘게 움직였거나 많이 확대·축소하면 "이 지역 다시 찾기"
   const moved =
@@ -63,7 +81,12 @@ export default function CategoryScreenContainer() {
   const openDetail = useCallback((p: Place) => navigation.navigate("DetailScreen", { placeId: p.id, source: p.source }), [navigation]);
 
   const area = searchedAt === initialRegion ? meta.label.ko : "이 지역";
-  const catLabel = CATS.find((c) => c.key === cat)?.label ?? "장소";
+  // 제목은 들어온 타일 이름 그대로(칩을 바꿔도 제목은 그대로 — 와이어프레임 ③ SubTop).
+  // categoryKey로만 찾으면 허브 도시 사진(categoryKey "attraction", categoryLabel "도쿄")이 '관광'으로 나왔음(47회차 코드 리뷰)
+  const title = categoryLabel || CATS.find((c) => c.key === categoryKey)?.label || "둘러보기";
+  // 받는 중·실패인데 아직 핀이 없으면 개수 대신 상태 — 예전엔 처음 받는 동안(잠든 서버 30~60초)·실패 때도
+  // 시트 머리에 "도쿄 0곳"이 떠서 그 지역에 정말 없는 것처럼 읽혔음
+  const count = !places.length && loading ? "찾는 중" : !places.length && error ? "" : places.length >= 100 ? "100곳+" : `${places.length}곳`;
 
   return (
     <CategoryScreenView
@@ -73,11 +96,15 @@ export default function CategoryScreenContainer() {
       places={places}
       loading={loading}
       error={error}
+      onRetry={retry}
       me={me}
       cat={cat}
       input={input}
       autoFocus={!!autoFocusSearch}
-      headline={`${area} ${query ? `'${query}'` : catLabel} ${places.length >= 100 ? "100곳+" : `${places.length}곳`}`}
+      paramsKey={paramsKey}
+      openSearch={!!autoFocusSearch || !!initialQuery}
+      headline={(query ? `'${query}' ${count}` : `${area} ${count}`).trim()}
+      title={title}
       showRedo={moved}
       selected={selected}
       onBack={() => navigation.goBack()}

@@ -3,31 +3,32 @@ import { FlatList, ScrollView, StyleSheet, View } from "react-native";
 import { openLink } from "@/utils/openLink";
 import MapView, { Region } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
-import { Asset, Button, Chip, ListRow, Press, BackButton } from "@/components/kit";
+import { Asset, Button, Chip, ListRow, Press, SubTop, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
-import { useFavorites } from "@/contexts/FavoritesContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { distanceKm } from "@/domain/geo";
-import { corner, float, iconSize, ui } from "@/styles/foundation";
+import { corner, float, iconSize, tabular, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import type { Facility, FacilityKind } from "./hooks/useFacilities";
 
 // 편의시설 지도(코인락커·충전 등) — 일정 탭과 같은 지도 + 끌어올리는 시트.
 // 핀은 가까운 것끼리 묶음(domain/mapCluster). 묶음을 누르면 확대하고, 한 건물처럼 더 안 풀리는 묶음은 목록으로 보여줌.
+// 와이어프레임 ⑯ 「코인락커·충전 L2 · 지도 + 가장 가까운 곳」(2026-12-18 43회차):
+// SubTop(뒤로 + 제목) → 지도 위 종류 칩 → 시트 맨 위 가장 가까운 한 곳(라벨 t8 빨강 · 이름 t3 + 오른쪽 길 찾기 빨강 · 도보·거리 t7 · 위치 t8) → 다음으로 가까운 줄.
+// 빨강은 가장 가까운 핀·라벨·길 찾기 세 곳만 짝으로. "N곳" 개수 머리는 뺌(가까운 순 정렬과 맨 위 강조가 대신) — 핀을 눌렀을 때만 "여기 N곳".
 const ANCHOR = { x: 0.5, y: 0.5 };
-const MAX_ITEMS = 300; // 서버가 한 번에 주는 상한 — 이 수에 닿으면 실제 개수가 아니라서 "가까운 300곳"으로 표시
 const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
 const WALK_M_PER_MIN = 80; // 도보 약 4.8km/h
 const NEAREST_MAX_M = 3000; // 이보다 멀면 '가장 가까운 곳' 카드가 오히려 헷갈림(걸어갈 거리가 아님)
+const walkMin = (m: number) => Math.max(1, Math.round(m / WALK_M_PER_MIN));
 const walkDirections = (f: Facility) =>
   openLink(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${f.latitude},${f.longitude}`);
 
@@ -51,6 +52,8 @@ export default function FacilityScreenView({
   onRegionChange,
   onRetry,
   onPressItem,
+  isFavorite,
+  onToggleFavorite,
 }: {
   kinds: FacilityKind[];
   kind: FacilityKind | null;
@@ -71,10 +74,10 @@ export default function FacilityScreenView({
   onRegionChange: (r: Region, details?: { isGesture?: boolean }) => void;
   onRetry: () => void;
   onPressItem: (id: number) => void;
+  isFavorite: (id: number) => boolean;
+  onToggleFavorite: (item: Facility) => void;
 }) {
-  const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
-  const { isFavorite, toggleFavorite } = useFavorites();
   const clusters = useMemo(() => clusterPoints(items, region), [items, region]);
   // 내 위치가 있으면(일본 안) 거리를 내 위치 기준으로 다시 재고 가까운 순 — 서버 distance_m은 지도 가운데 기준
   // 다른 도시 칩을 누르거나 멀리 끌어 간 지도면(가운데가 내 위치에서 5km 밖) 서버 거리(지도 가운데 기준) 그대로 —
@@ -95,9 +98,23 @@ export default function FacilityScreenView({
   };
   const tone = tones[kind?.tone ?? "blue"];
   const icon = (kind?.icon ?? "location") as keyof typeof Ionicons.glyphMap;
+  const title = kinds.length ? kinds.map((k) => k.label).join("·") : "편의시설";
+  // 도시 칩: 가장 가까운 곳이 있으면(내 근처) 목록 맨 아래 '다른 도시'로 내림 — 44회차 CI 사진에서 칩 줄이
+  // 가장 가까운 곳과 다음 줄 사이를 끊고 있었음(와이어프레임 ⑯은 가장 가까운 곳 → 다음 줄이 한 덩어리). 근처가 아니면 예전처럼 맨 위.
+  const cityChips = (
+    <View style={{ height: 48 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
+        {(kind?.cities ?? []).map((c) => (
+          <Chip key={c} label={CITY_META[c].label.ko} on={c === city} onPress={() => onSelectCity(c)} />
+        ))}
+      </ScrollView>
+    </View>
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+      <SubTop onBack={onBack} title={title} />
+      <View style={{ flex: 1 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
       {h > 0 && (
         <MapView
           ref={mapRef}
@@ -114,11 +131,13 @@ export default function FacilityScreenView({
         >
           {clusters.map((c) => {
             const on = !!selected && c.items.some((f) => selected.includes(f.id));
-            const color = on ? ui.ink : tone.fg;
+            // 가장 가까운 곳 핀은 빨강 — 시트의 빨간 '길 찾기'와 짝(와이어프레임 ⑯)
+            const isNearest = !!nearest && c.items.length === 1 && c.items[0].id === nearest.id;
+            const color = on ? ui.ink : isNearest ? ui.red : tone.fg;
             return (
               <SettledMarker
                 key={c.key}
-                changeKey={`${c.items.length}:${on}:${kind?.key}`}
+                changeKey={`${c.items.length}:${on}:${isNearest}:${kind?.key}`}
                 coordinate={{ latitude: c.latitude, longitude: c.longitude }}
                 anchor={ANCHOR}
                 onPress={() => handlePressCluster(c)}
@@ -136,8 +155,7 @@ export default function FacilityScreenView({
         </MapView>
       )}
 
-      <View style={[s.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <BackButton floating onPress={onBack} />
+      <View style={s.top} pointerEvents="box-none">
         {kinds.map((k) => {
           const on = k.key === kind?.key;
           return (
@@ -153,9 +171,7 @@ export default function FacilityScreenView({
           h={h}
           header={
             <View style={s.head}>
-              <Text style={t.section}>
-                {selected ? `여기 ${list.length}곳` : !kind ? "편의시설" : items.length >= MAX_ITEMS ? `${kind.label} 가까운 ${MAX_ITEMS}곳` : `${kind.label} ${list.length}곳`}
-              </Text>
+              {selected ? <Text style={type.t8}>여기 {list.length}곳</Text> : <View />}
               {loading ? <Spinner size="small" color={ui.sub} /> : null}
             </View>
           }
@@ -163,26 +179,27 @@ export default function FacilityScreenView({
           {/* 정보 구조(ia-audit 편의시설, 2026-12-03 15회차): 1순위는 '지금 나한테 가장 가까운 한 곳' — 목록 맨 위 고정 카드 + 걸어서 길찾기 */}
           {nearest ? (
             <View style={s.nearest}>
-              <Press onPress={() => onPressItem(nearest.id)} style={s.nearestBody}>
-                <Asset icon={icon} color={tone.fg} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[t.cap, { color: tone.fg }]}>내 위치에서 가장 가까운 {kind?.label ?? "곳"}</Text>
-                  <Text style={t.name} numberOfLines={1}>{nearest.name_ko || nearest.name}</Text>
-                  <Text style={t.sub} numberOfLines={1}>
-                    걸어서 {Math.max(1, Math.round(nearest.distance_m / WALK_M_PER_MIN))}분 · {distance(nearest.distance_m)}
+              <Text style={[type.t8, { color: ui.red }]}>가장 가까운 곳</Text>
+              {/* 와이어프레임 메모(2026-12-19) "길찾기가 가운데에 있는 것도 이상해" → 길 찾기를 이름·거리 줄 오른쪽에 붙여
+                  제목과 한 덩어리로(예전엔 카드 아래 전체 폭 버튼이라 이름과 떨어져 가운데 떠 있었음) */}
+              <View style={s.nearestRow}>
+                <Press onPress={() => onPressItem(nearest.id)} outerStyle={s.grow}>
+                  <Text style={type.t3} numberOfLines={2}>{nearest.name_ko || nearest.name}</Text>
+                  <Text style={[type.t7, tabular, s.gap4]} numberOfLines={1}>
+                    {[`도보 ${walkMin(nearest.distance_m)}분`, distance(nearest.distance_m)].join(" · ")}
                   </Text>
-                </View>
-              </Press>
-              <Button label="길찾기" icon="walk-outline" variant="weak" onPress={() => walkDirections(nearest)} style={s.nearestBtn} />
+                </Press>
+                <Button label="길 찾기" icon="navigate" size="s" variant="fill" onPress={() => walkDirections(nearest)} />
+              </View>
+              {/* 위치 설명은 보조 글자(t8) 한 줄로 아래에. 메모의 '소·중·대 라벨·운영 시간은 작게, 요금 숫자는 크게' 계층은
+                  지도 목록 API(/places/facilities)가 요금·크기·운영 시간을 내려주지 않아 여기선 적용할 값이 없음 — 데이터가 생기면
+                  요금 숫자 t4 + 위 줄 t8(소·중·대 · 운영 시간)로 */}
+              {koreanOnly(nearest.description) ? (
+                <Text style={type.t8} numberOfLines={1}>{koreanOnly(nearest.description)}</Text>
+              ) : null}
             </View>
           ) : null}
-          <View style={{ height: 48 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
-              {(kind?.cities ?? []).map((c) => (
-                <Chip key={c} label={CITY_META[c].label.ko} on={c === city} onPress={() => onSelectCity(c)} />
-              ))}
-            </ScrollView>
-          </View>
+          {nearest ? null : cityChips}
           <FlatList
             style={{ flex: 1 }}
             data={list}
@@ -191,22 +208,14 @@ export default function FacilityScreenView({
               <ListRow
                 left={<Asset icon={icon} color={tone.fg} />}
                 title={item.name_ko || item.name}
-                sub={koreanOnly(item.description) ?? koreanOnly(item.address)}
+                // 줄 = 이름 t5 + 도보·거리 t7(와이어프레임 ⑯ 2순위). 요금은 데이터에 없어 오른쪽은 저장 하트만
+                // '도보 N분'은 내 위치 기준일 때만(me && near). 아니면 distance_m은 지도 가운데 기준이라 거리만 —
+                // 오사카역에서 잰 거리를 내 도보 시간처럼 보여 주던 문제(47회차 코드 리뷰). 위 '가장 가까운 곳'은 원래 me && near일 때만 나옴
+                sub={me && near ? `도보 ${walkMin(item.distance_m)}분 · ${distance(item.distance_m)}` : `중심에서 ${distance(item.distance_m)}`}
                 right={
                   <View style={s.right}>
-                    <Text style={t.sub}>{distance(item.distance_m)}</Text>
                     <Press
-                      onPress={() =>
-                        toggleFavorite({
-                          id: item.id,
-                          name: item.name_ko || item.name,
-                          address: item.address,
-                          thumbnail_url: "",
-                          latitude: item.latitude,
-                          longitude: item.longitude,
-                          category: kind?.key ?? null,
-                        }).catch(() => {})
-                      }
+                      onPress={() => onToggleFavorite(item)}
                       style={s.save}
                       scaleTo={0.85}
                       accessibilityLabel="저장"
@@ -218,24 +227,33 @@ export default function FacilityScreenView({
                 onPress={() => onPressItem(item.id)}
               />
             )}
+            ListFooterComponent={
+              nearest && (kind?.cities ?? []).length ? (
+                <View style={s.footer}>
+                  <Text style={[type.t8, s.footerLabel]}>다른 도시</Text>
+                  {cityChips}
+                </View>
+              ) : null
+            }
             // 내려간 시트의 아랫부분은 화면 밖이라 그만큼 더 스크롤되게 함
             contentContainerStyle={{ paddingBottom: h * 0.4 + 24 }}
             ListEmptyComponent={
               error ? (
                 <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description="네트워크를 확인하고 다시 시도해주세요." actionLabel="다시 시도" onAction={onRetry} />
               ) : loading || nearest ? null : (
-                <Text style={s.empty}>이 근처에는 없어요. 지도를 옮겨 보세요.</Text>
+                <EmptyState compact icon="map-outline" title="이 근처에는 없어요" description="지도를 옮겨 보세요" />
               )
             }
           />
         </SnapSheet>
       )}
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  top: { position: "absolute", left: mix.gutter, right: mix.gutter, flexDirection: "row", alignItems: "center", gap: 8 },
+  top: { position: "absolute", top: 12, left: mix.gutter, right: mix.gutter, flexDirection: "row", alignItems: "center", gap: 8 },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
   kind: { height: 40, paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
   kindOn: { backgroundColor: ui.ink },
@@ -244,8 +262,10 @@ const s = StyleSheet.create({
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
   cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
-  nearest: { marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: corner.card, backgroundColor: ui.tint, gap: 12 },
-  nearestBody: { flexDirection: "row", alignItems: "center", gap: 12 },
-  nearestBtn: { height: 44 },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 32, color: ui.sub },
+  nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 4 },
+  nearestRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  grow: { flex: 1, minWidth: 0 },
+  gap4: { marginTop: 4 },
+  footer: { marginTop: 32 },
+  footerLabel: { paddingHorizontal: mix.gutter, marginBottom: 8 },
 });

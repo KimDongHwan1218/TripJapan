@@ -9,6 +9,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, radius, spacing } from "@/styles";
 import { tones, type ToneKey } from "@/styles/tones";
 import { getCityLabel } from "@/constants/cities";
+import { localDay } from "@/domain/tripPhase";
 import type { Place } from "./hooks/usePlaceSearch";
 import TripEditScreenView from "./TripEditScreen.view";
 import SortableScheduleList from "./components/SortableScheduleList";
@@ -37,7 +38,8 @@ type Props = BaseProps & {
   onPoiClick: (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => void;
   onQuickAdd: (place: Place) => Promise<void> | void;
   onRename: (id: number, name: string) => Promise<void> | void;
-  onAddPlaceAt: (time: string | null) => Promise<unknown> | void;
+  // 성공 여부 — 실패면 골라 둔 시간을 그대로 둬서 다시 누르기만 하면 되게
+  onAddPlaceAt: (time: string | null) => Promise<boolean>;
   onSetTime: (id: number, time: string | null) => Promise<void> | void;
 };
 
@@ -51,7 +53,7 @@ const KIND: Record<NonNullable<Place["kind"]>, { icon: keyof typeof Ionicons.gly
 };
 
 function fmtDay(dateStr: string) {
-  const d = new Date(dateStr);
+  const d = localDay(dateStr);
   return `${d.getMonth() + 1}.${d.getDate()} (${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]})`;
 }
 
@@ -153,7 +155,7 @@ export default function TripEditSearchView(p: Props) {
             <Text style={styles.addedText}>추가됨</Text>
           </View>
         ) : (
-          <TouchableOpacity style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
+          <TouchableOpacity testID="place-add-btn" style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
             {addingId === key ? (
               <ActivityIndicator size="small" color={colors.textPrimary} />
             ) : (
@@ -202,9 +204,7 @@ export default function TripEditSearchView(p: Props) {
             {p.saved?.length ? (
               <View style={styles.section}>
                 <Text style={[styles.sectionLabel, styles.pad]}>저장한 곳 · {cityKo}</Text>
-                {p.saved.slice(0, 20).map((r) => (
-                  renderRow(r)
-                ))}
+                {p.saved.slice(0, 20).map(renderRow)}
               </View>
             ) : null}
             <View style={styles.pad}>
@@ -285,8 +285,9 @@ export default function TripEditSearchView(p: Props) {
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={async () => {
-                    await p.onAddPlaceAt(pendingTime);
-                    setPendingTime(null);
+                    // 예전엔 실패해도 시간을 지워, 다시 누르면 시간 없이 들어가거나 시간을 또 골라야 했음(코드 리뷰)
+                    // → 성공했을 때만 비움. 고른 장소도 container가 성공했을 때만 비움
+                    if (await p.onAddPlaceAt(pendingTime)) setPendingTime(null);
                   }}
                   disabled={p.addingPlace}
                   style={styles.primaryBtn}

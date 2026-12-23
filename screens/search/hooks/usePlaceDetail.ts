@@ -58,9 +58,19 @@ export function usePlaceDetail(placeId: number | string, source?: "youtuber") {
   // 새 응답을 덮을 수 있었음(2026-12-02 코드 리뷰). 마지막 요청만 반영, 화면을 떠난 뒤엔 반영 안 함
   const seq = useRef(0);
   useEffect(() => () => { seq.current = -1; }, []);
+  // 지금 들고 있는 place가 어느 장소 것인지. 둘러보기 탭이 장소 상세 A에 있을 때 홈·일정의 '가볼 곳' 사진을 누르면
+  // 같은 화면이 params만 B로 바뀌는데(같은 이름 화면이면 navigate가 새로 쌓지 않음), place는 A 그대로라 B를 받는 동안 —
+  // 받기가 실패하면 계속 — A의 이름·사진이 보이면서 하트·리뷰 삭제는 B(placeId)로 나갔음(17차 버그 찾기) → 장소가 바뀌면 비움
+  const loadedFor = useRef<string | null>(null);
   const fetchPlaceDetail = useCallback(async () => {
     const my = ++seq.current;
     const stale = () => my !== seq.current;
+    const key = `${source ?? ""}:${placeId}`;
+    if (loadedFor.current !== key) {
+      loadedFor.current = key;
+      setPlace(null);
+      setYoutuberMeta(null);
+    }
     setLoading(true);
     setError(false);
     try {

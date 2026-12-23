@@ -13,8 +13,9 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-home"
 # 홈 도구 4개
+# 디자인 루프에서 홈 카드 이름이 "오사카 날씨"·"환율 100엔"으로 바뀌어 정확히 "날씨"·"환율"로는 못 찾고 조용히 건너뜀(42회차) → 정규식
 - tapOn:
-    text: "날씨"
+    text: ".*날씨"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
@@ -22,7 +23,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-home"
 - tapOn:
-    text: "환율"
+    text: "환율.*"
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
@@ -77,24 +78,53 @@ appId: com.hwan1218.tripjapan
     notVisible: "불러오는 중"
     timeout: 30000
     optional: true
+# 목록 로딩은 글자 없는 스피너라 위 '불러오는 중' 기다림이 안 먹음 → 시트 첫 장소 카드(testID place-card)가 뜰 때까지 기다림
+- extendedWaitUntil:
+    visible:
+      id: "place-card"
+    timeout: 30000
+    optional: true
 - takeScreenshot: ci_d05_category
+# 예전엔 좌표(50%,82%)로 눌렀는데 목록이 오기 전이라 빈 시트를 눌러 상세가 안 열렸음(실행 50117677687) → testID로 첫 카드
 - tapOn:
-    point: "50%,82%" # 아래 시트의 첫 장소 카드
+    id: "place-card"
+    index: 0
+    optional: true
+# 상세(design-loop: 사진 머리 + 행동 줄 + 아래 고정 '일정에 담기')가 그려질 때까지
+- extendedWaitUntil:
+    visible: "(일정에 담기|리뷰 쓰기|일정 탭에서 여행 만들기).*"
+    timeout: 15000
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d06_detail
+# 장소 상세는 탭 바를 숨김(HIDE_TABBAR) → 'tab-search'를 못 찾아 여기서 흐름이 멈추고 d07 이후 사진이 전부 빠졌음(43회차 확인).
+# 탭 바가 안 보일 때만 back 한 번(상세가 안 열렸으면 탭 바가 보여 누르지 않음)
+- runFlow:
+    when:
+      notVisible:
+        id: "tab-search"
+    commands:
+      - back
 # 뒤로(back)는 앞 단계가 안 열렸으면 탭 첫 화면에서 앱을 닫아 버림 → 지금 탭을 다시 눌러 첫 화면으로(React Navigation popToTop)
 - tapOn:
     id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
-    text: "애니성지"
+    text: "애니 ?성지" # 2026-12-17 허브 와이어프레임: 타일 → 칩 '애니 성지'
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d07_anime
+# 작품 상세(와이어프레임 ⑱ 지도 머리 + 도시 칩)도 찍음 — 전엔 목록만 찍어 상세 변경을 비교할 수 없었음(2026-12-19 15:34 회차)
+- tapOn:
+    text: "성지 [0-9]+곳"
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ci_d07b_anime_detail
 - tapOn:
     id: "tab-search"
 # 편의시설 '내 위치에서 가장 가까운 곳' 카드는 일본 안에서만 뜸 — 에뮬레이터 위치를 도쿄역으로(2026-12-03 15회차)
@@ -102,7 +132,7 @@ appId: com.hwan1218.tripjapan
     latitude: 35.6812
     longitude: 139.7671
 - tapOn:
-    text: "편의시설"
+    text: "코인락커.*" # 2026-12-17 허브 와이어프레임: '편의시설' 타일 → '코인락커·충전' 칩
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
@@ -123,21 +153,38 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - waitForAnimationToEnd:
     timeout: 5000
+# 예전엔 좌표(50%,45%)로 눌렀는데 와이어프레임 ⑦ 뒤 목록이 칩 줄 바로 아래부터라 글이 한두 개면 빈 곳을 눌러 목록이 찍혔음(43회차 ci_d10).
+# 글 줄(PostRow)엔 testID가 없어서 모든 줄에 있는 메타 글자 "… · 댓글 N · ♡ N"으로 첫 줄을 찾음((?s): 줄 글자가 합쳐져 읽혀도 맞게)
+- extendedWaitUntil:
+    visible: "(?s).*댓글 [0-9]+ · ♡.*"
+    timeout: 20000
+    optional: true
 - tapOn:
-    point: "50%,45%" # 목록 위쪽 첫 글 근처
+    text: "(?s).*댓글 [0-9]+ · ♡.*"
+    index: 0
     optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d10_post_detail
+# 글 상세는 와이어프레임 ⑪대로 탭 바 대신 댓글 입력(2026-12-18 43회차) → 탭을 누르기 전에 뒤로. 글이 안 열렸으면("등록" 없음) back을 누르지 않음
+- runFlow:
+    when:
+      visible: "등록"
+    commands:
+      - back
 - tapOn:
     id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 # 타비톡 글 검색(#85가 합쳐진 뒤부터 보임 — 없으면 건너뜀)
 - runFlow:
     when:
@@ -154,7 +201,7 @@ appId: com.hwan1218.tripjapan
       - tapOn:
           id: "tab-search"
       - tapOn:
-          id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+          id: "tab-talk" # 시안 B: 타비톡 탭
 # 설정 하위 화면·글쓰기(2026-12-03 오토파일럿 11회차) — 결재 대기 중 설정 고침·글쓰기 헤더(#98)는 CI가 안 지나가서 스크린샷이 없었음.
 # 각 화면은 찍고 설정 탭을 두 번 눌러 첫 화면으로(back 금지). 글쓰기는 아무것도 올리지 않고 탭으로 빠져나옴 — 마지막에 둬서 실패해도 앞 장들은 남음.
 - tapOn:
@@ -203,6 +250,11 @@ appId: com.hwan1218.tripjapan
       text: "고객센터"
     timeout: 8000
     optional: true
+- scrollUntilVisible:
+    element:
+      text: "고객센터"
+    timeout: 8000
+    optional: true
 - tapOn:
     text: "고객센터"
     optional: true
@@ -213,6 +265,11 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      text: "약관"
+    timeout: 8000
+    optional: true
 - scrollUntilVisible:
     element:
       text: "약관"
@@ -235,19 +292,25 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
-# 프로필 편집·내가 쓴 글(15회차). 시안마다 설정 첫 화면이 달라서 글자로 찾고, 없으면 지나감
+# 프로필 편집·내 글(15회차, 2026-12-17 와이어프레임 v1에서 줄 이름 "내가 쓴 글" → "내 글"). 시안마다 설정 첫 화면이 달라서 글자로 찾고, 없으면 지나감
 - tapOn:
     text: "프로필 편집"
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d19_profile_edit
+# 프로필 고치기는 탭 바를 숨김(⑲, 2026-12-21) → 열려 있으면 뒤로 나와서 탭을 누름
+- runFlow:
+    when:
+      visible: "니루톡에 이렇게 보여요"
+    commands:
+      - back
 - tapOn:
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
 - tapOn:
-    text: "내가 쓴 글"
+    text: "내 글"
     optional: true
 - extendedWaitUntil:
     notVisible: "불러오는 중"
@@ -260,7 +323,9 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-search"
+    id: "tab-talk"
+- tapOn:
+    id: "tab-talk"
 - tapOn:
     id: "tab-settings"
 - tapOn:
@@ -271,7 +336,9 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - tapOn:
     text: "내 프로필"
     optional: true
@@ -285,13 +352,17 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - tapOn:
     id: "tab-search"
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
+- tapOn:
+    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
 - tapOn:
     text: "글쓰기"
     optional: true
@@ -301,7 +372,7 @@ appId: com.hwan1218.tripjapan
 # 여행후기 작성(18회차 — 시안마다 모든 화면, ia-audit 8). 글쓰기에서 '여행후기' 칩을 누르면 같은 자리가 리뷰 모으기 화면으로 바뀜.
 # 아무것도 안 썼으니 확인창 없음. 칩 글자가 없으면 지나감 → 아래 back은 그대로 글쓰기를 닫음
 - tapOn:
-    text: "여행후기"
+    text: "후기" # 와이어프레임 ⑫ 칩은 짧은 이름(질문·후기·맛집…)
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
@@ -316,18 +387,23 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
     optional: true
+# 예전엔 '관광지' + 좌표(50%,82%)라 타일 이름이 '관광'으로 바뀐 뒤 허브만 찍혔음(44회차, CI 50197590099 ci_d21) → d05·d06과 같게
 - tapOn:
-    text: "관광지"
+    text: "관광.*"
     optional: true
 - extendedWaitUntil:
-    notVisible: "불러오는 중"
+    visible:
+      id: "place-card"
     timeout: 30000
     optional: true
 - tapOn:
-    point: "50%,82%"
+    id: "place-card"
+    index: 0
     optional: true
-- waitForAnimationToEnd:
-    timeout: 8000
+- extendedWaitUntil:
+    visible: "(일정에 담기|리뷰 쓰기|일정 탭에서 여행 만들기).*"
+    timeout: 15000
+    optional: true
 - scrollUntilVisible:
     element:
       text: ".*리뷰 쓰기.*"
@@ -339,26 +415,4 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_d21_review_write
-# 로그인 화면(18회차 — ia-audit 8, 아직 한 번도 안 찍힘). 로그아웃하면 뒤 화면을 못 찍으니 맨 마지막.
-# CI 테스트 로그인은 앱 시작 때만 하므로 로그아웃하면 로그인 화면에 머묾. 확인창 버튼은 글자가 줄 이름과 같아서 안드로이드 버튼 id로
-- back
-- tapOn:
-    id: "tab-settings"
-    optional: true
-- tapOn:
-    id: "tab-settings"
-    optional: true
-- scrollUntilVisible:
-    element:
-      text: "로그아웃"
-    timeout: 8000
-    optional: true
-- tapOn:
-    text: "로그아웃"
-    optional: true
-- tapOn:
-    id: "android:id/button1"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: ci_d22_login
+# 로그인 화면 촬영(ci_d22)은 맨 끝 — 오프라인 바퀴(ci_offline.yaml) 마지막으로 옮김(44회차)

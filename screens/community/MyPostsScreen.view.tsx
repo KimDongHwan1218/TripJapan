@@ -31,7 +31,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
 
   return (
     <View style={s.screen}>
-      <SubTop onBack={onGoBack} title="내가 쓴 글" background={mix.bg} />
+      <SubTop onBack={onGoBack} title="내 글" background={mix.bg} />
       {loading && posts.length === 0 ? (
         <View style={s.center}>
           <Spinner size="small" onRetry={onRefresh} />
@@ -54,7 +54,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
               </View>
             ) : null
           }
-          ListEmptyComponent={<Text style={s.empty}>아직 쓴 글이 없어요. 니루톡에서 첫 글을 남겨 보세요</Text>}
+          ListEmptyComponent={<EmptyState icon="document-text-outline" title="아직 쓴 글이 없어요" description="니루톡에 여행 이야기를 남겨 보세요" />}
         />
       )}
     </View>
@@ -65,5 +65,4 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: mix.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   seg: { paddingHorizontal: mix.gutter, paddingTop: 8, paddingBottom: 8 },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
 });

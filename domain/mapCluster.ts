@@ -16,6 +16,11 @@ export type Cluster<T> = {
 };
 
 export function clusterPoints<T extends Point>(items: T[], region: Region): Cluster<T>[] {
+  // 지도가 아직 크기를 못 잡았을 때 등 delta가 0(또는 음수·NaN)이면 칸 크기가 0이라 floor(x/0)=Infinity로
+  // 모든 핀이 한 칸에 몰림 — 묶지 않고 하나씩 돌려준다
+  if (!(region.latitudeDelta > 0) || !(region.longitudeDelta > 0)) {
+    return items.map((item, i) => ({ key: `p${i}`, latitude: item.latitude, longitude: item.longitude, items: [item], samePoint: true }));
+  }
   const cellLat = region.latitudeDelta / ROWS;
   const cellLng = region.longitudeDelta / COLS;
   const cells = new Map<string, T[]>();

@@ -9,6 +9,7 @@ import VoiceTranslationScreen from "../screens/home/translation/VoiceTranslation
 import WeatherDetailScreen from "../screens/home/WeatherDetailScreen";
 import ExchangeRateDetailScreen from "../screens/home/ExchangeRateDetailScreen";
 import TravelAlertDetailScreen from "../screens/home/TravelAlertDetailScreen";
+import EmergencyContactsScreen from "../screens/settings/EmergencyContactsScreen";
 
 export type HomeStackParamList = {
   Home: undefined;
@@ -19,6 +20,11 @@ export type HomeStackParamList = {
   WeatherDetail: { city: string };
   ExchangeRateDetail: undefined;
   TravelAlertDetail: undefined;
+  // 오늘 화면 여행 중 2×2 칸 → 긴급 연락처. 예전엔 내 정보 탭 스택으로 건너가서, 오늘에서 눌렀는데 탭 강조가 내 정보로 바뀌고
+  // 뒤로 가면 오늘이 아니라 내 정보 첫 화면이 나왔고, 그 뒤 내 정보 탭을 누르면 긴급 연락처가 남아 있었음(버그 찾기 22차)
+  // → 날씨·환율·번역처럼 오늘 스택 안에서 엶(화면 파일은 내 정보와 같은 것)
+  EmergencyContacts: undefined;
+  // 항공/호텔/투어는 2026-10 스택 제거, 2026-12-02 파일까지 삭제(사용자 지시 — 진입 버튼이 없던 미완성 기능)
 };
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
@@ -34,6 +40,7 @@ export default function HomeStackNavigator() {
       <Stack.Screen name="WeatherDetail" component={WeatherDetailScreen} />
       <Stack.Screen name="ExchangeRateDetail" component={ExchangeRateDetailScreen} />
       <Stack.Screen name="TravelAlertDetail" component={TravelAlertDetailScreen} />
+      <Stack.Screen name="EmergencyContacts" component={EmergencyContactsScreen} />
     </Stack.Navigator>
   );
 }

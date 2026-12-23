@@ -4,7 +4,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view";
 import { useTrip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { getTripPhase } from "@/domain/tripPhase";
+import { getTripPhase, isInTripReviewWindow, localDay } from "@/domain/tripPhase";
 import { groupSchedulesByDay } from "@/domain/schedule";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
@@ -13,6 +13,9 @@ import { ENV } from "@/config/env";
 import AddTripModal from "./components/AddTripModal";
 import type { TripCity } from "@/constants/cities";
 import { ymd } from "@/domain/scheduleStatus";
+import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import { useScheduleCategories } from "./hooks/useScheduleCategories";
+import { useToast } from "@/contexts/ToastContext";
 
 type DaySchedule = {
   day: TripDay;
@@ -21,7 +24,6 @@ type DaySchedule = {
 
 type NavProp = NativeStackNavigationProp<ScheduleStackParamList>;
 
-const TRIP_REVIEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 여행 종료 후 7일 이내에만 방문 장소 리뷰쓰기 노출
 
 export default function SchedulingScreenContainer() {
   const navigation = useNavigation<NavProp>();
@@ -38,8 +40,24 @@ export default function SchedulingScreenContainer() {
     setCreateCity(city);
     navigation.setParams({ createCity: undefined, from: undefined } as any);
   }, [route.params?.createCity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips } = useTrip();
+  const { activeTrip, tripDays, schedules, tripsState, activeTripState, trips, loadTrips, resyncIfFailed } = useTrip();
+  // 오프라인으로 켠 뒤 저장본만 보이던 일정을, 네트워크가 돌아온 뒤 이 탭에 들어오면 다시 받음(실패했을 때만 — TripContext 참고)
+  useFocusEffect(resyncIfFailed);
   const { user, accessToken } = useAuth();
+  const { showToast } = useToast();
+
+  // 여행기록에서 다른 여행을 고르면 상세를 받는 동안에도 보던 여행 일정이 그대로 보였고(잠든 서버면 30초+),
+  // 받기에 실패하면 아무 말 없이 예전 여행이 남아 고른 여행인 줄 알고 엉뚱한 여행을 고칠 수 있었음(55회차 코드 점검).
+  // 보던 여행이 있는데 상세가 '로딩 중'이면(조용한 새로 고침은 상태를 안 바꿈) 여행을 바꾸는 중 → 스피너, 실패는 알림
+  const switchingTrip = !!activeTrip && activeTripState.status === "loading";
+  const prevDetailStatus = useRef(activeTripState.status);
+  useEffect(() => {
+    const prev = prevDetailStatus.current;
+    prevDetailStatus.current = activeTripState.status;
+    if (prev === "loading" && activeTripState.status === "error" && activeTrip) {
+      showToast("여행을 불러오지 못했어요. 잠시 후 다시 골라 주세요", "error");
+    }
+  }, [activeTripState.status, activeTrip, showToast]);
 
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
   const mapRef = useRef<any>(null);
@@ -47,15 +65,11 @@ export default function SchedulingScreenContainer() {
   // 여행 종료 후 7일 이내인 가장 최근 여행 — 방문 장소 리뷰쓰기 리스트에 사용
   const recentlyEndedTrip: Trip | null = useMemo(() => {
     if (activeTrip) return null;
-    return (
-      trips.find((t) => {
-        const phase = getTripPhase(t);
-        return (
-          phase.status === "POST" &&
-          Date.now() - new Date(t.end_date).getTime() < TRIP_REVIEW_WINDOW_MS
-        );
-      }) ?? null
-    );
+    // 서버 목록은 시작일 오름차순이라 find는 '가장 오래된' 여행을 골랐음 — 일주일 안에 짧은 여행을 두 번 다녀오면
+    // 방금 다녀온 여행 대신 그 전 여행의 장소가 리뷰 목록에 떴음 → 끝난 날이 가장 늦은 여행. 날짜는 기기 자정 기준(localDay)
+    const ended = trips.filter((t) => isInTripReviewWindow(t));
+    if (ended.length === 0) return null;
+    return ended.reduce((a, b) => (localDay(b.end_date).getTime() > localDay(a.end_date).getTime() ? b : a));
   }, [trips, activeTrip]);
 
   const [visitedPlaces, setVisitedPlaces] = useState<VisitedPlace[]>([]);
@@ -140,6 +154,13 @@ export default function SchedulingScreenContainer() {
     [mapSchedules]
   );
   const routeInfo = useRouteInfo(routeCoordinates, "walking");
+  // 목록 둘째 줄 "관광" 같은 종류 이름(일정 id → 이름). 종류 표에 없는 값(시설 등)은 비움
+  const categoryOf = useScheduleCategories(currentDay?.schedules);
+  const categoryLabels: Record<number, string> = {};
+  for (const s of currentDay?.schedules ?? []) {
+    const label = PLACE_CATEGORY_LABEL[categoryOf(s) ?? ""];
+    if (label) categoryLabels[s.id] = label;
+  }
 
   const handleSelectDay = (idx: number) => {
     setCurrentDayIndex(idx);
@@ -166,6 +187,7 @@ export default function SchedulingScreenContainer() {
         activeTrip={activeTrip}
         // 목록을 받은 뒤 상세를 받는 사이에도 로딩 — 예전엔 목록만 봐서 그 사이 '여행 없음'이 번쩍였음(21회차 점검표)
         initialLoading={tripsState.status === "loading" || activeTripState.status === "loading"}
+        switchingTrip={switchingTrip}
         loadFailed={tripsState.status === "error" || activeTripState.status === "error"}
         onRetryLoad={() => loadTrips()}
         schedulesByDay={schedulesByDay}
@@ -174,6 +196,7 @@ export default function SchedulingScreenContainer() {
         mapRef={mapRef}
         mapSchedules={mapSchedules}
         routeInfo={routeInfo}
+        categoryLabels={categoryLabels}
         onEditDay={handleEditDay}
         onPressViewHistory={handlePressViewHistory}
         onPressCity={setCreateCity}

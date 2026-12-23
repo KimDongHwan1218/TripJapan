@@ -24,6 +24,8 @@ type Props = {
   refreshing: boolean;
   onRefresh: () => void;
   onLoadMore: () => void;
+  loadMoreFailed?: boolean;
+  onRetryMore?: () => void;
   onPressPost: (postId: number) => void;
   onPressCreate: () => void;
   onGoBack: () => void;
@@ -31,7 +33,7 @@ type Props = {
 
 const keyExtractor = (item: Post) => item.id.toString();
 
-export default function BoardScreenView({ board, posts, loading, loadingMore, error, refreshing, onRefresh, onLoadMore, onPressPost, onPressCreate, onGoBack }: Props) {
+export default function BoardScreenView({ board, posts, loading, loadingMore, error, refreshing, onRefresh, onLoadMore, loadMoreFailed, onRetryMore, onPressPost, onPressCreate, onGoBack }: Props) {
   const renderItem = useCallback(({ item }: { item: Post }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} />, [onPressPost]);
   const ev = board.event;
   const photoGrid = !!ev?.requireImage;
@@ -77,7 +79,16 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[ui.red]} />}
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
-          ListFooterComponent={loadingMore ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
+          ListFooterComponent={
+            loadingMore ? (
+              <Spinner size="small" style={{ marginVertical: 16 }} />
+            ) : loadMoreFailed ? (
+              // 다음 쪽 실패를 말없이 끝내면 글이 더 없는 것처럼 보였음 → 한 줄 + 누르면 다시
+              <Text style={[t.sub, s.moreRetry]} onPress={onRetryMore} accessibilityRole="button">
+                더 불러오지 못했어요. 눌러서 다시 시도
+              </Text>
+            ) : null
+          }
           ListHeaderComponent={
             <>
               {header}
@@ -88,7 +99,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
               ) : null}
             </>
           }
-          ListEmptyComponent={photoGrid || ev ? null : <Text style={s.empty}>아직 글이 없어요. 첫 글을 남겨 보세요</Text>}
+          ListEmptyComponent={photoGrid || ev ? null : <EmptyState icon="chatbubbles-outline" title="아직 글이 없어요" description="첫 글을 남겨 보세요" actionLabel="글쓰기" onAction={onPressCreate} />}
         />
       )}
       {ev ? (
@@ -106,8 +117,8 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  empty: { ...t.body, textAlign: "center", paddingVertical: 48, color: ui.sub },
   notice: { ...t.body, color: ui.body, marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, overflow: "hidden" },
   eventHead: { marginHorizontal: mix.gutter, marginBottom: 12, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, gap: 6 },
   ddayRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  moreRetry: { textAlign: "center", paddingVertical: 16 },
 });

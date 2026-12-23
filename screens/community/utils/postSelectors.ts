@@ -33,6 +33,12 @@ export function getCategoryLabel(category?: string | null) {
   return CATEGORY_LABELS[category] ?? category;
 }
 
+// 글 상세 머리의 게시판 이름은 짧은 이름(와이어프레임 ⑪ "질문") — 목록 칩·글쓰기 칩과 같은 말을 쓰게
+export function getCategoryShort(category?: string | null) {
+  const b = BOARDS.find((x) => x.key === category);
+  return b ? b.short : getCategoryLabel(category);
+}
+
 export function selectHotPosts(posts: Post[], limit = 5) {
   return [...posts]
     .sort((a, b) => {

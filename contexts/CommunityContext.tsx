@@ -55,6 +55,8 @@ type CategoryState = {
   hasMore: boolean;
   loading: boolean;
   loadingMore: boolean;
+  // 다음 쪽 받기 실패 — 목록 끝에 '다시 시도'를 띄우는 데 씀
+  moreFailed: boolean;
   error: string | null;
 };
 
@@ -64,6 +66,7 @@ const DEFAULT_STATE: CategoryState = {
   hasMore: true,
   loading: false,
   loadingMore: false,
+  moreFailed: false,
   error: null,
 };
 
@@ -72,12 +75,14 @@ type CommunityContextType = {
   findPost: (postId: number) => Post | undefined;
   fetchPostsIfNeeded: (category: string) => Promise<void>;
   refreshPosts: (category: string) => Promise<void>;
-  loadMorePosts: (category: string) => Promise<void>;
+  loadMorePosts: (category: string, retry?: boolean) => Promise<void>;
   isLoading: (category: string) => boolean;
   isLoadingMore: (category: string) => boolean;
   hasMore: (category: string) => boolean;
+  loadMoreFailed: (category: string) => boolean;
   getError: (category: string) => string | null;
   removePost: (postId: number) => void;
+  patchPostCounts: (postId: number, patch: { likesCount?: number; commentsCount?: number }) => void;
   markAllStale: () => void;
 };
 
@@ -131,7 +136,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 첫 페이지 로드
   const fetchPosts = useCallback(async (category: string, seed?: Post[]) => {
     const my = (listSeq.current[category] = (listSeq.current[category] ?? 0) + 1);
-    patchState(category, { loading: true, loadingMore: false, error: null, ...(seed?.length ? { posts: seed } : null) });
+    patchState(category, { loading: true, loadingMore: false, moreFailed: false, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
       const res = await fetch(buildUrl(category, 0));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -181,9 +186,36 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
+  // 상세에서 좋아요·댓글 수가 바뀌면 받아 둔 목록에도 반영 — 예전엔 상세에서 하트를 누르거나 댓글을 달고 돌아와도
+  // 목록 카드 숫자가 그대로였음(받아 둔 목록은 새로고침 전까지 다시 안 받음). 바뀐 게 없으면 상태를 건드리지 않음
+  const patchPostCounts = useCallback((postId: number, patch: { likesCount?: number; commentsCount?: number }) => {
+    setStateByCategory((prev) => {
+      let changed = false;
+      const next: Record<string, CategoryState> = {};
+      for (const [c, s] of Object.entries(prev)) {
+        const i = s.posts.findIndex((p) => p.id === postId);
+        const p = i >= 0 ? s.posts[i] : null;
+        if (!p || ((patch.likesCount ?? p.likesCount) === p.likesCount && (patch.commentsCount ?? p.commentsCount) === p.commentsCount)) {
+          next[c] = s;
+          continue;
+        }
+        changed = true;
+        const posts = s.posts.slice();
+        posts[i] = { ...p, ...patch };
+        next[c] = { ...s, posts };
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
     if (stale.current.delete(category)) return fetchPosts(category);
-    if (stateByCategory[category]?.posts.length) return;
+    // 지난번 받기가 실패했으면(오프라인·잠든 서버) 목록이 있어도 다시 받음 — 예전엔 기기 저장본·'전체'에서 고른 글로
+    // 먼저 채운 뒤 실패하면 글이 '있다'고 보고 건너뛰어서, 네트워크가 돌아와도 당겨서 새로고침 전까지 니루톡 목록·홈 미리보기가
+    // 옛 글 그대로였음(실패 문구도 목록이 비었을 때만 보임, 2026-12-21 버그 찾기 25차). 받는 동안은 지금 목록을 그대로 보여 줌
+    const cur = stateByCategory[category];
+    if (cur?.error && !cur.loading) return fetchPosts(category);
+    if (cur?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
     // '전체' 첫 진입(앱 시작)은 기기 저장본을 먼저 보여 줌
     const seed = category === "전체" ? await readSavedAll() : (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
@@ -196,15 +228,17 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   }, [fetchPosts]);
 
   // 다음 페이지 로드
-  const loadMorePosts = useCallback(async (category: string) => {
+  // retry: 실패로 멈춘 목록 끝 '다시 시도' — 실패 때 hasMore를 닫아 두므로 그때만 다시 엶
+  const loadMorePosts = useCallback(async (category: string, retry = false) => {
     const s = stateByCategory[category] ?? DEFAULT_STATE;
     // s는 만들 때의 상태라 다시 그려지기 전 onEndReached가 두 번 오면 둘 다 통과해 같은 쪽을 두 번 받고
     // offset이 두 번 늘어 글 20개를 건너뛰었음(2026-12-03 24회차) → 진행 중 표시는 ref로
-    if (moreBusy.current.has(category) || s.loadingMore || !s.hasMore || s.loading) return;
+    const open = s.hasMore || (retry && s.moreFailed);
+    if (moreBusy.current.has(category) || s.loadingMore || !open || s.loading) return;
     moreBusy.current.add(category);
 
     const my = listSeq.current[category] ?? 0;
-    patchState(category, { loadingMore: true });
+    patchState(category, { loadingMore: true, moreFailed: false });
     try {
       const res = await fetch(buildUrl(category, s.offset));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -221,7 +255,8 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     } catch {
       if (my !== (listSeq.current[category] ?? 0)) return;
       // 실패해도 hasMore가 그대로면 목록 끝에 닿을 때마다 계속 다시 요청했음 → 멈추고, 당겨서 새로고침하면 다시 열림
-      patchState(category, { loadingMore: false, hasMore: false });
+      // 멈추기만 하면 목록이 말없이 끝나 글이 더 없는 것처럼 보였음(2026-12-18 버그 찾기) → moreFailed로 끝에 '다시 시도'
+      patchState(category, { loadingMore: false, hasMore: false, moreFailed: true });
     } finally {
       moreBusy.current.delete(category);
     }
@@ -248,6 +283,9 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const hasMore = useCallback((category: string) =>
     (stateByCategory[category] ?? DEFAULT_STATE).hasMore, [stateByCategory]);
 
+  const loadMoreFailed = useCallback((category: string) =>
+    (stateByCategory[category] ?? DEFAULT_STATE).moreFailed, [stateByCategory]);
+
   const getError = useCallback((category: string) =>
     (stateByCategory[category] ?? DEFAULT_STATE).error, [stateByCategory]);
 
@@ -260,10 +298,12 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     isLoading,
     isLoadingMore,
     hasMore,
+    loadMoreFailed,
     getError,
     removePost,
+    patchPostCounts,
     markAllStale,
-  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, getError, removePost, markAllStale]);
+  }), [getPosts, findPost, fetchPostsIfNeeded, refreshPosts, loadMorePosts, isLoading, isLoadingMore, hasMore, loadMoreFailed, getError, removePost, patchPostCounts, markAllStale]);
 
   return (
     <CommunityContext.Provider value={value}>

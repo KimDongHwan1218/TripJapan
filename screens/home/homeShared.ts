@@ -1,5 +1,5 @@
 import type { Trip, Schedule } from "@/contexts/TripContext";
-import type { TripPhase } from "@/domain/tripPhase";
+import { localDay, type TripPhase } from "@/domain/tripPhase";
 
 import type { TripCity } from "@/constants/cities";
 
@@ -15,6 +15,9 @@ export type HomeProps = {
   dayDate: string | null; // todaySchedules가 어느 날 것인지(지난 곳·다음 곳 구분)
   // 저장해 둔 여행을 아직 못 읽었음 — 이때 "여행 없음" 화면을 그리면 앱을 켤 때 도시 카드가 잠깐 떴다 바뀜(2026-11-26)
   tripLoading: boolean;
+  // 여행 목록·상세를 못 받았음(저장본도 없을 때) — 이때 "아직 만든 여행이 없어요"를 그리면 여행이 사라진 것처럼 보임
+  tripLoadFailed: boolean;
+  onRetryTrip: () => void;
   temperature: number | null;
   weatherCode: number | null;
   weatherFailed?: boolean;
@@ -22,26 +25,34 @@ export type HomeProps = {
   exchangeRate: number | null;
   exchangeRateDiff: number | null;
   onPressMyTrip: () => void;
+  onPressSearch: () => void; // 상단 오른쪽 아이콘 → 둘러보기
+  onPressReview: () => void; // 여행이 끝났을 때 강조 카드 → 지난 여행(장소별 후기 쓰기)
   onPressCity: (city: TripCity) => void;
   onPressWeather: () => void;
   onPressExchange: () => void;
   onPressTranslation: () => void;
   onPressTravelAlert: () => void;
+  onPressEmergency: () => void; // 여행 중 작은 칸 → 긴급 연락처(오늘 스택 안)
   onPressTaviTalk: () => void;
   onPressTaviTalkPost: (postId: number) => void;
 };
 
 export function fmtTripRange(trip: Trip) {
+  // new Date("2026-12-10")은 UTC 자정이라 UTC 서쪽 시간대에선 전날 날짜·요일로 보였음 → 기기 시간대 날짜로(56회차)
   const f = (s: string) => {
-    const d = new Date(s);
+    const d = localDay(s);
     const w = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
     return `${d.getMonth() + 1}.${d.getDate()}(${w})`;
   };
-  return `${f(trip.start_date)} – ${f(trip.end_date)}`;
+  // 당일치기는 "12.17(목) – 12.17(목)"처럼 두 번 나왔음(38회차 CI ci_t3c_home_trip) → 한 번만
+  const a = f(trip.start_date);
+  const b = trip.end_date ? f(trip.end_date) : a;
+  return a === b ? a : `${a} – ${b}`;
 }
 
 export function daysUntil(dateStr: string) {
-  return Math.ceil((new Date(dateStr).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  // 서머타임 있는 시간대의 23·25시간 하루도 하루로 — ceil 대신 round
+  return Math.round((localDay(dateStr).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
 }
 
 // 시간이 없는 일정(00:00 기본값 포함)은 시간 칸을 그리지 않음

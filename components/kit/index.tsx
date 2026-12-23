@@ -44,6 +44,8 @@ export function Press({
   pressedBg,
   accessibilityLabel,
   hitSlop,
+  testID,
+  selected,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -55,6 +57,10 @@ export function Press({
   accessibilityLabel?: string;
   /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상) */
   hitSlop?: number;
+  /** maestro CI가 찾는 이름(글자가 매번 다른 목록 칸 등) — 화면엔 영향 없음 */
+  testID?: string;
+  /** 칩·탭처럼 '골라진' 상태가 있는 버튼 — 스크린리더가 "선택됨"을 읽음 */
+  selected?: boolean;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   // 배경색 보간은 네이티브 드라이버가 못 해서 pressedBg가 있을 때만 JS에서 계산 — 나머지(대부분)는 축소만이라 네이티브로.
@@ -71,7 +77,8 @@ export function Press({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
-      accessibilityState={{ disabled: !!disabled }}
+      testID={testID}
+      accessibilityState={{ disabled: !!disabled, selected }}
       style={outerStyle}
     >
       <Animated.View
@@ -247,34 +254,45 @@ export function Button({
   disabled,
   loading,
   style,
+  outerStyle,
+  testID,
+  size = "m",
 }: {
   label: string;
   onPress?: () => void;
   variant?: "fill" | "weak" | "line" | "kakao";
+  /** s = 보조 행동 줄(장소 상세 저장·길찾기·공유, 와이어프레임 btn2: 높이 40, t6 600, 옅은 테두리). 주 행동은 m(52) */
+  size?: "m" | "s";
   icon?: keyof typeof Ionicons.glyphMap;
   iconColor?: string;
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** 부모 줄 안에서의 크기(flex: 1로 나눠 갖기 등) — style은 안쪽 박스라 flex가 안 먹음(2026-12-17 상세 행동 줄이 글자 폭으로 줄어 있었음) */
+  outerStyle?: StyleProp<ViewStyle>;
+  /** maestro CI가 찾는 이름 — 버튼 글자가 바뀌어도 흐름이 깨지지 않게(여행 만들기 '여행 만들기'→'완료', 2026-12-17) */
+  testID?: string;
 }) {
   const fill = variant === "fill";
   const line = variant === "line";
   const kakao = variant === "kakao";
   const fg = fill ? colors.textInverse : kakao ? social.kakao.fg : line ? kit.text1 : kit.text2;
   const bg = fill ? kit.red : kakao ? social.kakao.bg : line ? "transparent" : kit.weak;
+  const small = size === "s";
+  const labelType = small ? [type.t6, { color: fg, fontWeight: "600" as const }] : [type.t5, { color: fg, fontWeight: "700" as const }];
   return (
-    <Press onPress={onPress} disabled={disabled || loading} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, style]}>
+    <Press onPress={onPress} disabled={disabled || loading} outerStyle={outerStyle} testID={testID} style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : 1 }, line && s.btnLine, small && s.btnSmall, style]}>
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : icon ? (
         <View style={s.btnRow}>
-          <Ionicons name={icon} size={iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} />
-          <Text style={[type.t5, { color: fg, fontWeight: "700" }]} numberOfLines={1}>{label}</Text>
+          <Ionicons name={icon} size={small ? iconSize.s : iconSize.m} color={iconColor ?? (kakao ? social.kakao.symbol : fg)} />
+          <Text style={labelType} numberOfLines={1}>{label}</Text>
         </View>
       ) : (
         // 글자만 있을 땐 버튼 너비를 다 쓰고 가운데 정렬. 글자 폭에 맞춰 줄이면 모달 안(여행 만들기)에서 폭이 실제보다
         // 좁게 재져 "여행 / 만들기" 두 줄로 꺾였음(2026-11-26 실기기)
-        <Text style={[type.t5, s.btnLabel, { color: fg, fontWeight: "700" }]} numberOfLines={1}>{label}</Text>
+        <Text style={[labelType, s.btnLabel]} numberOfLines={1}>{label}</Text>
       )}
     </Press>
   );
@@ -371,9 +389,10 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 }
 
 // 필터 칩 — 선택은 잉크로 채움(탭 밑줄·날짜 선택과 같은 색)
-export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
+// a11y: 보이는 글자가 짧을 때(Day 칩 "12.29") 스크린리더용 이름을 따로. 선택 상태는 selected로 알림(예전엔 안 알림)
+export function Chip({ label, on, onPress, a11yLabel }: { label: string; on?: boolean; onPress: () => void; a11yLabel?: string }) {
   return (
-    <Press onPress={onPress} style={[s.chip, on && s.chipOn]}>
+    <Press onPress={onPress} style={[s.chip, on && s.chipOn]} hitSlop={4} selected={!!on} accessibilityLabel={a11yLabel}>
       <Text style={[type.t7, { color: on ? colors.textInverse : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
     </Press>
   );
@@ -478,13 +497,16 @@ const s = StyleSheet.create({
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },
+  btnSmall: { height: 40, borderColor: ui.line, paddingHorizontal: 12 },
   square: { width: 52, height: 52, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderColor: ui.lineStrong, alignItems: "center", justifyContent: "center" },
   btnRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   btnLabel: { alignSelf: "stretch", textAlign: "center" },
   tipWrap: { alignItems: "center" },
   tip: { height: 30, paddingHorizontal: 12, justifyContent: "center", borderRadius: corner.full, backgroundColor: ui.ink },
   tipTail: { width: 10, height: 10, marginTop: -6, backgroundColor: ui.ink, transform: [{ rotate: "45deg" }] },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: corner.full, borderWidth: 1, borderColor: ui.lineStrong, justifyContent: "center" },
+  // 46회차(design-loop): 36·14·진한 테두리 → 와이어프레임 칩(높이 약 30, 좌우 12, 옅은 line)에 맞춰 32·12·line.
+  // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 hitSlop 4로 40 유지
+  chip: { height: 32, paddingHorizontal: 12, borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
   cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
   seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: corner.control, backgroundColor: kit.weak, marginHorizontal: kit.gutter },

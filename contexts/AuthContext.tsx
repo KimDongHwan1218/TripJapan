@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
-import { syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
+import { retryPendingPushUnregister, syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
+import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 
 
 
@@ -88,6 +89,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!res.ok) return null;
 
       const data = await res.json();
+      // 200인데 accessToken이 없으면(서버 응답 형식 변경·프록시 오류 페이지 등) 예전엔 undefined를 그대로 저장해
+      // 다음 요청이 "Bearer undefined"로 나가 전부 401이 났음(코드 리뷰) → 실패로 보고 기존 세션은 건드리지 않음
+      if (typeof data?.accessToken !== "string" || !data.accessToken) return null;
+      // 본문(res.json)을 읽는 사이에도 로그아웃할 수 있음 — 위 검사만으론 로그아웃한 뒤 옛 토큰이 다시 들어가
+      // 로그인된 척 남았음(2026-12-20 버그 찾기 8차) → 저장하기 직전에 한 번 더 확인
+      if ((await AsyncStorage.getItem("refreshToken")) !== savedRefresh) return null;
       setAccessToken(data.accessToken);
       await AsyncStorage.setItem("accessToken", data.accessToken);
       if (data.refreshToken) await AsyncStorage.setItem("refreshToken", data.refreshToken);
@@ -106,6 +113,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const startedAt = Date.now();
 
     const loadAuth = async () => {
+      // 오프라인 로그아웃 등으로 서버에서 못 지운 이 폰 알림 토큰을 먼저 다시 지움(25차 버그 찾기) — 기다리지 않음.
+      // 아래 등록(syncPushTokenSilently)과 같은 줄에 서서 등록보다 먼저 감
+      void retryPendingPushUnregister();
       try {
         const savedUser = await AsyncStorage.getItem("user");
         const savedAccess = await AsyncStorage.getItem("accessToken");
@@ -113,7 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (savedUser && savedAccess) {
           setUser(JSON.parse(savedUser));
           setAccessToken(savedAccess);
-          void syncPushTokenSilently(savedAccess); // 권한이 이미 있을 때만, 창 없이(#147)
+          void syncPushTokenSilently(savedAccess, refreshAccessToken); // 만료 토큰이면 진행 중 갱신을 같이 기다려 다시 보냄. 권한이 이미 있을 때만, 창 없이(#147)
           // 저장된 토큰으로 일단 화면부터 띄우고, 갱신은 백그라운드에서 조용히 진행.
           // 예전엔 이 갱신이 끝날 때까지 스플래시에서 기다렸는데, 백엔드가 콜드스타트
           // 상태(무료 서버 슬립)면 이 요청 하나 때문에 앱이 30~60초씩 안 뜨는 문제가 있었음.
@@ -170,6 +180,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
 
+  // 401이면 토큰을 한 번 갱신해 다시 보냄 — 규칙·과거 버그는 utils/authFetch.ts
+  const authFetch = (url: string, init: RequestInit, auth: { token: string }) =>
+    sharedAuthFetch(url, init, auth, refreshAccessToken);
+
 const deleteAccount = async () => {
     if (!user?.id || !accessToken) {
       throw new Error("로그인 정보를 찾지 못했어요.");
@@ -177,10 +191,7 @@ const deleteAccount = async () => {
 
     // 예전엔 서버 오류를 삼키고 무조건 로그아웃해서, 탈퇴가 안 됐는데(서버에 경로도 없었음) 된 것처럼 보였음(2026-12-04)
     // → 서버가 성공했을 때만 로그아웃. 실패는 던져서 설정 화면이 "탈퇴하지 못했어요"를 띄움
-    const response = await fetch(`${API_BASE}/users/${user.id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await authFetch(`${API_BASE}/users/${user.id}`, { method: "DELETE" }, { token: accessToken });
     if (!response.ok) throw new Error(`탈퇴 실패 (code: ${response.status})`);
 
     await logout();
@@ -188,7 +199,10 @@ const deleteAccount = async () => {
 
   // 프로필 업데이트
   const updateProfile = async (payload: UpdateProfilePayload) => {
-    if (!user || !accessToken) return;
+    // 토큰이 없으면 말없이 return해서, 프로필 편집은 성공으로 알고 화면을 닫았는데 바뀐 게 없었음
+    // (2026-12-20 버그 찾기 14차) → 실패로 던져 화면이 알림을 띄우게
+    if (!user || !accessToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
+    const auth = { token: accessToken };
 
     // 1️⃣ users 업데이트
     const userPayload: any = {};
@@ -196,16 +210,13 @@ const deleteAccount = async () => {
     if (payload.email !== undefined) userPayload.email = payload.email;
 
     if (Object.keys(userPayload).length > 0) {
-      const res = await fetch(`${API_BASE}/users/${user.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify(userPayload),
-      });
+      const res = await authFetch(
+        `${API_BASE}/users/${user.id}`,
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(userPayload) },
+        auth
+      );
 
-      if (!res.ok) throw new Error("유저 정보 업데이트 실패");
+      if (!res.ok) throw new Error("잠시 후 다시 해 주세요.");
     }
 
     // 2️⃣ profiles 업데이트 (userId 기준)
@@ -216,19 +227,13 @@ const deleteAccount = async () => {
       profilePayload.profile_image = payload.profile_image;
 
     if (Object.keys(profilePayload).length > 0) {
-      const res = await fetch(
+      const res = await authFetch(
         `${API_BASE}/profiles/${user.id}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify(profilePayload),
-        }
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profilePayload) },
+        auth
       );
 
-      if (!res.ok) throw new Error("프로필 업데이트 실패");
+      if (!res.ok) throw new Error("잠시 후 다시 해 주세요.");
     }
 
     // 3️⃣ 로컬 상태 병합 (ID 오염 없음)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { fetchWeather } from "@/utils/weatherApi";
 
@@ -12,19 +12,33 @@ function resolveCoords(city: string) {
   return { lat: center.lat, lon: center.lng };
 }
 
+// 홈 탭은 언마운트되지 않아 처음 받은 기온이 하루 종일 그대로였음 → 화면에 다시 들어올 때 이만큼 지났으면 다시 받는다
+const STALE_MS = 30 * 60 * 1000;
+
 export function useWeather(city: string) {
   const [temperature, setTemperature] = useState<number | null>(null);
   const [weatherCode, setWeatherCode] = useState<number | null>(null);
   const [failed, setFailed] = useState(false); // 실패하면 "불러오는 중" 대신 실패를 보여줌
+  const [attempt, setAttempt] = useState(0);
+  const fetchedAt = useRef(0);
+  // 아래 refreshIfStale이 보는 실패 여부 — state(failed)는 useCallback([]) 안에서 첫 값만 보이므로 ref로
+  const failedRef = useRef(false);
+  const lastCity = useRef(city);
 
   useEffect(() => {
     let alive = true;
     const coords = resolveCoords(city);
     setFailed(false);
+    failedRef.current = false;
     // 도시가 바뀌면 이전 도시 값을 지움 — 시작 땐 여행이 안 불러와져 도쿄로 받았다가 오사카로 바뀌는데,
     // 오사카 응답 전(실패하면 계속) 도쿄 기온·날씨가 오사카 옆에 남았음(2026-12-04 오토파일럿)
-    setTemperature(null);
-    setWeatherCode(null);
+    // 같은 도시 새로고침이면 새 값이 올 때까지 옛 값을 그대로 둔다(잠깐 "—"로 깜빡이지 않게)
+    if (lastCity.current !== city) {
+      lastCity.current = city;
+      setTemperature(null);
+      setWeatherCode(null);
+    }
+    fetchedAt.current = Date.now();
     fetchWeather({ lat: coords.lat, lon: coords.lon, current: "temperature_2m,weather_code" })
       .then((data) => {
         if (!alive) return;
@@ -33,12 +47,21 @@ export function useWeather(city: string) {
       })
       .catch((err) => {
         console.warn("Weather fetch error:", err?.message ?? err);
-        if (alive) setFailed(true);
+        if (!alive) return;
+        failedRef.current = true;
+        setFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, [city]);
+  }, [city, attempt]);
 
-  return { temperature, weatherCode, failed };
+  // 실패했거나 받은 지 STALE_MS가 지났을 때만 다시 요청(탭 오갈 때마다 요청하지 않게).
+  // 예전엔 주석과 달리 시간만 봐서, 서버가 자고 있거나 잠깐 오프라인이라 실패하면 오늘 탭에 돌아와도 30분 동안
+  // "불러오지 못했어요"가 그대로였음(환율 칸은 실패하면 바로 다시 받음, 버그 찾기 22차)
+  const refreshIfStale = useCallback(() => {
+    if (failedRef.current || Date.now() - fetchedAt.current >= STALE_MS) setAttempt((n) => n + 1);
+  }, []);
+
+  return { temperature, weatherCode, failed, refreshIfStale };
 }

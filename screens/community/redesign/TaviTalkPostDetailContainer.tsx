@@ -25,10 +25,11 @@ export default function TaviTalkPostDetailContainer() {
   const rawId = route.params?.postId;
   const postId = typeof rawId === "number" ? rawId : Number(rawId);
 
-  const { user, accessToken } = useAuth();
+  const { user } = useAuth();
   const [input, setInput] = useState("");
 
   const {
+    send,
     post,
     images,
     comments,
@@ -69,32 +70,42 @@ export default function TaviTalkPostDetailContainer() {
     });
   };
 
+  // 지우는 중 다시 지우기 막기 — 잠든 서버면 삭제 응답이 30초+ 걸려 그동안 ⋯ 메뉴에서 다시 '삭제'를 누를 수 있었고,
+  // 두 번째 DELETE는 서버가 이미 없는 글을 403으로 거절해 글은 지워졌는데 '게시글 삭제에 실패했어요'가 같이 떴음
+  // (2026-12-20 버그 찾기 15차, 댓글 삭제 deletingComments와 같은 문제)
+  const deletingPost = useRef(false);
   const handleDelete = async () => {
+    if (deletingPost.current) return;
+    deletingPost.current = true;
     try {
-      const res = await fetch(`${API_BASE}/community/posts/${postId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await send(`${API_BASE}/community/posts/${postId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("삭제 실패");
       showToast("게시글이 삭제됐어요.", "info");
       removePost(postId); // 목록에 남아 다시 누르면 오류였음(8회차)
       navigation.goBack();
     } catch {
       showToast("게시글 삭제에 실패했어요.", "error");
+    } finally {
+      deletingPost.current = false;
     }
   };
 
+  // 지우는 중인 댓글 id — 잠든 서버면 삭제 응답이 30초+ 걸리는데 그동안 댓글이 그대로 보여 다시 지우면
+  // DELETE가 두 번 나갔고, 늦게 끝난 쪽은 서버가 이미 없는 댓글을 403으로 거절해 지워졌는데도 '삭제에 실패했어요'가 떴음
+  // (일정 삭제와 같은 문제. 서버는 없는 댓글과 남의 댓글을 구분하지 않아 응답으로는 못 가림 → 앱에서 두 번 안 보냄)
+  const deletingComments = useRef(new Set<number>());
   const handleDeleteComment = async (commentId: number) => {
+    if (deletingComments.current.has(commentId)) return;
+    deletingComments.current.add(commentId);
     try {
-      const res = await fetch(`${API_BASE}/community/comments/${commentId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await send(`${API_BASE}/community/comments/${commentId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("댓글 삭제 실패");
       removeComment(commentId);
       showToast("댓글이 삭제됐어요.", "info");
     } catch {
       showToast("댓글 삭제에 실패했어요.", "error");
+    } finally {
+      deletingComments.current.delete(commentId);
     }
   };
 
@@ -104,9 +115,9 @@ export default function TaviTalkPostDetailContainer() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/community/posts/${postId}/report`, {
+      const res = await send(`${API_BASE}/community/posts/${postId}/report`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        headers: { "Content-Type": "application/json" },
         // 신고자는 서버가 토큰에서 판단함(reporter_id는 구버전 서버 호환용)
         body: JSON.stringify({ reporter_id: Number(user.id), reason }),
       });

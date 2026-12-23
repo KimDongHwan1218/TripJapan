@@ -7,6 +7,7 @@
 
 import { colors } from "./colors";
 import { radius } from "./radius";
+import type { TextStyle } from "react-native";
 
 export const ui = {
   ink: "#191C20", // 제목·주요 값
@@ -34,6 +35,15 @@ export const text = {
   t6: { fontSize: 14, lineHeight: 21, fontWeight: "400", color: ui.body },
   t7: { fontSize: 13, lineHeight: 19, fontWeight: "400", color: ui.sub },
   t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
+} as const;
+
+// 숫자 — 자릿수 폭을 고정해(tabular) D-12·912원·10:30이 바뀌어도 글자가 좌우로 흔들리지 않게.
+// hero는 화면에 하나뿐인 큰 숫자(홈 D-N 카드) — 디자인 시스템 D7 "큰 숫자 40/48 예외"의 사이 값, 와이어프레임 v1 기준 44.
+export const tabular: TextStyle = { fontVariant: ["tabular-nums"] };
+// 단계(t1~t8) 굵기 400·600 사이 — 일정 Day 시간 열(와이어프레임 ⑤ 14·500)처럼 숫자를 본문보다 살짝 세울 때만
+export const medium: TextStyle = { fontWeight: "500" };
+export const figure = {
+  hero: { fontSize: 44, lineHeight: 52, fontWeight: "700", color: ui.ink, fontVariant: ["tabular-nums"] } as TextStyle,
 } as const;
 
 // 세로 리듬은 세 칸만(2026-11-26 리듬 점검: 화면마다 구역 간격이 12~36 손 숫자라 흐름이 끊김).
@@ -86,6 +96,7 @@ export const express = {
   stamp: { s: 18, l: 68 }, // 뱃지: 이름 옆 / 프로필
   explore: { cols: 3, gap: 2 },
   thumb: 64, // 글 목록 오른쪽 사진
+  fab: 52, // 떠 있는 글쓰기 버튼(빨간 원 +) — 큰 버튼·네모 버튼 높이 52와 같게
   strip: { size: 104, gap: 4 }, // 홈 사진 가로 한 줄(정사각) // 사진만 격자(인스타 탐색식) — 화면 끝까지, 칸 사이 2
 } as const;
 

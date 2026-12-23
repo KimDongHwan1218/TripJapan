@@ -2,10 +2,13 @@ import React from "react";
 import { View, StyleSheet, Image, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { BottomCTA, Button, Card, Press, SubTop, kit, type } from "@/components/kit";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomCTA, Button, CTA_HEIGHT, Press, SubTop, kit, type } from "@/components/kit";
 import { Avatar } from "@/components/express";
-import { corner } from "@/styles/foundation";
-import profilePlaceholder from "@/assets/images/profile-placeholder.png";
+import { corner, iconSize, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
+import { colors } from "@/styles";
+import { realProfileImage } from "@/constants/profile";
 
 const NICK_MAX = 20;
 
@@ -23,31 +26,43 @@ type Props = {
 };
 
 // 위→아래: 사진(누르면 바꾸기) → 닉네임 → '타비톡에 이렇게 보여요' 미리보기 → 로그인 계정(읽기 전용) → 아래 고정 저장
+// 디자인 루프: 와이어프레임 L2(하위 화면) 골격 — 회색 바탕 + 흰 카드였던 것을 흰 바탕 · 라벨(t8) 위 칸 · 여백과 얇은 줄로.
+// 기본 사진은 검은 테두리 사람 그림(placeholder png)이 화면에서 제일 무거워 보여서 옅은 회색 원 + text3 아이콘으로
 export default function ProfileEditScreenView({ nickname, email, profileImage, uploading, saving, canSave, onChangeNickname, onPickImage, onSave, onBack }: Props) {
+  const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <SubTop onBack={onBack} title="프로필" background={kit.bg} />
+      <SubTop onBack={onBack} title="프로필" background={ui.page} />
 
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* 사진 */}
-        <Press onPress={onPickImage} style={s.avatarWrap} accessibilityLabel="프로필 사진 바꾸기" disabled={uploading}>
-          <Image source={profileImage ? { uri: profileImage } : profilePlaceholder} style={s.avatar} />
+      <ScrollView
+        // BottomCTA는 position: absolute — 버튼 높이 + 아래 안전영역만큼 비워야 마지막 줄(로그인 계정)이 버튼 밑에 안 깔림.
+        // 24로 줄였더니 낮은 화면·키보드 열림에서 잘리고 스크롤해도 안 올라왔음(47회차 코드 리뷰). PostCreate·장소 상세와 같은 식
+        contentContainerStyle={[s.content, { paddingBottom: CTA_HEIGHT + insets.bottom + spacing.lg }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {/* 사진 + 안내(한 묶음, 사이 12) */}
+        <View style={s.photo}>
+        <Press onPress={onPickImage} style={s.avatarWrap} accessibilityLabel="프로필 사진 바꾸기" disabled={uploading || saving}>
+          {realProfileImage(profileImage) ? (
+            <Image source={{ uri: profileImage }} style={s.avatar} />
+          ) : (
+            <View style={[s.avatar, s.avatarEmpty]}>
+              <Ionicons name="person" size={iconSize.xl} color={kit.text3} />
+            </View>
+          )}
           <View style={s.cameraBadge}>
-            {uploading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="camera" size={16} color="#FFFFFF" />}
+            {uploading ? <ActivityIndicator size="small" color={colors.textInverse} /> : <Ionicons name="camera" size={iconSize.s} color={colors.textInverse} />}
           </View>
         </Press>
-        <Text style={[type.t7, s.center]}>{uploading ? "사진을 올리는 중이에요" : "사진을 눌러 바꿀 수 있어요"}</Text>
+        {/* "사진을 눌러 바꿀 수 있어요" 안내는 뺌(H절 — 카메라 배지가 말함). 46회차 CI: 이 줄까지 있으면 로그인 계정 줄이 저장 버튼 위에서 잘림 */}
+        {uploading ? <Text style={[type.t7, s.center]}>사진을 올리는 중이에요</Text> : null}
+        </View>
 
-        {/* 닉네임 — 타비톡 글·댓글의 작성자 이름 */}
-        <Card style={s.card}>
-          <View style={s.labelRow}>
-            <Text style={[type.t7, { color: kit.text3 }]}>닉네임</Text>
-            <Text style={[type.t8, { color: nickname.length > NICK_MAX ? kit.red : kit.text3 }]}>
-              {nickname.length}/{NICK_MAX}
-            </Text>
-          </View>
+        {/* 닉네임 — 타비톡 글·댓글의 작성자 이름. 라벨 위, 옅은 칸(리뷰 쓰기 내용 칸과 같은 tint) */}
+        <View style={s.field}>
+          <Text style={[type.t8, { color: kit.text3 }]}>닉네임</Text>
+          {/* 글자 수는 칸 안 오른쪽(와이어프레임 ⑲) — 라벨 줄 끝에 있으면 라벨과 같은 무게로 읽혔음 */}
+          <View style={s.nickBox}>
           <TextInput
-            style={[type.t4, s.nickInput]}
+            style={[type.t5, s.nickInput]}
             value={nickname}
             onChangeText={onChangeNickname}
             placeholder="다른 여행자에게 보일 이름"
@@ -56,27 +71,34 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
             autoCapitalize="none"
             returnKeyType="done"
           />
-          <View style={s.preview}>
-            <Text style={[type.t8, { color: kit.text3 }]}>니루톡에 이렇게 보여요</Text>
-            <View style={s.previewRow}>
-              <Avatar uri={profileImage || null} size={28} />
-              <Text style={[type.t6, { color: kit.text1, fontWeight: "600" }]} numberOfLines={1}>
-                {nickname.trim() || "닉네임"}
-              </Text>
-            </View>
+          <Text style={[type.t7, s.count, { color: nickname.length > NICK_MAX ? kit.red : kit.text3 }]}>
+            {nickname.length}/{NICK_MAX}
+          </Text>
           </View>
-        </Card>
+        </View>
 
-        {/* 로그인 계정 — 소셜 로그인 이메일이라 여기서 바꿔도 의미가 없었음(전엔 고칠 수 있는 칸) */}
+        {/* 미리보기 — 카드 없이 줄 하나 */}
+        <View style={s.field}>
+          <Text style={[type.t8, { color: kit.text3 }]}>니루톡에 이렇게 보여요</Text>
+          <View style={s.previewRow}>
+            <Avatar uri={profileImage || null} size={28} />
+            {/* 니루톡 글 머리와 같은 한 줄(이름 · 시간 · 댓글) — 이름만 있으면 어디에 어떻게 보이는지 감이 안 왔음 */}
+            <Text style={[type.t8, { color: kit.text1, flexShrink: 1 }]} numberOfLines={1}>
+              {`${nickname.trim() || "닉네임"} · 방금 · 댓글 0`}
+            </Text>
+          </View>
+        </View>
+
+        {/* 로그인 계정 — 소셜 로그인 이메일이라 여기서 바꿔도 의미가 없었음(전엔 고칠 수 있는 칸). 얇은 줄 위 읽기 전용 줄 */}
         {email ? (
-          <Card style={s.card}>
+          <View style={s.account}>
             <Text style={[type.t7, { color: kit.text3 }]}>로그인 계정</Text>
-            <Text style={[type.t6, { color: kit.text1, marginTop: 4 }]} numberOfLines={1}>{email}</Text>
-          </Card>
+            <Text style={[type.t6, { color: kit.text1, flexShrink: 1 }]} numberOfLines={1}>{email}</Text>
+          </View>
         ) : null}
       </ScrollView>
 
-      <BottomCTA background={kit.bg}>
+      <BottomCTA safe background={ui.page}>
         <View style={{ flex: 1 }}>
           <Button label="저장" onPress={onSave} disabled={!canSave || uploading} loading={saving} />
         </View>
@@ -88,10 +110,13 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
 const AVATAR = 96;
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: kit.bg },
-  content: { paddingHorizontal: kit.gutter, paddingTop: 16, paddingBottom: 140, gap: 12 },
+  screen: { flex: 1, backgroundColor: ui.page },
+  // 구역(사진 → 닉네임 → 미리보기 → 계정) 사이 32 — 카드 테두리 대신 여백으로 나눔
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, gap: 32 },
+  photo: { alignItems: "center", gap: 12 },
   avatarWrap: { alignSelf: "center", width: AVATAR, height: AVATAR },
-  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: kit.iconBg },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: ui.tint },
+  avatarEmpty: { alignItems: "center", justifyContent: "center" },
   cameraBadge: {
     position: "absolute",
     right: 0,
@@ -101,14 +126,17 @@ const s = StyleSheet.create({
     borderRadius: 15,
     backgroundColor: kit.text1,
     borderWidth: 2,
-    borderColor: kit.card,
+    borderColor: ui.page,
     alignItems: "center",
     justifyContent: "center",
   },
-  center: { textAlign: "center", color: kit.text3, marginBottom: 8 },
-  card: { padding: 16 },
-  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  nickInput: { color: kit.text1, paddingVertical: 6, paddingHorizontal: 0 },
-  preview: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: kit.line, gap: 8 },
-  previewRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: corner.control, backgroundColor: kit.bg },
+  center: { textAlign: "center", color: kit.text3 },
+  // 라벨과 칸 사이 8(와이어프레임 ⑲ 머리↔칸 8)
+  field: { gap: 8 },
+  nickBox: { flexDirection: "row", alignItems: "center", borderRadius: corner.control, backgroundColor: ui.tint, paddingRight: 16 },
+  nickInput: { flex: 1, color: kit.text1, paddingVertical: 12, paddingLeft: 16 },
+  count: { fontVariant: ["tabular-nums"] },
+  previewRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
+  // 라벨 왼쪽·이메일 오른쪽 한 줄(전엔 라벨 위 두 줄이라 화면 아래에서 잘림)
+  account: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
 });

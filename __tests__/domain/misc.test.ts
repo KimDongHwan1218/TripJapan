@@ -2,7 +2,7 @@ import { distanceKm, formatKm } from "@/domain/geo";
 import { clusterPoints } from "@/domain/mapCluster";
 import { getScheduleSubtitle, groupSchedulesByDay, sortSchedules } from "@/domain/schedule";
 import { seasonalCities } from "@/domain/seasonalCities";
-import { getWeatherInfo } from "@/domain/weather";
+import { getWeatherInfo, roundTemp, summarizeTripWeather, tempText } from "@/domain/weather";
 import { errorText, hasJapanese, koreanOnly } from "@/utils/korean";
 import { CITY_META } from "@/constants/cities";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
@@ -95,6 +95,21 @@ describe("weather", () => {
     expect(getWeatherInfo(73).label).toBe("눈");
     expect(getWeatherInfo(95).label).toBe("뇌우");
     expect(getWeatherInfo(null).label).toBe("");
+  });
+  it("기온이 빠진 날은 0°가 아니라 —", () => {
+    expect(roundTemp(null)).toBeNull();
+    expect(roundTemp(undefined)).toBeNull();
+    expect(roundTemp(-0.4)).toBe(-0);
+    expect(roundTemp(12.6)).toBe(13);
+    expect(tempText(null)).toBe("—");
+    expect(tempText(3)).toBe("3°");
+    const days = [
+      { date: "2026-12-20", minTemp: 2, maxTemp: 9, code: 0, rainProb: null },
+      { date: "2026-12-21", minTemp: null, maxTemp: null, code: 0, rainProb: null },
+    ];
+    const sum = summarizeTripWeather(days, "2026-12-20", "2026-12-21");
+    expect(sum.min).toBe(2);
+    expect(sum.max).toBe(9);
   });
   // 80~82(소나기)가 '뇌우'로 나오는 건 결재 #33(autopilot/weather-codes)에서 고침
 });

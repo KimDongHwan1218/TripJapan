@@ -1,19 +1,16 @@
-import { View, StyleSheet, TouchableOpacity, Image, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
+import { View, StyleSheet, Image, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "@/styles";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SubTop, Chip, kit, type } from "@/components/kit";
-import { getCategoryLabel } from "./utils/postSelectors";
+import { BottomCTA, Button, Chip, CTA_HEIGHT, kit, Press, type } from "@/components/kit";
+import { BOARDS, getCategoryLabel } from "./utils/postSelectors";
 
-const BOARDS = [
-  { key: "free", label: "자유게시판" },
-  { key: "review", label: "여행후기" },
-  { key: "question", label: "질문 Q&A" },
-  { key: "food", label: "맛집 추천" },
-  { key: "info", label: "애니 성지" },
-  { key: "shopping", label: "쇼핑 성지" },
-];
+// 칩 순서는 와이어프레임 ⑫(질문 후기 맛집 쇼핑 애니 자유) — 이름은 postSelectors의 짧은 이름 하나(따로 목록을 두지 않음)
+const BOARD_ORDER = ["question", "review", "food", "shopping", "info", "free"];
+const CHIPS = BOARD_ORDER.map((key) => BOARDS.find((b) => b.key === key)!).filter(Boolean);
 
 const MAX_IMAGES = 10;
 
@@ -34,10 +31,9 @@ type Props = {
   onCancel: () => void;
 };
 
-// 정보 구조(ia-audit 글쓰기, 2026-12-03 오토파일럿 15회차):
-// 타비톡 첫 탭이 사진 피드인데 사진 칸이 맨 아래 60×60이었음 → 사진 줄을 맨 위·크게.
-// 게시판은 이미 들어온 탭에서 정해져 있어 맨 위 큰 드롭다운(1순위 자리)이 아니라 사진 아래 칩 한 줄로.
-// 제목·본문은 테두리 상자 대신 큰 글자 입력(쓰는 내용이 주인공).
+// 와이어프레임 ⑫(L4 흐름 전환): 탭 바 없음 · 뒤로 자리에 '취소' · 가운데 "글쓰기" · 아래 고정 '올리기'(빨강).
+// 1 게시판 칩(라벨↔칩 8)·사진 칸(+ n / 10, 칸 사이 8) → 32 → 2 제목·본문(사이 12) → 3 올리기.
+// 뺀 문구: "사진이 있는 글이 첫 화면 사진 탭에 올라가요", 긴 본문 자리 표시 — 사진 칸을 위에 둔 순서가 대신 말함.
 export default function PostCreateView({
   boardType,
   title,
@@ -58,7 +54,6 @@ export default function PostCreateView({
   // 이벤트 게시판에서 들어온 글은 게시판을 바꿀 수 없음(이벤트 참여 글)
   const isEvent = boardType.startsWith("event_");
   const boardLocked = isEvent || editing;
-  const selectedLabel = BOARDS.find((b) => b.key === boardType)?.label ?? getCategoryLabel(boardType);
   const canSubmit = title.trim().length > 0 && body.trim().length > 0 && !loading;
 
   return (
@@ -66,82 +61,77 @@ export default function PostCreateView({
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      {/* 뒤로는 그대로 onCancel(작성 중 확인) */}
-      <SubTop onBack={onCancel} title={editing ? "글 고치기" : "글쓰기"} background={colors.surface} />
+      {/* 상단: 뒤로 자리에 '취소'(onCancel — 작성 중 확인은 그대로), 제목은 가운데 */}
+      <View style={[styles.top, { paddingTop: insets.top, height: 56 + insets.top }]}>
+        <Press onPress={onCancel} style={styles.cancel} accessibilityLabel="취소">
+          <Text style={[type.t6, { color: kit.text1 }]}>취소</Text>
+        </Press>
+        <View style={[styles.topTitle, { top: insets.top }]} pointerEvents="none">
+          <Text style={type.t5}>{editing ? "글 고치기" : "글쓰기"}</Text>
+        </View>
+      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        // 올리기 줄(BottomCTA)이 화면 위에 떠 있어서 그 높이만큼 아래를 비움
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: CTA_HEIGHT + insets.bottom + spacing.xl }]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ① 사진 — 맨 위, 가로 줄. 첫 칸이 추가 버튼(몇 장 남았는지) */}
+        {/* 1 게시판 — 이벤트 참여 글·고치는 중이면 고정 표시만 */}
+        <Text style={[type.t8, styles.gutter]}>게시판</Text>
+        {boardLocked ? (
+          <Text style={[type.t6, styles.gutter, styles.boardFixed]}>{getCategoryLabel(boardType)}</Text>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.row}
+            keyboardShouldPersistTaps="handled"
+          >
+            {CHIPS.map((b) => (
+              <Chip key={b.key} label={b.short} on={boardType === b.key} onPress={() => onChangeBoardType(b.key)} />
+            ))}
+          </ScrollView>
+        )}
+
+        {/* 사진 — 첫 칸이 추가(몇 장 골랐는지), 그 뒤로 고른 사진 */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.photoRow}
+          contentContainerStyle={[styles.row, styles.photoRow]}
           keyboardShouldPersistTaps="handled"
         >
           {images.length < MAX_IMAGES && (
-            <TouchableOpacity
-              style={styles.photoAdd}
-              onPress={onPickImages}
-              activeOpacity={0.7}
-              accessibilityLabel="사진 추가"
-            >
-              <Ionicons name="camera-outline" size={26} color={kit.text2} />
-              <Text style={[type.t8, styles.photoCount]}>
-                {images.length}/{MAX_IMAGES}
-              </Text>
-            </TouchableOpacity>
+            <Press onPress={onPickImages} style={styles.photoAdd} accessibilityLabel="사진 추가">
+              <Ionicons name="add" size={iconSize.l} color={kit.text2} />
+              <Text style={type.t8}>{images.length} / {MAX_IMAGES}</Text>
+            </Press>
           )}
           {images.map((img, i) => (
             <View key={`${i}-${img}`} style={styles.photo}>
               <Image source={{ uri: img }} style={styles.photoImg} resizeMode="cover" />
               {i === 0 && (
                 <View style={styles.coverBadge} pointerEvents="none">
-                  <Text style={[type.t8, { color: "#FFFFFF" }]}>대표</Text>
+                  <Text style={[type.t8, { color: colors.textInverse }]}>대표</Text>
                 </View>
               )}
               {/* 한 장만 빼는 방법이 없어서 잘못 고른 사진을 빼려면 처음부터 다시 골라야 했음(2026-12-02 오토파일럿) */}
-              <TouchableOpacity
-                style={styles.photoRemove}
+              <Press
                 onPress={() => onRemoveImage(i)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                outerStyle={styles.photoRemoveAt}
+                style={styles.photoRemove}
+                hitSlop={8}
                 accessibilityLabel={`사진 ${i + 1} 빼기`}
               >
-                <Ionicons name="close" size={14} color={colors.textWhite} />
-              </TouchableOpacity>
+                <Ionicons name="close" size={iconSize.s} color={colors.textInverse} />
+              </Press>
             </View>
           ))}
         </ScrollView>
-        {images.length === 0 && (
-          <Text style={[type.t7, styles.photoHint]}>사진이 있는 글이 니루톡 첫 화면 사진 탭에 올라가요</Text>
-        )}
 
-        {/* ② 게시판 — 칩 한 줄. 이벤트 참여 글·고치는 중이면 고정 표시만 */}
-        {boardLocked ? (
-          <View style={styles.boardFixed}>
-            <Text style={[type.t7, { color: kit.text3 }]}>게시판</Text>
-            <Text style={[type.t6, { color: kit.text1, fontWeight: "600" }]}>{selectedLabel}</Text>
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.boardRow}
-            keyboardShouldPersistTaps="handled"
-          >
-            {BOARDS.map((b) => (
-              <Chip key={b.key} label={b.label} on={boardType === b.key} onPress={() => onChangeBoardType(b.key)} />
-            ))}
-          </ScrollView>
-        )}
-
-        <View style={styles.divider} />
-
-        {/* ③ 제목 — 제목칸이 없으면 등록이 막혀서(usePostCreate가 제목 필수) 남김 */}
+        {/* 2 제목·본문 — 게시판·사진에서 32. 제목칸이 없으면 등록이 막혀서(usePostCreate가 제목 필수) 남김 */}
         <TextInput
-          style={[type.t4, styles.titleInput]}
+          style={[type.t5, styles.field, styles.titleInput]}
           placeholder="제목"
           placeholderTextColor={kit.text3}
           value={title}
@@ -149,11 +139,9 @@ export default function PostCreateView({
           maxLength={60}
           returnKeyType="next"
         />
-
-        {/* ④ 본문 */}
         <TextInput
-          style={[type.t6, styles.bodyInput]}
-          placeholder={"여행에서 있었던 일, 궁금한 것, 추천하고 싶은 곳을 적어 주세요"}
+          style={[type.t6, styles.field, styles.bodyInput]}
+          placeholder="여행 이야기, 궁금한 것"
           placeholderTextColor={kit.text3}
           value={body}
           onChangeText={onChangeBody}
@@ -162,60 +150,40 @@ export default function PostCreateView({
         />
       </ScrollView>
 
-      {/* 등록하기 버튼 */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <TouchableOpacity
-          style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
-          onPress={onSubmit}
-          disabled={!canSubmit}
-          activeOpacity={0.7}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors.textWhite} />
-          ) : (
-            <Text style={styles.submitBtnText}>{editing ? "고친 내용 저장" : "등록하기"}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      {/* 3 올리기 — 탭 바가 없는 화면이라 아래 안전 영역까지 */}
+      <BottomCTA safe background={ui.page}>
+        <Button label={editing ? "고친 내용 저장" : "올리기"} onPress={onSubmit} disabled={!canSubmit} loading={loading} outerStyle={{ flex: 1 }} />
+      </BottomCTA>
     </KeyboardAvoidingView>
   );
 }
 
-const PHOTO = 104;
+const PHOTO = 88;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  scrollContent: {
-    paddingTop: 16,
-    paddingBottom: 24,
-  },
+  container: { flex: 1, backgroundColor: ui.page },
+  top: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, backgroundColor: ui.page },
+  cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
 
-  // 사진 줄 — 좌우 여백은 안쪽 내용과 맞춤(kit.gutter)
-  photoRow: {
-    paddingHorizontal: kit.gutter,
-    gap: 8,
-  },
+  scrollContent: { paddingTop: spacing.lg },
+  gutter: { paddingHorizontal: kit.gutter },
+  // 라벨↔칩 8, 칩·사진 칸 사이 8
+  row: { paddingHorizontal: kit.gutter, paddingTop: spacing.sm, gap: spacing.sm },
+  boardFixed: { paddingTop: spacing.sm, color: kit.text1, fontWeight: type.t5.fontWeight },
+  photoRow: { paddingTop: spacing.lg },
+
   photoAdd: {
     width: PHOTO,
     height: PHOTO,
     borderRadius: radius.md,
     borderCurve: "continuous",
-    backgroundColor: kit.iconBg,
+    backgroundColor: ui.tint,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: spacing.xxs,
   },
-  photoCount: { color: kit.text3 },
-  photo: {
-    width: PHOTO,
-    height: PHOTO,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    overflow: "hidden",
-  },
+  photo: { width: PHOTO, height: PHOTO, borderRadius: radius.md, borderCurve: "continuous", overflow: "hidden" },
   photoImg: { width: "100%", height: "100%" },
   coverBadge: {
     position: "absolute",
@@ -226,10 +194,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: "rgba(0,0,0,0.55)",
   },
+  photoRemoveAt: { position: "absolute", top: 6, right: 6 },
   photoRemove: {
-    position: "absolute",
-    top: 6,
-    right: 6,
     width: 22,
     height: 22,
     borderRadius: 11,
@@ -237,65 +203,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  photoHint: {
-    paddingHorizontal: kit.gutter,
-    marginTop: 8,
-    color: kit.text3,
-  },
 
-  boardRow: {
-    paddingHorizontal: kit.gutter,
-    paddingTop: 20,
-    gap: 8,
-  },
-  boardFixed: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: kit.gutter,
-    paddingTop: 20,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: kit.line,
-    marginHorizontal: kit.gutter,
-    marginTop: 20,
-  },
-
-  titleInput: {
-    paddingHorizontal: kit.gutter,
-    paddingTop: 20,
-    paddingBottom: 8,
-    color: kit.text1,
-  },
-  bodyInput: {
-    paddingHorizontal: kit.gutter,
-    paddingTop: 8,
-    minHeight: 200,
-    color: kit.text1,
-  },
-
-  footer: {
-    paddingHorizontal: kit.gutter,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  submitBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitBtnDisabled: {
-    backgroundColor: colors.neutral300,
-  },
-  submitBtnText: {
-    color: colors.textWhite,
-    fontSize: 16,
-    fontWeight: "700",
-  },
+  // 46회차(design-loop): 맨바닥 글자칸 → 와이어프레임 ⑫처럼 칸 두 개(제목 → 12 → 본문 200). 칸 색은 리뷰 쓰기·프로필 닉네임과 같은 옅은 tint
+  // (맨바닥일 땐 CI 사진에서 '제목'이 그냥 회색 제목 글자처럼 보여 누를 곳인지 몰랐음)
+  field: { marginHorizontal: kit.gutter, paddingHorizontal: 16, borderRadius: corner.control, backgroundColor: ui.tint, color: kit.text1 },
+  titleInput: { marginTop: rhythm.block, paddingVertical: 14 },
+  bodyInput: { marginTop: 12, minHeight: 200, paddingVertical: 14 },
 });

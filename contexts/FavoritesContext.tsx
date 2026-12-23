@@ -10,6 +10,7 @@ import React, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/contexts/AuthContext";
 import { ENV } from "@/config/env";
+import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 
 const STORAGE_KEY = "@tabi_favorites";
 const API_BASE = ENV.API_BASE_URL;
@@ -41,7 +42,7 @@ const FavoritesContext = createContext<FavoritesContextType | null>(null);
 
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<FavoritePlace[]>([]);
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, refreshAccessToken } = useAuth();
   const lastUserId = useRef<string | number | null>(null);
   // 서버 목록을 받아 온 사용자 id. 앱 시작 때 저장된 토큰이 만료됐으면 첫 요청이 401 → 기기 사본만 보이고,
   // 백그라운드 갱신으로 새 토큰이 와도 effect가 user.id에만 걸려 있어 다시 안 불렀음(2026-12-03 훅 규칙 점검)
@@ -49,6 +50,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const serverLoadedFor = useRef<string | number | null>(null);
   // 받는 동안 기기에서 누른 것(id → 넣은 장소 / null=뺌). 받는 중이 아니면 null
   const pendingOps = useRef<Map<number, FavoritePlace | null> | null>(null);
+  const pendingFor = useRef<string | number | null>(null); // 위 기록이 누구 것인지(다른 계정 목록에 섞이지 않게)
   const [loadState, setLoadState] = useState<FavoritesContextType["loadState"]>("idle");
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => {
@@ -61,6 +63,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     if (!user && lastUserId.current != null) {
       lastUserId.current = null;
       serverLoadedFor.current = null;
+      pendingOps.current = null;
       setFavorites([]);
       AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
       return;
@@ -81,7 +84,12 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       return [...added, ...rest];
     };
     const load = async () => {
-      pendingOps.current = new Map();
+      // 앞선 받기가 끝나기 전에 다시 받게 되면(시작 때 백그라운드 갱신으로 토큰이 바뀌는 경우 — 잠든 서버면 흔함)
+      // 예전엔 여기서 기록을 새로 비워, 그 사이 누른 하트가 사라지고 늦게 온 목록이 하트를 껐음(23차 버그 찾기)
+      // → 같은 사용자면 이어서 씀. 기록은 받기가 실제로 끝났을 때(alive)만 비워짐
+      const uid = user?.id ?? null;
+      if (!pendingOps.current || pendingFor.current !== uid) pendingOps.current = new Map();
+      pendingFor.current = uid;
       if (user && accessToken) {
         setLoadState("loading");
         try {
@@ -146,49 +154,63 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [favorites]
   );
 
+  // 서버에 가는 중인 장소 id — 하트를 빨리 두 번 누르면 저장(POST)과 해제(DELETE)가 함께 나가, 해제가 먼저 닿으면
+  // 화면은 '저장 안 함'인데 서버엔 저장된 채로 남았음(53회차 버그 찾기) → 가는 중이면 두 번째 누름은 무시
+  const inFlight = useRef(new Set<number>());
+
+  // 하트 저장·해제가 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch). 예전엔 재시도가 없어
+  // 며칠 안 켠 앱에서 백그라운드 갱신이 끝나기 전에 하트를 누르면 만료 토큰으로 나가 하트가 꺼졌다 켜지기만 했음(코드 리뷰)
+  const authFetch = useCallback(
+    (url: string, init: RequestInit, token: string): Promise<Response> =>
+      sharedAuthFetch(url, init, { token }, refreshAccessToken),
+    [refreshAccessToken]
+  );
+
   const toggleFavorite = useCallback(
     async (place: FavoritePlace) => {
+      if (inFlight.current.has(place.id)) return;
       const exists = favorites.some((f) => f.id === place.id);
       if (exists) removeLocal([place.id]);
       else addLocal([place]);
 
       if (user && accessToken) {
+        inFlight.current.add(place.id);
         try {
           const res = exists
-            ? await fetch(`${API_BASE}/favorites/${place.id}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${accessToken}` },
-              })
-            : await fetch(`${API_BASE}/favorites`, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${accessToken}`,
+            ? await authFetch(`${API_BASE}/favorites/${place.id}`, { method: "DELETE" }, accessToken)
+            : await authFetch(
+                `${API_BASE}/favorites`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ placeId: place.id }),
                 },
-                body: JSON.stringify({ placeId: place.id }),
-              });
+                accessToken
+              );
           if (!res.ok) throw new Error(`즐겨찾기 동기화 실패: ${res.status}`);
         } catch (err) {
           console.error("즐겨찾기 서버 동기화 실패, 이 항목만 되돌림", err);
           if (exists) addLocal([place]);
           else removeLocal([place.id]);
           throw err;
+        } finally {
+          inFlight.current.delete(place.id);
         }
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favorites, user, accessToken]
+    [favorites, user, accessToken, authFetch]
   );
 
   const syncBulk = useCallback(
     async (path: string, placeIds: number[], undo: () => void) => {
       if (!user || !accessToken) return;
       try {
-        const res = await fetch(`${API_BASE}/favorites/${path}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-          body: JSON.stringify({ placeIds }),
-        });
+        const res = await authFetch(
+          `${API_BASE}/favorites/${path}`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ placeIds }) },
+          accessToken
+        );
         if (!res.ok) throw new Error(`즐겨찾기 일괄 동기화 실패: ${res.status}`);
       } catch (err) {
         console.error("즐겨찾기 일괄 동기화 실패, 이번 변경만 되돌림", err);
@@ -196,7 +218,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [user, accessToken]
+    [user, accessToken, authFetch]
   );
 
   const addFavorites = useCallback(

@@ -50,7 +50,7 @@ export default function PostCreateScreenContainer() {
   // '여행후기' 칩은 화면을 여행후기 전용 흐름으로 통째로 바꿔서, 쓰던 제목·본문·사진이 그 화면엔 안 쓰임 —
   // 드롭다운이 칩이 되며 잘못 누르기 쉬워짐(17회차 버그 찾기) → 쓴 게 있으면 한 번 묻기
   const changeBoardType = (next: typeof boardType) => {
-    if (next === "review" && (title.trim() || body.trim() || images.length)) {
+    if (next === "review" && !editPost && (title.trim() || body.trim() || images.length)) {
       Alert.alert("여행후기로 바꿀까요?", "여행후기는 다녀온 여행의 리뷰를 모아 올려요. 지금 쓴 글은 쓰이지 않아요.", [
         { text: "그대로 쓰기", style: "cancel" },
         { text: "여행후기로", onPress: () => setBoardType(next) },
@@ -60,8 +60,10 @@ export default function PostCreateScreenContainer() {
     setBoardType(next);
   };
 
-  // "여행후기"는 프리폼 글쓰기 대신 여행 선택 -> 방문 장소 리뷰 모아 게시하는 전용 플로우 사용
-  if (boardType === "review") {
+  // "여행후기"는 프리폼 글쓰기 대신 여행 선택 -> 방문 장소 리뷰 모아 게시하는 전용 플로우 사용.
+  // 수정 중엔 쓰지 않음 — 예전엔 여행이 안 붙은 옛 후기 글을 '수정'하거나 수정 중에 '후기' 칩을 누르면 쓰던 글 대신
+  // 여행후기 작성 화면이 떠서, 게시하면 원래 글은 그대로이고 새 글이 하나 더 생겼음(버그 찾기). 수정은 글 그대로 PATCH
+  if (boardType === "review" && !editPost) {
     return <TripReviewComposeScreen />;
   }
 

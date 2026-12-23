@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import Text from "@/components/ui/Text";
-import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
+import { kit, ListRow, Press, SubTop, type } from "@/components/kit";
 import { colors } from "@/styles";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -21,8 +21,8 @@ const FAQ = [
   { q: "리뷰를 고치거나 지울 수 있나요?", a: "리뷰는 장소마다 한 사람에 하나예요. 쓴 날부터 7일 안에 장소 상세에서 고치거나 지울 수 있어요." },
   { q: "사진 번역·사진 올리기가 안 돼요.", a: "휴대폰 설정 > 애플리케이션 > niru > 권한에서 사진·카메라를 허용해 주세요." },
   { q: "장소 이름이 이상하게 나와요.", a: "장소 한국어 이름을 차례로 고치고 있어요. 이상한 이름을 아래 이메일로 알려 주시면 먼저 고칠게요." },
-  { q: "니루톡에 쓴 글을 고칠 수 있나요?", a: "내가 쓴 글 상세 화면 오른쪽 위 '수정'·'삭제'로 할 수 있어요." },
-  { q: "회원 탈퇴는 어떻게 하나요?", a: "설정 화면 맨 아래 '회원 탈퇴'에서 할 수 있어요. 탈퇴하면 여행과 일정을 다시 볼 수 없어요." },
+  { q: "니루톡에 쓴 글을 고칠 수 있나요?", a: "내 글 상세 화면 오른쪽 위 ⋯ 를 눌러 고치거나 지울 수 있어요." },
+  { q: "회원 탈퇴는 어떻게 하나요?", a: "내 정보 탭 맨 아래 '회원 탈퇴'에서 할 수 있어요. 탈퇴하면 여행과 일정을 다시 볼 수 없어요." },
 ];
 
 export default function SupportScreen() {
@@ -49,7 +49,9 @@ export default function SupportScreen() {
     <View style={styles.screen}>
       <SubTop onBack={() => navigation.goBack()} title="고객센터" background={colors.surface} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Section title="자주 묻는 질문" space="none" style={{ paddingTop: 16 }}>
+        {/* 46회차(design-loop): 구역 제목 t4(굵은 큰 글자) → L2 묶음 라벨 t8 회색(알림 설정·내 정보 '설정'과 같게), 묶음 사이 56 → 32 */}
+        <View style={{ paddingTop: 8 }}>
+          <Text style={[type.t8, styles.label]}>자주 묻는 질문</Text>
           {FAQ.map((f, i) => {
             const on = open === i;
             return (
@@ -62,11 +64,12 @@ export default function SupportScreen() {
               </View>
             );
           })}
-        </Section>
+        </View>
 
-        <Section title="해결이 안 되면" space="chapter">
+        <View style={{ marginTop: 32 }}>
+          <Text style={[type.t8, styles.label]}>해결이 안 되면</Text>
           <ListRow title="이메일로 문의하기" sub={`${SUPPORT_EMAIL} · 앱 버전·기기 정보가 함께 가요`} arrow onPress={mail} />
-        </Section>
+        </View>
       </ScrollView>
     </View>
   );
@@ -76,5 +79,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { paddingBottom: 48 },
   q: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
+  label: { color: kit.text3, paddingHorizontal: kit.gutter, marginBottom: 8 },
   a: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
 });

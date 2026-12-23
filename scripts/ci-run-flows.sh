@@ -17,6 +17,7 @@ hier() {
 }
 
 adb install -r android/app/build/outputs/apk/release/app-release.apk || exit 1
+if echo "${GITHUB_REF_NAME:-}" | grep -q dark-mode; then adb shell cmd uimode night yes; fi
 if echo "${GITHUB_REF_NAME:-}" | grep -q font-scale; then adb shell settings put system font_scale 1.6; fi
 
 maestro test --test-output-dir=shots maestro/flows/ci_smoke.yaml

@@ -18,21 +18,39 @@ appId: com.hwan1218.tripjapan
     timeout: 90000
 - tapOn:
     id: "tab-schedule"
-# 여행이 있으면 지도 위 '여행기록' 알약, 없으면 빈 화면의 '여행기록' 줄 — 둘 다 같은 글자
-- tapOn: "여행기록"
-# 지난 실행이 남긴 여행 정리(휴지통 → 확인 창 '지우기'), 많아야 5개
-- repeat:
-    times: 5
-    while:
-      visible: "여행 지우기"
+# design-loop(실행 50117677687)에서 여기서 멈춤: 여행이 하나도 없으면 빈 화면("어디로 떠날까요?" + 도시 사진)에
+# '여행기록' 줄이 없음(hasTrips일 때만) → 무조건 누르던 tapOn "여행기록"이 실패해 일정 Day 화면을 못 찍었음.
+# 이제: 일정 첫 화면이 그려질 때까지 기다리고(여행 있으면 로고 줄 '여행기록' 아이콘, 없으면 도시 사진 '오사카'),
+# 남은 여행이 있을 때만 여행기록에서 지운 뒤, 빈 화면의 '오사카' 사진으로 바로 날짜 고르기(도시 단계 건너뜀).
+- extendedWaitUntil:
+    visible: "(여행기록|오사카)"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "여행기록"
     commands:
+      - tapOn: "여행기록"
+      # 지난 실행이 남긴 여행 정리(휴지통 → 확인 창 '지우기'), 많아야 5개
+      - repeat:
+          times: 5
+          while:
+            visible: "여행 지우기"
+          commands:
+            - tapOn:
+                text: "여행 지우기"
+                index: 0
+            - tapOn: "지우기"
+            - waitForAnimationToEnd:
+                timeout: 5000
+      # 첫 화면(이제 여행 없음 → 빈 화면)으로
       - tapOn:
-          text: "여행 지우기"
-          index: 0
-      - tapOn: "지우기"
-      - waitForAnimationToEnd:
-          timeout: 5000
-- tapOn: "새 여행 만들기"
+          id: "tab-schedule"
+      - tapOn:
+          id: "tab-schedule"
+- extendedWaitUntil:
+    visible: "오사카"
+    timeout: 30000
 - tapOn: "오사카"
 - takeScreenshot: ci_t1_trip_dates
 # 날짜: '오늘'을 두 번 눌러 당일치기. 숫자("29")로 찾으면 달력 앞줄에 보이는 지난달 29일(선택 불가)을 눌러서
@@ -41,12 +59,14 @@ appId: com.hwan1218.tripjapan
 - tapOn: "오늘 .*"
 - tapOn: "오늘 .*"
 - takeScreenshot: ci_t2_trip_dates_picked
-- tapOn: "여행 만들기"
+# 2026-12-17 와이어프레임 ⑥: 버튼 글자가 '여행 만들기' → '완료'로 바뀜. 글자는 또 바뀔 수 있어 testID로 누름(AddTripModal)
+- tapOn:
+    id: "trip-create-submit"
 # 그래도 시스템 권한 창이 뜨면 허용(에뮬레이터 언어에 따라 영어·한국어)
 - tapOn:
     text: "(?i)(while using the app|앱 사용 중에만 허용|allow)"
     optional: true
-# 만든 뒤엔 일정 탭 첫 화면(지도 + 아래 시트). 지도 위 '여행기록' 알약이 보이면 다 그려진 것
+# 만든 뒤엔 일정 탭 첫 화면(로고 줄 → 제목 → Day 칩 → 작은 지도 → 목록). '여행기록' 아이콘이 보이면 다 그려진 것
 - extendedWaitUntil:
     visible: "여행기록"
     timeout: 30000
@@ -54,12 +74,90 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_t3_schedule
+# 38회차: 여행이 있을 때의 '오늘' 탭(와이어프레임 ① 여행 카드)을 한 번도 못 찍었음(ci_smoke 홈은 여행 없음, 끝에 여행을 지움)
+# → 여행을 만든 직후 오늘 탭을 찍고 일정 탭으로 돌아옴. 실패해도 흐름이 안 멈추게 optional
 - tapOn:
-    text: ".*장소 추가.*" # "이 날 장소 추가" — Maestro 글자 찾기는 전체 일치라 앞뒤 .*
+    id: "tab-home"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t3c_home_trip
+# 2026-12-18: 여행 경보 화면이 '내 여행 도시가 경보 내용에 나오는지' 한 줄을 보여주는데(ba139ba)
+# ci_d03_travel_alert는 여행이 없을 때 찍혀서 그 줄을 한 번도 못 봤음 → 여행이 있는 지금 홈에서 열어 찍고 홈으로 돌아옴.
+# ci_deep과 같은 글자로 찾음. 로딩이 끝나면 '위급할 때' 칸이 보임. 실패해도 흐름이 안 멈추게 optional
+- scrollUntilVisible: # 홈에 여행 카드가 있으면 도구 둘째 줄이 화면 밖(8회차)
+    element:
+      text: "여행 경보"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "여행 경보"
+    optional: true
+- extendedWaitUntil:
+    visible: "위급할 때"
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ci_t3d_travel_alert_trip
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "tab-schedule"
+- extendedWaitUntil:
+    visible: "여행기록"
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: ".*장소 추가.*" # "+ 장소 추가" — Maestro 글자 찾기는 전체 일치라 앞뒤 .*
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ci_t4_trip_edit
+# 2026-12-17: ci_t3_schedule은 장소 0개라 Day 화면(시간 열 + 장소명 + 이동 구간)을 못 봤음 → 편집 화면에서 장소 2개를 넣고
+# 일정 탭 첫 화면을 ci_t3b_schedule_items로 찍음. 검색 결과는 서버(Render 콜드스타트) 응답이라 최대 30초 기다림.
+# 빈 목록 줄을 누르면 검색창 포커스 → 추천 칩 '라멘'(한글 inputText는 안드로이드에서 불안정) → 결과 줄 [추가](testID place-add-btn).
+# 첫 줄을 추가하면 '추가됨'으로 바뀌어 다음 index 0이 두 번째 줄. 실패해도 흐름이 멈추지 않게 optional.
+- runFlow:
+    optional: true
+    when:
+      visible: "첫 장소를 검색해서 추가해보세요"
+    commands:
+      - tapOn: "첫 장소를 검색해서 추가해보세요"
+      - tapOn: "라멘"
+      - extendedWaitUntil:
+          visible:
+            id: "place-add-btn"
+          timeout: 30000
+      - tapOn:
+          id: "place-add-btn"
+          index: 0
+      - extendedWaitUntil:
+          visible: "추가됨"
+          timeout: 15000
+      - tapOn:
+          id: "place-add-btn"
+          index: 0
+      - waitForAnimationToEnd:
+          timeout: 5000
+      # 검색 화면의 '완료'는 검색만 닫음 → 한 번 더 눌러 편집 화면을 나감
+      - tapOn: "완료"
+      - tapOn: "완료"
+      - tapOn:
+          id: "tab-schedule"
+      - tapOn:
+          id: "tab-schedule"
+      - extendedWaitUntil:
+          visible: "여행기록"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - takeScreenshot: ci_t3b_schedule_items
+# 위 단계가 중간에 멈췄으면 아직 편집(검색) 화면일 수 있음 → '완료'를 최대 두 번(검색 닫기 + 편집 나가기)
+- tapOn:
+    text: "완료"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 # 일정 편집 화면은 탭 바를 숨김(MainTabNavigator HIDE_TABBAR) → '완료'로 먼저 나옴(9회차 실행 46999801799에서 여기서 멈춤)
 - tapOn:
     text: "완료"

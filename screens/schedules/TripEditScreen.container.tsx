@@ -78,6 +78,14 @@ export default function TripEditScreenContainer() {
     resolvePlace,
   } = usePlaceSearch(activeTrip?.city);
 
+  // 장소 선택 번호. 결과 줄을 눌러 좌표를 받아오는 동안(구글 상세·DB 상세, 느리면 몇 초) 다른 줄·지도·POI를 누르거나
+  // 검색을 지우면, 늦게 온 앞 응답이 새 선택을 덮고 지도를 엉뚱한 곳으로 옮겼음. 화면을 나간 뒤 실패 Alert가 다른 화면에 뜨기도 함
+  // → 선택이 바뀔 때마다 번호를 올리고, 응답이 왔을 때 번호가 그대로일 때만 반영
+  const selectSeq = useRef(0);
+  useEffect(() => () => {
+    selectSeq.current++;
+  }, []);
+
   const handleSearch = () => {
     if (query.length >= 2) searchPlaces(query, { immediate: true });
   };
@@ -134,6 +142,7 @@ export default function TripEditScreenContainer() {
 
   const handleChangeQuery = (text: string) => {
     setQuery(text);
+    selectSeq.current++;
     setSelectedPlace(null);
     if (text.length >= 2) {
       searchPlaces(text);
@@ -148,8 +157,10 @@ export default function TripEditScreenContainer() {
   const handleSelectPlace = async (picked: Place) => {
     // DB 장소인데 좌표가 비어 있으면 상세에서 채움 — 예전엔 미리 보기 길만 보충이 없어서
     // animateToRegion에 null이 들어갔음(2026-12-02 코드 리뷰). 못 채우면 선택 안 함
+    const my = ++selectSeq.current;
     const resolved = await resolvePlace(picked);
     const place = resolved ? ((await fillCoords(resolved)) as Place) : null;
+    if (my !== selectSeq.current) return;
     if (!place || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
       Alert.alert("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
       return;
@@ -178,8 +189,23 @@ export default function TripEditScreenContainer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayMissing]);
 
+  // 추가 요청 중인지 바로 아는 표시. 버튼의 disabled(addingPlace·addingId 상태)는 다음 렌더부터라 '추가'를 빠르게 두 번
+  // 누르면 같은 장소가 일정에 두 번 들어갔음. 목록 바로 추가는 좌표 받아오는 동안(resolvePlace) 아직 addingPlace도 안 켜져 더 쉬웠음
+  const addingRef = useRef(false);
+  const exclusive = async (run: () => Promise<boolean>): Promise<boolean> => {
+    if (addingRef.current) return false;
+    addingRef.current = true;
+    try {
+      return await run();
+    } finally {
+      addingRef.current = false;
+    }
+  };
+
   // 성공 여부를 돌려줌 — 시안 E가 성공한 줄에만 "추가됨"을 표시
-  const handleAddPlace = async (target: Place | QuickPlace | null = selectedPlace, time: string | null = null): Promise<boolean> => {
+  const handleAddPlace = (target: Place | QuickPlace | null = selectedPlace, time: string | null = null): Promise<boolean> =>
+    exclusive(() => addPlace(target, time));
+  const addPlace = async (target: Place | QuickPlace | null, time: string | null): Promise<boolean> => {
     const place = target; // 기본은 선택된 장소, 시안 D·E는 목록에서 바로 넘김
     if (!place || !currentDay || dayMissing) return false;
     setAddingPlace(true);
@@ -208,11 +234,18 @@ export default function TripEditScreenContainer() {
     }
   };
 
+  // 지우는 중인 일정 id. 잠든 서버면 삭제 응답이 30초+ 걸리는데 그동안 줄이 그대로라 ⋯ → 삭제를 또 누르면
+  // 같은 DELETE가 두 번 나갔고, 늦게 끝난 쪽이 404라 이미 지워졌는데도 '삭제에 실패했어요'가 떴음(55회차 코드 점검)
+  const deletingIds = useRef(new Set<number>());
   const handleDelete = async (scheduleId: number) => {
+    if (deletingIds.current.has(scheduleId)) return;
+    deletingIds.current.add(scheduleId);
     try {
       await deleteSchedule(scheduleId);
     } catch {
       Alert.alert("오류", "일정 삭제에 실패했어요.");
+    } finally {
+      deletingIds.current.delete(scheduleId);
     }
   };
 
@@ -225,6 +258,7 @@ export default function TripEditScreenContainer() {
   // 시안 C: 지도에 보이는 장소 아이콘(POI)을 누르면 그 장소를 바로 선택 — A는 길게 눌러야 하고 아이콘에서 조금만
   // 벗어나도 근처 다른 곳("교토시", 옆 가게)이 잡혔음(2026-10-08 실기기)
   const handlePoiClick = (poi: { coordinate: { latitude: number; longitude: number }; name: string; placeId: string }) => {
+    selectSeq.current++;
     setQuery("");
     clearResults();
     const id = `poi-${poi.placeId}`;
@@ -243,6 +277,7 @@ export default function TripEditScreenContainer() {
 
   // 지도를 눌러 그 위치를 바로 일정으로 추가. 길게 눌러야 하는 건 알아채기 어려웠음(2026-11-07 사용자)
   const handleMapPress = (coordinate: { latitude: number; longitude: number }) => {
+    selectSeq.current++;
     setQuery("");
     clearResults();
     setSelectedPlace({
@@ -268,7 +303,7 @@ export default function TripEditScreenContainer() {
   };
 
   // 목록에서 바로 추가(시안 D·E): 구글 자동완성은 좌표를 받아오고, DB 장소인데 좌표가 비었으면 상세에서 보충
-  const quickAdd = async (input: Place | QuickPlace): Promise<boolean> => {
+  const quickAdd = (input: Place | QuickPlace): Promise<boolean> => exclusive(async () => {
     let p: Place | QuickPlace = input;
     if (typeof p.id === "string" && p.id.startsWith("gpred-")) {
       const resolved = await resolvePlace(p as Place);
@@ -278,8 +313,8 @@ export default function TripEditScreenContainer() {
       }
       p = resolved;
     }
-    return handleAddPlace(await fillCoords(p));
-  };
+    return addPlace(await fillCoords(p), null);
+  });
 
   const viewProps = {
     schedulesByDay,
@@ -291,6 +326,7 @@ export default function TripEditScreenContainer() {
     selectedPlace,
     onSelectPlace: handleSelectPlace,
     onClearSearch: () => {
+      selectSeq.current++;
       setSelectedPlace(null);
       setQuery("");
       clearResults();

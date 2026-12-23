@@ -158,6 +158,9 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
       const offset = reset ? 0 : offsetRef.current;
 
       if (reset) {
+        // 더 받는 중에 카테고리·검색어가 바뀌면 그 응답은 아래 requestId 검사로 버려지는데, 버려지는 쪽이 setLoadingMore(false)를
+        // 못 불러 loadingMore가 true로 남았음 → loadMore가 영영 막혀 무한 스크롤이 멈췄음. 새로 받기 시작할 때 풀어 둠
+        setLoadingMore(false);
         const key = cacheKey(selectedCategory, query, region);
         const show = (hit: { places: Place[]; apiCount: number }) => {
           setPlaces(hit.places);

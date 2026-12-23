@@ -38,29 +38,42 @@ function save() {
   }, SAVE_DELAY_MS);
 }
 
+// 받는 중인 글자 — 요청을 끊지 않게 바꾼 뒤(26차) 잠든 서버에서 검색을 거듭하면 같은 글자로 번역 요청이 여러 개 떠 있었음(27차 검토)
+const inflight = new Set<string>();
+
 export async function translateJapanese(texts: string[]): Promise<void> {
   await load();
-  const todo = [...new Set(texts.filter((x) => hasJapanese(x) && !cache.has(x)))];
+  const todo = [...new Set(texts.filter((x) => hasJapanese(x) && !cache.has(x) && !inflight.has(x)))];
   if (!todo.length) return;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  todo.forEach((x) => inflight.add(x));
+  // 2.5초만 기다리되 요청은 끊지 않음 — 예전엔 시간이 지나면 요청을 abort해서, 잠든 서버(30~60초)에선 늘
+  // 번역을 버렸고 같은 장소를 다시 찾아도 또 처음부터 기다렸음(25차 버그 찾기). 이제 늦게 온 번역도 기기 저장에
+  // 넣어 다음 검색·선택부터는 바로 한국어. (이미 일정에 들어간 빈 주소를 다시 채우는 건 아직 없음 — code-review.md)
+  const request = fetch(`${ENV.API_BASE_URL}/translate/batch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texts: todo }),
+  })
+    .then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.json();
+      (body.texts as string[]).forEach((x, i) => {
+        if (body.translations?.[i]) cache.set(x, { ko: body.translations[i], at: Date.now() });
+      });
+      save();
+    })
+    .catch(() => {
+      // 번역 실패 시 호출부가 원문 대신 빈 값·기본 문구를 씀
+    })
+    .finally(() => todo.forEach((x) => inflight.delete(x)));
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, TIMEOUT_MS);
+  });
   try {
-    const res = await fetch(`${ENV.API_BASE_URL}/translate/batch`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texts: todo }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) return;
-    const body = await res.json();
-    (body.texts as string[]).forEach((x, i) => {
-      if (body.translations?.[i]) cache.set(x, { ko: body.translations[i], at: Date.now() });
-    });
-    save();
-  } catch {
-    // 번역 실패 시 호출부가 원문 대신 빈 값·기본 문구를 씀
+    await Promise.race([request, timeout]);
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 }
 

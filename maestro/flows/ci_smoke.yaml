@@ -25,7 +25,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    id: "tab-talk" # 시안 D: 둘러보기 [여행자 이야기] 칸
+    id: "tab-talk" # 시안 B: 타비톡 탭
 - takeScreenshot: ci_04_talk
 - tapOn:
     id: "tab-search"
@@ -82,6 +82,12 @@ appId: com.hwan1218.tripjapan
     text: "프로필 편집"
     optional: true
 - takeScreenshot: ci_10_profile_edit
+# 프로필 고치기는 탭 바를 숨김(⑲, 2026-12-21) → 열려 있으면 뒤로 나와서 탭을 누름
+- runFlow:
+    when:
+      visible: "니루톡에 이렇게 보여요"
+    commands:
+      - back
 - tapOn:
     id: "tab-home"
 # 날씨 칸을 못 찾았을 때 back을 누르면 홈에서 앱이 꺼져 다음 tab-search가 실패했음
@@ -106,7 +112,7 @@ appId: com.hwan1218.tripjapan
 - tapOn:
     id: "tab-search"
 - tapOn:
-    text: "애니성지"
+    text: "애니 ?성지" # 2026-12-17 허브 와이어프레임: 타일 → 칩 '애니 성지'
     optional: true
 - takeScreenshot: ci_12_anime_list
 - back

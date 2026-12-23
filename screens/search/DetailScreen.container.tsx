@@ -15,9 +15,10 @@ import { useMyLocation } from "@/hooks/useMyLocation";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
 import { distanceKm } from "@/domain/geo";
 import { useTrip } from "@/contexts/TripContext";
-import { getTripPhase } from "@/domain/tripPhase";
+import { getTripPhase, localDay } from "@/domain/tripPhase";
 import { addRecentPlace } from "@/hooks/useRecentPlaces";
 import { errorText } from "@/utils/korean";
+import { authFetch } from "@/utils/authFetch";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
 // 5km가 넘으면 도보는 의미가 없고, 구글 경로 API는 일본 대중교통을 주지 않아(ZERO_RESULTS) 그때만 구글 지도로 넘김
@@ -63,7 +64,7 @@ export default function DetailScreenContainer() {
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, refreshAccessToken } = useAuth();
 
   const favorited = !isYoutuberPlace && typeof placeId === "number" && isFavorite(placeId);
 
@@ -124,10 +125,15 @@ export default function DetailScreenContainer() {
         style: "destructive",
         onPress: async () => {
           try {
-            const res = await fetch(`${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${accessToken}` },
-            });
+            // 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch). 예전엔 토큰 하나로 그냥 보내서, 며칠 만에 연 앱에서
+            // 백그라운드 갱신이 끝나기 전에 지우면 "유효하지 않거나 만료된 토큰" 실패만 뜨고 다시 해도 같았음
+            // (리뷰 쓰기 useReviewWrite는 이미 이렇게 함, 2026-12-20 버그 찾기 13차)
+            const res = await authFetch(
+              `${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}`,
+              { method: "DELETE" },
+              { token: accessToken },
+              refreshAccessToken,
+            );
             if (!res.ok) {
               const body = await res.json().catch(() => null);
               throw new Error(body?.message);
@@ -145,11 +151,12 @@ export default function DetailScreenContainer() {
   const handleReportReview = (reviewId: number) => {
     const submitReport = async (reason: string) => {
       try {
-        const res = await fetch(`${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}/report`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-          body: JSON.stringify({ reason }),
-        });
+        const res = await authFetch(
+          `${ENV.API_BASE_URL}/places/${placeId}/reviews/${reviewId}/report`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) },
+          { token: accessToken },
+          refreshAccessToken,
+        );
         if (!res.ok) {
           const body = await res.json().catch(() => null);
           throw new Error(body?.message);
@@ -171,8 +178,9 @@ export default function DetailScreenContainer() {
 
   // 일정에 담기(정보 구조 공통, 2026-12-03 사용자 #50·#51): 둘러보는 쪽 어디에도 "내 여행으로" 출구가 없었음.
   // 다녀오기 전 여행(PRE·ONGOING)이 있고 좌표가 있는 장소면 주 버튼이 담기, 리뷰 쓰기는 리뷰 구역 글자 버튼으로
-  const { activeTrip, tripDays, schedules, addSchedule } = useTrip();
+  const { activeTrip, tripDays, schedules, addSchedule, tripsState, activeTripState } = useTrip();
   const canPlan = !!activeTrip && getTripPhase(activeTrip).status !== "POST" && !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
+  const plannable = !!place && place.latitude != null && place.longitude != null && !isInfoPlace;
   const placeName = place?.name_ko || place?.name || "";
   const inDay = canPlan ? tripDays.findIndex((d) => schedules.some((x) => x.trip_day_id === d.id && ((typeof place?.id === "number" && x.place_id === (place.id as any)) || x.place_name === placeName))) : -1;
   // 이미 담긴 날을 다시 누르거나 요청 중 연타하면 같은 일정이 두 번 들어갔음(17회차 버그 찾기) → 담긴 날·요청 중엔 무시
@@ -200,9 +208,22 @@ export default function DetailScreenContainer() {
 
   return (
     <DetailView
-      planDays={canPlan ? tripDays.map((d, i) => { const x = new Date(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
+      planDays={canPlan ? tripDays.map((d, i) => { const x = localDay(d.date); return `${i + 1}일차 · ${x.getMonth() + 1}.${x.getDate()}`; }) : null}
       plannedDay={inDay}
       onAddToDay={canPlan ? addToDay : undefined}
+      // 담을 수 있는 장소인데 다녀오기 전 여행이 없으면 — 담을 날이 없어 일정 탭(여행 만들기)으로 보냄.
+      // 예전엔 이때 주 버튼이 리뷰 쓰기로 바뀌어 "이 장소를 내 여행에"라는 출구가 사라졌음
+      // 여행 목록을 받는 중(서버 콜드스타트 30~60초)엔 activeTrip이 아직 null이라 여행이 있어도 "먼저 만들라"가 떴음(2026-12-20 버그 찾기)
+      // 목록은 받았는데 보여줄 여행 상세(/trips/:id/full)를 받는 중일 때도 activeTrip이 null — 처음 로그인(저장본 없음)하면
+      // 목록 응답 뒤 상세가 올 때까지 여행이 있어도 '먼저 만들라'며 일정 탭으로 보냈음(17차 버그 찾기) → 상세 받는 중도 기다림
+      onGoPlan={
+        !canPlan && plannable && tripsState.status !== "loading" && activeTripState.status !== "loading"
+          ? () => {
+              showToast("여행을 먼저 만들면 일정에 담을 수 있어요", "info");
+              navigation.getParent()?.navigate("일정" as never);
+            }
+          : undefined
+      }
       walk={walk}
       me={km !== null && km <= 300 ? me : null}
       // 300km 넘으면(일본 밖, 여행 준비 중) 거리는 의미가 없어 숨김

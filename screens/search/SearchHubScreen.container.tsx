@@ -1,0 +1,85 @@
+import React, { useEffect } from "react";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { CITY_META, DEFAULT_CITY, type TripCity } from "@/constants/cities";
+import { useFavorites } from "@/contexts/FavoritesContext";
+import { useTrip } from "@/contexts/TripContext";
+import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
+import { fmtTripRange } from "@/screens/home/homeShared";
+import SearchHubScreenView, { type HubTile } from "./SearchHubScreen.view";
+
+type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
+type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
+
+// 와이어프레임 v1「② 둘러보기 허브(L1)」(2026-12-17): 1 내 도시 사진 → 2 종류 칸 → 3 저장한 곳.
+// 예전 허브의 검색 알약·최근 본 곳·다른 도시 격자는 와이어프레임에 없어 뺌 — 검색은 상단 오른쪽 아이콘 하나로.
+// 종류 칸(와이어프레임 메모 2026-12-19): 예전엔 장소 종류 4칸 + 따로 가는 화면(애니 성지·코인락커·충전·편의점)은 칩 한 줄로
+// 모양을 갈랐는데, 사용자 판단 "조금 다르긴 해도 이렇게까지 나눌 필요는 없다" → 8개 전부 같은 칸, 4열×2줄 한 격자.
+// 가는 곳은 그대로: 장소 종류는 CategoryScreen, 나머지는 각자 화면(편의점은 준비 중 화면).
+// 코인락커·충전은 한 화면(FacilityScreen)이라 칸도 하나 — 7칸이 되지만 '더보기'로 갈 마땅한 화면이 없어 4+3으로 둠.
+const TILES: HubTile[] = [
+  { key: "attraction", label: "관광" },
+  { key: "restaurant", label: "맛집" },
+  { key: "cafe", label: "카페" },
+  { key: "shopping", label: "쇼핑" },
+  { key: "anime", label: "애니 성지" },
+  { key: "facility", label: "코인락커·충전" },
+  { key: "conbini", label: "편의점" },
+];
+const LINK_KEYS = new Set(["anime", "facility", "conbini"]);
+
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const dx = (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180);
+  const dy = (a.lat - b.lat) * 111;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+export default function SearchHubScreenContainer() {
+  const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteProps>();
+  const { favorites } = useFavorites();
+  const { activeTrip } = useTrip();
+  // 여행이 없으면 기본(인기) 도시 사진 + 이름만 — "어디로 가볼까요?" 같은 질문 문구는 두지 않음(와이어프레임)
+  const myCity = (activeTrip?.city as TripCity | undefined) ?? undefined;
+  const city: TripCity = myCity && CITY_META[myCity] ? myCity : DEFAULT_CITY;
+  const meta = CITY_META[city];
+
+  // 저장한 곳: 내 도시 것 먼저(좌표 없는 것은 뒤). 여행이 없으면 저장한 순서 그대로
+  const favs = myCity
+    ? [...favorites].sort((a, b) => {
+        const d = (f: typeof a) => (f.latitude != null && f.longitude != null ? km({ lat: f.latitude, lng: f.longitude }, meta.center) : 1e9);
+        return d(a) - d(b);
+      })
+    : favorites;
+
+  // 다른 탭에서 검색어를 들고 들어오면 허브를 거치지 않고 바로 검색 결과로
+  useEffect(() => {
+    const q = route.params?.query?.trim();
+    // 넘긴 뒤 query 파라미터를 지움 — 예전엔 ref를 true로 한 번 세우고 끝이라, 같은 세션에서 두 번째로
+    // 넘어온 검색어는 결과로 안 가고 허브에 머물렀음(버그 찾기 3차). 지우면 돌아와도 다시 넘기지 않음
+    if (q) {
+      navigation.setParams({ query: undefined });
+      navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", initialQuery: q });
+    }
+  }, [route.params?.query, navigation]);
+
+  return (
+    <SearchHubScreenView
+      cityName={meta.label.ko}
+      cityImage={meta.image}
+      tripDates={myCity && activeTrip ? fmtTripRange(activeTrip) : null}
+      tiles={TILES}
+      favorites={favs}
+      onSearch={() => navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true })}
+      onCity={() => navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: meta.label.ko, region: city })}
+      onTile={(t) => {
+        if (!LINK_KEYS.has(t.key)) return navigation.navigate("CategoryScreen", { categoryKey: t.key, categoryLabel: t.label });
+        if (t.key === "anime") return navigation.navigate("AnimePilgrimageList");
+        if (t.key === "facility") return navigation.navigate("FacilityScreen");
+        navigation.navigate("ConbiniScreen");
+      }}
+      onFavorites={() => navigation.navigate("FavoritesScreen")}
+      onPlace={(id) => navigation.navigate("DetailScreen", { placeId: id })}
+    />
+  );
+}

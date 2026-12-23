@@ -5,8 +5,10 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as Location from "expo-location";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { useTrip } from "@/contexts/TripContext";
+import { useFavorites } from "@/contexts/FavoritesContext";
+import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { MapCenter, useFacilities, useFacilityKinds } from "./hooks/useFacilities";
+import { MapCenter, useFacilities, useFacilityKinds, type Facility } from "./hooks/useFacilities";
 import FacilityScreenView from "./FacilityScreen.view";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FacilityScreen">;
@@ -25,6 +27,8 @@ export default function FacilityScreenContainer() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SearchStackParamList, "FacilityScreen">>();
   const { activeTrip } = useTrip();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { showToast } = useToast();
   // 종류 목록을 못 받으면(서버 깨는 중) 예전엔 '이 근처에는 없어요'만 뜨고 다시 시도가 없었음 → 오류·다시 시도로 넘김(2026-12-04 25회차)
   const { data: kinds, error: kindsError, refresh: refreshKinds } = useFacilityKinds();
   const mapRef = useRef<MapView>(null);
@@ -32,7 +36,9 @@ export default function FacilityScreenContainer() {
   const [picked, setPicked] = useState<string | null>(route.params?.kind ?? null);
   const kind = kinds?.find((k) => k.key === picked) ?? kinds?.[0] ?? null;
 
-  const startCity = (activeTrip?.city ?? "Tokyo") as TripCity;
+  // 서버는 여행 도시 값을 검사하지 않음 — 표(CITY_META)에 없는 도시면 아래 center에서 화면이 죽어서 허브·카테고리처럼 도쿄로(29차 버그 찾기)
+  const tripCity = activeTrip?.city as TripCity | undefined;
+  const startCity: TripCity = tripCity && CITY_META[tripCity] ? tripCity : "Tokyo";
   const [city, setCity] = useState<TripCity | null>(startCity);
   const [initialRegion] = useState(() => toRegion(CITY_META[startCity].center.lat, CITY_META[startCity].center.lng));
   const [center, setCenter] = useState<MapCenter>({ lat: initialRegion.latitude, lng: initialRegion.longitude, radius: radiusOf(initialRegion) });
@@ -48,31 +54,43 @@ export default function FacilityScreenContainer() {
     retry();
   }, [kinds, refreshKinds, retry]);
 
+  // 위치를 받는 사이(Balanced는 몇 초 걸림) 도시 칩을 누르거나 지도를 끌었으면, 늦게 온 위치가 지도를 내 위치로
+  // 다시 끌고 가고 고른 도시 칩도 꺼 버렸음 → 손댄 뒤면 거리 기준(me)만 두고 지도·칩은 그대로
+  const touched = useRef(false);
   useEffect(() => {
+    let alive = true;
     (async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== "granted") return;
         const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         const { latitude, longitude } = loc.coords;
-        if (!inJapan(latitude, longitude)) return;
-        setCity(null);
+        if (!alive || !inJapan(latitude, longitude)) return;
         setMe({ latitude, longitude });
+        if (touched.current) return;
+        setCity(null);
         mapRef.current?.animateToRegion(toRegion(latitude, longitude), 300);
       } catch {
         // 위치를 못 받으면 도시 중심 그대로
       }
     })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const handlePressCity = useCallback((c: TripCity) => {
+  const handlePressCity = useCallback((c: TripCity, auto?: boolean) => {
+    if (!auto) touched.current = true;
     setCity(c);
     setSelected(null);
     mapRef.current?.animateToRegion(toRegion(CITY_META[c].center.lat, CITY_META[c].center.lng), 300);
   }, []);
 
   const handleRegionChange = useCallback((r: Region, details?: { isGesture?: boolean }) => {
-    if (details?.isGesture) setCity(null);
+    if (details?.isGesture) {
+      touched.current = true;
+      setCity(null);
+    }
     setRegion(r);
     setCenter((prev) => {
       const radius = radiusOf(r);
@@ -85,13 +103,27 @@ export default function FacilityScreenContainer() {
   // 이 종류의 데이터가 없는 도시면 있는 도시로 이동(오키나와 여행이어도 빈 지도를 보여주지 않음)
   useEffect(() => {
     const cities = kind?.cities;
-    if (cities?.length && city && !cities.includes(city)) handlePressCity(cities[0]);
+    if (cities?.length && city && !cities.includes(city)) handlePressCity(cities[0], true);
   }, [kind, city, handlePressCity]);
 
   // initialRegion은 지도 크기가 정해지기 전에 적용되면 무시돼 훨씬 넓게 뜸(실기기) — 준비되면 다시 맞춤
   const handleMapReady = useCallback(() => {
     mapRef.current?.animateToRegion(initialRegion, 0);
   }, [initialRegion]);
+
+  // 예전엔 view가 useFavorites를 직접 쓰고 실패를 .catch(() => {})로 삼켜서, 서버 저장이 실패하면 하트만 조용히 되돌아갔음
+  // (눌렀는데 안 눌린 것처럼 보임) → 컨테이너로 옮기고 장소 상세처럼 실패 토스트
+  const handleToggleFavorite = (item: Facility) => {
+    toggleFavorite({
+      id: item.id,
+      name: item.name_ko || item.name,
+      address: item.address,
+      thumbnail_url: "",
+      latitude: item.latitude,
+      longitude: item.longitude,
+      category: kind?.key ?? null,
+    }).catch(() => showToast("즐겨찾기 저장에 실패했어요. 다시 시도해주세요.", "error"));
+  };
 
   return (
     <FacilityScreenView
@@ -111,12 +143,14 @@ export default function FacilityScreenContainer() {
         setPicked(k);
         setSelected(null);
       }}
-      onSelectCity={handlePressCity}
+      onSelectCity={(c) => handlePressCity(c)}
       onSelectPin={setSelected}
       onMapReady={handleMapReady}
       onRegionChange={handleRegionChange}
       onRetry={retryAll}
       onPressItem={(id) => navigation.navigate("DetailScreen", { placeId: id })}
+      isFavorite={isFavorite}
+      onToggleFavorite={handleToggleFavorite}
     />
   );
 }
