@@ -21,16 +21,21 @@ type Props = {
 
 // 둘러보기 첫 화면 지역 고르기(2026-12-23 사용자 "세련된 인디케이터방식으로 지역을 선택할 수 있게").
 // 예전엔 도쿄(또는 여행 도시) 사진 한 장뿐이라 여행이 없으면 다른 지역으로 갈 길이 없었음.
-// 가로로 넘기는 도시 사진 + 점 인디케이터(지금 칸은 길쭉한 막대). 다음 카드 끝이 살짝 보여 넘길 수 있다는 게 읽히게.
+// 가로로 넘기는 도시 사진 + 인디케이터. 다음 카드 끝이 살짝 보여 넘길 수 있다는 게 읽히게.
 // 점도 누를 수 있음 — 16곳을 하나씩 넘기지 않고 바로 건너뛰려고.
 // 인디케이터는 사진 안 왼쪽 아래, 도시 이름 바로 밑(#332 반려: 사진 아래에 따로 있던 점 줄 → "이미지 위에(안에)넣는게 더 좋을것 같아").
 // 점은 카드와 같이 움직이지 않고 지금 칸 위에 고정 — 넘기는 동안에도 같은 자리에서 막대만 옮겨 감.
 // 사진 전체를 어둡게 하던 받침 → 아래쪽만 어두워지는 그라데이션(위쪽 사진은 그대로 밝게)
+// 점 → 사진 아래 폭 전체를 채우는 마디 막대(#332 두 번째 반려: 점이 왼쪽에만 모여 "우하단이 비어서 균형이 안맞아보여").
+// 마디마다 flex:1이라 도시 수가 바뀌어도 폭을 꽉 채움. 마디 사이 틈도 눌리게 틈만큼 좌우 패딩으로 누름 영역을 이어 붙임.
 const CARD_H = 200;
 const PEEK = spacing.xl; // 다음 카드가 보이는 폭
 const GAP = spacing.sm;
-const DOT = 6;
-const DOT_ON = 18;
+const BAR = 4; // 마디 막대 두께
+const BAR_GAP = spacing.xs + spacing.xxs; // 마디 사이 6
+const BAR_BOTTOM = spacing.lg; // 사진 아래 끝에서 막대까지
+const HIT_PAD = spacing.md; // 막대 위아래 누름 여백(+hitSlop으로 44 이상)
+const HIT_SLOP = (44 - BAR - HIT_PAD * 2) / 2;
 const SCRIM_MAX = 0.55; // 아래 끝 어둡기 — 밝은 하늘·눈 사진(삿포로)에서도 흰 이름·점이 읽히게
 
 export default function CityPager({ cities, index, onChange, onPress, active = true }: Props) {
@@ -109,17 +114,22 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
         ))}
       </ScrollView>
 
-      <View style={[s.dots, { left: kit.gutter + spacing.lg, maxWidth: Math.max(0, cardW - spacing.lg * 2) }]} pointerEvents="box-none" accessibilityRole="tablist">
+      <View
+        style={[s.bar, { left: kit.gutter + spacing.lg - BAR_GAP / 2, width: Math.max(0, cardW - spacing.lg * 2 + BAR_GAP) }]}
+        pointerEvents="box-none"
+        accessibilityRole="tablist"
+      >
         {cities.map((c, i) => (
           <Pressable
             key={c.key}
             onPress={() => onChange(i)}
-            hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }}
+            hitSlop={{ top: HIT_SLOP, bottom: HIT_SLOP }}
+            style={s.segHit}
             accessibilityRole="tab"
             accessibilityLabel={c.name}
             accessibilityState={{ selected: i === index }}
           >
-            <View style={[s.dot, i === index && s.dotOn]} />
+            <View style={[s.seg, i === index && s.segOn]} />
           </Pressable>
         ))}
       </View>
@@ -130,10 +140,11 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
 const s = StyleSheet.create({
   card: { height: CARD_H, borderRadius: corner.card, overflow: "hidden", backgroundColor: ui.tint, justifyContent: "flex-end" },
   fill: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  // 아래 여백 = 점 줄 자리(점은 바깥 View에 고정으로 얹음)
-  cardText: { padding: spacing.lg, paddingBottom: spacing.lg + DOT + spacing.md, gap: spacing.xxs },
+  // 아래 여백 = 마디 막대 자리(막대는 바깥 View에 고정으로 얹음)
+  cardText: { padding: spacing.lg, paddingBottom: BAR_BOTTOM + BAR + spacing.md, gap: spacing.xxs },
   onPhoto: { color: colors.textInverse },
-  dots: { position: "absolute", top: CARD_H - spacing.lg - DOT, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs + spacing.xxs },
-  dot: { width: DOT, height: DOT, borderRadius: corner.full, backgroundColor: colors.onPhotoMuted },
-  dotOn: { width: DOT_ON, backgroundColor: colors.textInverse },
+  bar: { position: "absolute", top: CARD_H - BAR_BOTTOM - BAR - HIT_PAD, flexDirection: "row" },
+  segHit: { flex: 1, paddingVertical: HIT_PAD, paddingHorizontal: BAR_GAP / 2 },
+  seg: { height: BAR, borderRadius: corner.full, backgroundColor: colors.onPhotoMuted },
+  segOn: { backgroundColor: colors.textInverse },
 });
