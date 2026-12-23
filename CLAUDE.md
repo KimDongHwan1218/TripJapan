@@ -25,6 +25,7 @@
 | 장소 목록 순서(추천·정렬 알고리즘: 베이즈 별점·체인 중복·여행 맥락) | [docs/research/ranking.md](docs/research/ranking.md) | 2026-12-23 조사, 1단계는 서버 autopilot/ranking-v1 |
 | 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
 | 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |
+| 편의점 탭 데이터 출처(3사 신상품·콜라보·한국인 꿀템, 저작권) | [docs/research/konbini-data.md](docs/research/konbini-data.md) | 2026-12-23 조사, DB 적재 없음 |
 | 출시 준비: 개인정보처리방침·Play 데이터 보안(권한·데이터 흐름) | [docs/research/data-flow.md](docs/research/data-flow.md) | 2026-12-21 조사, 사용자 확인 항목 있음 |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 
