@@ -18,7 +18,8 @@
       "^@/(.*)$": "<rootDir>/$1"
     },
     "testMatch": [
-      "<rootDir>/__tests__/**/*.test.ts"
+      "<rootDir>/__tests__/**/*.test.ts",
+      "<rootDir>/__tests__/**/*.test.tsx"
     ]
   },
   "overrides": {
@@ -68,6 +69,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.12",
     "@types/react": "~19.1.10",
     "@types/react-dom": "~19.1.7",

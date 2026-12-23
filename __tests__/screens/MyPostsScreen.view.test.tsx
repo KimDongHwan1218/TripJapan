@@ -1,0 +1,92 @@
+// 내가 쓴 글(view) — 화면을 띄우지 않고 로딩·오류·빈 목록·목록·누름 콜백을 검사(RNTL 시범, 2026-12-23 오토파일럿)
+import React from "react";
+// SubTop이 useSafeAreaInsets를 씀 — Provider 없이 렌더하려고 라이브러리 공식 목
+jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+// FeedRow(CommunityScreen.view)가 장소 훅까지 끌어와서 AsyncStorage·env·supabase를 목으로(.env 없는 CI)
+jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
+jest.mock("@/config/env", () => ({ ENV: { API_BASE_URL: "https://api.test" } }));
+jest.mock("@/utils/supabaseClient", () => ({ supabase: {} }));
+// BackButton이 useNavigation을 부름(onPress를 줘도) — NavigationContainer 없이 렌더하려고
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ goBack: jest.fn() }) }));
+// 아이콘 폰트 비동기 로딩이 act() 밖 setState 경고를 내서 이름만 그리는 가짜로
+jest.mock("@expo/vector-icons", () => {
+  const { Text } = jest.requireActual("react-native");
+  const Icon = ({ name }: { name: string }) => <Text>{`icon:${name}`}</Text>;
+  return new Proxy({}, { get: () => Icon });
+});
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
+import MyPostsView from "@/screens/community/MyPostsScreen.view";
+import type { Post } from "@/contexts/CommunityContext";
+
+const post = (id: number, over: Partial<Post> = {}): Post => ({
+  id,
+  user_id: 1,
+  title: `글 ${id}`,
+  content: `본문 ${id}`,
+  created_at: "2026-12-01T00:00:00Z",
+  updated_at: "2026-12-01T00:00:00Z",
+  views: 0,
+  likesCount: 0,
+  commentsCount: 0,
+  profileId: 1,
+  nickname: "여행자",
+  profile_image_url: "",
+  ...over,
+});
+
+const base = {
+  posts: [] as Post[],
+  loading: false,
+  error: null as string | null,
+  onPressPost: jest.fn(),
+  onGoBack: jest.fn(),
+  onRefresh: jest.fn(),
+};
+
+beforeEach(() => jest.clearAllMocks());
+
+test("처음 불러오는 중이면 로딩 표시, 8초 뒤 '다시 불러오기'를 누르면 onRefresh", () => {
+  jest.useFakeTimers();
+  try {
+    render(<MyPostsView {...base} loading />);
+    expect(screen.getByLabelText("불러오는 중")).toBeTruthy();
+    expect(screen.queryByText("다시 불러오기")).toBeNull();
+    act(() => jest.advanceTimersByTime(8000));
+    fireEvent.press(screen.getByText("다시 불러오기"));
+    expect(base.onRefresh).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("오류면 안내 + '다시 시도'가 onRefresh를 부름", () => {
+  render(<MyPostsView {...base} error="게시글을 불러오지 못했어요." />);
+  expect(screen.getByText("불러오지 못했어요")).toBeTruthy();
+  expect(screen.getByText("게시글을 불러오지 못했어요.")).toBeTruthy();
+  fireEvent.press(screen.getByText("다시 시도"));
+  expect(base.onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test("글이 없으면 빈 안내", () => {
+  render(<MyPostsView {...base} />);
+  expect(screen.getByText(/아직 쓴 글이 없어요/)).toBeTruthy();
+  expect(screen.queryByText("최신순")).toBeNull(); // 글이 1개 이하면 정렬 칸 없음
+});
+
+test("글을 누르면 그 id로 onPressPost, '반응 많은 순'이면 반응 많은 글이 위로", () => {
+  const posts = [post(1, { title: "조용한 글" }), post(2, { title: "인기 글", commentsCount: 3 })];
+  render(<MyPostsView {...base} posts={posts} />);
+  fireEvent.press(screen.getByText("인기 글"));
+  expect(base.onPressPost).toHaveBeenCalledWith(2);
+
+  const order = () => screen.getAllByText(/조용한 글|인기 글/).map((n) => n.props.children);
+  expect(order()).toEqual(["조용한 글", "인기 글"]);
+  fireEvent.press(screen.getByText("반응 많은 순"));
+  expect(order()).toEqual(["인기 글", "조용한 글"]);
+});
+
+test("뒤로 버튼은 로딩 중에도 동작", () => {
+  render(<MyPostsView {...base} loading />);
+  fireEvent.press(screen.getByLabelText("뒤로"));
+  expect(base.onGoBack).toHaveBeenCalled();
+});
