@@ -52,6 +52,7 @@ export const colors = {
   shadow: "#000000",          // shadowColor 전용
   black: "#000000",           // 사진 뷰어 등 검은 배경
   scrim: "rgba(0,0,0,0.32)",  // 사진 위 흰 글자 받침(둘러보기 도시 카드) — 밝은 하늘 사진에서 흰 제목이 안 읽혔음
+  onPhotoMuted: "rgba(255,255,255,0.5)", // 사진 위 꺼진 점(인디케이터) — 켜진 점은 textInverse
 
   // ── Interactive ────────────────────────────────────────
   strongbutton: "#E30003",    // 주요 CTA 버튼 (Figma: Brand Primary)
