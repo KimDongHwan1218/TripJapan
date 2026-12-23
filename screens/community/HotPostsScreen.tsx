@@ -13,6 +13,7 @@ import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
 import EmptyState from "@/components/ui/EmptyState";
 import { parseServerTime } from "@/domain/serverTime";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 
@@ -70,7 +71,7 @@ function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPres
 // 순위는 서버가 매김(GET /community/posts/hot — 최근 7일 글을 좋아요·댓글·조회로, 반응 없는 글은 뺌, 서버 #142).
 // 예전엔 앱이 이미 받아 둔 글 몇 페이지(getPosts('전체'))로만 순위를 매겨 오래된 글이 계속 1위였음(20회차)
 async function fetchHotPosts(): Promise<Post[]> {
-  const res = await fetch(`${ENV.API_BASE_URL}/community/posts/hot?days=7&limit=30`);
+  const res = await sessionFetch(`${ENV.API_BASE_URL}/community/posts/hot?days=7&limit=30`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data: any[] = await res.json();
   return data.map((p) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));

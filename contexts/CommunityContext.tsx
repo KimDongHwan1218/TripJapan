@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 const PAGE_SIZE = 20;
@@ -138,7 +139,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     const my = (listSeq.current[category] = (listSeq.current[category] ?? 0) + 1);
     patchState(category, { loading: true, loadingMore: false, moreFailed: false, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
-      const res = await fetch(buildUrl(category, 0));
+      const res = await sessionFetch(buildUrl(category, 0));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
       if (my !== listSeq.current[category]) return;
@@ -240,7 +241,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     const my = listSeq.current[category] ?? 0;
     patchState(category, { loadingMore: true, moreFailed: false });
     try {
-      const res = await fetch(buildUrl(category, s.offset));
+      const res = await sessionFetch(buildUrl(category, s.offset));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
       if (my !== (listSeq.current[category] ?? 0)) return; // 그 사이 새로고침됨 → 버림

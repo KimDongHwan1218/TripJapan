@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
+import { storedPhotoValue } from "@/utils/uploadedPhoto";
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -16,14 +17,17 @@ export async function uploadProfileImage(userId: number, uri: string): Promise<s
       body: JSON.stringify({ filename }),
     });
     if (!res.ok) throw new Error(`업로드 URL 발급 실패: ${res.status}`);
-    const { url, path } = await res.json();
+    const presign = await res.json();
+    const { url } = presign;
 
     const file = await fetch(uri);
     const blob = await file.blob();
     const putRes = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
     if (!putRes.ok) throw new Error(`이미지 업로드 실패: ${putRes.status}`);
 
-    return `https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/profile-images/${path}`;
+    // 새 서버(토큰을 보낸 요청)면 비공개 버킷 경로만, 옛 서버·토큰 없는 요청이면 예전처럼 공개 주소(utils/uploadedPhoto, 사진 접근 7절 ③).
+    // 경로는 화면에 바로 못 그리므로 미리보기는 부르는 쪽이 고른 사진(로컬 uri)으로(ProfileEditScreen.container)
+    return storedPhotoValue(presign, "profile-images");
   } catch (err) {
     console.error("프로필 이미지 업로드 실패", err);
     throw err;

@@ -4,5 +4,7 @@ const DEFAULT_PROFILE_IMAGES = ["encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR
 
 export function realProfileImage(uri?: string | null): string | null {
   if (!uri) return null;
+  // 서버가 서명 주소로 바꾸기 전의 경로(u1/profile/….jpg, 사진 접근 7절 ③)는 그릴 수 없음 → 기본 그림
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(uri.trim())) return null;
   return DEFAULT_PROFILE_IMAGES.some((d) => uri.includes(d)) ? null : uri;
 }

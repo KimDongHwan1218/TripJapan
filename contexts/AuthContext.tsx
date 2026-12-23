@@ -234,6 +234,11 @@ const deleteAccount = async () => {
       );
 
       if (!res.ok) throw new Error("잠시 후 다시 해 주세요.");
+      // 새 서버는 사진을 비공개 버킷 경로(u1/profile/….jpg)로 저장하고 응답 profile엔 서명 주소를 줌 —
+      // 보낸 경로를 그대로 로컬에 두면 내 정보 아바타가 깨짐(사진 접근 7절 ③). 응답의 값이 있으면 그걸로
+      const body = await res.json().catch(() => null);
+      const shown = body?.profile?.profile_image;
+      if (profilePayload.profile_image !== undefined && typeof shown === "string") profilePayload.profile_image = shown;
     }
 
     // 3️⃣ 로컬 상태 병합 (ID 오염 없음)

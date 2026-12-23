@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { ENV } from "@/config/env";
 import type { Post } from "@/contexts/CommunityContext";
+import { sessionFetch } from "@/utils/sessionFetch";
 
 const API_BASE = ENV.API_BASE_URL;
 
@@ -28,7 +29,7 @@ export function useMyPosts(userId: string | undefined) {
       const PAGE = 100;
       const data: any[] = [];
       for (let offset = 0; offset < 1000; offset += PAGE) {
-        const res = await fetch(`${API_BASE}/community/posts?user_id=${userId}&limit=${PAGE}&offset=${offset}`);
+        const res = await sessionFetch(`${API_BASE}/community/posts?user_id=${userId}&limit=${PAGE}&offset=${offset}`);
         if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
         const page = await res.json();
         if (!Array.isArray(page)) break;

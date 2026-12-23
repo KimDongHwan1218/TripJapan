@@ -106,3 +106,63 @@
 ## 7. 막는 순서(2026-12-23, 사용자 #243 노출 시험 뒤 — 결재 #329)
 노출 시험 결과: 목록 조회는 막힘(anon SELECT 정책 없음으로 판단), 썸네일 변환 경로는 403, **원본 공개 주소는 비회원도 200** → 회의록 기준 '회원 한정 공개' 미충족. 5절 1번은 '회원만'으로 정해진 것으로 봄.
 1단계(이중 읽기, #325)는 12-23 서버 main 배포(9d34c58). 남은 순서: ① 새 비공개 버킷 업로드(+프로필 발급 requireAuth) → ② 로그인 요청에만 서명 주소(1시간), 비로그인·차단·숨김·삭제는 사진 칸 비움 → ③ 앱 다음 빌드에서 path 저장 → ④ 기존 파일 이전 스크립트(--dry-run 먼저) → ⑤ 사용자 SQL(4절 초안) → ⑥ 옛 원본 삭제·profile-images 비공개 → ⑦ 삭제 연결. ①+②를 한 서버 브랜치로.
+
+### ③ 앱 path 저장(2026-12-23, 앱 브랜치 autopilot/photo-path-app, 실기기 미확인)
+- 업로드 주소 응답에 `bucket`이 있으면(새 서버) `path`만 저장, 없으면 예전처럼 공개 주소 조립(`utils/uploadedPhoto.ts`). 글쓰기·리뷰 쓰기·프로필 편집 3곳. 글쓰기는 body에 `kind`도 보냄.
+- 경로는 화면에 못 그리므로: 프로필 편집 미리보기는 고른 사진(로컬 uri), 저장 뒤 로컬 user엔 서버 응답의 서명 주소, 내 정보 아바타는 프로필 API 값 우선. `realProfileImage`는 경로면 기본 그림. 글쓰기 일부 실패 재시도는 리뷰처럼 "로컬 uri → 올린 값" 지도로(예전엔 images를 주소로 바꿔 두고 http로 판단).
+- 읽기에 토큰: 글 목록(전체·게시판·인기·검색·내 글·남의 프로필 사진), 글 상세·댓글, 장소 상세, 프로필(`utils/sessionFetch.ts`, 저장된 토큰을 그대로 — optionalAuth는 무효 토큰도 401 아님). 좋아요 수·조회수·일정 화면의 장소 이름 조회는 사진이 없어 그대로.
+- 서버(autopilot/photo-migrate): 수정·편집이 받은 서명 주소를 그대로 돌려보내면 1시간 뒤 깨지므로 쓰기 라우트에서 user-photos 서명 주소를 경로로 되돌림(`unsignPhotoBody`).
+
+### ④ 기존 파일 이전 스크립트(서버 브랜치 autopilot/photo-migrate, 실제 데이터로 미실행)
+- `node scripts/migrate-user-photos.mjs`(기본 --dry-run: 개수만) → `--apply`(복사). DB가 가리키는 파일만: 글·리뷰의 post-images(장소 사진 `place_*`·`places/` 제외), 프로필의 profile-images. 새 경로 `u<회원>/<종류>/m<옛 위치 해시>.jpg`, EXIF 지우고 재인코딩(HEIC 등 못 읽는 형식은 복사 안 하고 실패 목록에). 옛 파일·DB는 안 건드림.
+- 출력: `scripts/out/photo-map-<시각>.json`(옛 공개 주소 → 새 경로, 복사 성공분만), 같은 이름 `.sql`(아래 SQL에 매핑 값이 채워진 것), `photo-failed-<시각>.json`. 참조 없는 고아 파일은 다루지 않음(6단계에서 버킷 목록과 대조).
+- 옛 preview APK는 프로필을 토큰 없이 올려 profile-images에 계속 쌓이므로 6단계 직전에 다시 돌린다(같은 파일은 같은 경로라 중복 없음).
+
+### ⑤ 사용자 SQL(백업 뒤 Supabase SQL 편집기에서. 4절 초안의 정규식 접두어 치환은 실제 새 경로와 안 맞아 폐기)
+스크립트가 만든 `.sql`을 그대로 실행하면 된다. 본문은 아래와 같다(`insert` 줄의 값만 스크립트가 채움).
+```sql
+begin;
+
+create temp table photo_map (old_url text primary key, new_path text not null) on commit drop;
+insert into photo_map (old_url, new_path) values
+  ('https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/post-images/post_1700000000000_ab12.jpg', 'u12/post/m0123456789abcdef01234567.jpg');
+  -- … 스크립트 출력 매핑 전부
+
+-- 1) 프로필 사진
+update profiles p
+   set profile_image = m.new_path
+  from photo_map m
+ where p.profile_image = m.old_url;
+
+-- 2) 장소 리뷰 사진(text[]) — 순서 유지, 매핑에 없는 값(장소 사진·이미 경로)은 그대로
+update place_reviews r
+   set image_urls = array(
+         select coalesce(m.new_path, t.u)
+           from unnest(r.image_urls) with ordinality as t(u, i)
+           left join photo_map m on m.old_url = t.u
+          order by t.i)
+ where r.image_urls && array(select old_url from photo_map);
+
+-- 3) 글 사진(jsonb 배열)
+update posts p
+   set image_urls = (
+         select jsonb_agg(coalesce(to_jsonb(m.new_path), t.e) order by t.i)
+           from jsonb_array_elements(p.image_urls) with ordinality as t(e, i)
+           left join photo_map m on m.old_url = t.e #>> '{}')
+ where jsonb_typeof(p.image_urls) = 'array'
+   and exists (select 1 from jsonb_array_elements_text(p.image_urls) x join photo_map m on m.old_url = x);
+
+-- 확인: 남은 옛 공개 주소(0이어야 함. 장소 사진 place_*·places/는 남는 게 정상이라 뺌)
+select 'profiles' as t, count(*) from profiles
+ where profile_image like '%/storage/v1/object/public/profile-images/%' or profile_image like '%/storage/v1/object/public/post-images/%'
+union all
+select 'place_reviews', count(*) from place_reviews r, unnest(r.image_urls) u
+ where u like '%/storage/v1/object/public/post-images/%' and u !~ '/post-images/(place_|places/)'
+union all
+select 'posts', count(*) from posts p, jsonb_array_elements_text(case when jsonb_typeof(p.image_urls) = 'array' then p.image_urls else '[]'::jsonb end) u
+ where u like '%/storage/v1/object/public/post-images/%' and u !~ '/post-images/(place_|places/)';
+
+commit;
+```
+- 확인 숫자가 0이 아니면(복사 실패분·스크립트 뒤에 새로 올라온 옛 주소) `commit` 대신 `rollback` 하고 실패 목록을 본다 — 남아도 옛 주소는 6단계 전까진 그대로 보이므로 그냥 commit해도 사진이 깨지진 않음.
+- 되돌리기: 매핑 JSON을 거꾸로(new_path → old_url) 넣고 같은 SQL. 옛 파일은 6단계 전까지 남아 있다.

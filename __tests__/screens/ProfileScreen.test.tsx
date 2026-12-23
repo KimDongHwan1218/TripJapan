@@ -15,6 +15,8 @@ import ProfileScreenContainer from "@/screens/community/ProfileScreen.container"
 
 // config/env.ts는 .env 값이 없으면 throw — 테스트에는 .env가 없어서 목으로
 jest.mock("@/config/env", () => ({ ENV: { API_BASE_URL: "https://api.test" } }));
+// 읽기 요청이 저장된 토큰을 붙임(utils/sessionFetch, 사진 접근 7절 ③) — 라이브러리 공식 목(빈 저장소 = 비로그인)
+jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 
 const mockNav = { goBack: jest.fn(), navigate: jest.fn() };
 jest.mock("@react-navigation/native", () => ({
@@ -74,7 +76,7 @@ describe("ProfileScreenContainer (fetch 목)", () => {
     render(<ProfileScreenContainer />);
     expect(screen.getByLabelText("불러오는 중")).toBeTruthy();
     expect(await screen.findByText("프로필을 불러오지 못했어요")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith("https://api.test/community/users/7/profile");
+    expect(fetchMock).toHaveBeenCalledWith("https://api.test/community/users/7/profile", expect.anything());
 
     fetchMock.mockImplementation((url: string) => (url.includes("/profile") ? json(200, profile) : json(200, [])));
     fireEvent.press(screen.getByText("다시 시도"));

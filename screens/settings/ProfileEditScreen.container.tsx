@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "@/contexts/AuthContext";
 import { errorText } from "@/utils/korean";
 import { uploadProfileImage } from "./hooks/useProfileUpload";
+import { isDrawableUri } from "@/utils/uploadedPhoto";
 import ProfileEditScreenView from "./ProfileEditScreen.view";
 
 // 정보 구조(ia-audit 프로필 편집, 2026-12-03 오토파일럿 15회차): 다른 여행자에게 보이는 건 사진·닉네임뿐 →
@@ -15,6 +16,8 @@ export default function ProfileEditScreenContainer() {
   // 훅은 return 전에 전부(예전엔 user가 없으면 useState 전에 return null — Hooks 규칙 위반, 2026-12-02 코드 리뷰)
   const [nickname, setNickname] = useState(user?.nickname ?? "");
   const [profileImage, setProfileImage] = useState(user?.profile_image ?? "");
+  // 방금 고른 사진의 로컬 uri — 새 서버는 업로드 뒤 주소가 아닌 경로(u1/profile/….jpg)를 줘서 그대로는 못 그림(사진 접근 7절 ③)
+  const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   // 사진을 올리는 중에 뒤로 가면, 나중에 실패 알림창이 다른 화면 위에 떴음(36회차 버그 찾기) → 떠난 뒤엔 알림·상태 갱신 안 함
@@ -44,8 +47,12 @@ export default function ProfileEditScreenContainer() {
 
     setUploading(true);
     try {
-      const uploadedUrl = await uploadProfileImage(Number(user.id), result.assets[0].uri);
-      if (alive.current) setProfileImage(uploadedUrl);
+      const localUri = result.assets[0].uri;
+      const stored = await uploadProfileImage(Number(user.id), localUri);
+      if (alive.current) {
+        setProfileImage(stored);
+        setPreview(localUri);
+      }
     } catch {
       if (alive.current) Alert.alert("사진을 올리지 못했어요", "잠시 후 다시 해 주세요.");
     } finally {
@@ -76,7 +83,7 @@ export default function ProfileEditScreenContainer() {
     <ProfileEditScreenView
       nickname={nickname}
       email={user.email ?? ""}
-      profileImage={profileImage}
+      profileImage={preview ?? (isDrawableUri(profileImage) ? profileImage : "")}
       uploading={uploading}
       saving={saving}
       canSave={changed && nickname.trim().length > 0}
