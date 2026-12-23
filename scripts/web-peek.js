@@ -2,12 +2,13 @@
 // 웹 모드로 앱을 띄워 화면을 글(접근성 트리)로 읽고 눌러 보는 도구.
 // 클라우드 세션처럼 폰·에뮬레이터가 없는 곳에서 화면 구조를 빠르게 확인하려고 만듦.
 //
-// 사용법: node scripts/web-peek.js [--build] [--clean] [--shot] [--text] [/경로] [눌러볼 글자 ...]
+// 사용법: node scripts/web-peek.js [--build] [--clean] [--shot] [--login] [--text] [/경로] [눌러볼 글자 ...]
 //   예) node scripts/web-peek.js 일정            첫 화면 출력 → '일정' 눌러 다시 출력
 //       node scripts/web-peek.js --build 둘러보기 맛집
 //   --build  dist/를 다시 만든다(없으면 자동으로 만듦). 코드 고친 뒤엔 꼭 붙일 것.
 //   --clean  Metro 캐시를 지우고 빌드(환경변수를 바꿨을 때. 24초쯤 걸림)
 //   --shot   단계마다 스크린샷을 /tmp/web-peek-N.png 로 저장(저장소에 넣지 말 것)
+//   --login  가짜 로그인 세션(localStorage)으로 시작 — 탭 화면부터. 인증 API는 401이라 오류·빈 상태가 보임
 //   --text   접근성 트리 대신 보이는 글자(innerText)를 출력
 //
 // 한계: 지도(react-native-maps)는 metro.config.js에서 웹일 때 회색 상자로 바꿔 둠.
@@ -93,6 +94,16 @@ async function dump(page, label, step) {
   // 갤럭시 S23 비슷한 크기
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR' });
   page.on('pageerror', (e) => console.error('[페이지 오류]', e.message));
+  if (flags.has('--login')) {
+    // 로그인 뒤 화면 보기: 웹의 AsyncStorage는 localStorage라 저장된 세션을 미리 넣으면 AuthContext가
+    // '저장된 토큰으로 바로 진입'한다(앱 코드 수정 없음). refreshToken이 없어 갱신·로그아웃은 안 일어나고,
+    // 가짜 토큰이라 인증 API는 401 → 화면의 오류·빈 상태가 보인다. 권한 안내도 본 것으로 둔다.
+    await page.addInitScript(() => {
+      localStorage.setItem('user', JSON.stringify({ id: 'web-peek', nickname: '웹확인' }));
+      localStorage.setItem('accessToken', 'web-peek-fake');
+      localStorage.setItem('@permission_notice_v1', '1');
+    });
+  }
   try {
     await page.goto(base + startPath);
     await dump(page, '첫 화면', 0);
