@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import SelectedPin from "@/components/SelectedPin";
@@ -169,6 +169,14 @@ export default function DetailView(p: DetailProps) {
               <Ionicons name="image-outline" size={iconSize.xl} color={ui.sub} />
             </View>
           )}
+          {/* 위키미디어 공용 사진이면 작가·라이선스 표시(CC BY·BY-SA 의무). 누르면 원본 파일 페이지 */}
+          {hero && place.photo_credit && hero === place.thumbnail_url ? (
+            <Pressable style={s.credit} onPress={() => Linking.openURL(place.photo_credit!.pageUrl)} accessibilityRole="link" accessibilityLabel="사진 출처 보기">
+              <Text style={s.creditText} numberOfLines={1}>
+                사진 {place.photo_credit.author} · {place.photo_credit.license} · Wikimedia Commons
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={s.body}>
@@ -346,6 +354,9 @@ const s = StyleSheet.create({
   fill: { width: "100%", height: "100%" },
   hero: { width: "100%", backgroundColor: ui.tint, overflow: "hidden" },
   heroEmpty: { alignItems: "center", justifyContent: "center" },
+  // 사진 출처 — 사진 오른쪽 아래 반투명 띠(사진을 가리지 않게 작게)
+  credit: { position: "absolute", right: 8, bottom: 8, maxWidth: "80%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: corner.full, backgroundColor: colors.scrim },
+  creditText: { fontSize: 10, lineHeight: 14, color: colors.textWhite },
   back: { position: "absolute", left: spacing.lg },
   body: { paddingHorizontal: ui.gutter, paddingTop: spacing.lg },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },

@@ -7,21 +7,15 @@ import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { colors } from "@/styles/colors";
 import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
-import { tones, CATEGORY_TONE } from "@/styles/tones";
+
 import { photoUrl } from "@/utils/photoUrl";
+import { categoryArt } from "@/constants/categoryArt";
 
 export type HubTile = { key: string; label: string };
 
-// 종류 칸 아이콘 — 지도·목록의 장소 종류 아이콘과 같은 글리프(색은 CATEGORY_TONE)
-const CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
-  attraction: "location",
-  restaurant: "restaurant",
-  cafe: "cafe",
-  shopping: "bag-handle",
-  anime: "film",
-  facility: "briefcase",
-  conbini: "storefront",
-};
+// 종류 칸 그림은 constants/categoryArt(Fluent Emoji 3D, MIT) — 2026-12-23 Ionicons 글리프에서 교체
+// 저장한 곳 사진이 없을 때 글리프(사진 대신 종류 그림은 사용자가 싫다고 함, 2026-12-23)
+const FAV_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { attraction: "location", restaurant: "restaurant", cafe: "cafe", shopping: "bag-handle", anime: "film" };
 // 한 줄 4칸 — 8개가 4×2, 7개면 4+3. 마지막 줄은 빈 칸(null)으로 채워 위 줄과 칸 너비를 맞춤
 // (flexWrap+% 너비는 칸 사이 간격(px)과 섞이면 오차가 나서 줄 단위 flex:1로)
 const COLS = 4;
@@ -79,11 +73,10 @@ export default function SearchHubScreenView(p: Props) {
               <View key={ri} style={s.tileRow}>
                 {row.map((c, ci) => {
                   if (!c) return <View key={`empty-${ci}`} style={s.tileCell} />;
-                  const tone = tones[CATEGORY_TONE[c.key] ?? "blue"];
                   return (
                     <Press key={c.key} onPress={() => p.onTile(c)} outerStyle={s.tileCell} scaleTo={0.94} accessibilityLabel={c.label}>
                       <View style={s.tileBox}>
-                        <Ionicons name={CATEGORY_ICON[c.key] ?? "location"} size={iconSize.l} color={tone.fg} />
+                        <Image source={categoryArt(c.key)} style={s.tileArt} resizeMode="contain" accessibilityIgnoresInvertColors />
                       </View>
                       {/* 4열이라 칸이 좁아 "코인락커·충전"(7자)이 잘릴 수 있음 → 한 줄 유지하고 글자만 조금 줄임 */}
                       <Text style={[type.t6, s.tileLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.label}</Text>
@@ -133,7 +126,7 @@ function FavPhoto({ uri, category }: { uri?: string | null; category?: string | 
   }
   return (
     <View style={[s.favPhoto, s.favEmpty]}>
-      <Ionicons name={CATEGORY_ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg} />
+      <Ionicons name={FAV_ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={ui.sub} />
     </View>
   );
 }
@@ -158,5 +151,6 @@ const s = StyleSheet.create({
   favRow: { gap: spacing.md, paddingHorizontal: kit.gutter }, // 제목과의 8은 Section이 넣음
   favPhoto: { width: FAV_W, height: FAV_PHOTO_H, borderRadius: corner.thumb, backgroundColor: ui.tint },
   favEmpty: { alignItems: "center", justifyContent: "center" },
+  tileArt: { width: 40, height: 40 },
   favName: { color: ui.ink, marginTop: spacing.xs },
 });

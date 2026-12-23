@@ -5,6 +5,7 @@ import { supabase } from "@/utils/supabaseClient";
 import { mapYoutuberCategoryToAppCategory } from "../utils/mapYoutuberCategory";
 import type { BadgeType } from "../types";
 import { CITY_META, type TripCity } from "@/constants/cities";
+import { withPlaceImage } from "@/utils/placeImage";
 import { distanceKm } from "@/domain/geo";
 
 const API_BASE = ENV.API_BASE_URL;
@@ -91,7 +92,7 @@ async function fetchPlacesPage(
   try {
     const res = await fetch(`${API_BASE}/places?${params.toString()}`);
     const data = await res.json();
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data) ? data.map(withPlaceImage) : [];
   } catch (err) {
     console.error("places fetch 실패", err);
     return [];
