@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from "react-native";
+import { View, FlatList, StyleSheet, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop, kit, type } from "@/components/kit";
-import { ui } from "@/styles/foundation";
+import { SubTop, Press, kit, type } from "@/components/kit";
+import { ui, iconSize, tabular } from "@/styles/foundation";
 import { layout, spacing, colors, radius } from "@/styles";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -125,28 +125,32 @@ export default function NoticeScreen() {
             <EmptyState icon="megaphone-outline" title="아직 공지가 없어요" description="새로운 소식이 생기면 알려드릴게요" />
           }
           renderItem={({ item }) => (
-            <TouchableOpacity
+            // 디자인 다듬기(2026-12-24): TouchableOpacity(흐려지기만) → kit Press(다른 줄 목록과 같은 눌림 + 회색 바탕).
+            // 눌림 바탕이 화면 끝까지 차도록 좌우 여백은 목록이 아니라 줄 안에 둠
+            <Press
+              onPress={() => navigation.navigate("NoticeDetailScreen", { notice: item })}
+              scaleTo={0.985}
+              pressedBg={kit.press}
               style={styles.item}
-              activeOpacity={0.7}
-              onPress={() =>
-                navigation.navigate("NoticeDetailScreen", { notice: item })
-              }
+              accessibilityLabel={item.isNew ? `새 글, ${item.title}` : item.title}
             >
               <View style={styles.itemContent}>
-                <View style={styles.itemTitleRow}>
+                <Text style={styles.itemTitle} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                {/* NEW를 제목 앞에 두면 두 줄 제목에서 배지가 가운데로 떠 첫 줄과 어긋났음 → 날짜 줄 끝으로.
+                    빨강 채움(솔리드)은 화면당 하나 규칙(D2)이라 연한 면 + 빨강 글자(korean-app-feel 배지 weak) */}
+                <View style={styles.metaRow}>
+                  <Text style={styles.itemDate}>{formatDate(item.createdAt)}</Text>
                   {item.isNew && (
                     <View style={styles.newBadge}>
                       <Text style={styles.newBadgeText}>NEW</Text>
                     </View>
                   )}
-                  <Text style={styles.itemTitle} numberOfLines={2}>
-                    {item.title}
-                  </Text>
                 </View>
-                <Text style={styles.itemDate}>{formatDate(item.createdAt)}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.neutral300} />
-            </TouchableOpacity>
+              <Ionicons name="chevron-forward" size={iconSize.s} color={colors.neutral300} />
+            </Press>
           )}
         />
       )}
@@ -160,25 +164,30 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyContainer: { flex: 1 },
 
+  // 줄 높이: 위아래 12 → 16(토스 줄 목록 간격, 손 숫자 → spacing 토큰). 좌우 여백은 줄 안(눌림 바탕 때문)
   item: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: kit.gutter,
   },
-  itemContent: { flex: 1, gap: 4 },
-  itemTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  itemTitle: { ...type.t5, flex: 1 },
-  itemDate: { ...type.t7, color: colors.textTertiary },
+  itemContent: { flex: 1, gap: spacing.xs },
+  itemTitle: type.t5,
+  metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  // 날짜 숫자는 자릿수 폭 고정(tabular) — 12.08·11.30처럼 줄마다 날짜 길이가 흔들리지 않게
+  itemDate: { ...type.t7, ...tabular, color: colors.textTertiary },
 
   newBadge: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
+    backgroundColor: kit.redWeak,
+    paddingHorizontal: spacing.xs + spacing.xxs,
+    paddingVertical: spacing.xxs,
     borderRadius: radius.xs,
   },
-  newBadgeText: { fontSize: 11, fontWeight: "700", color: colors.textWhite },
+  // 손 숫자 11/700 → t8(12/600) 단계, 색만 빨강
+  newBadgeText: { ...type.t8, color: kit.red },
 
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle },
-  list: { paddingHorizontal: kit.gutter },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle, marginHorizontal: kit.gutter },
+  list: { paddingBottom: spacing.xxxl },
 
 });
