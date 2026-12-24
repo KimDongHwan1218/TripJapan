@@ -18,7 +18,8 @@ export default function LanguageBar({ source, onSwap }: { source: "ja" | "ko"; o
         style={styles.swap}
         scaleTo={1}
         pressedBg={kit.press}
-        accessibilityLabel={`${NAME[target]}에서 ${NAME[source]}로 번역 방향 바꾸기`}
+        // 예전 "일본어에서 한국어로 번역 방향 바꾸기"는 누른 뒤 방향이라 지금 방향인지 헷갈렸음(화면 테스트 32차) → 지금 방향을 밝힘
+        accessibilityLabel={`번역 방향 바꾸기, 지금 ${NAME[source]}에서 ${NAME[target]}로`}
       >
         <Ionicons name="swap-horizontal" size={20} color={colors.textPrimary} />
       </Press>
