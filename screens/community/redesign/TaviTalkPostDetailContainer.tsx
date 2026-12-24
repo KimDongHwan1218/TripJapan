@@ -133,6 +133,27 @@ export default function TaviTalkPostDetailContainer() {
     }
   };
 
+  // 댓글 신고(출시 ⑥, 2026-12-24) — 서버 POST /community/comments/:id/report(autopilot/release-rest).
+  // 옛 서버엔 길이 없어 404 → '신고에 실패했어요'
+  const handleReportComment = async (commentId: number, reason: string) => {
+    if (!user?.id) {
+      showToast("로그인이 필요해요.", "error");
+      return;
+    }
+    try {
+      const res = await send(`${API_BASE}/community/comments/${commentId}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      if (res.status === 409) showToast("이미 신고한 댓글이에요.", "info");
+      else if (!res.ok) showToast("신고에 실패했어요.", "error");
+      else showToast("신고가 접수됐어요.", "success");
+    } catch {
+      showToast("신고에 실패했어요.", "error");
+    }
+  };
+
   return (
     <TaviTalkPostDetailView
       post={post}
@@ -155,6 +176,7 @@ export default function TaviTalkPostDetailContainer() {
       onEdit={handleEdit}
       onDelete={handleDelete}
       onDeleteComment={handleDeleteComment}
+      onReportComment={handleReportComment}
       onReport={handleReport}
     />
   );

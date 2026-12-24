@@ -46,6 +46,8 @@ export type PostType = {
   author_badge?: { city: string; count: number } | null; // 목록 API가 주는 "이 도시 n번" — 상세 응답에 없으면 줄이 안 보임
 };
 
+const REPORT_REASONS = ["스팸", "욕설/혐오", "음란물", "기타"];
+
 export type CommentType = {
   id: number;
   post_id: number;
@@ -139,6 +141,8 @@ type Props = {
   onEdit: () => void;
   onDelete: () => void;
   onDeleteComment: (commentId: number) => void;
+  // 댓글 신고(출시 ⑥, 2026-12-24) — 글·리뷰만 신고할 수 있고 댓글은 길이 없었음
+  onReportComment: (commentId: number, reason: string) => void;
   onReport: (reason: string) => void;
 };
 
@@ -168,6 +172,7 @@ export default function TaviTalkPostDetailView({
   onEdit,
   onDelete,
   onDeleteComment,
+  onReportComment,
   onReport,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -181,15 +186,14 @@ export default function TaviTalkPostDetailView({
   const commentCount = commentsLoaded ? comments.length : seededCount ?? comments.length;
   const canSend = !!input.trim() && !submittingComment;
 
-  const showReportSheet = () => {
+  // 글·댓글 신고가 같은 사유 목록을 씀
+  const askReportReason = (report: (reason: string) => void) => {
     Alert.alert("신고 사유를 선택해주세요", "", [
-      { text: "스팸", onPress: () => onReport("스팸") },
-      { text: "욕설/혐오", onPress: () => onReport("욕설/혐오") },
-      { text: "음란물", onPress: () => onReport("음란물") },
-      { text: "기타", onPress: () => onReport("기타") },
-      { text: "취소", style: "cancel" },
+      ...REPORT_REASONS.map((reason) => ({ text: reason, onPress: () => report(reason) })),
+      { text: "취소", style: "cancel" as const },
     ]);
   };
+  const showReportSheet = () => askReportReason(onReport);
 
   const confirmDelete = () => {
     Alert.alert("게시글 삭제", "정말 지울까요?", [
@@ -306,11 +310,15 @@ export default function TaviTalkPostDetailView({
                       <Text style={[type.t7, styles.authorName]}>{comment.nickname ?? "익명"}</Text>
                       {` · ${formatRelativeDate(comment.created_at)}`}
                     </Text>
-                    {isMyComment && (
+                    {isMyComment ? (
                       <Press onPress={() => confirmDeleteComment(comment.id)} hitSlop={10} accessibilityLabel="댓글 삭제">
                         <Text style={type.t8}>삭제</Text>
                       </Press>
-                    )}
+                    ) : currentUserId ? (
+                      <Press onPress={() => askReportReason((reason) => onReportComment(comment.id, reason))} hitSlop={10} accessibilityLabel="댓글 신고">
+                        <Text style={type.t8}>신고</Text>
+                      </Press>
+                    ) : null}
                   </View>
                   <Text style={type.t6}>{comment.content}</Text>
                 </View>
