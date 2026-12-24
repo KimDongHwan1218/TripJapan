@@ -10,7 +10,7 @@ import { imgSrc } from "@/utils/photoUrl";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
-import { corner, express, float, iconSize, rhythm, tabular, text, ui } from "@/styles/foundation";
+import { corner, express, fine, float, iconSize, rhythm, tabular, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { radius } from "@/styles/radius";
 import { tones } from "@/styles/tones";
@@ -222,13 +222,13 @@ const s = StyleSheet.create({
   // 글 줄(FeedRow) — 위아래 8(전 12), 글자 줄 사이 2(전 4). 썸네일은 64 정사각 그대로(글자 세 줄 높이와 맞음)
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm, backgroundColor: ui.page, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   rowText: { flex: 1, gap: spacing.xxs },
-  rowTitle: { color: ui.ink, fontWeight: "600" },
+  rowTitle: { color: ui.ink, fontWeight: text.t5.fontWeight },
   thumb: { width: express.thumb, height: express.thumb, borderRadius: corner.small, backgroundColor: ui.tint },
   meta: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   metaText: { flexShrink: 1, marginRight: spacing.xxs },
   count: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   label: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: ui.tint },
-  labelText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: ui.body },
+  labelText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.body }, // 11/700 라벨 — 손 숫자 대신 fine.note + t1 굵기(토큰 래칫)
   labelHot: { backgroundColor: ui.redWeak },
   labelHotText: { color: ui.red },
   more: { marginVertical: spacing.lg },
