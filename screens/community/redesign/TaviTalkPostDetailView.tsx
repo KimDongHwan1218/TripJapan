@@ -13,6 +13,7 @@ import { IconBtn, kit, Press, Stars, SubTop, type } from "@/components/kit";
 import EmptyState from "@/components/ui/EmptyState";
 import { getCategoryShort } from "../utils/postSelectors";
 import { parseServerTime } from "@/domain/serverTime";
+import { formatCount } from "@/utils/format";
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -218,7 +219,9 @@ export default function TaviTalkPostDetailView({
     ]);
   };
 
+  // 글쓴이 줄 한 줄에 "이름 · 게시판 · 이 도시 n번 · 시간"(국내 앱식 밀도, 사용자 #284) — 예전엔 게시판이 제목 위에 따로 한 줄이었음
   const authorMeta = [
+    post?.category ? getCategoryShort(post.category) : null,
     post?.author_badge ? `${getCityLabel(post.author_badge.city)} ${post.author_badge.count}번 다녀옴` : null,
     formatRelativeDate(post?.created_at),
   ]
@@ -255,10 +258,9 @@ export default function TaviTalkPostDetailView({
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* 1 게시판 → 제목 → 글쓴이. 게시판↔제목 4 */}
+          {/* 1 제목 → 글쓴이 줄(아바타·이름·게시판·시간). 게시판은 글쓴이 줄로 옮겨 한 줄을 줄임(#284) */}
           <View style={styles.gutter}>
-            {post?.category ? <Text style={type.t8}>{getCategoryShort(post.category)}</Text> : null}
-            {post?.title ? <Text style={[type.t3, styles.title]}>{post.title}</Text> : null}
+            {post?.title ? <Text style={type.t3}>{post.title}</Text> : null}
             {/* 여행 정보는 "언제·누가"가 신뢰의 기준(ia-audit 글 상세) — 글쓴이를 누르면 프로필(그 사람의 다른 글·다녀온 도시) */}
             <Press
               onPress={onOpenAuthor}
@@ -288,15 +290,16 @@ export default function TaviTalkPostDetailView({
             <View style={styles.countRow}>
               <Press onPress={onToggleLike} style={styles.likeBtn} scaleTo={0.92} hitSlop={8} accessibilityLabel={liked ? "좋아요 취소" : "좋아요"}>
                 <Ionicons name={liked ? "heart" : "heart-outline"} size={iconSize.s} color={liked ? kit.red : kit.text3} />
-                <Text style={type.t7}>{likesCount ?? 0}</Text>
+                <Text style={type.t7}>{formatCount(likesCount ?? 0)}</Text>
               </Press>
-              <Text style={type.t7}> · 댓글 {commentCount}</Text>
+              {/* 좋아요·댓글 수는 목록과 같은 표기(1,234 / 1.2만, utils/format) */}
+              <Text style={type.t7}> · 댓글 {formatCount(commentCount)}</Text>
             </View>
           </View>
 
           {/* 3 댓글 — 본문에서 32. 댓글이 없으면 제목만(안내 문구 없이 아래 입력칸이 대신) */}
           <View style={[styles.gutter, styles.comments]}>
-            <Text style={type.t5}>댓글{commentCount > 0 ? ` ${commentCount}` : ""}</Text>
+            <Text style={[type.t5, styles.commentsHead]}>댓글{commentCount > 0 ? ` ${formatCount(commentCount)}` : ""}</Text>
             {comments.map((comment) => {
               const isMyComment = !!currentUserId && comment.user_id === currentUserId;
               return (
@@ -356,8 +359,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingTop: spacing.sm, paddingBottom: rhythm.block },
   gutter: { paddingHorizontal: kit.gutter },
 
-  title: { marginTop: spacing.xs },
-  authorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
+  authorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   authorName: { color: kit.text1, fontWeight: type.t8.fontWeight },
   shrink: { flexShrink: 1 },
   strong: { color: kit.text1, fontWeight: type.t5.fontWeight },
@@ -371,9 +373,11 @@ const styles = StyleSheet.create({
   tripPlaceCard: { gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ui.line },
   tripPlaceHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
 
+  // 본문↔댓글은 구역 간격 토큰(rhythm.block) 그대로 — 간격 줄이기는 토큰에서 한 번에(section-band), 제목↔첫 댓글 4
   comments: { marginTop: rhythm.block },
-  // 댓글 줄 12 + 선, 이름↔내용 4
-  commentRow: { paddingVertical: spacing.md, gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  commentsHead: { marginBottom: spacing.xs },
+  // 댓글 줄 12 → 8 + 얇은 선(한 화면에 댓글이 더 보이게, #284), 이름↔내용 2
+  commentRow: { paddingVertical: spacing.sm, gap: spacing.xxs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   commentHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
 
   inputBar: {
@@ -388,8 +392,8 @@ const styles = StyleSheet.create({
   },
   // 입력칸이 바탕과 같은 색이라 '댓글 달기' 글자만 떠 보였음(49회차 CI 사진) → 글쓰기 입력칸과 같은 연회색 칸.
   // 연회색 칸(field) 안에 입력 + '등록'을 함께 둠(와이어프레임 메모 2026-12-19)
-  field: { flex: 1, flexDirection: "row", alignItems: "center", minHeight: 40, paddingLeft: 14, paddingRight: 4, borderRadius: corner.control, backgroundColor: ui.tint },
-  input: { flex: 1, minHeight: 40, paddingVertical: 8, color: kit.text1 },
-  sendBtn: { minWidth: 44, height: 40, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+  field: { flex: 1, flexDirection: "row", alignItems: "center", minHeight: 40, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: corner.control, backgroundColor: ui.tint },
+  input: { flex: 1, minHeight: 40, paddingVertical: spacing.sm, color: kit.text1 },
+  sendBtn: { minWidth: 44, height: 40, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
   send: { fontWeight: type.t5.fontWeight },
 });

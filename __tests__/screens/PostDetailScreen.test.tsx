@@ -5,6 +5,7 @@ import { Alert } from "react-native";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
 import PostDetailView, { type PostType } from "@/screens/community/redesign/TaviTalkPostDetailView";
 import PostDetailContainer from "@/screens/community/redesign/TaviTalkPostDetailContainer";
+import { getCategoryShort } from "@/screens/community/utils/postSelectors";
 
 const mockNav = { goBack: jest.fn(), navigate: jest.fn(), addListener: jest.fn(() => () => {}) };
 jest.mock("@react-navigation/native", () => ({
@@ -67,6 +68,16 @@ describe("TaviTalkPostDetailView", () => {
     expect(screen.getByText("오사카 3박 후기")).toBeTruthy();
     expect(screen.getByText("도톤보리 최고")).toBeTruthy();
     expect(screen.queryByText("글을 불러오지 못했어요")).toBeNull();
+  });
+
+  // 국내 앱식 밀도(#284): 게시판은 글쓴이 줄 안으로, 좋아요·댓글 수는 formatCount(1,234 / 1.2만)
+  test("글쓴이 줄에 게시판이 같이 있고, 좋아요·댓글 수는 짧은 숫자 표기", () => {
+    const comments = Array.from({ length: 3 }, (_, i) => ({ id: i + 1, post_id: 42, content: `댓글${i + 1}`, nickname: "다른 사람" }));
+    render(<PostDetailView {...viewBase} post={post} comments={comments} likesCount={12345} commentsLoaded />);
+    expect(screen.getByText(new RegExp(`여행자 · ${getCategoryShort("free")}`))).toBeTruthy();
+    expect(screen.getByText("1.2만")).toBeTruthy();
+    expect(screen.getAllByText(/댓글 3$/).length).toBe(2); // 본문 아래 수 + 댓글 제목
+    expect(screen.getByText("댓글1")).toBeTruthy();
   });
 });
 
