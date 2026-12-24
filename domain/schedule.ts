@@ -6,17 +6,18 @@ export type DaySchedule = {
   schedules: Schedule[];
 };
 
-// tripDays 기준으로 schedules를 day별로 묶는다
+// tripDays 기준으로 schedules를 day별로 묶는다(일정이 없는 날도 빈 배열로 포함, tripDays 순서 그대로).
+// 일정·일정 편집·지난 여행이 같은 묶기를 각자 다시 써서 정렬 규칙이 바뀌면 한 곳이 빠질 수 있었음 → 여기 하나만 쓴다
 export function groupSchedulesByDay(
   tripDays: TripDay[],
   schedules: Schedule[]
 ): DaySchedule[] {
-  return tripDays.map((day) => ({
-    day,
-    schedules: schedules
-      .filter((s) => s.trip_day_id === day.id)
-      .sort(sortSchedules),
-  }));
+  return tripDays.map((day) => ({ day, schedules: schedulesOfDay(day.id, schedules) }));
+}
+
+// 하루치 일정만 정렬해서(홈의 오늘 일정처럼 한 날만 필요할 때)
+export function schedulesOfDay(dayId: number, schedules: Schedule[]): Schedule[] {
+  return schedules.filter((s) => s.trip_day_id === dayId).sort(sortSchedules);
 }
 
 // 하루 안 일정 순서 — 사용자가 끌어서 정한 순서(sort_order) 먼저, 없으면(예전 일정) 시간순, 같으면 추가한 순.

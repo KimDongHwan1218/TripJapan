@@ -8,9 +8,9 @@ import { colors, spacing, radius } from "@/styles";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
-import { getScheduleSubtitle, sortSchedules } from "@/domain/schedule";
+import { getScheduleSubtitle, groupSchedulesByDay, type DaySchedule } from "@/domain/schedule";
 import { localDay } from "@/domain/tripPhase";
-import type { Trip, TripDay, Schedule } from "@/contexts/TripContext";
+import type { Trip, Schedule } from "@/contexts/TripContext";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import ScheduleMap from "./components/ScheduleMap";
@@ -18,8 +18,6 @@ import AddTripModal from "./components/AddTripModal";
 import type { TripCity } from "@/constants/cities";
 
 type RouteParams = { tripId: number; city: string; start_date: string; end_date: string };
-
-type DaySchedule = { day: TripDay; schedules: Schedule[] };
 
 // 지난 여행 보기 — 정보 구조(2026-12-03, docs/research/ia-audit.md 지난 여행 보기).
 // 예전: 자체 헤더에 ISO 날짜("2026-11-14 · 3박4일"), Day별 글자 목록뿐, 정렬이 서버 순서(메인 일정과 다를 수 있음).
@@ -53,11 +51,7 @@ export default function PastTripScreen() {
       const data = await res.json();
       if (my !== reqId.current) return;
       setTrip(data.trip);
-      const days: DaySchedule[] = (data.trip_days ?? []).map((day: TripDay) => ({
-        day,
-        schedules: (data.schedules ?? []).filter((s: Schedule) => s.trip_day_id === day.id).sort(sortSchedules),
-      }));
-      setSchedulesByDay(days);
+      setSchedulesByDay(groupSchedulesByDay(data.trip_days ?? [], data.schedules ?? []));
     } catch (e) {
       if (my !== reqId.current) return;
       console.error("PastTripScreen 로딩 실패", e);
