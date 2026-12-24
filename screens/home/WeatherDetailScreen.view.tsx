@@ -6,6 +6,7 @@ import Spinner from "@/components/ui/Spinner";
 import { Chip, kit, Press, Section, SubTop, type } from "@/components/kit";
 import { iconSize, medium, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
+import { colors } from "@/styles";
 import { DayWeather, getWeatherInfo, tempText, weatherIconColor, WET_PROB } from "@/domain/weather";
 
 export type NowWeather = { temp: number; code: number | null };
@@ -31,8 +32,10 @@ const md = (date: string) => `${Number(date.slice(5, 7))}.${Number(date.slice(8,
 const weekday = (date: string) => WEEK[new Date(`${date}T00:00:00`).getDay()];
 
 // 와이어프레임 ⑨ 「날씨 상세 L2 · 여행 날짜 축」(2026-12-17):
-// SubTop "<도시> 날씨" → 1 기간(t2 tabular) + 라벨 → 날짜 줄(날짜·요일·아이콘·강수·최저/최고) → 32 → 2 지금 기온(t1) + 상태 한 줄 → 32 → 3 다른 도시 칩.
-// 여백은 기간↔라벨·숫자↔설명 4 / 라벨↔줄 12 / 구역 사이 32 세 층만.
+// SubTop "<도시> 날씨" → 1 라벨 + 기간(t2 tabular) → 날짜 줄(날짜·요일·아이콘·물방울 강수·최저/최고) → 24 → 2 지금 기온(t1) + 상태 한 줄 → 24 → 3 다른 도시 칩.
+// 여백은 라벨↔숫자 4 / 숫자↔줄 12 / 구역 사이 rhythm.block(24, 2026-12-24 국내 앱 밀도로 32에서 줄임) 세 층만.
+// 2026-12-24 tool-dense: 세 구역 모두 "작은 라벨(t8) 위 → 값 아래"로 줄 구성을 맞춤(예전엔 1구역만 값 위·라벨 아래라 읽는 순서가 구역마다 달랐음).
+// 강수는 "강수 80%" 글자 대신 물방울 + "80%"(네이버 날씨·기상청 날씨 앱처럼) — 줄이 짧아져 최저/최고와 덜 붙음.
 // 뺀 것: 요약 문장("여행 N일 중 비 소식"), "앞으로 7일" 제목(여행 없을 땐 같은 목록이 오늘부터), 줄마다 붙던 날씨 이름(아이콘이 대신).
 // 빨강은 쓰지 않음(현재 위치 전용) — 비 확률이 높은 날만 파랑 굵게.
 export default function WeatherDetailView(p: Props) {
@@ -79,8 +82,8 @@ export default function WeatherDetailView(p: Props) {
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         {/* 1순위: 날짜 축 — 여행 기간(없으면 오늘부터 받은 날짜) */}
         <View style={s.gutter}>
-          <Text style={[type.t2, tabular]}>{period}</Text>
-          <Text style={[type.t7, s.label]}>{label}</Text>
+          <Text style={type.t8}>{label}</Text>
+          <Text style={[type.t2, tabular, s.label]}>{period}</Text>
         </View>
         <View style={s.list}>
           {p.rows.map((d, i) => (
@@ -134,9 +137,14 @@ function DayRow({ d, isToday, isLast }: { d: DayWeather; isToday: boolean; isLas
       <Text style={[type.t7, s.rowDay]}>{isToday ? "오늘" : weekday(d.date)}</Text>
       <Ionicons name={info.icon} size={iconSize.m} color={weatherIconColor(info.icon)} accessibilityLabel={info.label} />
       {/* 강수 확률이 없으면(서버가 안 넘김) 칸을 비움 — 지어내지 않음 */}
-      <Text style={[type.t7, tabular, s.flex, wet ? s.wet : null]} numberOfLines={1}>
-        {d.rainProb !== null ? `강수 ${d.rainProb}%` : ""}
-      </Text>
+      <View style={s.rain} accessible={d.rainProb !== null} accessibilityLabel={d.rainProb !== null ? `강수 확률 ${d.rainProb}%` : undefined}>
+        {d.rainProb !== null ? (
+          <>
+            <Ionicons name="water" size={iconSize.s} color={wet ? kit.blue : colors.neutral500} />
+            <Text style={[type.t7, tabular, wet ? s.wet : null]} numberOfLines={1}>{`${d.rainProb}%`}</Text>
+          </>
+        ) : null}
+      </View>
       <Text style={[type.t6, tabular]}>
         <Text style={type.t7}>{tempText(d.minTemp)}</Text>
         {" / "}
@@ -161,6 +169,7 @@ const s = StyleSheet.create({
   rowDate: { width: 44, color: kit.text1 },
   rowDay: { width: 28 },
   flex: { flex: 1 },
+  rain: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   strong: { color: kit.text1, fontWeight: type.t5.fontWeight },
   wet: { color: kit.blue, fontWeight: type.t1.fontWeight },
   nowRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md, marginTop: spacing.xs },

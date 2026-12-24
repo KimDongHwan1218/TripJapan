@@ -3,9 +3,10 @@ import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Linking }
 import Text from "@/components/ui/Text";
 import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop } from "@/components/kit";
+import { kit, SubTop, type } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
-import { layout, colors, spacing, radius } from "@/styles";
+import { colors, spacing, radius } from "@/styles";
+import { corner, iconSize, ui } from "@/styles/foundation";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -196,104 +197,87 @@ export default function VoiceTranslationScreen() {
     }
   };
 
+
   return (
-    <View style={layout.screen}>
-      <SubTop title="음성 번역" background={colors.background} />
+    <View style={styles.screen}>
+      <SubTop title="음성 번역" background={ui.page} />
 
-      <View style={styles.content}>
-        {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        <LanguageBar source={sourceLang} onSwap={toggleLang} />
+      {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). LanguageBar가 좌우 여백(gutter)을 스스로 가짐 —
+          예전엔 여기 content에도 좌우 20을 줘서 언어 바만 40 들어가 아래 칸과 줄이 안 맞았음(2026-12-24 tool-dense) */}
+      <LanguageBar source={sourceLang} onSwap={toggleLang} />
 
-        <View style={styles.micSection}>
-          <TouchableOpacity
-            style={[styles.micButton, isRecording && styles.micButtonRecording]}
-            onPress={handleMicPress}
-            accessibilityRole="button"
-            accessibilityLabel={isRecording ? "녹음 멈추기" : "녹음 시작"}
-            activeOpacity={0.7}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.textWhite} size="large" />
-            ) : isRecording ? (
-              <View style={styles.stopIcon} />
-            ) : (
-              <Ionicons name="mic" size={40} color={colors.textWhite} />
-            )}
-          </TouchableOpacity>
+      <View style={styles.micSection}>
+        <TouchableOpacity
+          style={[styles.micButton, isRecording && styles.micButtonRecording]}
+          onPress={handleMicPress}
+          accessibilityRole="button"
+          accessibilityLabel={isRecording ? "녹음 멈추기" : "녹음 시작"}
+          activeOpacity={0.7}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={colors.textWhite} size="large" />
+          ) : isRecording ? (
+            <View style={styles.stopIcon} />
+          ) : (
+            <Ionicons name="mic" size={iconSize.xl} color={colors.textWhite} />
+          )}
+        </TouchableOpacity>
 
-          <Text style={styles.micLabel}>
-            {loading
-              ? "인식 중..."
-              : isRecording
-              ? "녹음 중... 탭하여 중지"
-              : "마이크를 탭하여 시작"}
-          </Text>
-        </View>
-
-        {!!recognizedText && (
-          <View style={styles.textBox}>
-            <Text style={styles.textBoxLabel}>인식된 텍스트</Text>
-            <Text style={styles.textBoxContent}>{recognizedText}</Text>
-          </View>
-        )}
-
-        {!!result && (
-          <View style={[styles.textBox, styles.textBoxResult]}>
-            <Text style={styles.textBoxLabel}>번역 결과</Text>
-            <Text style={styles.textBoxContent}>{result}</Text>
-          </View>
-        )}
+        <Text style={[type.t6, styles.micLabel]}>
+          {loading
+            ? "인식 중..."
+            : isRecording
+            ? "녹음 중... 탭하여 중지"
+            : "마이크를 탭하여 시작"}
+        </Text>
       </View>
+
+      {/* 인식 글자 + 번역 결과를 글자 번역(TextTranslation) 카드와 같은 줄 구성으로: 회색 면 한 장, 칸 사이 가는 선,
+          라벨 t8 → 내용. 결과는 t4로 키워 상대에게 보여 주기 쉽게(글자 번역 결과와 같은 단계).
+          예전엔 회색 칸·연분홍 칸 두 장(빨강 계열 면은 색 규칙상 강조 버튼 하나에만), 글자 14 손 숫자였음 */}
+      {recognizedText || result ? (
+        <View style={styles.card}>
+          {!!recognizedText && (
+            <View style={styles.cell}>
+              <Text style={type.t8}>인식된 텍스트</Text>
+              <Text style={[type.t6, styles.body]}>{recognizedText}</Text>
+            </View>
+          )}
+          {!!result && (
+            <View style={[styles.cell, !!recognizedText && styles.cellLine]}>
+              <Text style={type.t8}>번역 결과</Text>
+              <Text style={type.t4} selectable>{result}</Text>
+            </View>
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
 
-const MIC_SIZE = 96;
+const MIC_SIZE = 96; // 화면 주인공 버튼 하나 — 글자 번역의 작은 말하기 원(48)의 두 배
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
+  screen: { flex: 1, backgroundColor: ui.page },
 
-  titleBlock: {
-    paddingTop: 20,
-    paddingBottom: 32,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
-  titleLine1: { fontSize: 18, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  titleLine2: { fontSize: 18, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  toggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  toggleText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-
+  // 언어 바 ↔ 마이크 ↔ 안내 글: 40·20 손 숫자 → 32·16 토큰(국내 앱 간격, korean-app-feel.md)
   micSection: {
     alignItems: "center",
-    paddingVertical: 40,
-    gap: 20,
+    paddingVertical: spacing.xxl,
+    gap: spacing.lg,
   },
   micButton: {
     width: MIC_SIZE,
     height: MIC_SIZE,
-    borderRadius: MIC_SIZE / 2,
+    borderRadius: corner.full,
     backgroundColor: colors.primary,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: spacing.sm },
     shadowOpacity: 0.35,
-    shadowRadius: 12,
+    shadowRadius: spacing.md,
     elevation: 8,
   },
   micButtonRecording: {
@@ -301,28 +285,15 @@ const styles = StyleSheet.create({
     shadowColor: colors.danger,
   },
   stopIcon: {
-    width: 22,
-    height: 22,
+    width: spacing.xl,
+    height: spacing.xl,
     borderRadius: radius.xs,
     backgroundColor: colors.textWhite,
   },
-  micLabel: {
-    fontSize: 14,
-    color: colors.textTertiary,
-    fontWeight: "500",
-    textAlign: "center",
-  },
+  micLabel: { color: ui.sub, textAlign: "center" },
 
-  textBox: {
-    padding: 16,
-    backgroundColor: colors.neutral100,
-    borderRadius: radius.md,
-    gap: 8,
-    marginBottom: 12,
-  },
-  textBoxResult: {
-    backgroundColor: colors.primarySoft,
-  },
-  textBoxLabel: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
-  textBoxContent: { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
+  card: { marginHorizontal: kit.gutter, borderRadius: corner.card, backgroundColor: ui.tint, overflow: "hidden" },
+  cell: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.xs },
+  cellLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ui.lineStrong },
+  body: { color: kit.text1 },
 });

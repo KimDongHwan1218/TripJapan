@@ -64,6 +64,9 @@ describe("VoiceTranslationScreen", () => {
     expect(await screen.findByText("안녕하세요")).toBeTruthy();
     expect(screen.getByText("konnichiwa")).toBeTruthy();
     expect(screen.getByText("인식된 텍스트")).toBeTruthy();
+    // 인식 글자·결과는 회색 카드 한 장 안 두 칸(글자 번역과 같은 줄 구성), 결과는 길게 눌러 복사할 수 있게
+    expect(screen.getByText("번역 결과")).toBeTruthy();
+    expect(screen.getByText("안녕하세요").props.selectable).toBe(true);
     const [sttUrl, sttInit] = fetchMock.mock.calls[0];
     expect(sttUrl).toBe("https://tr.test/translate/stt");
     expect(sttInit.headers.Authorization).toBe("Bearer tok");

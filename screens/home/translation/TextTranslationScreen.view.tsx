@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Chip, kit, Press, Section, SubTop, type } from "@/components/kit";
-import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles";
 import type { Phrase, PhraseGroup } from "@/constants/phrases";
@@ -13,6 +13,7 @@ export type Lang = "ko" | "ja";
 
 const NAME: Record<Lang, string> = { ko: "한국어", ja: "일본어" };
 const MIC = 48; // 와이어프레임 ⑬ 말하기 원 48
+const SWAP = 36; // 언어 바꾸기 원 — 말하기 원(48)보다 한 단계 작게, 언어 이름 줄(t5) 높이 안에
 
 type Props = {
   scrollRef: React.RefObject<ScrollView | null>;
@@ -38,8 +39,9 @@ type Props = {
 };
 
 // 와이어프레임 ⑬ 「번역 L2 · 한 화면」(2026-12-18):
-// 1 입력 카드(언어 바꾸기 줄 → 입력칸 t4 자리 표시 → 사진 · 말하기 빨강 원) → 32 → 2 자주 쓰는 문장(상황 칩 + 줄, 누르면 바로 번역) → 32 → 3 최근 한 줄.
-// 여백은 칩↔첫 줄 4 / 카드 안 칸 12~16 / 구역 사이 32 세 층만.
+// 1 입력 카드(언어 바꾸기 줄 → 입력칸 t4 자리 표시 → 사진 · 말하기 빨강 원) → 24 → 2 자주 쓰는 문장(상황 칩 + 줄, 누르면 바로 번역) → 24 → 3 최근 한 줄.
+// 여백은 라벨↔칩 8 / 칩↔첫 줄 4 / 카드 안 칸 12~16 / 구역 사이 rhythm.block(24, 2026-12-24 국내 앱 밀도로 32에서 줄임) 네 층만.
+// 줄 끝 표시는 둘러보기 목록 줄과 같은 작은 › (예전 동그라미 화살표 20은 줄마다 버튼이 하나씩 더 있는 것처럼 무거웠음, tool-dense)
 // 뺀 것: 위에 따로 있던 "사진으로 / 말로" 버튼 두 개와 아래 빨간 "번역하기" 큰 버튼 — 카드 아래 사진 글자·오른쪽 원이 대신.
 // 빨강은 오른쪽 원 하나만: 비어 있으면 말하기(마이크), 글을 넣으면 같은 자리가 번역하기(화살표)로 바뀜.
 export default function TextTranslationView(p: Props) {
@@ -125,7 +127,7 @@ export default function TextTranslationView(p: Props) {
           {p.phrases.map((ph) => (
             <Press key={ph.ko} onPress={() => p.onPhrase(ph)} scaleTo={0.985} pressedBg={kit.press} style={s.row} accessibilityLabel={`${ph.ko} 번역`}>
               <Text style={[type.t6, s.rowText]} numberOfLines={1}>{ph.ko}</Text>
-              <Ionicons name="arrow-forward-circle-outline" size={iconSize.m} color={kit.text3} />
+              <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
             </Press>
           ))}
         </Section>
@@ -136,7 +138,7 @@ export default function TextTranslationView(p: Props) {
             <Text style={[type.t8, s.gutter]}>최근</Text>
             <Press onPress={() => p.onRecent(p.recent!)} scaleTo={0.985} pressedBg={kit.press} style={[s.row, s.recentRow]} accessibilityLabel={`최근 번역 ${p.recent.text}`}>
               <Text style={[type.t6, s.rowText]} numberOfLines={1}>{p.recent.text}</Text>
-              <Text style={type.t8}>{recentDayLabel(p.recent.at)}</Text>
+              <Text style={[type.t8, tabular]}>{recentDayLabel(p.recent.at)}</Text>
             </Press>
           </Section>
         ) : null}
@@ -161,7 +163,7 @@ const s = StyleSheet.create({
     borderBottomColor: ui.lineStrong,
   },
   langText: { flex: 1, textAlign: "center" },
-  swap: { width: 36, height: 36, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
+  swap: { width: SWAP, height: SWAP, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
   input: { ...type.t4, color: kit.text1, minHeight: 80, padding: spacing.lg },
   result: {
     flexDirection: "row",

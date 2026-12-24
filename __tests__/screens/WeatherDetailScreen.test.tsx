@@ -57,7 +57,9 @@ describe("WeatherDetailView", () => {
     expect(screen.getByText("오늘")).toBeTruthy();
     expect(screen.getByText("8°")).toBeTruthy();
     // 강수 확률이 없는 날은 지어내지 않고 비움
-    expect(screen.getAllByText(/^강수 /)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^강수 확률 /)).toHaveLength(1);
+    // 강수는 물방울 + 숫자만("강수" 글자 없이 — tool-dense, 국내 날씨 앱식)
+    expect(screen.queryByText(/^강수 /)).toBeNull();
     fireEvent.press(screen.getByText("오사카"));
     expect(viewBase.onSelectCity).toHaveBeenCalledWith("오사카");
   });
@@ -103,7 +105,7 @@ describe("WeatherDetailContainer (fetch 목)", () => {
     fetchMock.mockImplementation(() => json(200, ok));
     fireEvent.press(screen.getByLabelText("날씨 다시 불러오기"));
     expect(await screen.findByText("8°")).toBeTruthy();
-    expect(screen.getByText("강수 80%")).toBeTruthy();
+    expect(screen.getByText("80%")).toBeTruthy();
     expect(screen.queryByText("날씨를 불러오지 못했어요.")).toBeNull();
   });
 
