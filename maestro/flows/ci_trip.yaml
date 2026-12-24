@@ -152,6 +152,12 @@ appId: com.hwan1218.tripjapan
       - waitForAnimationToEnd:
           timeout: 5000
       - takeScreenshot: ci_t3b_schedule_items
+# 2026-12-25: 구글 자동완성 줄(gpred-)을 [추가]하면 좌표 받기(resolvePlace)가 CI에서 실패해 경고 창
+# '장소 정보를 불러오지 못했어요'(OK)가 뜸 → 위 runFlow가 '추가됨'에서 멈추고, 창이 화면을 덮어 '완료'·tab-schedule을
+# 못 찾아 흐름 전체가 실패 → 여행기록·지난 여행(ci_t5·t6)이 매번 빠졌음(실행 51617299684 로그). 창이 있으면 먼저 닫음.
+- tapOn:
+    text: "OK"
+    optional: true
 # 위 단계가 중간에 멈췄으면 아직 편집(검색) 화면일 수 있음 → '완료'를 최대 두 번(검색 닫기 + 편집 나가기)
 - tapOn:
     text: "완료"
