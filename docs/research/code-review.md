@@ -7,6 +7,36 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-24 들어갈 길 없는 화면·안 쓰는 파일 (오토파일럿 하위 작업, master 4918b20)
+
+결재 전 보고만 — 코드 안 바꿈. 찾은 방법: 내비게이터 6개의 `name="…"` 46개를 navigate/push/replace·`screen: "…"`·띠배너 target·탭 TABS와 대조, 모든 .ts/.tsx/.js의 import·require·jest.mock을 `@/`·상대경로로 풀어 아무도 안 부르는 파일을 셈(스크립트는 저장 안 함, 다시 할 땐 같은 방식).
+**결과: 들어갈 길 없는 라우트 2 · 안 쓰는 파일 5(+반쯤 안 쓰는 훅 1) · 이름 오타 0 · 타입과 실제가 어긋난 것 7.** 테스트만 import하는 파일은 0개(HotPostsScreen은 내비게이터가 import해서 '파일'로는 안 잡히고 '라우트'로 잡힘).
+
+| # | 대상 | 증거 | 제안 |
+|---|---|---|---|
+| 1 | 실시간 인기글 `HotPostsScreen` 라우트 | `navigation/CommunityStackNavigator.tsx:69` 등록, `:35` 타입. `"HotPostsScreen"`을 부르는 곳 0(테스트 `__tests__/screens/HotPostsScreen.test.tsx`만 직접 render). 화면이 쓰는 `services/community.ts:35 hotPostsUrl`·`:52 hotPosts`도 이 화면만 씀 | **고르기 카드 #435로 사용자에게 물음**(니루톡에 진입점 연결 vs 삭제). 2026-11 디자인 확정(a713e7e) 때 진입 버튼이 빠진 뒤 그대로(이 문서 아래 옛 보고 2건: "실시간 인기글 화면은 들어갈 길이 없음", "등록만 되고 여는 곳 0건") |
+| 2 | 오늘(홈) 스택의 `ReviewWrite` | `navigation/HomeStackNavigator.tsx:39` 등록, `:16` 타입. ReviewWrite를 부르는 곳은 일정(`SchedulingScreen.container.tsx:110`, `PastTripScreen.tsx:114`)·니루톡(`TripReviewComposeScreen.tsx:235`)·둘러보기(`DetailScreen.container.tsx:89,249`)뿐 — 홈 스택 화면에서는 0. 홈의 장소 카드는 `검색` 탭의 DetailScreen으로 건너감(`HomeScreen.container.tsx:92`, `sections/shared.tsx:57`) | 삭제(등록 1줄 + 타입 1줄 + import 1줄). 화면 파일은 다른 스택 3곳이 써서 남김 |
+| 3 | `components/ExploreSwitch.tsx`(42줄) | import 0. 시안 D(니루톡을 둘러보기 안 두 칸으로) 부품 — 지금 master는 니루톡 탭이 보임(`MainTabNavigator.tsx:42`, CLAUDE.md의 "master는 시안 D라 니루톡 탭 숨김"은 코드와 다름) | 삭제 |
+| 4 | `screens/search/components/RecentPlaces.tsx`(34줄) + `hooks/useRecentPlaces.ts`의 `useRecentPlaces`·`clearRecentPlaces`(약 17줄) | 부품 import 0. 기록은 계속 함: `DetailScreen.container.tsx:61 addRecentPlace` → AsyncStorage에 쌓기만 하고 보여 주는 곳 없음(훅을 쓰는 건 이 부품과 `__tests__/hooks/useRecentPlaces.test.tsx`뿐) | 확인 — 둘러보기 허브에 '최근 본 곳' 다시 붙일지(ia-pages.md 허브 시안 공통 부품이었음), 아니면 부품·훅·`addRecentPlace` 호출까지 삭제 |
+| 5 | `components/ui/IconButton.tsx`(62줄) | import 0(아래 옛 보고 "아무도 안 쓰는 파일·부품"에서 이미 짚었는데 남은 것) | 삭제 |
+| 6 | `components/ui/Skeleton.tsx`(35줄) | import 0. 지금 스켈레톤은 화면마다 회색 View(`HomeScreen.view.tsx:197` 등)·`components/mix PhotoCardSkeleton` | 삭제(또는 디자인 시스템 v2에서 한 부품으로 쓸 거면 연결) |
+| 7 | `components/GoogleMapsIcon.tsx`(25줄) | import 0. 2026-11-16 사용자 요청으로 만든 구글 지도 핀 아이콘 — 지금 '구글 지도로' 버튼은 이걸 안 씀 | 확인 — 상세의 바깥 링크 버튼에 다시 쓸지, 삭제 |
+
+`types/images.d.ts`는 import 0이지만 전역 타입 선언이라 정상(지우면 안 됨).
+
+**타입(params list)과 실제가 어긋난 것** — 동작에는 지금 문제 없음, 정리 대상:
+- `navigation/MainTabNavigator.tsx:21-27` `MainTabParamList`가 홈·일정·타비톡·설정을 `undefined`로 둠 → 다른 탭 안 화면으로 가는 호출이 전부 `as any`로 타입 검사를 끔: `HomeScreen.container.tsx:65,72,76,86,92`, `screens/home/components/sections/shared.tsx:57,60-65`, `SchedulingScreen.container.tsx:171`, `SettingsScreen.container.tsx:93-96`(any 내비게이션). 검색처럼 `NavigatorScreenParams<…StackParamList>`로 바꾸면 이름 오타를 tsc가 잡음. (확인 필요)
+- `components/StripBanner/index.tsx:180` 띠배너 누르기 = 변수 `t.tab`·`t.screen`으로 navigate. 앱 상수(`constants/stripBanners.ts:55,66,75,84,93`)는 다 있는 이름이지만, 서버 띠(`services/stripBanners.ts:13-22 toTarget`)는 문자열이면 그대로 받음 → 관리자 사이트에서 없는 화면 이름을 넣으면 눌러도 아무 일 없음(개발 모드 경고만). **확인 필요** — 앱 쪽에 허용 목록을 두거나 관리자 사이트에서 고르기로.
+- `CommunityStackNavigator.tsx:15-22` CommunityScreen params: `updatedPost`·`fromComment`는 보내는 곳·읽는 곳 0. `newPost`는 `PostCreateScreen.container.tsx:45`가 보내지만 `CommunityScreen.container.tsx:38-43`은 안 읽음. 반대로 거기서 읽는 `fromEdit`은 타입에 없고 보내는 곳도 0(죽은 갈래, 주석 `:45`대로 지금은 markAllStale이 대신함).
+- `ScheduleStackNavigator.tsx:18-26` SchedulingScreen params 중 `id`·`title`·`start_date`·`end_date`는 보내는 곳·읽는 곳 0(읽는 건 `createCity`·`from`만, `SchedulingScreen.container.tsx:32-34`). 같은 파일 `:10-15` `Plan` 타입도 쓰는 곳 0.
+- `SearchStackNavigator.tsx:28` `FacilityScreen: { kind?: string }` — 읽기는 함(`FacilityScreen.container.tsx:35`)이지만 kind를 넘기는 곳 0(허브는 `SearchHubScreen.container.tsx:100`에서 인자 없이).
+- `HomeStackNavigator.tsx:16` ReviewWrite 타입에 `existingReview`가 없음(다른 스택 3곳엔 있음) — 2번을 지우면 같이 사라짐.
+- `SearchStackNavigator.tsx:17` `SearchHomeScreen: { query?: string }`에 `| undefined`가 없어 탭 첫 진입(params 없음)과 타입이 다름. 읽는 쪽은 `route.params?.query`로 안전.
+
+이름 오타(없는 화면을 부르는 navigate): **0건**. `navigate|push|replace("…")`·`screen: "…"`·`returnTo: "…"` 문자열을 전부 등록 이름·탭 이름과 대조함. 동적 이름은 위 띠배너와 `hooks/useReturnToTab.ts:18 parent.navigate(returnTo)`(넘기는 값은 지금 "설정"뿐) 두 곳 — 확인 필요로 둠.
+
+**지우면 줄어드는 줄(추정)**: 1번 HotPosts 화면 194 + 등록·타입·import 3 + services 함수 약 12 = 약 210(테스트 82줄 + community.test 일부도 같이), 2번 3, 3·5·6·7번 부품 164, 4번(삭제를 고르면) 51, 타입 정리 약 15 → **앱 코드 약 440줄, 테스트 약 100줄.** 1·4·7번은 사용자 결정 뒤에.
+
 
 
 ## 국내 앱다움(#284) 브랜치 겹침 — 합치는 순서 (2026-12-24 오토파일럿 19:34 KST 회차)
