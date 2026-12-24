@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Linking } from "react-native";
+import { View, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Linking } from "react-native";
 import Text from "@/components/ui/Text";
 import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
@@ -236,7 +236,9 @@ export default function VoiceTranslationScreen() {
       {/* 인식 글자 + 번역 결과를 글자 번역(TextTranslation) 카드와 같은 줄 구성으로: 회색 면 한 장, 칸 사이 가는 선,
           라벨 t8 → 내용. 결과는 t4로 키워 상대에게 보여 주기 쉽게(글자 번역 결과와 같은 단계).
           예전엔 회색 칸·연분홍 칸 두 장(빨강 계열 면은 색 규칙상 강조 버튼 하나에만), 글자 14 손 숫자였음 */}
+      {/* 화면이 그냥 View라 결과를 t4로 키운 뒤 긴 문장이 작은 폰에서 아래로 잘렸음(12-24 검토) → 결과만 스크롤 */}
       {recognizedText || result ? (
+        <ScrollView style={styles.resultScroll} contentContainerStyle={styles.resultScrollContent}>
         <View style={styles.card}>
           {!!recognizedText && (
             <View style={styles.cell}>
@@ -251,6 +253,7 @@ export default function VoiceTranslationScreen() {
             </View>
           )}
         </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -292,6 +295,8 @@ const styles = StyleSheet.create({
   },
   micLabel: { color: ui.sub, textAlign: "center" },
 
+  resultScroll: { flex: 1 },
+  resultScrollContent: { paddingBottom: spacing.xxl },
   card: { marginHorizontal: kit.gutter, borderRadius: corner.card, backgroundColor: ui.tint, overflow: "hidden" },
   cell: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.xs },
   cellLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ui.lineStrong },
