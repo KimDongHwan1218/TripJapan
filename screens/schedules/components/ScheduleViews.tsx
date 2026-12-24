@@ -1,11 +1,13 @@
 import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { Button, Chip, FadeUp, IconBtn, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
 import Spinner from "@/components/ui/Spinner";
 import { mix, PhotoCard, t } from "@/components/mix";
-import { corner, medium, rhythm, tabular, ui } from "@/styles/foundation";
+import { corner, iconSize, medium, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
+import { radius } from "@/styles/radius";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
 import { localDay } from "@/domain/tripPhase";
@@ -25,6 +27,9 @@ import { hasJapanese } from "@/utils/korean";
 const time = (s: Schedule) => (s.time && !s.time.startsWith("00:00") ? s.time.slice(0, 5) : null);
 // 당일치기는 "12.17 – 12.17"처럼 같은 날짜가 두 번 나와서(38회차 CI 437) 끝 날짜가 같으면 한 번만 보임
 const md = (x: string) => { const d = localDay(x); return `${d.getMonth() + 1}.${d.getDate()}`; };
+// Day 머리 한 줄 "1일째 · 12.29 (월)" — 칩엔 날짜만 있어 요일을 알려면 달력을 봐야 했음(사용자 #284 국내 앱처럼 촘촘하게)
+const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+const wd = (x: string) => WEEKDAY[localDay(x).getDay()];
 // 시간 열 폭 48(와이어프레임 .time). 시간 열은 항상 두고, 시간 없는 줄엔 연회색 '–'(다음 갈 곳이면 빨강 '다음')를 넣어 세로 정렬을 지킴.
 // 예전(46회차까지)엔 그날 시간이 하나도 없으면 열을 통째로 뺐는데, Day 칩을 바꿀 때마다 장소명 시작선·이동 구간 들여쓰기가
 // 왔다 갔다 하고 '다음' 표시도 이름 아래로 옮겨 다녀서 날마다 모양이 달랐음(47회차). 빈 48 칸 문제는 '–'로 채워 해결.
@@ -73,7 +78,8 @@ export function TripMap(p: TripMapProps) {
   const seg = (i: number) => {
     const m = p.mapSchedules.findIndex((x) => x.id === list[i]?.id);
     const sg = m >= 0 ? p.routeInfo?.segments?.[m] : undefined;
-    return sg && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? `${sg.duration} · ${sg.distance}` : null;
+    // 경로를 못 찾은 구간은 "-"로 들어옴 → "도보 - · -"가 보이지 않게 뺌
+    return sg && sg.duration !== "-" && p.mapSchedules[m + 1]?.id === list[i + 1]?.id ? `${sg.duration} · ${sg.distance}` : null;
   };
   const edit = () => cur && p.onEditDay(cur.day.id, cur.day.date);
 
@@ -97,6 +103,13 @@ export function TripMap(p: TripMapProps) {
             <ScheduleMap ref={p.mapRef} schedules={p.mapSchedules} routePoints={p.routeInfo?.polylinePoints} city={p.activeTrip.city} height={MAP_H} fitPadding={FIT} numberOf={pinNumber} />
           </View>
         </Press>
+        {/* Day 머리: 날짜·요일·장소 수를 한 줄로(사용자 #284). 지도와 목록 사이, 이 날이 며칠째인지 칩을 다시 안 봐도 됨 */}
+        {cur && (
+          <View style={s.dayHead}>
+            <Text style={[type.t6, medium, tabular]} numberOfLines={1}>{p.currentDayIndex + 1}일째 · {md(cur.day.date)} ({wd(cur.day.date)})</Text>
+            {list.length ? <Text style={[type.t7, tabular, s.subText]}>{list.length}곳</Text> : null}
+          </View>
+        )}
         <View>
           {list.map((item, i) => {
             const st = states[i];
@@ -104,12 +117,12 @@ export function TripMap(p: TripMapProps) {
             // 메모 개수는 아직 일정에 메모 칸이 없어(notes는 주소 저장용) 붙이지 않음
             const sub = p.categoryLabels[item.id];
             const move = i < list.length - 1 ? seg(i) : null;
-            const prevMove = i > 0 ? seg(i - 1) : null;
             return (
               <React.Fragment key={item.id}>
-                {/* 이동 구간이 붙는 쪽만 세로 여백을 2로 줄여 두 장소를 한 묶음으로. 예전엔 구간 줄에 음수 여백(-10)을 줘서
-                    다음 줄(Press 배경)이 구간 글자를 덮고 위 줄 주소와도 겹쳐 반쯤 잘렸음(2026-12-17 에뮬레이터) */}
-                <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={[s.row, !!prevMove && s.rowAfterMove, !!move && s.rowBeforeMove]}>
+                {/* 이동 구간은 예전엔 줄과 줄 사이 따로 한 줄(장소 하나에 세 줄)이었음 → 둘째 줄에 종류 칩과 함께 "↓ 도보 15분 · 1.2 km"로 합쳐
+                    장소 하나 = 두 줄(사용자 #284 "한 화면에 정보가 적다"). 화살표는 '다음 장소까지'라는 뜻.
+                    (그 전엔 구간 줄에 음수 여백(-10)을 줘서 다음 줄이 구간 글자를 덮어 반쯤 잘렸음 — 2026-12-17 에뮬레이터) */}
+                <Press onPress={edit} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
                   {time(item) || st === "now" ? (
                     <Text style={[s.time, st === "now" && s.timeNow, st === "done" && s.timeDone]}>{time(item) ?? "다음"}</Text>
                   ) : (
@@ -121,10 +134,24 @@ export function TripMap(p: TripMapProps) {
                   )}
                   <View style={s.rowText}>
                     <Text style={[type.t5, st === "done" && s.timeDone]} numberOfLines={2}>{item.activity}</Text>
-                    {sub ? <Text style={type.t7} numberOfLines={1}>{sub}</Text> : null}
+                    {sub || move ? (
+                      <View style={s.meta}>
+                        {/* 종류는 연한 면 칩(국내 앱 라벨) — 회색 글자 한 줄일 땐 이동 시간과 구분이 안 됐음 */}
+                        {sub ? (
+                          <View style={s.kind}>
+                            <Text style={[type.t8, s.subText]} numberOfLines={1}>{sub}</Text>
+                          </View>
+                        ) : null}
+                        {move ? (
+                          <View style={s.moveWrap}>
+                            <Ionicons name="arrow-down" size={iconSize.s} color={ui.sub} />
+                            <Text style={[type.t7, tabular, s.subText]} numberOfLines={1}>도보 {move}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : null}
                   </View>
                 </Press>
-                {move ? <Text style={[type.t7, tabular, s.move]}>도보 {move}</Text> : null}
               </React.Fragment>
             );
           })}
@@ -184,10 +211,10 @@ export function EmptyTrip({
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <Top background={mix.bg} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         {/* 다녀온 곳이 0곳이면 제목만 남지 않게 통째로 숨김. 돌아올 때마다 다시 받으므로 목록이 있으면 로딩 표시 없이 그대로 둠(#99) */}
         {recentlyEndedTrip && (visitedPlaces.length > 0 || visitedPlacesLoading || visitedPlacesError) && (
-          <FadeUp index={0} style={{ paddingBottom: 24 }}>
+          <FadeUp index={0} style={{ paddingBottom: spacing.xl }}>
             <Text style={[type.t4, { paddingHorizontal: kit.gutter }]}>{getCityLabel(recentlyEndedTrip.city)} 여행은 어떠셨나요?</Text>
             {visitedPlaces.length > 0 && (
               <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: 4 }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
@@ -212,14 +239,16 @@ export function EmptyTrip({
           </FadeUp>
         )}
         <FadeUp index={1}>
-          <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: 16 }]}>{recentlyEndedTrip ? "다음엔 어디로\n떠날까요?" : "어디로\n떠날까요?"}</Text>
+          <Text style={[type.t2, { paddingHorizontal: kit.gutter, paddingBottom: spacing.md }]}>{recentlyEndedTrip ? "다음엔 어디로\n떠날까요?" : "어디로\n떠날까요?"}</Text>
         </FadeUp>
+        {/* 도시 사진 3열(2열 → 3열, 사용자 #284): 2열 큰 정사각일 땐 6개 중 4개만 보이고 "다른 도시"·"여행기록"이 첫 화면 밖이었음.
+            국내 앱 첫 화면처럼 작은 덩어리를 여러 개 — 6개 + 다른 도시까지 한 화면에 */}
         <FadeUp index={2} style={s.grid}>
           {CITIES.map((c) => (
             <PhotoCard key={c} style={s.gridItem} image={CITY_META[c].image} title={CITY_META[c].label.ko} onPress={() => onPressCity(c)} />
           ))}
         </FadeUp>
-        <FadeUp index={3} style={{ paddingTop: 8 }}>
+        <FadeUp index={3} style={{ paddingTop: spacing.sm }}>
           <ListRow title="다른 도시" sub={`나고야·나라·요코하마 등 ${others}곳`} arrow onPress={onPressOtherCity} />
           {hasTrips && <ListRow title="여행기록" arrow onPress={onPressViewHistory} />}
         </FadeUp>
@@ -238,10 +267,19 @@ const s = StyleSheet.create({
   chips: { gap: spacing.sm, paddingHorizontal: mix.gutter },
   mapWrap: { marginTop: spacing.md, marginHorizontal: mix.gutter },
   map: { height: MAP_H, borderRadius: corner.card, borderCurve: "continuous", overflow: "hidden", backgroundColor: ui.tint },
-  // 줄: 시간 열(48, 숫자 폭 고정) + 12 + 장소명. 구분선 없이(와이어프레임 border:0) 세로 12
+  // Day 머리 한 줄: 왼쪽 "1일째 · 12.29 (월)", 오른쪽 장소 수
+  dayHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingTop: spacing.md, paddingBottom: spacing.xs },
+  // 줄: 시간 열(48, 숫자 폭 고정) + 12 + 장소명. 구분선 없이(와이어프레임 border:0).
+  // 세로 여백 12 → 8(사용자 #284): 국내 앱 목록처럼 첫 화면에 장소가 더 보이게(이동 구간 줄도 둘째 줄로 합침)
   // 위쪽 맞춤: 가운데 맞춤이면 이름 + 종류 두 줄일 때 시간이 두 줄 사이에 떠서 이름 줄과 어긋나 보였음
-  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: mix.gutter },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: mix.gutter },
   rowText: { flex: 1, minWidth: 0 },
+  // 둘째 줄: [종류 칩] ↓ 도보 15분 · 1.2 km
+  meta: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xxs },
+  // 종류 칩: 높이 20(글자 16 + 위아래 2), 좌우 6, 반경 4 — korean-app-feel.md 배지 규격(weak·neutral)
+  kind: { backgroundColor: ui.tint, borderRadius: radius.xs, paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: spacing.xxs },
+  moveWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, flexShrink: 1 },
+  subText: { color: ui.sub },
   // 와이어프레임 시간 열: 14 · 500 · 고정폭 숫자
   // 줄 높이는 장소명(t5)과 같게 — 위쪽 맞춤에서 시간 글자가 이름 첫 줄과 같은 선에 앉도록
   time: { ...type.t6, ...tabular, ...medium, lineHeight: type.t5.lineHeight, width: TIME_W, color: ui.ink },
@@ -252,16 +290,12 @@ const s = StyleSheet.create({
   num: { width: 20, height: 20, borderRadius: 10, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
   numDone: { backgroundColor: ui.sub },
   numText: { color: ui.page, lineHeight: 14 },
-  rowAfterMove: { paddingTop: spacing.xxs },
-  rowBeforeMove: { paddingBottom: spacing.xxs },
-  // 이동 구간: 장소명 시작선(48 + 12)에 맞춘 보통 흐름의 한 줄 — 겹침 없이 위아래 줄 패딩(2)만으로 붙임
-  move: { paddingLeft: mix.gutter + TIME_W + spacing.md, paddingRight: mix.gutter },
-  // 위 줄의 세로 패딩 12가 곧 와이어프레임의 g12 — 줄이 없는 날만 지도와 12 띄움
+  // 줄이 없는 날만 Day 머리와 띄움(줄이 있으면 마지막 줄의 아래 여백이 간격)
   addDashed: { marginHorizontal: mix.gutter, paddingVertical: spacing.md - spacing.xxs, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: ui.lineStrong, alignItems: "center" },
-  addAlone: { marginTop: spacing.md },
+  addAlone: { marginTop: spacing.sm },
   addLabel: { color: ui.ink, fontWeight: type.t5.fontWeight },
   ideas: { marginTop: rhythm.block, gap: spacing.md },
-  add: { marginHorizontal: mix.gutter, marginTop: 4 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: mix.gutter },
-  gridItem: { width: "47%", flexGrow: 1 },
+  add: { marginHorizontal: mix.gutter, marginTop: spacing.xs },
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm, rowGap: spacing.md, paddingHorizontal: mix.gutter },
+  gridItem: { width: "30%", flexGrow: 1 },
 });
