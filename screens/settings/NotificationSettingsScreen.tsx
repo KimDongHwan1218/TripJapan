@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { View, StyleSheet, Switch, AppState, Linking } from "react-native";
 import * as Notifications from "expo-notifications";
-import { Press, type as kitType } from "@/components/kit";
+import { kit, ListLabel, Press, SectionBand, type as kitType } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SubTop, type } from "@/components/kit";
-import { colors, radius } from "@/styles";
-import { ui } from "@/styles/foundation";
+import { colors, radius, spacing } from "@/styles";
+import { rhythm, ui } from "@/styles/foundation";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestNotificationPermission, registerPushToken, unregisterPushToken, syncPushTokenSilently } from "@/services/notifications";
 
@@ -132,7 +132,7 @@ export default function NotificationSettingsScreen() {
               canAsk
                 ? Notifications.requestPermissionsAsync().then(checkOs).catch(() => {})
                 : Linking.openSettings().catch(() => {})
-            } style={styles.osOff} scaleTo={0.98} accessibilityLabel="휴대폰 알림 설정 열기">
+            } outerStyle={styles.osOffOuter} style={styles.osOff} scaleTo={0.98} accessibilityLabel="휴대폰 알림 설정 열기">
             <View style={{ flex: 1 }}>
               <Text style={[kitType.t5, { color: colors.textPrimary }]}>휴대폰 설정에서 알림이 꺼져 있어요</Text>
               <Text style={kitType.t7}>여기 스위치를 켜도 알림이 오지 않아요. {canAsk ? "눌러서 알림을 허용해 주세요." : "눌러서 설정을 열어 주세요."}</Text>
@@ -140,8 +140,8 @@ export default function NotificationSettingsScreen() {
             <Text style={[type.t5, { color: colors.primary }]}>{canAsk ? "허용하기" : "설정 열기"}</Text>
           </Press>
         ) : null}
-        <Text style={styles.sectionTitle}>전체 알림</Text>
-        <View style={styles.panel}>
+        <ListLabel>전체 알림</ListLabel>
+        <View>
           <NotifRow
             label="앱 푸시 알림"
             description="끄면 아래 알림이 모두 오지 않아요"
@@ -151,9 +151,12 @@ export default function NotificationSettingsScreen() {
           />
         </View>
 
+        {/* 전체 스위치(하나로 다 끄는 것)와 종류 스위치는 성격이 달라 8 회색 띠로 끊음(국내 앱다움 #284, kit SectionBand) */}
+        <SectionBand />
+
         {/* 앱 푸시가 꺼져 있으면 종류 스위치는 꺼진 채 보이는데 누르면 저장값만 뒤집혀 반응이 없었음(autopilot/emergency-call #112를 ia-base에 옮김) → 누르지 못하게 */}
-        <Text style={styles.sectionTitle}>알림 종류</Text>
-        <View style={styles.panel}>
+        <ListLabel>알림 종류</ListLabel>
+        <View>
           <NotifRow
             label="여행 소식 알림"
             description="새로운 여행지, 이벤트 소식"
@@ -161,7 +164,6 @@ export default function NotificationSettingsScreen() {
             onValueChange={(v) => update("travel", v)}
             disabled={guest || !settings.push}
           />
-          <View style={styles.divider} />
           <NotifRow
             label="이벤트 / 혜택 알림"
             description="할인, 프로모션 정보"
@@ -169,7 +171,6 @@ export default function NotificationSettingsScreen() {
             onValueChange={(v) => update("event", v)}
             disabled={guest || !settings.push}
           />
-          <View style={styles.divider} />
           <NotifRow
             label="커뮤니티 알림"
             description="내 게시글 댓글, 좋아요"
@@ -192,36 +193,30 @@ export default function NotificationSettingsScreen() {
 }
 
 // 44회차(design-loop): 회색 바탕 + 흰 카드 묶음이던 것을 다른 L2 하위 화면(내 정보 ⑧·고객센터)과 같은 흰 바탕 줄 목록으로.
-// 묶음 라벨 t8 → 8 → 줄(위아래 12, 얇은 선), 묶음 사이 32. 스위치 색은 그대로(켜짐 = 빨강 계열).
+// 2026-12-24(국내 앱다움 #284): 첫 묶음만 구분선이 없고 둘째 묶음엔 있어 줄 모양이 달랐음 → 내 정보 ⑧처럼 선 없이 줄 여백으로,
+// 두 묶음은 8 회색 띠로. 줄 좌우 여백은 줄 안(화면 끝까지 가는 띠와 같이), 줄 높이는 두 줄 kit ListRow와 같은 64. 손 숫자 → 토큰.
 const styles = StyleSheet.create({
-  osOff: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: radius.md, backgroundColor: colors.primarySoft, marginBottom: 32 },
+  osOffOuter: { marginHorizontal: ui.gutter, marginBottom: rhythm.block },
+  osOff: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg, borderRadius: radius.md, backgroundColor: colors.primarySoft },
   container: { flex: 1, backgroundColor: ui.page },
-  content: { paddingHorizontal: ui.gutter, paddingTop: 8 },
-
-  sectionTitle: {
-    ...type.t8,
-    color: ui.sub,
-    marginBottom: 8,
-  },
-
-  panel: {
-    marginBottom: 32,
-  },
+  content: { paddingTop: rhythm.inner },
 
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    gap: spacing.md,
+    paddingHorizontal: ui.gutter,
+    paddingVertical: spacing.md,
+    minHeight: kit.rowMin,
   },
-  rowText: { flex: 1, gap: 4 },
+  rowText: { flex: 1, gap: spacing.xxs },
   rowLabel: { ...type.t5, color: ui.ink },
   rowDesc: { ...type.t7, color: ui.sub },
-
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line },
 
   disabledNote: {
     ...type.t7,
     color: ui.sub,
-    marginTop: -16,
+    paddingHorizontal: ui.gutter,
+    marginTop: rhythm.inner,
   },
 });

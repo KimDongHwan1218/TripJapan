@@ -4,6 +4,7 @@ import { Animated, ActivityIndicator, Easing, Image, ImageSourcePropType, Pressa
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+import { spacing } from "@/styles/spacing";
 import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
@@ -30,6 +31,7 @@ export const kit = {
   blue: colors.fall, // 하락 등 값 표시
   radius: corner.card,
   gutter: ui.gutter,
+  rowMin: 64, // 두 줄(이름 + 설명) 줄 최소 높이 — ListRow·알림 설정 스위치 줄·공지 줄이 같은 높이로
 } as const;
 
 export const type = text;
@@ -236,6 +238,22 @@ export function ListRow({
   return (
     <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.rowPress}>
       {body}
+    </Press>
+  );
+}
+
+// 줄 목록 묶음 라벨 — 작은 회색 글자(t8) + 아래 8. 내 정보 하위 화면(알림 설정·고객센터·긴급 연락처)이 화면마다
+// 크기(t4·t8)와 여백(8·마진 손 숫자)이 달랐음(사용자 #284 국내 앱다움, 2026-12-24) → 한 부품으로
+export function ListLabel({ children }: { children: string }) {
+  return <Text style={[type.t8, s.listLabel]}>{children}</Text>;
+}
+
+// 그 자리에서 펼쳐지는 한 줄(고객센터 질문·긴급 연락처 문장) — 오른쪽 ⌄/⌃. 예전엔 두 화면이 줄 높이(54·64)와 모양이 달랐음
+export function ExpandRow({ title, open, onPress, accessibilityLabel }: { title: string; open: boolean; onPress: () => void; accessibilityLabel?: string }) {
+  return (
+    <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.expand} accessibilityLabel={accessibilityLabel}>
+      <Text style={[type.t5, s.rowMain]}>{title}</Text>
+      <Ionicons name={open ? "chevron-up" : "chevron-down"} size={iconSize.s} color={kit.text3} />
     </Press>
   );
 }
@@ -504,9 +522,12 @@ const s = StyleSheet.create({
   sectionLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 },
   asset: { borderRadius: corner.thumb, backgroundColor: kit.iconBg, alignItems: "center", justifyContent: "center", overflow: "hidden", borderCurve: "continuous" },
   rowPress: { backgroundColor: kit.card },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, paddingVertical: 12, minHeight: 64 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, paddingVertical: 12, minHeight: kit.rowMin },
   rowMain: { flex: 1, gap: 1 },
   rowRight: { alignItems: "flex-end", gap: 1 },
+  listLabel: { color: kit.text3, paddingHorizontal: kit.gutter, marginBottom: rhythm.inner },
+  // 한 줄짜리 줄: 위아래 16(글자 22 + 32 ≈ 54) — 두 줄 ListRow(64)보다 낮게, 토스 한 줄 목록 높이
+  expand: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: kit.gutter, paddingVertical: spacing.lg },
   more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 52, backgroundColor: kit.card },
   btn: { height: 52, borderRadius: corner.control, borderCurve: "continuous", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   btnLine: { borderWidth: 1, borderColor: ui.lineStrong },

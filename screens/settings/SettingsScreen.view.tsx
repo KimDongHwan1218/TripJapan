@@ -1,6 +1,7 @@
 import React from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { formatCount } from "@/utils/format";
 import Text from "@/components/ui/Text";
 import { FadeUp, kit, Press, Top, type } from "@/components/kit";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
@@ -112,7 +113,7 @@ function MainRow({ icon, label, count, onPress }: { icon: keyof typeof Ionicons.
     <Press onPress={onPress} scaleTo={0.985} pressedBg={kit.press} style={s.row} accessibilityLabel={label}>
       <Ionicons name={icon} size={iconSize.m} color={ui.body} />
       <Text style={[type.t5, s.rowLabel]} numberOfLines={1}>{label}</Text>
-      {count !== null ? <Text style={[type.t7, tabular]}>{count}</Text> : null}
+      {count !== null ? <Text style={[type.t7, tabular]}>{formatCount(count)}</Text> : null}
       <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
     </Press>
   );

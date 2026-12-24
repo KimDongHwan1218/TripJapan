@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { corner, iconSize } from "@/styles/foundation";
 import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
-import { Asset, kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
+import { Asset, ExpandRow, kit, ListLabel, ListRow, Press, Section, SubTop, type } from "@/components/kit";
 import { colors, spacing } from "@/styles";
 
 // 긴급 연락처 — 정보 구조(2026-12-03, docs/research/ia-audit.md 긴급 연락처).
@@ -67,21 +67,22 @@ export default function EmergencyContactsScreen() {
         </View>
 
         {/* ② 한국어로 도움받기 */}
-        <Section title="한국어로 도움받기" space="block">
+        {/* 2026-12-24(국내 앱다움 #284): 구역 제목 t4(굵은 큰 글자) → 다른 내 정보 하위 화면과 같은 묶음 라벨(kit ListLabel t8).
+            큰 전화 버튼(지금 거는 것)과 아래 목록(찾아보는 것)은 성격이 달라 8 회색 띠로 한 번만 끊음 */}
+        <Section space="chapter">
+          <ListLabel>한국어로 도움받기</ListLabel>
           {KOREAN_HELP.map((c) => (
             <ListRow key={c.label} title={c.label} sub={`${c.sub} · ${c.number}`} right={CALL} onPress={() => call(c.number)} />
           ))}
         </Section>
 
         {/* ③ 일본어로 말하기 — 누르면 크게(전화하며 읽거나 화면을 보여 줌) */}
-        <Section title="일본어로 말하기" space="block">
+        <Section>
+          <ListLabel>일본어로 말하기</ListLabel>
           {SAY.map((p) => (
             <View key={p.ko}>
-              <ListRow
-                title={p.ko}
-                onPress={() => setShown(shown === p.ko ? null : p.ko)}
-                right={<Ionicons name={shown === p.ko ? "chevron-up" : "chevron-down"} size={iconSize.s} color={kit.text3} />}
-              />
+              {/* 한 줄 문장은 두 줄 전화 줄(64)보다 낮은 한 줄 높이 — 고객센터 질문과 같은 kit ExpandRow */}
+              <ExpandRow title={p.ko} open={shown === p.ko} onPress={() => setShown(shown === p.ko ? null : p.ko)} />
               {/* 상대에게 보여 줄 문장 — 회색 면 안에 크게(어디까지가 보여 줄 부분인지 분명하게) */}
               {shown === p.ko ? (
                 <View style={styles.jaBox}>
@@ -93,7 +94,8 @@ export default function EmergencyContactsScreen() {
         </Section>
 
         {/* ④ 그 밖에 */}
-        <Section title="그 밖에" space="block">
+        <Section>
+          <ListLabel>그 밖에</ListLabel>
           {OTHERS.map((c) => (
             <ListRow key={c.label} title={c.label} sub={`${c.sub} · ${c.number}`} right={CALL} onPress={() => call(c.number)} />
           ))}

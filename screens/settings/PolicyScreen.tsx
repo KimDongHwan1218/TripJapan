@@ -4,6 +4,8 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navig
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import { ListRow, SubTop, kit, type } from "@/components/kit";
+import { spacing } from "@/styles";
+import { rhythm } from "@/styles/foundation";
 import type { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 
 // 정보 구조(ia-audit 약관, 2026-12-03 오토파일럿 15회차): 탭 2개 + 한 덩어리 글 → 문서 목록 → 문서마다 한 화면.
@@ -154,9 +156,10 @@ export default function PolicyScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: kit.bg },
-  listContent: { paddingTop: 8, paddingBottom: 48 }, // 좌우 여백은 ListRow 안에(gutter)
-  docContent: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 64 },
-  section: { marginTop: 24 },
+  // 손 숫자 → 토큰(2026-12-24 국내 앱다움 #284). 위 여백 8·아래 48은 고객센터·긴급 연락처 목록과 같게
+  listContent: { paddingTop: rhythm.inner, paddingBottom: spacing.xxxl }, // 좌우 여백은 ListRow 안에(gutter)
+  docContent: { paddingHorizontal: kit.gutter, paddingTop: rhythm.inner, paddingBottom: spacing.xxxl },
+  section: { marginTop: rhythm.block },
   heading: { color: kit.text1 },
-  body: { marginTop: 6, color: kit.text2 },
+  body: { marginTop: spacing.xs, color: kit.text2 },
 });

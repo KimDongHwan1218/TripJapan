@@ -164,12 +164,14 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyContainer: { flex: 1 },
 
-  // 줄 높이: 위아래 12 → 16(토스 줄 목록 간격, 손 숫자 → spacing 토큰). 좌우 여백은 줄 안(눌림 바탕 때문)
+  // 줄 높이: 위아래 12 → 16 → 다시 12 + 최소 64(2026-12-24 국내 앱다움 #284 — 다른 내 정보 하위 화면의 두 줄 kit ListRow와
+  // 같은 높이·간격으로. 16이면 공지 줄만 76으로 키가 컸음). 좌우 여백은 줄 안(눌림 바탕 때문)
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.lg,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    minHeight: kit.rowMin,
     paddingHorizontal: kit.gutter,
   },
   itemContent: { flex: 1, gap: spacing.xs },
