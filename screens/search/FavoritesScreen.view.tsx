@@ -13,7 +13,7 @@ import { clusterPoints } from "@/domain/mapCluster";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { cityRegion, DEFAULT_CITY } from "@/constants/cities";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
-import { colors } from "@/styles";
+import { colors, spacing } from "@/styles";
 import { corner, float as floatShadow, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { koreanOnly } from "@/utils/korean";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
@@ -86,6 +86,11 @@ function CitySheet({ visible, items, value, onPick, onClose }: { visible: boolea
   );
 }
 
+// 2열 격자에서 홀수 개면 마지막 카드가 줄 전체로 늘어나 혼자 큰 카드가 됐음 → 빈 칸 하나를 채워 반 폭 유지
+function padOdd(cards: FavCard[]): (FavCard | null)[] {
+  return cards.length % 2 === 1 ? [...cards, null] : cards;
+}
+
 // 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
 const SavedMark = () => (
   <View style={s.mark}>
@@ -104,14 +109,14 @@ export default function FavoritesView(p: Props) {
         <EmptyState title="저장한 곳을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={p.onRetry} />
       ) : p.status === "empty" ? (
         <View style={s.center}>
-          <EmptyState icon="heart-outline" title="저장한 곳이 없어요" />
+          <EmptyState icon="heart-outline" title="저장한 곳이 없어요" description="장소에서 하트를 누르면 여기에 모여요" />
         </View>
       ) : p.view === "map" ? (
         <FavoritesMap items={p.mapItems} onPressPlace={p.onPressPlace} />
       ) : (
         <FlatList
-          data={p.cards}
-          keyExtractor={(x) => String(x.id)}
+          data={padOdd(p.cards)}
+          keyExtractor={(x, i) => (x ? String(x.id) : `pad-${i}`)}
           numColumns={2}
           columnWrapperStyle={s.gridRow}
           contentContainerStyle={s.list}
@@ -124,12 +129,15 @@ export default function FavoritesView(p: Props) {
                   <ChipRow items={p.categories} value={p.category} onChange={p.onCategory} />
                 </View>
               ) : null}
-              <Text style={[type.t8, tabular, s.count]}>{p.cards.length}곳</Text>
+              <Text style={[type.t7, tabular, s.count]}>{p.cards.length}곳</Text>
             </View>
           }
           // 거른 결과가 0곳일 때(칩 조합) — 빈 칸 대신 한 줄 안내
-          ListEmptyComponent={<EmptyState title="고른 조건에 맞는 곳이 없어요" />}
-          renderItem={({ item }) => (
+          ListEmptyComponent={<EmptyState icon="filter-outline" title="고른 조건에 맞는 곳이 없어요" description="도시나 종류를 바꿔 보세요" />}
+          renderItem={({ item }) =>
+            item === null ? (
+              <View style={s.cell} />
+            ) : (
             <PhotoCard
               uri={item.uri}
               category={item.category}
@@ -140,7 +148,8 @@ export default function FavoritesView(p: Props) {
               onPress={() => p.onPressPlace(item.id)}
               style={s.cell}
             />
-          )}
+            )
+          }
           ListFooterComponent={
             p.mapItems.some((f) => f.latitude != null && f.longitude != null) ? (
               <Button label="지도에서 보기" variant="weak" onPress={p.onOpenMap} outerStyle={s.mapBtn} />
@@ -228,36 +237,36 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: ui.page },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   grow: { flex: 1 },
-  list: { paddingTop: 12, paddingBottom: 32 },
-  filters: { gap: rhythm.inner, marginBottom: rhythm.block },
-  chips: { paddingHorizontal: kit.gutter, gap: 8 },
-  cityLine: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: kit.gutter, minHeight: 44 },
+  list: { paddingTop: spacing.md, paddingBottom: rhythm.block },
+  filters: { gap: rhythm.inner, marginBottom: spacing.xl },
+  chips: { paddingHorizontal: kit.gutter, gap: spacing.sm },
+  cityLine: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: kit.gutter, minHeight: 44 },
   sheetBack: { backgroundColor: colors.scrim },
-  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: kit.gutter },
-  sheetTitle: { marginBottom: 8 },
+  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: spacing.xl, paddingHorizontal: kit.gutter },
+  sheetTitle: { marginBottom: rhythm.inner },
   sheetList: { maxHeight: 420 },
   sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
-  count: { paddingHorizontal: kit.gutter, marginBottom: 12 },
-  gridRow: { paddingHorizontal: kit.gutter, gap: 12, marginBottom: 16 },
+  count: { paddingHorizontal: kit.gutter, marginBottom: spacing.md, color: kit.text2 },
+  gridRow: { paddingHorizontal: kit.gutter, gap: spacing.md, marginBottom: spacing.xl },
   cell: { flex: 1, minWidth: 0 },
-  mark: { width: 28, height: 28, margin: 4, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
-  mapBtn: { marginHorizontal: kit.gutter, marginTop: 4 },
+  mark: { width: 28, height: 28, margin: spacing.sm, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
+  mapBtn: { marginHorizontal: kit.gutter, marginTop: spacing.xs },
   dot: { width: 14, height: 14, borderRadius: corner.small, borderCurve: "continuous", backgroundColor: ui.ink, borderWidth: 2.5, borderColor: ui.page },
   mapCard: {
     position: "absolute",
-    bottom: 20,
-    left: 16,
-    right: 16,
+    bottom: kit.gutter,
+    left: spacing.lg,
+    right: spacing.lg,
     backgroundColor: ui.page,
     borderRadius: corner.card,
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    gap: 12,
+    padding: spacing.md,
+    gap: spacing.md,
     ...floatShadow,
   },
   mapCardImg: { width: 64, height: 64, borderRadius: corner.thumb },
   mapCardImgEmpty: { backgroundColor: ui.tint, justifyContent: "center", alignItems: "center" },
-  mapCardInfo: { gap: 4 },
-  mapCardClose: { padding: 4 },
+  mapCardInfo: { gap: spacing.xs },
+  mapCardClose: { padding: spacing.xs },
 });
