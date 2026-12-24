@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, autopilot/sort-chip) 둘러보기 관광·맛집·카페·쇼핑 지도 화면 칩 줄 맨 앞에 정렬 칩 "추천순 ▾"(korean-app-feel.md 다음 단계 5). 누르면 아래 시트에서 추천순(서버 rankPlaces 순서 그대로)·거리순(받은 영역 목록을 내 위치 기준, 위치 없거나 300km 넘게 멀면 안 보임). 서버 GET /places에 정렬 인자가 없어 별점순·리뷰 많은순은 안 둠(서버가 영역 후보를 점수로 먼저 잘라서 앱에서 다시 세우면 틀림). kit Chip에 caret 추가, domain/placeSort.ts. jest 200 통과, 실기기 미확인
 - 2026-12-24: (오토파일럿 19:34 KST 회차) inbox 빔. 결재 카드 사진 고침 — #357·#358 등 서명 주소(1시간 만료)로 저장된 이미지를 버킷 경로로 바꾸고 에뮬레이터 전후(baseline 51560051505)를 #357·#358·#361·#363에 붙임. #284 후속 결재 7건: token-ratchet-fix(master design-lint 실패 고침)·tests-screens-4·hub-search-sticky·talk-dense·schedule-dense·anime-dense·konbini-dense. 브랜치 겹침·합치는 순서는 code-review.md "국내 앱다움(#284) 브랜치 겹침". detail-dense 에뮬레이터에서 작은 지도 빈 바탕 — 재확인 필요.
 - 2026-12-24: (오토파일럿 하위 작업, autopilot/tests-screens-4) 화면 테스트 3파일 추가(앱 코드 변경 없음) — 공지 목록·상세(500·401 오류·다시 시도·0건·못 읽는 날짜·빈 본문), 알림 설정(비로그인 막힘·푸시 끄면 토큰 지우기·권한 거절 되돌림·휴대폰 알림 꺼짐 경고·깨진 저장값), 고객센터·긴급 연락처(질문 펼침·문의 메일 회원 번호·tel: 번호·열 앱 없음 알림). jest 196 통과
 - 2026-12-24: (오토파일럿 19:34 KST 회차, autopilot/token-ratchet-fix) master design-lint(토큰 래칫) 실패 고침 — 장소 상세 사진 저작자 글자 10·핫페퍼 표기 11을 foundation `fine.credit`·`fine.note` 토큰으로, 둘러보기 도시 이름 굵기 "400" → type.t6.fontWeight. 보이는 모습은 같음. tsc·jest 174 통과, 실기기 미확인.

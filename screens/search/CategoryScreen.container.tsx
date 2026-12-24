@@ -13,6 +13,7 @@ import type { Place } from "./hooks/usePlaces";
 import { photoFirst, useHotpepperPhotos } from "@/hooks/useHotpepperPhotos";
 import { usePlacesInBounds, toBounds, categoryStartRegion, type Bounds } from "./hooks/usePlacesInBounds";
 import { ENV } from "@/config/env";
+import { PLACE_SORTS, canSortByDistance, sortPlaces, type PlaceSort } from "@/domain/placeSort";
 
 // 검색어 안의 도시 이름(「오사카 라멘」, 「京都」) → 그 도시와 나머지 검색어.
 // 여행이 없으면 지도가 도쿄에서 시작하고 검색은 지금 영역 안에서만 해서 다른 지역을 찾을 수 없었음(2026-12-23 사용자)
@@ -115,7 +116,13 @@ export default function CategoryScreenContainer() {
   const { places: rawPlaces, loading, error, retry } = usePlacesInBounds(bounds, cat, query);
   // 맛집·카페는 핫페퍼 가게 사진을 뒤이어 채움(목록은 기다리지 않음)
   const withPhotos = useHotpepperPhotos(rawPlaces);
-  const places = useMemo(() => photoFirst(withPhotos), [withPhotos]);
+  // 정렬 칩: 추천순 = 서버 순서(+사진 먼저), 거리순 = 받은 영역 목록을 내 위치 기준으로. 내 위치가 없거나 300km 넘게 멀면 거리순은 고를 수 없고 추천순으로 보임
+  const [sort, setSort] = useState<PlaceSort>("recommended");
+  const ranked = useMemo(() => photoFirst(withPhotos), [withPhotos]);
+  const near = useMemo(() => canSortByDistance(ranked, me), [ranked, me]);
+  const sortOptions = useMemo(() => PLACE_SORTS.filter((x) => x.key !== "distance" || near), [near]);
+  const activeSort: PlaceSort = sort === "distance" && !near ? "recommended" : sort;
+  const places = useMemo(() => sortPlaces(ranked, activeSort, me), [ranked, activeSort, me]);
 
   // 지금 영역에서 0곳이면 일본 전체에서 한 번 더 찾아 첫 결과 위치로 지도를 옮김(검색어마다 한 번)
   const triedWide = useRef("");
@@ -191,6 +198,9 @@ export default function CategoryScreenContainer() {
       }}
       onSelect={setSelected}
       onOpen={openDetail}
+      sort={activeSort}
+      sortOptions={sortOptions}
+      onSort={setSort}
     />
   );
 }
