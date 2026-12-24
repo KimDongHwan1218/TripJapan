@@ -8,13 +8,15 @@ import LoginScreen from "../screens/auth/LoginScreen";
 import PermissionNoticeScreen from "../screens/auth/PermissionNoticeScreen";
 import PolicyScreen from "../screens/settings/PolicyScreen";
 import MainTabs from "./MainTabNavigator";
+import type { PolicyParams } from "./SettingsStackNavigator";
 
 export type RootStackParamList = {
   Intro: undefined;
   Login: undefined;
   PermissionNotice: undefined;
   MainTabs: undefined;
-  Policy: undefined;
+  // 약관 목록에서 문서를 누르면 PolicyScreen이 지금 라우트 이름("Policy")으로 { doc }을 push함 → undefined가 아님
+  Policy: PolicyParams;
   // Signup은 소셜 로그인 전환으로 제거됨
 };
 

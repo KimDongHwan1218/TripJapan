@@ -4,7 +4,7 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navig
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import { ListRow, SubTop, kit, type } from "@/components/kit";
-import type { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
+import type { PolicyParams } from "@/navigation/SettingsStackNavigator";
 
 // 정보 구조(ia-audit 약관, 2026-12-03 오토파일럿 15회차): 탭 2개 + 한 덩어리 글 → 문서 목록 → 문서마다 한 화면.
 // 목록은 문서가 늘어도(위치기반서비스 약관·오픈소스 라이선스) 줄만 더하면 됨. 본문은 '제 n조'·'n.' 줄을 조항 제목으로 굵게 나눔.
@@ -92,11 +92,14 @@ function splitSections(text: string) {
     .filter((sec) => sec.heading || sec.body.trim());
 }
 
-type Nav = NativeStackNavigationProp<SettingsStackParamList, "PolicyScreen">;
+// 이 화면은 설정 스택("PolicyScreen")과 로그인 전 RootStack("Policy") 두 곳에 붙음 → 두 이름을 다 아는 목록 기준으로 타입을 잡음.
+// 예전엔 설정 스택 기준이라 route.name이 늘 "PolicyScreen"인 것처럼 보였고, RootStack의 Policy는 params가 undefined로 적혀 있었음
+type PolicyRoutes = { PolicyScreen: PolicyParams; Policy: PolicyParams };
+type Nav = NativeStackNavigationProp<PolicyRoutes>;
 
 export default function PolicyScreen() {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<RouteProp<SettingsStackParamList, "PolicyScreen">>();
+  const route = useRoute<RouteProp<PolicyRoutes, keyof PolicyRoutes>>();
   const doc = DOCS.find((d) => d.key === route.params?.doc);
   // push는 navigate와 달리 누를 때마다 화면을 하나 더 쌓음 → 줄을 빨리 두 번 누르면 같은 약관이 두 겹 열려
   // 뒤로를 두 번 눌러야 목록으로 돌아왔음. 한 번 열면 이 화면에 다시 돌아올 때까지 무시
@@ -109,7 +112,7 @@ export default function PolicyScreen() {
   const open = (key: Doc) => {
     if (opening.current) return;
     opening.current = true;
-    (navigation as any).push(route.name, { doc: key });
+    navigation.push(route.name, { doc: key });
   };
 
   if (!doc) {

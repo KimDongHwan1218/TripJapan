@@ -8,6 +8,10 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { getFocusedRouteNameFromRoute, type NavigatorScreenParams } from "@react-navigation/native";
 import type { SearchStackParamList } from "./SearchStackNavigator";
+import type { HomeStackParamList } from "./HomeStackNavigator";
+import type { ScheduleStackParamList } from "./ScheduleStackNavigator";
+import type { CommunityStackParamList } from "./CommunityStackNavigator";
+import type { SettingsStackParamList } from "./SettingsStackNavigator";
 
 import HomeStackNavigator from "./HomeStackNavigator";
 import CommunityStackNavigator from "./CommunityStackNavigator";
@@ -17,12 +21,15 @@ import SearchStackNavigator from "./SearchStackNavigator";
 
 import { colors } from "@/styles";
 
+// 탭마다 안쪽 스택 화면으로 바로 navigate(탭, { screen, params })하는 곳이 있어(홈 퀵액션·띠 배너·내 정보 바로가기 등)
+// 모든 탭을 NavigatorScreenParams로. 예전엔 검색만 그랬고 나머지는 undefined라 그런 호출마다 `as any`로 타입을 꺼야 했음.
+// `| undefined`는 탭만 누르는 navigate("일정") 같은 호출용(NavigatorScreenParams 자체는 undefined를 안 받음)
 export type MainTabParamList = {
-  홈: undefined;
-  일정: undefined;
-  타비톡: undefined;
+  홈: NavigatorScreenParams<HomeStackParamList> | undefined;
+  일정: NavigatorScreenParams<ScheduleStackParamList> | undefined;
+  타비톡: NavigatorScreenParams<CommunityStackParamList> | undefined;
   검색: NavigatorScreenParams<SearchStackParamList>;
-  설정: undefined;
+  설정: NavigatorScreenParams<SettingsStackParamList> | undefined;
 };
 
 type TabConfig = {
