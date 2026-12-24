@@ -18,6 +18,7 @@ import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { photoUrl } from "@/utils/photoUrl";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import { StripBannerSlot } from "@/components/StripBanner";
 
 // 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17) + 주인공 구역 시안 v2 A안(2026-12-23 사용자 메모로 채택).
 // 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳).
@@ -233,6 +234,9 @@ export default function HomeScreenView(p: HomeProps) {
             </>
           )}
         </FadeUp>
+
+        {/* 띠배너(사용자 #284) — 정보 층(작은 칸)이 끝나고 표현 층 전에 한 줄 */}
+        <StripBannerSlot placement="home" style={{ marginTop: rhythm.block }} />
 
         {/* 여기부터 표현 층(56) — 여행자 사진 → 가볼 곳 */}
         {photos.length ? (
