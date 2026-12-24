@@ -90,6 +90,21 @@
 
 조합 추천: **"이번 주 신상(내 여행 지역) + 한국인 꿀템 + 여행 기간 콜라보 일정"**. 이미지 문제가 풀리기 전에는 텍스트 카드 + 체인 색 배지 + 공식 링크로 만든다.
 
+## 화면 설계(#277, 2026-12-24)
+
+참고한 구성(사진은 수집·저장하지 않음, 칸 순서만 봄): 트립스토어 https://www.tripstore.kr/blog/오사카-편의점-로손-세븐-패밀리마트-추천-리스트-총정리 , Jeko eSIM https://www.jeko-esim.com/ko/blog/japan-convenience-store-must-buy-guide-ko/ , 코린포센터 https://www.korinfocenter.com/2026/02/japan-convenience-store-must-eat-food-recommendations-7eleven-lawson-familymart.html , loop.day https://loop.day/magazine/japan-konbini-complete-guide-seven-eleven-familymart-lawson-2026 , Authentic Japan https://japanauthentic.com/ko/blog/japanese-convenience-stores-guide , newjinn https://newjinn.com/24 , 재팬나우 신상 후기 시리즈 https://japanese-restaurant.japannow.co.kr/ . 일본 편의점 전문 한국어 인스타 계정은 검색으로 특정하지 못했다(국내 편의점 계정만 나옴).
+
+공통 구성: ① 맨 위에 **3사 한 줄 비교**("디저트는 로손, 한 끼는 세븐, 튀김·야식은 패밀리") → ② 체인별 또는 종류별(삼각김밥·샌드위치·핫스낵·디저트·음료·술·과자·화장품) **필수템 목록**, 인기 순 → ③ 마지막에 **이용 팁**(ATM·결제·면세·데우기·봉투·쓰레기). 신상·콜라보는 날짜가 붙는 별도 글로 다룬다.
+
+앱 계층(ConbiniScreen):
+1. 맨 위: 3사 한 줄 비교(아이콘 칸 + 강점 한 줄). 처음 온 사람이 "어디 가서 뭘 사지"를 먼저 정하게.
+2. 분절 버튼 [꿀템 | 이용 팁] — 고르는 것과 읽는 것을 나눔. 칩 줄과 함께 위에 붙어 있음(sticky).
+3. 칩 두 줄: 체인(전체·세븐일레븐·로손·패밀리마트·3사 공통) × 종류(9개). 체인을 먼저 두는 이유 — 가이드들이 체인별로 묶고, 여행자는 눈앞 매장 하나에서 고른다.
+4. 줄 목록: 종류 아이콘 칸(tones) + 이름(t5) + 한 줄 설명 + 체인·태그(한국인 인기·겨울). 한국인 인기 먼저. 가격은 공식 확인한 3개만 표시, 나머지는 비움 + "가격은 매장마다 다를 수 있어요".
+5. 상세 화면은 두지 않음 — 지금 정보(이름·설명·체인)는 줄에 다 들어감. 신상·콜라보(주간 데이터)가 붙으면 상세와 "점원에게 보여 주기" 카드를 그때 만든다.
+
+데이터: `constants/konbini.ts` 정적 83개(세븐 9·로손 11·패밀리 9·3사 공통 54) + 이용 팁 12개. 일본어 원문 ja는 검색용 필드로만(화면에 안 그림). 기간 한정·이번 주 신상은 확인할 수 없어 넣지 않았다 — 다음 단계는 위 '데이터 구성 제안' 1·3번(주간 수집).
+
 ## 막힌 도메인
 
 이 환경(프록시 경유 curl·WebFetch) 기준.

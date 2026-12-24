@@ -27,8 +27,8 @@ export const ui = {
 // 마디아 기준(2026-11-14, docs/research/madia.md): 제목–본문은 최소 2px 차이(16/15는 화면에서 같아 보임 → t5 17),
 // 화면 제목은 24 이상, 행간은 큰 제목 약 130%·본문 140~147%. 자간 -2.5%는 components/ui/Text가 모든 글자에 넣는다.
 export const text = {
-  t1: { fontSize: 26, lineHeight: 34, fontWeight: "700", color: ui.ink },
-  t2: { fontSize: 22, lineHeight: 29, fontWeight: "700", color: ui.ink },
+  t1: { fontSize: 22, lineHeight: 30, fontWeight: "700", color: ui.ink }, // 26→22(12-24 사용자: 지명이 너무 커서 외국 앱 같다)
+  t2: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: ui.ink }, // 22→20(같은 이유)
   t3: { fontSize: 20, lineHeight: 28, fontWeight: "700", color: ui.ink },
   t4: { fontSize: 18, lineHeight: 25, fontWeight: "700", color: ui.ink },
   t5: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: ui.ink },
@@ -37,6 +37,11 @@ export const text = {
   t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
 } as const;
 
+// t8(12)보다 작은 글자 — 사진 저작자 표기·제공처 표기처럼 화면 정보가 아닌 "출처 줄"에만(2026-12-24 토큰 래칫: 손 숫자 10·11 → 토큰)
+export const fine = {
+  credit: { fontSize: 10, lineHeight: 14 } as TextStyle, // 사진 위 저작자 알약(흰 글자)
+  note: { fontSize: 11, lineHeight: 15 } as TextStyle, // 바탕 위 제공처 표기(회색 글자)
+} as const;
 // 숫자 — 자릿수 폭을 고정해(tabular) D-12·912원·10:30이 바뀌어도 글자가 좌우로 흔들리지 않게.
 // hero는 화면에 하나뿐인 큰 숫자(홈 D-N 카드) — 디자인 시스템 D7 "큰 숫자 40/48 예외"의 사이 값, 와이어프레임 v1 기준 44.
 export const tabular: TextStyle = { fontVariant: ["tabular-nums"] };
