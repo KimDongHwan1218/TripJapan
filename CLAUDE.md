@@ -18,6 +18,7 @@
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
 | 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
 | 핵심 작업: 상용 앱 수준 디자인 시스템 v2(점검·선택지) | [docs/research/design-system-v2.md](docs/research/design-system-v2.md) | 2026-12-03 사용자 지시, 작업 중 |
+| 국내 앱다움(토스·배민·여기어때 등과 배지·숫자 표기·카드 밀도·간격 차이 표) | [docs/research/korean-app-feel.md](docs/research/korean-app-feel.md) | 사용자 #284, 2026-12-24 조사, 결정 대기 |
 | 화면별 정보 구조(IA) 점검·세 방향 시안 | [docs/research/ia-audit.md](docs/research/ia-audit.md) | 사용자 #50, 브랜치 ia-a/b/c. 화면마다 고를 선택지·의심 목록은 [ia-pages.md](docs/research/ia-pages.md)(#53~55) |
 | UX 전체 진단(사용자 #130~133) | [docs/research/ux-diagnosis.md](docs/research/ux-diagnosis.md) | 코드 수정 전 보고서 |
 | 사용자 사진 공개 주소 → 비공개 버킷 이전·EXIF | [docs/research/photo-access.md](docs/research/photo-access.md) | 2026-12-21 계획, 결정 대기 |
@@ -26,6 +27,7 @@
 | 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
 | 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |
 | 외부 데이터 출처·약관: 편의점(3사 신상품·저작권) / 장소 한국어 이름 YouTube 추론(#275) | [konbini-data.md](docs/research/konbini-data.md) / [place-names-youtube.md](docs/research/place-names-youtube.md) | 2026-12-23·24 조사, 결정 대기 |
+| 장소 사진(위키미디어 공용 링크 점검·교체·체인/관광지 후보표, 적용 방법) | [docs/research/place-photos.md](docs/research/place-photos.md) | 2026-12-24, 적용은 PC에서 apply-place-photos.mjs |
 | 출시 준비: 개인정보처리방침·Play 데이터 보안(권한·데이터 흐름) | [docs/research/data-flow.md](docs/research/data-flow.md) | 2026-12-21 조사, 사용자 확인 항목 있음 |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 
@@ -52,7 +54,7 @@
 | 홈 | HomeStack | 히어로배너, 내 여행 카드(TomyTrip), 퀵액션(번역/날씨/환율/여행경보/타비톡), 타비PICK, 특가배너, 타비톡 미리보기, 여행지 슬라이드. 하위: 번역(텍스트/이미지/음성), 날씨·환율·여행경보 상세 |
 | 일정 | ScheduleStack | 여행 생성(도시+날짜), Day별 일정, 드래그 재정렬, 지도 경로/이동 구간, 지난 여행, 리뷰 작성 |
 | 타비톡 | CommunityStack | 커뮤니티(게시판, 인기글, 댓글, 좋아요, 내 글, 여행후기 작성) |
-| 검색 | SearchStack | **허브형 IA**: SearchHub(타일) → CategoryScreen(관광/맛집/카페/쇼핑, 지도+시트) / 애니성지 / 편의점(준비중) / 편의시설(코인락커·충전, 지도+시트) / 즐겨찾기 → DetailScreen |
+| 검색 | SearchStack | **허브형 IA**: SearchHub(타일) → CategoryScreen(관광/맛집/카페/쇼핑, 지도+시트) / 애니성지 / 편의점(정적 꿀템·이용 팁) / 편의시설(코인락커·충전, 지도+시트) / 즐겨찾기 → DetailScreen |
 | 설정 | SettingsStack | 프로필 편집, 공지, 알림설정, 약관, 문의, 비상연락처 |
 
 ## 아키텍처·코드 규칙
