@@ -7,6 +7,19 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 25·26차·서버 7차에서 본 의심점 (2026-12-25 05:34 KST 오토파일럿, 고치지 않음)
+
+버그 찾기는 꺼져 있어서(#246) 테스트를 쓰다 눈에 띈 것만 적는다. 사용자가 고르면 작업으로.
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 서버 routes/bookings.js·images.js(server.js에서 연결 끊김) | bookings는 인증·본인 확인 없음, images는 입력 검사 없음 — 다시 연결하면 남의 예약 읽기·고치기 가능 | 파일 삭제(항공·호텔 삭제 결정 12-02의 남은 조각) | 지금은 없음, 다시 연결하면 큼 |
+| 서버 utils/badgeCalculator.js | place에 view_count 칸이 아예 없으면 HOT 점수 NaN → 배지 조용히 빠짐(null은 0) | `?? 0` | 작다(지금 select에 있음) |
+| 서버 utils/translationCache.js | 구글 키 없으면 일괄 번역 전체 throw, 메모리 캐시 2만 개는 먼저 넣은 순 삭제(LRU 아님) | 키 없음은 원문 반환, Map 재삽입으로 LRU | 작다 |
+| 앱 screens/schedules/components/ScheduleMap.tsx | 위치 허용 + 위치 서비스 꺼짐이면 getCurrentPositionAsync 거부를 안 받음, 언마운트 뒤 setState 가능. 안 쓰는 스타일 numDot·numDotText | try/catch + 취소 플래그, 스타일 삭제 | 작다 |
+| 앱 AddTripModal | 날짜 고른 뒤 도시로 돌아가 다른 도시 골라도 날짜·요약 남음, 같은 기간 경고가 지난 여행까지 비교 | 의도 확인 후 지난 여행 제외 | 작다 |
+| 앱 components/ui/Button | 버튼 역할 없음 → EmptyState '다시 시도'가 글자로 읽힘 | 고침: autopilot/a11y-labels-3(#453) | — |
+
 ## 결재 대기 브랜치 합치기 지도 (2026-12-25 04:34 KST 오토파일럿)
 
 결재 대기가 47건으로 쌓여서, 한 번에 승인해도 되는지 미리 합쳐 봄(origin/master d490d8f 기준, `git merge-tree` + 임시 worktree에서 id 순서대로 차례 merge, HISTORY.md는 union으로 처리).
