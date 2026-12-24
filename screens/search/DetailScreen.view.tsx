@@ -181,7 +181,7 @@ export default function DetailView(p: DetailProps) {
         </View>
 
         <View style={s.body}>
-          <Text style={type.t3}>{title}</Text>
+          <Text style={type.t4}>{title}</Text>
           {avg !== null || metaRest ? (
             <View style={s.metaRow}>
               {avg !== null ? (
