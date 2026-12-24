@@ -14,7 +14,7 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
-import { corner, float, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { corner, fine, float, iconSize, tabular, text, ui } from "@/styles/foundation";
 import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
@@ -217,7 +217,7 @@ export default function CategoryScreenView(p: Props) {
         {p.showRedo ? (
           <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} accessibilityLabel="이 지역 다시 찾기">
             <Ionicons name="refresh" size={iconSize.s} color={colors.textWhite} />
-            <Text style={[text.t7, { color: colors.textWhite, fontWeight: "600" }]}>이 지역 다시 찾기</Text>
+            <Text style={[text.t7, { color: colors.textWhite, fontWeight: text.t5.fontWeight }]}>이 지역 다시 찾기</Text>
           </Press>
         ) : null}
       </View>
@@ -265,13 +265,13 @@ const s = StyleSheet.create({
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
   plan: { paddingHorizontal: 3, minWidth: 28, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.textWhite },
+  planText: { ...fine.note, fontWeight: text.t1.fontWeight, color: colors.textWhite },
   // 핀은 기본 회색, 고른 것만 빨강(와이어프레임 ③ — 빨강은 선택된 핀·현재 위치에만)
   pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
   pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.red },
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
   // 숫자(★4.3 (128))는 굵게 — 한눈에 비교하는 값이라(사용자 #284)
-  star: { color: ui.ink, fontWeight: "700" },
+  star: { color: ui.ink, fontWeight: text.t1.fontWeight },
   // 왼쪽 정사각 사진 — 예전 가로 꽉 찬 150 높이에서 줄임(사용자 #284). 모서리는 썸네일 규칙(corner.control)
   card: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   cardImg: { width: 88, height: 88, borderRadius: corner.control, backgroundColor: ui.tint },
@@ -281,7 +281,7 @@ const s = StyleSheet.create({
   badges: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xxs },
   // 딱지는 11 허용(DESIGN.md '11은 배지·딱지만'), 연한 빨강 면 + 빨강 글자 — 채운 빨강은 버튼 강조라 피함(D2)
   badge: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
-  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: ui.red },
+  badgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
   previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
