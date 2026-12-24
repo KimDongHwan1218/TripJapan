@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, autopilot/community-service) 니루톡 글 목록 받기(게시판 첫 쪽·더 보기·인기글·글 검색·내가 쓴 글·프로필 사진) 5곳 6호출의 주소 만들기·toPost를 services/community.ts(listPosts·hotPosts·toPost)로 합침, 동작 그대로 + __tests__/services/community.test.ts(code-review.md 12-24 8번). 설정 화면 프로필 받기는 글 목록이 아니라 그대로. 실기기 미확인.
 - 2026-12-24: (오토파일럿 20:34 KST 회차) inbox 빔. 결재 대기 앱 브랜치 11개가 design-lint(토큰 래칫) 실패 — master 래칫 고침(c8d1255) 전에 갈라진 탓 → master 합치고 새로 늘어난 손 숫자(라벨 11·굵기 600/700)를 fine.note·t단계 굵기로(#357·#358·#360·#361·#344·#363·#366~#370, 로컬 검사 통과). #349는 이미 master에 있음. 하위 작업 5개 → 새 결재 #371 구역 회색 띠(section-band)·#372 홈 유튜버 PICK 줄·#373·#375 화면 테스트 5·6차(213→+22)·#374 정렬 칩(추천순·거리순, 별점순은 서버 sort 인자 필요). 문서: code-review.md 최적화 제안 10건, korean-app-feel.md 진행 표.
 - 2026-12-24: (오토파일럿 하위 작업, 문서만) 12-23 이후 master에 합친 코드(35파일) 최적화·중복 리뷰 10건을 code-review.md "12-23 이후 합친 코드 최적화 제안"에 적음 — 서명 주소가 매번 바뀌어 사진 캐시 빗나감(서버 캐시 제안), 사진 업로드 세 벌·원본 크기, 도시 사진 크기 들쭉날쭉, CityPager 16장 한꺼번에 그림, 도시 넘길 때마다 저장·재정렬 등. 앱 코드 변경 없음
 - 2026-12-24: (오토파일럿 19:34 KST 회차) inbox 빔. 결재 카드 사진 고침 — #357·#358 등 서명 주소(1시간 만료)로 저장된 이미지를 버킷 경로로 바꾸고 에뮬레이터 전후(baseline 51560051505)를 #357·#358·#361·#363에 붙임. #284 후속 결재 7건: token-ratchet-fix(master design-lint 실패 고침)·tests-screens-4·hub-search-sticky·talk-dense·schedule-dense·anime-dense·konbini-dense. 브랜치 겹침·합치는 순서는 code-review.md "국내 앱다움(#284) 브랜치 겹침". detail-dense 에뮬레이터에서 작은 지도 빈 바탕 — 재확인 필요.

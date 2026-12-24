@@ -1,9 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ENV } from "@/config/env";
-import { sessionFetch } from "@/utils/sessionFetch";
+import { listPosts } from "@/services/community";
 
-const API_BASE = ENV.API_BASE_URL;
 const PAGE_SIZE = 20;
 
 export type Comment = {
@@ -115,20 +113,12 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const buildUrl = (category: string, offset: number) => {
-    const base =
-      category === "전체"
-        ? `${API_BASE}/community/posts`
-        : `${API_BASE}/community/category/${category}`;
-    return `${base}?limit=${PAGE_SIZE}&offset=${offset}`;
+  // 주소 만들기·likes_count 변환은 services/community — 응답이 배열이 아니면 예전처럼 실패로 봄
+  const fetchPage = async (category: string, offset: number): Promise<Post[]> => {
+    const posts = await listPosts({ category: category === "전체" ? undefined : category, limit: PAGE_SIZE, offset });
+    if (!posts) throw new Error("bad response");
+    return posts;
   };
-
-  const mapPosts = (data: any[]): Post[] =>
-    data.map((p: any) => ({
-      ...p,
-      likesCount: p.likes_count ?? 0,
-      commentsCount: p.comments_count ?? 0,
-    }));
 
   // 게시판별 요청 번호 — "더 보기" 도중 새로고침이 먼저 끝나면, 늦게 온 더 보기 응답이 옛 목록+2페이지로
   // 새 목록을 덮었음(2026-12-02 코드 리뷰). 첫 페이지를 다시 받을 때마다 번호를 올리고, 번호가 바뀐 응답은 버림
@@ -139,11 +129,8 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     const my = (listSeq.current[category] = (listSeq.current[category] ?? 0) + 1);
     patchState(category, { loading: true, loadingMore: false, moreFailed: false, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
-      const res = await sessionFetch(buildUrl(category, 0));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: any[] = await res.json();
+      const posts = await fetchPage(category, 0);
       if (my !== listSeq.current[category]) return;
-      const posts = mapPosts(data);
       if (category === "전체") AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(posts)).catch(() => {});
       patchState(category, {
         posts,
@@ -241,11 +228,8 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     const my = listSeq.current[category] ?? 0;
     patchState(category, { loadingMore: true, moreFailed: false });
     try {
-      const res = await sessionFetch(buildUrl(category, s.offset));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: any[] = await res.json();
+      const newPosts = await fetchPage(category, s.offset);
       if (my !== (listSeq.current[category] ?? 0)) return; // 그 사이 새로고침됨 → 버림
-      const newPosts = mapPosts(data);
       // 합치기는 지금 목록 기준(만들 때의 s.posts가 아니라), 겹친 글은 한 번만
       setStateByCategory((prev) => {
         const cur = prev[category] ?? DEFAULT_STATE;

@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { ENV } from "@/config/env";
 import type { Post } from "@/contexts/CommunityContext";
-import { sessionFetch } from "@/utils/sessionFetch";
-
-const API_BASE = ENV.API_BASE_URL;
+import { listPosts } from "@/services/community";
 
 export function useMyPosts(userId: string | undefined) {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -27,12 +24,10 @@ export function useMyPosts(userId: string | undefined) {
       // limit 없이 부르면 서버가 50개에서 끊어서(최대 100) 글이 50개 넘는 사람은 '내가 쓴 글'이 조용히 잘렸음(23회차 API 대조)
       // → 100개씩 끝까지(안전하게 1,000개까지) 받음
       const PAGE = 100;
-      const data: any[] = [];
+      const data: Post[] = [];
       for (let offset = 0; offset < 1000; offset += PAGE) {
-        const res = await sessionFetch(`${API_BASE}/community/posts?user_id=${userId}&limit=${PAGE}&offset=${offset}`);
-        if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
-        const page = await res.json();
-        if (!Array.isArray(page)) break;
+        const page = await listPosts({ userId, limit: PAGE, offset });
+        if (!page) break;
         data.push(...page);
         if (page.length < PAGE) break;
       }
@@ -40,10 +35,9 @@ export function useMyPosts(userId: string | undefined) {
       // "내가 쓴 글"에 뜨고 있었음 — 서버 필터가 고쳐져도 무해하도록 여기서도 한 번 거름.
       // 서버는 likes_count/comments_count로 주는데 화면은 likesCount를 읽어서 늘 0이던 것도 매핑
       // 받는 사이 새 글을 쓰면 쪽 경계에서 같은 글이 두 번 올 수 있어 id로 한 번만(23회차 리뷰)
-      const unique = [...new Map(data.map((p: any) => [p.id, p])).values()];
-      const mine = unique
-        .filter((p: any) => String(p.user_id) === String(userId))
-        .map((p: any) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));
+      // (likesCount 변환은 services/community toPost에서)
+      const unique = [...new Map(data.map((p) => [p.id, p])).values()];
+      const mine = unique.filter((p) => String(p.user_id) === String(userId));
       if (my !== seq.current) return;
       setPosts(mine);
     } catch (err: any) {
