@@ -1,5 +1,5 @@
 import React, { RefObject, memo, useCallback, useMemo, useState } from "react";
-import { FlatList, Image, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +23,7 @@ import { HotpepperCredit } from "@/components/HotpepperCredit";
 import { formatCount, formatRating, placeBadgeLabels } from "@/utils/format";
 import { spacing } from "@/styles/spacing";
 import EmptyState from "@/components/ui/EmptyState";
+import { sortLabel, type PlaceSort } from "@/domain/placeSort";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
 // 시안: 아티팩트 3차 "검색 — 지도 + 사진 시트", "검색 — 핀 누름"
@@ -106,7 +107,30 @@ type Props = {
   onRedo: () => void;
   onSelect: (key: string | null) => void;
   onOpen: (p: Place) => void;
+  // 정렬 칩("추천순 ▾") — 고를 수 있는 것만(내 위치가 없거나 멀면 거리순 없음, domain/placeSort.ts)
+  sort: PlaceSort;
+  sortOptions: { key: PlaceSort; label: string }[];
+  onSort: (k: PlaceSort) => void;
 };
+
+// 정렬 고르기 시트 — 둘러보기 즐겨찾기 도시 시트와 같은 모양(아래에서 올라옴, 고른 것에 체크)
+function SortSheet({ visible, items, value, onPick, onClose }: { visible: boolean; items: Props["sortOptions"]; value: PlaceSort; onPick: (k: PlaceSort) => void; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityLabel="닫기" />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <Text style={[text.t4, s.sheetTitle]}>정렬</Text>
+        {items.map((x) => (
+          <Press key={x.key} onPress={() => onPick(x.key)} style={s.sheetRow} selected={x.key === value} accessibilityLabel={x.label}>
+            <Text style={[text.t5, { fontWeight: x.key === value ? "700" : "500" }]}>{x.label}</Text>
+            {x.key === value ? <Ionicons name="checkmark" size={iconSize.m} color={ui.ink} /> : null}
+          </Press>
+        ))}
+      </View>
+    </Modal>
+  );
+}
 
 // 시트 목록 한 칸 — 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
 // memo: 지도를 끌 때마다(onRegionChangeComplete → region state) 화면이 다시 그려지는데, 예전엔 시트 카드 전부가
@@ -138,6 +162,7 @@ export default function CategoryScreenView(p: Props) {
   const [h, setH] = useState(0);
   // 검색은 제목 줄 오른쪽 돋보기로 펼침(와이어프레임 ③ 위 줄은 뒤로 + 제목). 검색어를 들고 왔거나 검색으로 들어오면 처음부터 펼침
   const [searching, setSearching] = useState(p.openSearch);
+  const [sortOpen, setSortOpen] = useState(false);
   // 이 화면이 스택에 있는 채로 홈 '더보기'가 새 종류로 다시 쓰면(container의 paramsKey 처리) 검색어는 비워지는데
   // 펼친 검색창은 그대로라, 제목('카페') 대신 빈 검색칸이 남았음(29차 버그 찾기) → 들어온 값이 바뀌면 다시 정함
   const [seenKey, setSeenKey] = useState(p.paramsKey);
@@ -208,6 +233,10 @@ export default function CategoryScreenView(p: Props) {
           <SubTop onBack={p.onBack} title={p.title} background={ui.page} right={<IconBtn icon="search" label="이 지역에서 찾기" onPress={() => setSearching(true)} />} />
         )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+          {/* 정렬 칩은 칩 줄 맨 앞(국내 목록 앱처럼 "추천순 ▾" + 걸러 보기 칩을 한 줄에, korean-app-feel.md 칩 필터) */}
+          <View style={s.chipBg}>
+            <Chip label={sortLabel(p.sort)} caret on={p.sort !== "recommended"} onPress={() => setSortOpen(true)} a11yLabel={`정렬 ${sortLabel(p.sort)}, 바꾸기`} />
+          </View>
           {CATS.map((c) => (
             <View key={c.key} style={s.chipBg}>
               <Chip size="s" label={c.label} on={p.cat === c.key} onPress={() => p.onSelectCat(c.key)} />
@@ -251,7 +280,16 @@ export default function CategoryScreenView(p: Props) {
           </View>
         </Press>
       ) : null}
-
+      <SortSheet
+        visible={sortOpen}
+        items={p.sortOptions}
+        value={p.sort}
+        onClose={() => setSortOpen(false)}
+        onPick={(k) => {
+          setSortOpen(false);
+          p.onSort(k);
+        }}
+      />
     </View>
   );
 }
@@ -286,5 +324,10 @@ const s = StyleSheet.create({
   previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
   previewImg: { width: 112, height: 112 },
+  grow: { flex: 1 },
+  sheetBack: { backgroundColor: colors.scrim },
+  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: ui.gutter },
+  sheetTitle: { marginBottom: 8 },
+  sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
   previewEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: ui.tint },
 });

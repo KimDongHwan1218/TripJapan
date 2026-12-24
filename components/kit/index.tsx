@@ -399,10 +399,13 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 // 필터 칩 — 선택은 잉크로 채움(탭 밑줄·날짜 선택과 같은 색)
 // a11y: 보이는 글자가 짧을 때(Day 칩 "12.29") 스크린리더용 이름을 따로. 선택 상태는 selected로 알림(예전엔 안 알림)
 // size: m(기본 32) / s(28, 지도 위처럼 좁은 곳). s는 높이가 낮아진 만큼 hitSlop을 늘려 터치 영역은 그대로 둠
-export function Chip({ label, on, onPress, a11yLabel, size = "m" }: { label: string; on?: boolean; onPress: () => void; a11yLabel?: string; size?: "m" | "s" }) {
+// caret: 누르면 고르는 시트가 뜨는 칩(정렬 "추천순 ▾") — 글자 뒤 아래 화살표
+export function Chip({ label, on, onPress, a11yLabel, size = "m", caret }: { label: string; on?: boolean; onPress: () => void; a11yLabel?: string; size?: "m" | "s"; caret?: boolean }) {
+  const color = on ? colors.textInverse : kit.text1;
   return (
-    <Press onPress={onPress} style={[s.chip, chipSize[size], on && s.chipOn]} hitSlop={size === "s" ? 6 : 4} selected={!!on} accessibilityLabel={a11yLabel}>
-      <Text style={[type.t7, { color: on ? colors.textInverse : kit.text1, fontWeight: on ? "700" : "500" }]}>{label}</Text>
+    <Press onPress={onPress} style={[s.chip, chipSize[size], on && s.chipOn, caret && s.chipCaret]} hitSlop={size === "s" ? 6 : 4} selected={!!on} accessibilityLabel={a11yLabel}>
+      <Text style={[type.t7, { color, fontWeight: on ? "700" : "500" }]}>{label}</Text>
+      {caret ? <Ionicons name="chevron-down" size={iconSize.s} color={color} /> : null}
     </Press>
   );
 }
@@ -518,6 +521,7 @@ const s = StyleSheet.create({
   // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 hitSlop 4로 40 유지
   chip: { borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
+  chipCaret: { flexDirection: "row", alignItems: "center", gap: 2, paddingRight: 10 },
   cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
   seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: corner.control, backgroundColor: kit.weak, marginHorizontal: kit.gutter },
   segThumb: { position: "absolute", top: 4, left: 4, bottom: 4, borderRadius: corner.small, backgroundColor: kit.card },

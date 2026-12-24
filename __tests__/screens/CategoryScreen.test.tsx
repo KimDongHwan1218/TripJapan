@@ -7,6 +7,7 @@ import type MapView from "react-native-maps";
 import CategoryScreenView from "@/screens/search/CategoryScreen.view";
 import { usePlacesInBounds, type Bounds } from "@/screens/search/hooks/usePlacesInBounds";
 import type { Place } from "@/screens/search/hooks/usePlaces";
+import { PLACE_SORTS, canSortByDistance, sortPlaces, type PlaceSort } from "@/domain/placeSort";
 
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ goBack: jest.fn() }) }));
 // 카드의 저장 버튼(SaveButton)이 즐겨찾기·토스트를 씀
@@ -42,6 +43,9 @@ const viewBase = {
   onRedo: jest.fn(),
   onSelect: jest.fn(),
   onOpen: jest.fn(),
+  sort: "recommended" as PlaceSort,
+  sortOptions: PLACE_SORTS,
+  onSort: jest.fn(),
 };
 
 // 시트는 화면 높이를 잰 뒤(onLayout)에만 그림 — 테스트에선 높이를 직접 넣음
@@ -93,6 +97,41 @@ describe("CategoryScreenView", () => {
     renderView({ places: [p] });
     fireEvent.press(screen.getByLabelText("도쿄 타워"));
     expect(viewBase.onOpen).toHaveBeenCalledWith(p);
+  });
+});
+
+describe("정렬 칩", () => {
+  test("칩 줄 맨 앞에 '추천순', 누르면 시트에서 고르고 onSort", () => {
+    renderView();
+    fireEvent.press(screen.getByLabelText("정렬 추천순, 바꾸기"));
+    expect(screen.getByText("정렬")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("거리순"));
+    expect(viewBase.onSort).toHaveBeenCalledWith("distance");
+  });
+
+  test("고른 정렬이 칩 이름으로, 고를 수 있는 것만 시트에", () => {
+    renderView({ sort: "distance", sortOptions: PLACE_SORTS.filter((x) => x.key === "recommended") });
+    fireEvent.press(screen.getByLabelText("정렬 거리순, 바꾸기"));
+    expect(screen.getByLabelText("추천순")).toBeTruthy();
+    expect(screen.queryByLabelText("거리순")).toBeNull();
+  });
+});
+
+describe("sortPlaces / canSortByDistance", () => {
+  const me = { latitude: 35.68, longitude: 139.76 };
+  const far = { id: 1, latitude: 35.9, longitude: 139.9 };
+  const near = { id: 2, latitude: 35.681, longitude: 139.761 };
+  const noPos = { id: 3, latitude: null, longitude: null };
+  test("추천순·내 위치 없음은 서버 순서 그대로, 거리순은 가까운 순 + 좌표 없는 곳 맨 뒤", () => {
+    const list = [noPos, far, near];
+    expect(sortPlaces(list, "recommended", me)).toBe(list);
+    expect(sortPlaces(list, "distance", null)).toBe(list);
+    expect(sortPlaces(list, "distance", me).map((x) => x.id)).toEqual([2, 1, 3]);
+  });
+  test("내 위치가 없거나 모든 곳이 300km 넘게 멀면 거리순을 안 보여 줌", () => {
+    expect(canSortByDistance([near], null)).toBe(false);
+    expect(canSortByDistance([near], { latitude: 37.56, longitude: 126.97 })).toBe(false); // 서울
+    expect(canSortByDistance([noPos, near], me)).toBe(true);
   });
 });
 
