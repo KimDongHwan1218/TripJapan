@@ -49,6 +49,10 @@ export default function Button({
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      // 접근성: 화면 낭독기가 글자로만 읽던 것(빈 화면 '다시 시도' 등) → 버튼으로
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       android_ripple={{ color: colors.neutral200 }}
       style={({ pressed }) => [
         styles.base,
