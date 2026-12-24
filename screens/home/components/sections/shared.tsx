@@ -53,17 +53,22 @@ export function useTaviPick(region = "") {
     return () => task.cancel();
   }, [ready, region]);
 
-  const openPlace = (place: Place) =>
-    navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any);
+  // useCallback — 오늘 화면 container가 이걸 memo된 view에 props로 넘김(렌더마다 새 함수면 memo가 소용없음)
+  // source="youtuber"라야 상세가 youtuber_places에서 읽음
+  const openPlace = useCallback(
+    (place: Place) =>
+      navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any),
+    [navigation],
+  );
 
-  const openMore = () => {
+  const openMore = useCallback(() => {
     if (!cat.apiKey) return navigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any);
     navigation.navigate("검색", {
       screen: "CategoryScreen",
       params: { categoryKey: cat.apiKey, categoryLabel: cat.screenLabel },
       initial: false,
     } as any);
-  };
+  }, [navigation, cat]);
 
   return { cat, setCat, places, loading, openPlace, openMore };
 }
@@ -81,7 +86,10 @@ export function useLatestTalk(limit: number) {
       fetchRef.current("전체");
     }, [])
   );
-  return { posts: selectLatestPosts(getPosts("전체"), limit), loading: isLoading("전체") };
+  // 받은 글 배열이 그대로면 같은 결과 배열을 돌려줌 — 다른 게시판 loading만 바뀌어도 새 배열이 나가 오늘 화면 사진 줄이 다시 그려졌음
+  const all = getPosts("전체");
+  const posts = useMemo(() => selectLatestPosts(all, limit), [all, limit]);
+  return { posts, loading: isLoading("전체") };
 }
 
 // "방금 / N분 전 / N시간 전 / 어제 / 26.04.02"

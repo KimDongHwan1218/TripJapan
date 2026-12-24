@@ -3,6 +3,7 @@ import { localDay, type TripPhase } from "@/domain/tripPhase";
 
 import type { TripCity } from "@/constants/cities";
 import type { Place } from "@/screens/search/hooks/usePlaces";
+import type { Post } from "@/contexts/CommunityContext";
 
 export type HomeProps = {
   nickname: string;
@@ -39,7 +40,13 @@ export type HomeProps = {
   // 유튜버 PICK 가로 줄(youtuber_places) — 읽는 중·0개면 줄을 숨김
   youtuberPicks: Place[];
   youtuberPicksLoading: boolean;
-  onPressPlace: (place: Place) => void; // 장소 상세(둘러보기 스택의 DetailScreen)
+  onPressPlace: (place: Place) => void; // 장소 상세(둘러보기 스택의 DetailScreen) — 가볼 곳·유튜버 PICK 같이 씀
+  // 가볼 곳(useTaviPick) — 예전엔 view가 훅을 직접 불러 container/view 규칙을 어기고 memo도 못 했음(code-review '오늘·내 정보' 1번).
+  // 이제 container가 displayablePlaces로 걸러(일본어·유튜버 빼고 사진 먼저 16곳) 넘김
+  placeTiles: Place[];
+  onPressMorePlaces: () => void; // 가볼 곳 제목 → 둘러보기
+  // 여행자들의 사진 — 니루톡 최신 글 중 사진 있는 것(container가 useLatestTalk로 받아 거름)
+  talkPhotos: Post[];
 };
 
 export function fmtTripRange(trip: Trip) {
