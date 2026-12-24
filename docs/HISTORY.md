@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, autopilot/hub-search-sticky) 사용자 #284 고정 헤더 — 둘러보기 허브 맨 위에 mix `SearchPill`(44, 회색 면 "가고 싶은 곳, 맛집 검색") 줄을 두고 `stickyHeaderIndices`로 Top 아래 고정, 누르면 검색 결과 화면(자동 포커스). Top 오른쪽 돋보기는 겹쳐서 뺌. RNTL 테스트 SearchHubScreen.test.tsx. 실기기 미확인(웹 사진만)
 - 2026-12-24: (오토파일럿 18:34 KST 회차 후반) 승인 5건 합침 — 앱 master 5b52dd8(#350·#351·#355·#356, tsc·jest 174), 서버 main 5a0d7bb 배포(#353, 테스트 143). 사용자 #284(국내 앱다움) 결재 카드: 띠배너 #357(autopilot/strip-banner), 정보 밀도 #358(dense-cards), 장소 상세 #363(detail-dense), 관리자 띠배너 #360(서버 strip-banner-admin + 앱 strip-banner-remote, SQL 할 일 #362), 차이 표 korean-app-feel.md는 master. #354 ③+① 고침 #361(talk-photo-expiry). design-lint 토큰 래칫 실패는 master부터 있던 것.
 - 2026-12-24: (오토파일럿, 사용자 #284, 문서만) 국내 앱다움 차이 표 `docs/research/korean-app-feel.md` — 토스·배민·여기어때·마이리얼트립·NOL·당근과 배지·숫자 표기·카드 밀도·섹션 간격·띠배너·칩·고정 헤더 비교. 1순위: kit Badge, formatCount(★4.5(128)·1.2만), 장소 시트 가로 줄 카드. 수치 대부분 추정(공개 문서에 px 없음)
 - 2026-12-24: (오토파일럿 하위 작업, autopilot/tests-screens-3) 화면 RNTL 테스트 4개 추가 — 날씨 상세(서버 401·500 → Open-Meteo 대체·둘 다 실패·0일 응답)·환율 상세(Frankfurter 500·빈 응답·다시 시도·바꾸기, 모듈 캐시 순서 주의)·여행 기록(useTrip 목: error·loading·empty·묶음·지우기·깨진 날짜)·글 검색(fetch 401·500·디바운스·옛 서버 거름). jest 25파일 171개 통과(전 136). 앱 코드 변경 없음, 버그 없음.
