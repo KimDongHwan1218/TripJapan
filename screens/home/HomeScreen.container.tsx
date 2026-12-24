@@ -13,6 +13,7 @@ import { useWeather } from "./hooks/useWeather";
 import { useExchangeRate } from "./hooks/useExchangeRate";
 import { CITY_META } from "@/constants/cities";
 import { ymd } from "@/domain/scheduleStatus";
+import { useYoutuberPicks } from "./hooks/useYoutuberPicks";
 
 type MainTabNav = BottomTabNavigationProp<MainTabParamList, "홈">;
 type HomeNav = NativeStackNavigationProp<HomeStackParamList, "Home">;
@@ -32,6 +33,8 @@ export default function HomeScreenContainer() {
       refreshRate();
     }, [refreshWeather, refreshRate]),
   );
+
+  const { places: youtuberPicks, loading: youtuberPicksLoading } = useYoutuberPicks(activeTrip?.city ?? "");
 
   const todayStr = ymd(new Date());
   // 여행 중이면 오늘, 아직 떠나기 전이면 첫날 일정을 보여 줌(첫날에 장소가 있는데도 "일정을 채워보세요"가 떴음)
@@ -83,6 +86,12 @@ export default function HomeScreenContainer() {
       onPressTaviTalk={() => tabNavigation.navigate("타비톡")}
       onPressTaviTalkPost={(postId) =>
         tabNavigation.navigate("타비톡", { screen: "PostDetailScreen", params: { postId }, initial: false } as any)
+      }
+      youtuberPicks={youtuberPicks}
+      youtuberPicksLoading={youtuberPicksLoading}
+      // 가볼 곳 카드(useTaviPick.openPlace)와 같은 이동 — source="youtuber"라야 상세가 youtuber_places에서 읽음
+      onPressPlace={(place) =>
+        tabNavigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any)
       }
     />
   );
