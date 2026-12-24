@@ -30,25 +30,16 @@ const FAMILY_BY_WEIGHT: Record<string, string> = {
 // 자간 기본값 -2.5%(글자 크기 비례). 마디아 기준(docs/research/madia.md) — 한글 Pretendard는 기본 자간이면
 // 벌어져 보여 거의 모든 텍스트를 -2.5%로 좁힌다. 스타일에 letterSpacing이 있으면 그 값을 쓴다(배지 대문자 등).
 const LETTER_SPACING_RATIO = -0.025;
-// 큰 제목만 LINE Seed KR(2026-12-24 사용자 지시 — 국내 여행 앱 조사: 본문은 Pretendard, 제목·배너에서 인상을 낸다).
-// 20px 이상 + 굵게(700~900)인 글자만 바꾼다. 본문·가격·작은 숫자는 그대로 Pretendard(읽기 편한 게 우선).
-// LINE Seed는 Pretendard보다 글자 사이가 좁아 자간을 덜 줄인다.
-const TITLE_MIN_SIZE = 20;
-const TITLE_WEIGHTS = new Set(["700", "800", "900", "bold"]);
-const TITLE_LETTER_SPACING_RATIO = -0.01;
 const RN_DEFAULT_FONT_SIZE = 14;
 
 function withPretendard(style: TextProps["style"]) {
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   // 직접 fontFamily를 지정한 경우(고정폭 글꼴 등)는 그대로 둠
   if (flat.fontFamily && !flat.fontFamily.startsWith("Pretendard")) return style;
-  const weight = String(flat.fontWeight ?? "400");
-  const size = flat.fontSize ?? RN_DEFAULT_FONT_SIZE;
-  const isTitle = size >= TITLE_MIN_SIZE && TITLE_WEIGHTS.has(weight);
-  const family = isTitle ? FONT_FAMILY.title : FAMILY_BY_WEIGHT[weight] ?? FONT_FAMILY.regular;
+  const family = FAMILY_BY_WEIGHT[String(flat.fontWeight ?? "400")] ?? FONT_FAMILY.regular;
   const extra: TextStyle = { fontFamily: family, fontWeight: undefined };
   if (flat.letterSpacing == null) {
-    extra.letterSpacing = Math.round(size * (isTitle ? TITLE_LETTER_SPACING_RATIO : LETTER_SPACING_RATIO) * 100) / 100;
+    extra.letterSpacing = Math.round((flat.fontSize ?? RN_DEFAULT_FONT_SIZE) * LETTER_SPACING_RATIO * 100) / 100;
   }
   return [style, extra];
 }
