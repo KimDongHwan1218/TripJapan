@@ -9,7 +9,7 @@ import Spinner from "@/components/ui/Spinner";
 import { Asset, Button, Chip, ListRow, Press, SubTop, type } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
-import { CountPin, MAX_PIN, SettledMarker } from "@/components/NumberMarker";
+import { CountPin, SettledMarker, pinSize } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
@@ -257,7 +257,7 @@ const s = StyleSheet.create({
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
   kind: { height: 40, paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
   kindOn: { backgroundColor: ui.ink },
-  pin: { width: Math.min(26, MAX_PIN), height: Math.min(26, MAX_PIN), borderRadius: corner.full, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  pin: { width: pinSize(26), height: pinSize(26), borderRadius: corner.full, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   right: { flexDirection: "row", alignItems: "center" },
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },

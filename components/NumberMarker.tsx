@@ -14,8 +14,11 @@ const SETTLE_MS = 500;
 // react-native-maps 1.20.1은 New Architecture에서 핀 크기를 전달받지 못해(SizeReportingShadowNode가 안 불림)
 // 왼쪽 위 100×100px만 찍는다. 그보다 큰 핀은 오른쪽·아래가 잘리고, 작은 핀은 중심이 좌표에서 어긋났음
 // (2026-12-24 실기기: 이름표 붙은 선택 핀이 거의 안 보임). 그래서 내용을 이 칸 가운데에 넣고, 핀은 이보다 크게 만들지 않는다.
+// react-native-maps를 올렸을 때 New Architecture 핀 크기 문제가 고쳐졌으면(1.20.1 기준 미해결) ANDROID_BOX 감싸기와 pinSize 자르기를 지워도 됨.
 const ANDROID_BOX = 100 / PixelRatio.get();
-export const MAX_PIN = Platform.OS === "android" ? Math.floor(ANDROID_BOX) : 44;
+const MAX_PIN = Platform.OS === "android" ? Math.floor(ANDROID_BOX) : 44;
+/** 핀 크기(dp)를 안드로이드 그리기 칸 안으로 자름 — 핀 모양 크기는 반드시 이걸 거친다(곳마다 Math.min 하던 것 통일) */
+export const pinSize = (n: number) => Math.min(n, MAX_PIN);
 
 // 커스텀 뷰 마커 공용: changeKey가 바뀔 때만 잠깐 추적하고 끔
 export function SettledMarker({ changeKey, children, ...rest }: MapMarkerProps & { changeKey?: string | number | boolean }) {
@@ -64,7 +67,7 @@ const ANCHOR = { x: 0.5, y: 0.5 };
 
 // 묶인 핀의 숫자 동그라미
 export function CountPin({ count, color = colors.primary }: { count: number; color?: string }) {
-  const size = Math.min(MAX_PIN, count >= 100 ? 40 : count >= 10 ? 34 : 28);
+  const size = pinSize(count >= 100 ? 40 : count >= 10 ? 34 : 28);
   return (
     <View style={[styles.dot, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
       <Text style={styles.text}>{count}</Text>
@@ -77,8 +80,8 @@ export default memo(NumberMarker);
 const styles = StyleSheet.create({
   box: { width: ANDROID_BOX, height: ANDROID_BOX, alignItems: "center", justifyContent: "center" },
   dot: {
-    width: Math.min(26, MAX_PIN),
-    height: Math.min(26, MAX_PIN),
+    width: pinSize(26),
+    height: pinSize(26),
     borderRadius: 13,
     backgroundColor: colors.primary,
     borderWidth: 2,

@@ -74,8 +74,8 @@ export default function TripEditSearchView(p: Props) {
   const insets = useSafeAreaInsets();
   const inputRef = useRef<RNTextInput>(null);
   const [focused, setFocused] = useState(false);
-  // 지도가 새로 준비될 때마다 +1 — 검색하고 돌아오면 지도가 다시 만들어져 선택 핀을 다시 찍어야 함(SelectedPin mapReady)
-  const [mapReady, setMapReady] = useState(0);
+  // 지도가 새로 준비될 때마다 +1 — 검색하고 돌아오면 지도가 다시 만들어져 선택 핀을 다시 찍어야 함(SelectedPin mapKey)
+  const [mapKey, setMapKey] = useState(0);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
@@ -253,7 +253,7 @@ export default function TripEditSearchView(p: Props) {
             <MapView
               customMapStyle={MAP_STYLE}
               ref={p.mapRef}
-              onMapReady={() => setMapReady((n) => n + 1)}
+              onMapReady={() => setMapKey((n) => n + 1)}
               style={StyleSheet.absoluteFillObject}
               region={p.mapRegion ?? undefined}
               showsUserLocation
@@ -270,7 +270,7 @@ export default function TripEditSearchView(p: Props) {
                   <NumberMarker key={s.id} latitude={s.latitude!} longitude={s.longitude!} n={i + 1} />
                 ))}
               {p.selectedPlace && Number.isFinite(p.selectedPlace.latitude) && (
-                <SelectedPin latitude={p.selectedPlace.latitude} longitude={p.selectedPlace.longitude} name={p.selectedPlace.name} mapReady={mapReady} />
+                <SelectedPin latitude={p.selectedPlace.latitude} longitude={p.selectedPlace.longitude} name={p.selectedPlace.name} mapKey={mapKey} />
               )}
             </MapView>
             {p.selectedPlace && (

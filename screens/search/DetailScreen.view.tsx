@@ -66,8 +66,8 @@ export default function DetailView(p: DetailProps) {
   const [broken, setBroken] = useState<Record<string, true>>({});
   const [heroIndex, setHeroIndex] = useState(0);
   const mapRef = useRef<MapView>(null);
-  // 지도 준비 여부 — 준비된 뒤 핀을 다시 찍게(SelectedPin mapReady). CI 에뮬레이터 사진에서 핀이 안 보였음(47회차)
-  const [mapReady, setMapReady] = useState(false);
+  // 지도가 준비될 때마다 +1 — 준비된 뒤 핀을 다시 찍게(SelectedPin mapKey). CI 에뮬레이터 사진에서 핀이 안 보였음(47회차)
+  const [mapKey, setMapKey] = useState(0);
   // 경로가 오면 내 위치와 장소가 다 보이게 맞춤. 경로가 지도보다 먼저 오면(캐시) 맞춤이 무시돼서 지도 준비(onMapReady) 때도 한 번 더
   const fit = () => {
     if (!p.me || !place) return;
@@ -138,7 +138,7 @@ export default function DetailView(p: DetailProps) {
         // 장소를 다시 불러올 때(리뷰 쓰고 돌아옴 등) 지도가 크기를 재기 전에 initialRegion을 받아 도시 전체로 멀어졌음 → 준비되면 한 번 더 맞춤
         mapRef.current?.animateToRegion(region, 0);
         fit();
-        setMapReady(true);
+        setMapKey((n) => n + 1);
       }}
     >
       {/* 현위치에서 잇는 선(일정 지도처럼): 가까우면 도보 경로, 멀면 직선 점선 */}
@@ -146,7 +146,7 @@ export default function DetailView(p: DetailProps) {
       {!p.walk && p.me && p.distanceKm !== null ? (
         <Polyline coordinates={[p.me, { latitude: region.latitude, longitude: region.longitude }]} strokeColor={ui.red} strokeWidth={3} lineDashPattern={[10, 8]} geodesic />
       ) : null}
-      <SelectedPin latitude={region.latitude} longitude={region.longitude} name={title} mapReady={mapReady} />
+      <SelectedPin latitude={region.latitude} longitude={region.longitude} name={title} mapKey={mapKey} />
     </MapView>
   ) : null;
 
