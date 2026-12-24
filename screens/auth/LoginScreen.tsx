@@ -41,9 +41,12 @@ export default function LoginScreen() {
         </SplashMark>
       </Animated.View>
 
-      <FadeUp preset="hero" style={[s.bottom, { paddingBottom: insets.bottom + spacing.lg }]}>
-        <Tip label="3초 만에 시작해요" />
-        <KakaoLoginButton onSuccess={handleSuccess} />
+      <FadeUp preset="hero" style={[s.bottom, { paddingBottom: insets.bottom + spacing.xl }]}>
+        {/* 말풍선은 카카오 버튼에 붙여 한 덩어리로 — 버튼 사이 gap(8)이 말풍선 아래에도 들어가 어느 버튼 말인지 흐렸음 */}
+        <View style={s.tipGroup}>
+          <Tip label="3초 만에 시작해요" />
+          <KakaoLoginButton onSuccess={handleSuccess} />
+        </View>
         <GoogleLoginButton onSuccess={handleSuccess} />
         <Text style={s.terms}>
           시작하면{" "}
@@ -59,7 +62,11 @@ export default function LoginScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
+  // 버튼 사이 8(국내 앱 버튼 쌓기 간격), 화면 아래 여백은 안전영역 + 24 — 16이면 약관 줄이 제스처 바에 붙어 보였음
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: ui.gutter, gap: spacing.sm },
-  terms: { ...text.t7, textAlign: "center", marginTop: spacing.xs },
+  // 말풍선 꼬리(45도 돌린 네모)가 버튼에 먹히지 않을 만큼만 2
+  tipGroup: { gap: spacing.xxs },
+  // 약관은 버튼 덩어리와 한 칸 떨어진 보조 문구 — 위 8(gap) + 8 = 16. 4였을 땐 Google 버튼 설명처럼 붙어 읽혔음
+  terms: { ...text.t7, textAlign: "center", marginTop: spacing.sm },
   termsLink: { textDecorationLine: "underline" }, // 눌러서 읽을 수 있다는 표시만(색·크기는 문장과 같게)
 });

@@ -3,9 +3,9 @@ import { View, StyleSheet, Image, ScrollView, ActivityIndicator, KeyboardAvoidin
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomCTA, Button, CTA_HEIGHT, Press, SubTop, kit, type } from "@/components/kit";
+import { BottomCTA, Button, CTA_HEIGHT, Press, SectionBand, SubTop, kit, type } from "@/components/kit";
 import { Avatar } from "@/components/express";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles";
 import { realProfileImage } from "@/constants/profile";
@@ -89,11 +89,16 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
           </View>
         </View>
 
-        {/* 로그인 계정 — 소셜 로그인 이메일이라 여기서 바꿔도 의미가 없었음(전엔 고칠 수 있는 칸). 얇은 줄 위 읽기 전용 줄 */}
+        {/* 로그인 계정 — 소셜 로그인 이메일이라 여기서 바꿔도 의미가 없었음(전엔 고칠 수 있는 칸).
+            고치는 칸(위)과 읽기만 하는 정보(아래)는 성격이 달라서 얇은 줄 대신 8 회색 띠로 끊음(국내 앱식, korean-app-feel.md 4단계).
+            줄은 설정 목록 줄처럼 라벨 t6 왼쪽 · 값 오른쪽 — 전엔 라벨이 t7 회색이라 값보다 약해 보여 줄로 안 읽혔음 */}
         {email ? (
-          <View style={s.account}>
-            <Text style={[type.t7, { color: kit.text3 }]}>로그인 계정</Text>
-            <Text style={[type.t6, { color: kit.text1, flexShrink: 1 }]} numberOfLines={1}>{email}</Text>
+          <View>
+            <SectionBand style={s.band} />
+            <View style={s.account}>
+              <Text style={[type.t6, { color: kit.text2 }]}>로그인 계정</Text>
+              <Text style={[type.t6, { color: kit.text1, flexShrink: 1 }]} numberOfLines={1}>{email}</Text>
+            </View>
           </View>
         ) : null}
       </ScrollView>
@@ -111,9 +116,9 @@ const AVATAR = 96;
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
-  // 구역(사진 → 닉네임 → 미리보기 → 계정) 사이 32 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, gap: 32 },
-  photo: { alignItems: "center", gap: 12 },
+  // 구역(사진 → 닉네임 → 미리보기 → 계정) 사이 rhythm.block(24) — 32는 낮은 화면에서 계정 줄이 버튼 밑으로 밀렸음(국내 앱 구역 간격 24)
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, gap: rhythm.block },
+  photo: { alignItems: "center", gap: spacing.md },
   avatarWrap: { alignSelf: "center", width: AVATAR, height: AVATAR },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: ui.tint },
   avatarEmpty: { alignItems: "center", justifyContent: "center" },
@@ -132,11 +137,15 @@ const s = StyleSheet.create({
   },
   center: { textAlign: "center", color: kit.text3 },
   // 라벨과 칸 사이 8(와이어프레임 ⑲ 머리↔칸 8)
-  field: { gap: 8 },
-  nickBox: { flexDirection: "row", alignItems: "center", borderRadius: corner.control, backgroundColor: ui.tint, paddingRight: 16 },
-  nickInput: { flex: 1, color: kit.text1, paddingVertical: 12, paddingLeft: 16 },
+  field: { gap: spacing.sm },
+  // 칸 안 여백은 좌우 16 · 위아래 12(값은 그대로, spacing 토큰으로)
+  nickBox: { flexDirection: "row", alignItems: "center", borderRadius: corner.control, backgroundColor: ui.tint, paddingRight: spacing.lg },
+  nickInput: { flex: 1, color: kit.text1, paddingVertical: spacing.md, paddingLeft: spacing.lg },
   count: { fontVariant: ["tabular-nums"] },
-  previewRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
-  // 라벨 왼쪽·이메일 오른쪽 한 줄(전엔 라벨 위 두 줄이라 화면 아래에서 잘림)
-  account: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
+  // 미리보기 줄 위아래 8 여백을 뺌 — 라벨과 줄 사이가 field gap(8) + 8로 닉네임 칸보다 벌어져 따로 노는 것처럼 보였음
+  previewRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  // 띠는 화면 끝까지(본문 좌우 여백만큼 밖으로), 위는 구역 간격(gap)이 이미 있어 띠 위 여백은 0
+  band: { marginHorizontal: -kit.gutter, marginTop: 0, marginBottom: spacing.xs },
+  // 라벨 왼쪽·이메일 오른쪽 한 줄(전엔 라벨 위 두 줄이라 화면 아래에서 잘림). 목록 줄처럼 위아래 16
+  account: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
 });
