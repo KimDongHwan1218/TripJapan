@@ -2,7 +2,8 @@ import React from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
+import { FadeUp, kit, Press, Section, Top, type } from "@/components/kit";
+import { SearchPill } from "@/components/mix";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { artSize, corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
@@ -52,8 +53,13 @@ type Props = {
 export default function SearchHubScreenView(p: Props) {
   return (
     <View style={s.screen}>
-      <Top background={ui.page} right={<IconBtn icon="search-outline" label="장소 찾기" onPress={p.onSearch} />} />
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <Top background={ui.page} />
+      {/* 검색창 줄(사용자 #284 "한국 앱 같지 않다") — 국내 앱은 상단 검색창이 보이는 것 자체가 첫인상이라 Top 오른쪽 돋보기 대신
+          검색창 모양 줄을 맨 위에 두고 stickyHeaderIndices로 스크롤해도 Top 바로 아래 붙어 있게. 누르면 검색 화면으로(여기서 입력하지 않음) */}
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} stickyHeaderIndices={[0]}>
+        <View style={s.searchRow}>
+          <SearchPill label="가고 싶은 곳, 맛집 검색" onPress={p.onSearch} />
+        </View>
         {/* 1순위: 지역 고르기 — 도시 사진을 가로로 넘기고 점 인디케이터로 위치 표시. 고른 지역이 아래 종류 칸으로 이어짐 */}
         <FadeUp index={0}>
           <CityPager cities={p.cities} index={p.cityIndex} onChange={p.onCityChange} onPress={p.onCity} active={p.active} />
@@ -128,7 +134,9 @@ function FavPhoto({ uri, category }: { uri?: string | null; category?: string | 
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
-  scroll: { paddingTop: spacing.sm, paddingBottom: rhythm.block },
+  scroll: { paddingBottom: rhythm.block },
+  // 고정되는 줄이라 흰 바탕을 깔아 아래로 지나가는 사진·칸이 비치지 않게. 위 여백은 예전 scroll paddingTop(sm)을 옮긴 것
+  searchRow: { backgroundColor: ui.page, paddingHorizontal: kit.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md },
   gutter: { paddingHorizontal: kit.gutter },
   num: { fontVariant: ["tabular-nums"] },
   tiles: { gap: spacing.md },

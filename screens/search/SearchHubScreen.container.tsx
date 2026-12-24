@@ -15,7 +15,7 @@ type Nav = NativeStackNavigationProp<SearchStackParamList, "SearchHomeScreen">;
 type RouteProps = RouteProp<SearchStackParamList, "SearchHomeScreen">;
 
 // 와이어프레임 v1「② 둘러보기 허브(L1)」(2026-12-17): 1 내 도시 사진 → 2 종류 칸 → 3 저장한 곳.
-// 예전 허브의 검색 알약·최근 본 곳·다른 도시 격자는 와이어프레임에 없어 뺌 — 검색은 상단 오른쪽 아이콘 하나로.
+// 예전 허브의 최근 본 곳·다른 도시 격자는 와이어프레임에 없어 뺌. 검색은 2026-12-24 다시 맨 위 검색창 줄(고정)로(사용자 #284).
 // 종류 칸(와이어프레임 메모 2026-12-19): 예전엔 장소 종류 4칸 + 따로 가는 화면(애니 성지·코인락커·충전·편의점)은 칩 한 줄로
 // 모양을 갈랐는데, 사용자 판단 "조금 다르긴 해도 이렇게까지 나눌 필요는 없다" → 8개 전부 같은 칸, 4열×2줄 한 격자.
 // 가는 곳은 그대로: 장소 종류는 CategoryScreen, 나머지는 각자 화면(편의점은 정적 꿀템 목록 ConbiniScreen).
