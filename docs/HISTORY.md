@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, autopilot/talk-dense) 사용자 #284 니루톡 글 줄 밀도 — FeedRow를 `CommunityScreen.view.tsx` 안으로(PostRow 안 씀): 위아래 12→8·줄 사이 4→2(줄 약 12 낮아짐), 좋아요·댓글 아이콘+숫자(formatCount 1,234·1.2만, dense-cards utils/format.ts와 합칠 것), 반응 많은 글 "인기"·내 글/검색에 게시판 연한 면 라벨. 썸네일 64 그대로. tsc·jest 176 통과, 웹 사진만(실기기 미확인)
 - 2026-12-24: (오토파일럿 18:34 KST 회차 후반) 승인 5건 합침 — 앱 master 5b52dd8(#350·#351·#355·#356, tsc·jest 174), 서버 main 5a0d7bb 배포(#353, 테스트 143). 사용자 #284(국내 앱다움) 결재 카드: 띠배너 #357(autopilot/strip-banner), 정보 밀도 #358(dense-cards), 장소 상세 #363(detail-dense), 관리자 띠배너 #360(서버 strip-banner-admin + 앱 strip-banner-remote, SQL 할 일 #362), 차이 표 korean-app-feel.md는 master. #354 ③+① 고침 #361(talk-photo-expiry). design-lint 토큰 래칫 실패는 master부터 있던 것.
 - 2026-12-24: (오토파일럿, 사용자 #284, 문서만) 국내 앱다움 차이 표 `docs/research/korean-app-feel.md` — 토스·배민·여기어때·마이리얼트립·NOL·당근과 배지·숫자 표기·카드 밀도·섹션 간격·띠배너·칩·고정 헤더 비교. 1순위: kit Badge, formatCount(★4.5(128)·1.2만), 장소 시트 가로 줄 카드. 수치 대부분 추정(공개 문서에 px 없음)
 - 2026-12-24: (오토파일럿 하위 작업, autopilot/tests-screens-3) 화면 RNTL 테스트 4개 추가 — 날씨 상세(서버 401·500 → Open-Meteo 대체·둘 다 실패·0일 응답)·환율 상세(Frankfurter 500·빈 응답·다시 시도·바꾸기, 모듈 캐시 순서 주의)·여행 기록(useTrip 목: error·loading·empty·묶음·지우기·깨진 날짜)·글 검색(fetch 401·500·디바운스·옛 서버 거름). jest 25파일 171개 통과(전 136). 앱 코드 변경 없음, 버그 없음.

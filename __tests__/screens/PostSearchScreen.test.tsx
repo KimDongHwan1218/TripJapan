@@ -94,7 +94,8 @@ describe("PostSearchScreenContainer (fetch 목)", () => {
     expect(await screen.findByText("스시 오마카세")).toBeTruthy();
     expect(screen.queryByText("검색하지 못했어요. 잠시 뒤 다시 해 주세요")).toBeNull();
     // 서버 likes_count/comments_count → 줄의 숫자
-    expect(screen.getByText(/댓글 1 · ♡ 4/)).toBeTruthy();
+    expect(screen.getByLabelText("댓글 1개")).toBeTruthy();
+    expect(screen.getByLabelText("좋아요 4개")).toBeTruthy();
     fireEvent.press(screen.getByText("스시 오마카세"));
     expect(mockNav.navigate).toHaveBeenCalledWith("PostDetailScreen", { postId: 3 });
   });
