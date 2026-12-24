@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, autopilot/anime-dense) 사용자 #284 애니 성지 정보 밀도 — 작품 목록에 순위 숫자(1~3 빨강)·성지 수 숫자 굵게·"저장 N곳" 연빨강 라벨·줄 사이 얇은 선, 줄 84→76(한 화면 7.5→8편). 작품 상세 성지 줄에 "도심 1.2km · 장면 · 출처" 한 줄 요약, 위아래 여백 12→8. 숫자 표기는 화면 안 formatCount(dense-cards utils/format.ts와 합칠 것). 실기기 미확인
 - 2026-12-24: (오토파일럿 18:34 KST 회차 후반) 승인 5건 합침 — 앱 master 5b52dd8(#350·#351·#355·#356, tsc·jest 174), 서버 main 5a0d7bb 배포(#353, 테스트 143). 사용자 #284(국내 앱다움) 결재 카드: 띠배너 #357(autopilot/strip-banner), 정보 밀도 #358(dense-cards), 장소 상세 #363(detail-dense), 관리자 띠배너 #360(서버 strip-banner-admin + 앱 strip-banner-remote, SQL 할 일 #362), 차이 표 korean-app-feel.md는 master. #354 ③+① 고침 #361(talk-photo-expiry). design-lint 토큰 래칫 실패는 master부터 있던 것.
 - 2026-12-24: (오토파일럿, 사용자 #284, 문서만) 국내 앱다움 차이 표 `docs/research/korean-app-feel.md` — 토스·배민·여기어때·마이리얼트립·NOL·당근과 배지·숫자 표기·카드 밀도·섹션 간격·띠배너·칩·고정 헤더 비교. 1순위: kit Badge, formatCount(★4.5(128)·1.2만), 장소 시트 가로 줄 카드. 수치 대부분 추정(공개 문서에 px 없음)
 - 2026-12-24: (오토파일럿 하위 작업, autopilot/tests-screens-3) 화면 RNTL 테스트 4개 추가 — 날씨 상세(서버 401·500 → Open-Meteo 대체·둘 다 실패·0일 응답)·환율 상세(Frankfurter 500·빈 응답·다시 시도·바꾸기, 모듈 캐시 순서 주의)·여행 기록(useTrip 목: error·loading·empty·묶음·지우기·깨진 날짜)·글 검색(fetch 401·500·디바운스·옛 서버 거름). jest 25파일 171개 통과(전 136). 앱 코드 변경 없음, 버그 없음.
