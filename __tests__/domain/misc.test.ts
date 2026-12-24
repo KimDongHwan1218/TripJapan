@@ -1,6 +1,6 @@
 import { distanceKm, formatKm } from "@/domain/geo";
 import { clusterPoints } from "@/domain/mapCluster";
-import { getScheduleSubtitle, groupSchedulesByDay, sortSchedules } from "@/domain/schedule";
+import { getScheduleSubtitle, groupSchedulesByDay, schedulesOfDay, sortSchedules } from "@/domain/schedule";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { getWeatherInfo, roundTemp, summarizeTripWeather, tempText } from "@/domain/weather";
 import { errorText, hasJapanese, koreanOnly } from "@/utils/korean";
@@ -65,6 +65,19 @@ describe("schedule", () => {
     const days = [{ id: 10, trip_id: 1, date: "2026-12-10" }, { id: 11, trip_id: 1, date: "2026-12-11" }] as TripDay[];
     const g = groupSchedulesByDay(days, [sch(1, 11, "09:00:00"), sch(2, 10, "09:00:00"), sch(3, 99, "09:00:00")]);
     expect(g.map((d) => d.schedules.map((x) => x.id))).toEqual([[2], [1]]);
+  });
+  // 일정·일정 편집·지난 여행이 이 함수 하나를 씀 — 빈 날도 칸이 있어야 Day 탭 번호가 안 밀림, 순서는 tripDays 그대로
+  it("일정 없는 날도 빈 칸으로 포함, 날 순서는 tripDays 순서, 하루 안은 sortSchedules", () => {
+    const days = [{ id: 12, trip_id: 1, date: "2026-12-12" }, { id: 10, trip_id: 1, date: "2026-12-10" }, { id: 11, trip_id: 1, date: "2026-12-11" }] as TripDay[];
+    const g = groupSchedulesByDay(days, [sch(1, 10, "18:00:00"), sch(2, 10, "09:00:00", 0), sch(3, 12, "09:00:00")]);
+    expect(g.map((d) => d.day.id)).toEqual([12, 10, 11]);
+    expect(g.map((d) => d.schedules.map((x) => x.id))).toEqual([[3], [2, 1], []]);
+  });
+  it("schedulesOfDay는 groupSchedulesByDay의 한 칸과 같고 원본 배열을 바꾸지 않음", () => {
+    const list = [sch(1, 10, "18:00:00"), sch(2, 10, "09:00:00"), sch(3, 11, "08:00:00")];
+    expect(schedulesOfDay(10, list).map((x) => x.id)).toEqual([2, 1]);
+    expect(list.map((x) => x.id)).toEqual([1, 2, 3]);
+    expect(schedulesOfDay(99, list)).toEqual([]);
   });
   it("부제목: 주소 우선, 제목과 같거나 일본어면 숨김", () => {
     expect(getScheduleSubtitle({ activity: "센소지", notes: "도쿄 다이토구", place_name: "센소지" })).toBe("도쿄 다이토구");

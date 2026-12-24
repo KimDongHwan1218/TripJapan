@@ -12,17 +12,12 @@ import { koreanOnly } from "@/utils/korean";
 import { useRouteInfo, type RouteSegment } from "@/hooks/useRouteInfo";
 import TripEditSearchView from "./TripEditScreen.view.search";
 import { useToast } from "@/contexts/ToastContext";
-import type { Schedule, TripDay } from "@/contexts/TripContext";
+import type { Schedule } from "@/contexts/TripContext";
 import { ENV } from "@/config/env";
-import { sortSchedules } from "@/domain/schedule";
+import { groupSchedulesByDay, type DaySchedule } from "@/domain/schedule";
 
 type RouteProps = RouteProp<ScheduleStackParamList, "TripEditScreen">;
 type NavProp = NativeStackNavigationProp<ScheduleStackParamList>;
-
-type DaySchedule = {
-  day: TripDay;
-  schedules: Schedule[];
-};
 
 type QuickPlace = { id: number | string; name: string; address: string; latitude: number | null; longitude: number | null };
 
@@ -93,7 +88,7 @@ export default function TripEditScreenContainer() {
   // 모든 day 섹션 데이터. 순서는 서버에 저장된 sort_order(TripContext.reorderSchedules) — 예전엔 이 화면 상태에만
   // 있어서 일정 화면으로 돌아가면 초기화됐음(2026-11-26)
   const schedulesByDay: DaySchedule[] = useMemo(
-    () => tripDays.map((day) => ({ day, schedules: schedules.filter((s) => s.trip_day_id === day.id).sort(sortSchedules) })),
+    () => groupSchedulesByDay(tripDays, schedules),
     [tripDays, schedules]
   );
 

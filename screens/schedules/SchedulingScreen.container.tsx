@@ -5,9 +5,9 @@ import SchedulingScreenView, { type VisitedPlace } from "./SchedulingScreen.view
 import { useTrip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { getTripPhase, isInTripReviewWindow, localDay } from "@/domain/tripPhase";
-import { groupSchedulesByDay } from "@/domain/schedule";
+import { groupSchedulesByDay, type DaySchedule } from "@/domain/schedule";
 import { useRouteInfo } from "@/hooks/useRouteInfo";
-import type { Schedule, Trip, TripDay } from "@/contexts/TripContext";
+import type { Trip } from "@/contexts/TripContext";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
 import { ENV } from "@/config/env";
 import AddTripModal from "./components/AddTripModal";
@@ -16,11 +16,6 @@ import { ymd } from "@/domain/scheduleStatus";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import { useScheduleCategories } from "./hooks/useScheduleCategories";
 import { useToast } from "@/contexts/ToastContext";
-
-type DaySchedule = {
-  day: TripDay;
-  schedules: Schedule[];
-};
 
 type NavProp = NativeStackNavigationProp<ScheduleStackParamList>;
 
