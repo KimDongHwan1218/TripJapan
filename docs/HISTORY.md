@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (PC) feat/next-work: 장소를 고르면 지도 핀이 잘려 안 보이던 문제 — react-native-maps 1.20.1이 New Architecture에서 핀 크기를 못 받아 100×100px만 그림. SettledMarker가 그 칸 가운데에 핀을 넣고, 핀 크기 상한 MAX_PIN, 선택 핀 이름표는 뺌(누르면 말풍선). 이름표를 되살리려면 라이브러리 수정 + 새 빌드. 실기기 확인 대기.
 - 2026-12-24: (PC) 친구 테스트용 APK(preview, master 04830f5) 빌드. feat/next-work: 큰 제목 LINE Seed KR(Bold→Regular) 시도했다가 **되돌림** — 사용자 "한국 앱 같지 않고 외국 번역 앱 같다". 제목은 Pretendard Bold 유지(국내 앱은 진한 고딕 제목). Metro 경고 setLayoutAnimationEnabledExperimental 삭제. navigate 객체 경고는 bottom-tabs 라이브러리 쪽, expo-av 경고는 SDK 55 때 expo-audio로.
 - 2026-12-24: (오토파일럿 00:34 KST 회차, 15분 만에 주간 사용량 한도 — 12-24 16:00 UTC에 풀림) 사용자 #259~261 답. 승인 #340 서버 main 배포(e719c2d, 테스트 127). #332 반려 반영 — 인디케이터를 사진 아래 폭 전체 막대로(autopilot/explore-region f7212aa, 다시 결재). 편의점 데이터 조사 docs/research/konbini-data.md(#260). 관리자 루프 7번(45분 전엔 끝내지 않기, #261). 장소 순서 2단계 1번 OSM 태그 보존(서버 autopilot/ranking-v2-tags 1618969, 테스트 137, 결재). 코드 리뷰 12건(code-review.md 끝). 한도로 멈춘 것: 테스트 늘리기(worktree wt-tests), useVisitedPlaces 훅(wt-visited), 인기글 디자인(wt-hot) — 커밋 안 됨, 장소 이름 4차는 한도 직전에 끝남 — 146개(DB 357행), 서버 autopilot/place-names-common-4 d0e551e 결재. 남은 건 1곳짜리 긴 꼬리 뜻풀이 후보 약 4,300개.
 - 2026-12-23: (오토파일럿 23:34 회차 후반) 승인 반영 — 서버 main 45703de 배포(#338 서명 주소 저장 막기·#334 사진 이전 스크립트·#333 rankPlaces 1단계·#335·#339 장소 이름 사전, 테스트 127, 배포 뒤 맛집 지도 앞 15곳이 모두 다른 브랜드인 것 확인), 앱 master 6a13a55(#337 오늘 주인공 구역)·55043fb(#334 앱 path 저장·읽기 토큰, #333 ranking.md). #332 반려(인디케이터를 사진 안으로) → ac0af66 다시 결재. 장소 이름 3차 422개(DB 428행, place-names-common-3 cfa1678, #340). 남은 후보: 사적 '跡' 약 220개, 엉터리 식당 이름(궁전·팰리스·드래곤류).
