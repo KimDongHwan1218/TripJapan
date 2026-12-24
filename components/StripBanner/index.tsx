@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Image, Linking, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, View, useWindowDimensions } from "react-native";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, FlatList, Image, Linking, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { NavigationContext, useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import { kit, Press, type } from "@/components/kit";
 import { corner, fine, iconSize, stripBanner, ui } from "@/styles/foundation";
@@ -28,34 +28,78 @@ type Props = {
   interval?: number;
 };
 
+// 이 화면이 지금 보이는가 — 다른 탭으로 가도 화면은 살아 있어서 4초 넘김이 계속 돌았음(12-24 38개 합친 뒤 리뷰).
+// useIsFocused는 내비게이터 밖(단독 테스트·미리보기)에서 던져서, 컨텍스트가 없으면 '보임'으로 보고 focus/blur만 직접 들음.
+// 테스트가 @react-navigation/native를 통째로 목하면 NavigationContext가 없을 수 있어 빈 컨텍스트로 대신함
+const NoNavigation = createContext<undefined>(undefined);
+function useScreenFocused() {
+  const nav = useContext((NavigationContext ?? NoNavigation) as React.Context<{ isFocused: () => boolean; addListener: (e: "focus" | "blur", cb: () => void) => () => void } | undefined>);
+  const [focused, setFocused] = useState(() => nav?.isFocused?.() ?? true);
+  useEffect(() => {
+    if (!nav?.addListener) return;
+    setFocused(nav.isFocused?.() ?? true);
+    const offFocus = nav.addListener("focus", () => setFocused(true));
+    const offBlur = nav.addListener("blur", () => setFocused(false));
+    return () => {
+      offFocus?.();
+      offBlur?.();
+    };
+  }, [nav]);
+  return focused;
+}
+
+// 앱이 앞에 있는가 — 백그라운드에서도 넘김이 돌 이유가 없음
+function useAppActive() {
+  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => setActive(st === "active"));
+    return () => sub?.remove?.();
+  }, []);
+  return active;
+}
+
 export function StripBanner({ items, onPressItem, interval = stripBanner.interval }: Props) {
   const win = useWindowDimensions();
   // 첫 배치 전에는 폭이 0이라 페이지 계산이 안 됨 → 화면 폭 - 좌우 여백으로 시작하고 onLayout 값으로 고침
   const [width, setWidth] = useState(win.width - kit.gutter * 2);
   const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
   const touching = useRef(false);
   const listRef = useRef<FlatList<StripBannerItem>>(null);
   const count = items.length;
+  const focused = useScreenFocused();
+  const appActive = useAppActive();
+  const running = focused && appActive;
+  const go = useCallback((i: number) => {
+    indexRef.current = i;
+    setIndex(i);
+  }, []);
 
+  // 항목이 바뀌면(앱 상수 → 서버 띠로 교체 등) 첫 장으로 — 예전엔 번호가 그대로 남아 "4/2"처럼 보일 수 있었음
+  const ids = items.map((it) => it.id).join("|");
   useEffect(() => {
-    if (count < 2) return;
+    go(0);
+    listRef.current?.scrollToOffset?.({ offset: 0, animated: false });
+  }, [ids, go]);
+
+  // 스크롤은 setIndex 갱신 함수 밖에서 — 갱신 함수는 순수해야 함(개발 모드 StrictMode에서 두 번 불려 두 번 넘길 수 있음)
+  useEffect(() => {
+    if (count < 2 || !running) return;
     const id = setInterval(() => {
       if (touching.current) return;
-      setIndex((i) => {
-        const next = (i + 1) % count;
-        listRef.current?.scrollToOffset?.({ offset: next * width, animated: next !== 0 });
-        return next;
-      });
+      const next = (indexRef.current + 1) % count;
+      listRef.current?.scrollToOffset?.({ offset: next * width, animated: next !== 0 });
+      go(next);
     }, interval);
     return () => clearInterval(id);
-  }, [count, interval, width]);
+  }, [count, interval, width, running, go]);
 
   const onMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (width > 0) setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+      if (width > 0 && count > 0) go(Math.min(count - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width))));
       touching.current = false;
     },
-    [width],
+    [width, count, go],
   );
 
   if (count === 0) return null;
@@ -82,7 +126,7 @@ export function StripBanner({ items, onPressItem, interval = stripBanner.interva
       />
       {count > 1 ? (
         <View style={s.counter} pointerEvents="none">
-          <Text style={s.counterText}>{`${index + 1}/${count}`}</Text>
+          <Text style={s.counterText}>{`${Math.min(index, count - 1) + 1}/${count}`}</Text>
         </View>
       ) : null}
     </View>

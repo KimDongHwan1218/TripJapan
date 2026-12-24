@@ -133,4 +133,14 @@ describe("HomeScreen.view", () => {
     expect(cb.onPressReview).toHaveBeenCalled();
     expect(cb.onPressMyTrip).not.toHaveBeenCalled();
   });
+
+  test("유튜버 추천(source=youtuber)은 가볼 곳 줄에 안 나옴 — 아래 유튜버 PICK 줄과 중복 방지", () => {
+    mockPlaces = [
+      { id: 1, name: "大阪城", name_ko: "오사카성", category: "tourism", thumbnail_url: null },
+      { id: 900, name: "유튜버 라멘", name_ko: "유튜버 라멘", category: "restaurant", thumbnail_url: null, source: "youtuber" },
+    ];
+    render(<HomeScreenView {...withTrip(trip(5, 8))} />);
+    expect(screen.getByText("오사카성")).toBeTruthy();
+    expect(screen.queryByText("유튜버 라멘")).toBeNull();
+  });
 });
