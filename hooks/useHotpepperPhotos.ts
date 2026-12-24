@@ -17,17 +17,41 @@ const CATS = new Set(["restaurant", "cafe"]);
 // hotpepper: 지도 영역 목록은 서버가 핫페퍼 사진을 미리 붙여 보냄(thumbnail_url에도 들어 있음) → 출처만 달면 됨
 type P = { id?: unknown; category?: string | null; thumbnail_url?: string | null; hotpepper?: HP | null };
 
-async function ask(ids: string[]): Promise<void> {
-  for (let i = 0; i < ids.length; i += 60) {
-    const chunk = ids.slice(i, i + 60);
-    try {
-      const r = await fetch(`${ENV.API_BASE_URL}/places/photos?ids=${chunk.join(",")}`);
-      const j = r.ok ? ((await r.json()) as Record<string, HP>) : {};
-      for (const id of chunk) known.set(id, j[id] ?? null);
-    } catch {
-      /* 실패는 조용히 — 사진 없이 보임. known에 안 넣어 다음에 다시 물음 */
-    }
+// 묻는 중인 id → 그 요청. 예전엔 응답이 와서 known에 들어가기 전까지 같은 id를 또 물었음 — 목록 배열만 바뀌어도
+// (기기 저장본 → 새로 받은 목록, 더 보기, 홈·일정이 같은 추천 목록을 동시에) 같은 /places/photos가 2~3번 갔음(2026-12-24 #272)
+const asking = new Map<string, Promise<void>>();
+
+async function askChunk(chunk: string[]): Promise<void> {
+  try {
+    const r = await fetch(`${ENV.API_BASE_URL}/places/photos?ids=${chunk.join(",")}`);
+    const j = r.ok ? ((await r.json()) as Record<string, HP>) : {};
+    for (const id of chunk) known.set(id, j[id] ?? null);
+  } catch {
+    /* 실패는 조용히 — 사진 없이 보임. known에 안 넣어 다음에 다시 물음 */
   }
+}
+
+// ids 중 아직 모르는 것만 60개씩 차례로 묻고(서버를 한꺼번에 붙잡지 않게), 다른 곳이 묻는 중인 것은 그 응답을 기다림
+function ask(ids: string[]): Promise<void> {
+  const fresh = ids.filter((id) => !known.has(id) && !asking.has(id));
+  let chain: Promise<void> | null = null;
+  for (let i = 0; i < fresh.length; i += 60) {
+    const chunk = fresh.slice(i, i + 60);
+    const job: Promise<void> = chain ? chain.then(() => askChunk(chunk)) : askChunk(chunk);
+    chain = job;
+    for (const id of chunk) asking.set(id, job);
+    job.finally(() => {
+      for (const id of chunk) if (asking.get(id) === job) asking.delete(id);
+    });
+  }
+  const waits = new Set(ids.map((id) => asking.get(id)).filter((x): x is Promise<void> => !!x));
+  return Promise.all(waits).then(() => undefined);
+}
+
+/** 테스트용: 앱 실행 동안의 캐시 비우기 */
+export function _resetHotpepperCache() {
+  known.clear();
+  asking.clear();
 }
 
 export function useHotpepperPhotos<T extends P>(places: T[]): (T & { photo_credit?: PhotoCredit })[] {

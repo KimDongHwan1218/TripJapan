@@ -107,7 +107,7 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
               <Rect width="100%" height="100%" fill="url(#cityScrim)" />
             </Svg>
             <View style={s.cardText}>
-              <Text style={[type.t1, s.onPhoto]} numberOfLines={1}>{c.name}</Text>
+              <Text style={[type.t1, s.onPhoto, s.cityName]} numberOfLines={1}>{c.name}</Text>
               {c.sub ? <Text style={[type.t7, s.onPhoto, tabular]} numberOfLines={1}>{c.sub}</Text> : null}
             </View>
           </Press>
@@ -143,6 +143,7 @@ const s = StyleSheet.create({
   // 아래 여백 = 마디 막대 자리(막대는 바깥 View에 고정으로 얹음)
   cardText: { padding: spacing.lg, paddingBottom: BAR_BOTTOM + BAR + spacing.md, gap: spacing.xxs },
   onPhoto: { color: colors.textInverse },
+  cityName: { fontWeight: type.t6.fontWeight }, // 사용자 #273 "둘러보기 지명 볼드체 다 빼" — 크기(t1)는 두고 굵기만 보통
   bar: { position: "absolute", top: CARD_H - BAR_BOTTOM - BAR - HIT_PAD, flexDirection: "row" },
   segHit: { flex: 1, paddingVertical: HIT_PAD, paddingHorizontal: BAR_GAP / 2 },
   seg: { height: BAR, borderRadius: corner.full, backgroundColor: colors.onPhotoMuted },

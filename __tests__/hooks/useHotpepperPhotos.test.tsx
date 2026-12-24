@@ -1,0 +1,56 @@
+// 핫페퍼 사진 훅 — 같은 장소 사진을 여러 번 묻지 않는지(2026-12-24 #272 점검)
+// 예전: 응답이 오기 전에 목록 배열만 바뀌면(저장본 → 새로 받은 목록, 더 보기, 홈·일정 두 곳이 같은 추천 목록)
+// 아직 known에 없다고 같은 id를 또 물었음.
+import { renderHook, act, waitFor } from "@testing-library/react-native";
+
+jest.mock("@/config/env", () => ({ ENV: { API_BASE_URL: "https://api.test" } }));
+
+type Resolver = (v: unknown) => void;
+let pending: Resolver[] = [];
+let calls: string[] = [];
+
+beforeEach(() => {
+  require("@/hooks/useHotpepperPhotos")._resetHotpepperCache();
+  pending = [];
+  calls = [];
+  (global as any).fetch = jest.fn((url: string) => {
+    calls.push(url);
+    return new Promise((resolve) => pending.push(resolve));
+  });
+});
+
+const ok = (body: unknown) => ({ ok: true, json: async () => body });
+const list = (ids: number[]) => ids.map((id) => ({ id, category: "restaurant", thumbnail_url: null as string | null }));
+
+it("응답 전에 목록이 새 배열로 바뀌어도(같은 id) 한 번만 묻는다", async () => {
+  const { useHotpepperPhotos } = require("@/hooks/useHotpepperPhotos");
+  const { rerender, result } = renderHook(({ p }: { p: ReturnType<typeof list> }) => useHotpepperPhotos(p), { initialProps: { p: list([1, 2]) } });
+  rerender({ p: list([1, 2]) }); // 저장본 → 새로 받은 목록
+  rerender({ p: list([1, 2, 3]) }); // 더 보기
+  expect(calls.length).toBe(2);
+  expect(calls[0]).toContain("ids=1,2");
+  expect(calls[1]).toContain("ids=3"); // 새로 생긴 것만
+  await act(async () => {
+    pending[0](ok({ 1: { photo: "https://imgfp.hotp.jp/1.jpg", credit: "c" } }));
+    pending[1](ok({}));
+  });
+  await waitFor(() => expect(result.current[0].thumbnail_url).toBe("https://imgfp.hotp.jp/1.jpg"));
+});
+
+it("두 화면이 같은 목록을 동시에 써도 한 번만 묻는다", () => {
+  const { useHotpepperPhotos } = require("@/hooks/useHotpepperPhotos");
+  renderHook(() => useHotpepperPhotos(list([7, 8])));
+  renderHook(() => useHotpepperPhotos(list([7, 8])));
+  expect(calls.length).toBe(1);
+});
+
+it("실패하면 다음에 다시 묻지만, 다시 묻는 사이 다시 렌더돼도 겹쳐 묻지 않는다", async () => {
+  const { useHotpepperPhotos } = require("@/hooks/useHotpepperPhotos");
+  const { rerender } = renderHook(({ p }: { p: ReturnType<typeof list> }) => useHotpepperPhotos(p), { initialProps: { p: list([5]) } });
+  await act(async () => {
+    pending[0](Promise.reject(new Error("network")));
+  });
+  rerender({ p: list([5]) });
+  rerender({ p: list([5]) });
+  expect(calls.length).toBe(2);
+});

@@ -54,7 +54,8 @@ export default function SettingsScreenView(p: Props) {
               )}
               <View style={s.profileText}>
                 <Text style={type.t2} numberOfLines={1}>{p.name}</Text>
-                <Text style={[type.t7, tabular]} numberOfLines={1}>{status}</Text>
+                {/* 개수를 아직 못 받았으면 줄째 숨김 — 빈 글자 줄이 이름 아래 4+한 줄 높이를 차지해 이름이 위로 떠 보였음(디자인 깎기) */}
+                {status ? <Text style={[type.t7, tabular]} numberOfLines={1}>{status}</Text> : null}
               </View>
               <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
             </Press>
@@ -86,6 +87,9 @@ export default function SettingsScreenView(p: Props) {
             <Press onPress={p.onPolicy} scaleTo={0.97} style={s.pairItem} accessibilityLabel="약관">
               <Text style={[type.t6, s.subText]}>약관</Text>
             </Press>
+            {/* 와이어프레임 ⑧은 이 줄에도 › — 위 세 줄과 오른쪽 끝이 같게(예전엔 이 줄만 화살표가 없어 목록이 끝난 것처럼 보였음) */}
+            <View style={s.rowLabel} />
+            <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
           </View>
         </FadeUp>
 
