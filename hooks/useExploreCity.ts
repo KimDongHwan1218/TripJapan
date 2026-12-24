@@ -27,12 +27,21 @@ function load() {
   return loading;
 }
 
+// 폰 저장은 넘기기가 멈춘 뒤 한 번만 — 예전엔 카드를 한 장 넘길 때마다 AsyncStorage에 썼음(도쿄→후쿠오카 사이 칸마다,
+// 2026-12-24 코드 리뷰 5번). 화면 값(picked)은 바로 바뀌고 저장만 늦춤. 늦추는 사이 앱이 꺼지면 마지막 칸 하나를 잃는 정도.
+const SAVE_DELAY = 300;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function setExploreCity(city: TripCity) {
   if (picked === city) return;
   picked = city;
   saved = city;
   emit();
-  AsyncStorage.setItem(KEY, city).catch(() => {});
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    AsyncStorage.setItem(KEY, city).catch(() => {});
+  }, SAVE_DELAY);
 }
 
 export function useExploreCity() {
