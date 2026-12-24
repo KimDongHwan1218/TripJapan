@@ -92,16 +92,18 @@ appId: com.hwan1218.tripjapan
     id: "tab-home"
 # 날씨 칸을 못 찾았을 때 back을 누르면 홈에서 앱이 꺼져 다음 tab-search가 실패했음
 # (20회차: font-scale-off 47131104465·post-search-app-2 47131220625) → 보일 때만 열고 back
+# 2026-12-25: 칸 글자가 '도쿄 날씨'(도시 + 날씨)로 바뀌어 전체 일치 "날씨"를 못 찾고 ci_11_weather가 늘 빠졌음
+# (실행 51617299684 WARNED) → 앞에 .* (ci_deep와 같게)
 - extendedWaitUntil:
-    visible: "날씨"
+    visible: ".*날씨"
     timeout: 15000
     optional: true
 - runFlow:
     when:
-      visible: "날씨"
+      visible: ".*날씨"
     commands:
       - tapOn:
-          text: "날씨"
+          text: ".*날씨"
       - takeScreenshot: ci_11_weather
       - back
 # 검색 → 애니성지 작품 목록(목록 캐시·오류 표시, 2026-12-02 오토파일럿)
