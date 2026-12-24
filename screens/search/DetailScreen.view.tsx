@@ -11,7 +11,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { Asset, BackButton, BottomCTA, Button, CTA_HEIGHT, ListRow, Press, Stars, TextLink, type } from "@/components/kit";
 import { colors } from "@/styles/colors";
 import { spacing } from "@/styles/spacing";
-import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { corner, fine, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
@@ -181,7 +181,7 @@ export default function DetailView(p: DetailProps) {
         </View>
 
         <View style={s.body}>
-          <Text style={type.t3}>{title}</Text>
+          <Text style={type.t4}>{title}</Text>
           {avg !== null || metaRest ? (
             <View style={s.metaRow}>
               {avg !== null ? (
@@ -358,7 +358,7 @@ const s = StyleSheet.create({
   heroEmpty: { alignItems: "center", justifyContent: "center" },
   // 사진 출처 — 사진 오른쪽 아래 반투명 띠(사진을 가리지 않게 작게)
   credit: { position: "absolute", right: 8, bottom: 8, maxWidth: "80%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: corner.full, backgroundColor: colors.scrim },
-  creditText: { fontSize: 10, lineHeight: 14, color: colors.textWhite },
+  creditText: { ...fine.credit, color: colors.textWhite },
   back: { position: "absolute", left: spacing.lg },
   body: { paddingHorizontal: ui.gutter, paddingTop: spacing.lg },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },

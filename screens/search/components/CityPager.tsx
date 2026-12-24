@@ -143,7 +143,7 @@ const s = StyleSheet.create({
   // 아래 여백 = 마디 막대 자리(막대는 바깥 View에 고정으로 얹음)
   cardText: { padding: spacing.lg, paddingBottom: BAR_BOTTOM + BAR + spacing.md, gap: spacing.xxs },
   onPhoto: { color: colors.textInverse },
-  cityName: { fontWeight: "400" }, // 사용자 #273 "둘러보기 지명 볼드체 다 빼" — 크기(t1)는 두고 굵기만 보통
+  cityName: { fontWeight: type.t6.fontWeight }, // 사용자 #273 "둘러보기 지명 볼드체 다 빼" — 크기(t1)는 두고 굵기만 보통
   bar: { position: "absolute", top: CARD_H - BAR_BOTTOM - BAR - HIT_PAD, flexDirection: "row" },
   segHit: { flex: 1, paddingVertical: HIT_PAD, paddingHorizontal: BAR_GAP / 2 },
   seg: { height: BAR, borderRadius: corner.full, backgroundColor: colors.onPhotoMuted },

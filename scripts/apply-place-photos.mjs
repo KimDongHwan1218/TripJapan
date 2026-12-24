@@ -5,6 +5,10 @@
 // 사용법(서버 폴더의 .env 사용):
 //   node scripts/apply-place-photos.mjs <서버폴더> <매핑.json> <백업.json>     매핑: { placeId: 공용파일명 }
 //   node scripts/apply-place-photos.mjs <서버폴더> --revert <백업.json>
+//   node scripts/apply-place-photos.mjs <서버폴더> --replace <교체.json> <백업.json>   교체: { 옛 공용파일명: 새 공용파일명 }
+//     이미 그 옛 사진이 들어 있는 곳만 새 사진으로 바꾼다(2026-12-24: 일본 장소에 홍콩 매장 사진 4장이 붙어 있었음).
+//     예: node scripts/apply-place-photos.mjs ../TripJapan_Server --replace data/photoReplacements.json <백업폴더>/replace-2026-12-24.json
+//     되돌리기는 같은 --revert <백업.json>.
 import fs from "fs";
 import path from "path";
 import { createRequire } from "module";
@@ -35,6 +39,27 @@ async function updateEach(pairs) {
 if (a === "--revert") {
   const bak = JSON.parse(fs.readFileSync(b, "utf8"));
   console.log("reverted", await updateEach(Object.entries(bak.old).map(([id, v]) => [Number(id), v])));
+} else if (a === "--replace") {
+  const rep = JSON.parse(fs.readFileSync(b, "utf8"));
+  const bakFile = process.argv[5];
+  if (!bakFile) throw new Error("백업 파일 경로가 필요합니다");
+  const old = {};
+  const pairs = [];
+  for (const [from, to] of Object.entries(rep)) {
+    if (from.startsWith("_")) continue; // 설명 칸
+    const prefix = thumb(from).split("?")[0];
+    // like의 _·%는 와일드카드라 넓게 받고, 정확한 접두어로 다시 거른다.
+    for (let off = 0; ; off += 1000) {
+      const { data, error } = await s.from("places").select("id, thumbnail_url").like("thumbnail_url", prefix + "%").range(off, off + 999);
+      if (error) throw error;
+      for (const r of data) if (r.thumbnail_url === prefix || r.thumbnail_url.startsWith(prefix + "?")) { old[r.id] = r.thumbnail_url; pairs.push([r.id, thumb(to)]); }
+      if (data.length < 1000) break;
+    }
+    console.log(from, "->", to, pairs.length);
+  }
+  fs.writeFileSync(bakFile, JSON.stringify({ at: new Date().toISOString(), old }, null, 1));
+  console.log("backup", bakFile, Object.keys(old).length);
+  console.log("updated", await updateEach(pairs));
 } else {
   const map = JSON.parse(fs.readFileSync(a, "utf8"));
   const ids = Object.keys(map).map(Number);
