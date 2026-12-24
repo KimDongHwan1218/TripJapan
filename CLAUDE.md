@@ -18,6 +18,7 @@
 | 홈·타비톡 vs SNS·커뮤니티 비교 | [docs/research/community-designs.md](docs/research/community-designs.md) | 이미지 탭·글 목록 계층, 결정 대기 |
 | 오토파일럿(노트북 없이 관리자 에이전트·작업자 풀·에뮬레이터 CI) | [docs/AUTOPILOT.md](docs/AUTOPILOT.md) | 계획 + 진행 체크리스트 |
 | 핵심 작업: 상용 앱 수준 디자인 시스템 v2(점검·선택지) | [docs/research/design-system-v2.md](docs/research/design-system-v2.md) | 2026-12-03 사용자 지시, 작업 중 |
+| 국내 앱다움(토스·배민·여기어때 등과 배지·숫자 표기·카드 밀도·간격 차이 표) | [docs/research/korean-app-feel.md](docs/research/korean-app-feel.md) | 사용자 #284, 2026-12-24 조사, 결정 대기 |
 | 화면별 정보 구조(IA) 점검·세 방향 시안 | [docs/research/ia-audit.md](docs/research/ia-audit.md) | 사용자 #50, 브랜치 ia-a/b/c. 화면마다 고를 선택지·의심 목록은 [ia-pages.md](docs/research/ia-pages.md)(#53~55) |
 | UX 전체 진단(사용자 #130~133) | [docs/research/ux-diagnosis.md](docs/research/ux-diagnosis.md) | 코드 수정 전 보고서 |
 | 사용자 사진 공개 주소 → 비공개 버킷 이전·EXIF | [docs/research/photo-access.md](docs/research/photo-access.md) | 2026-12-21 계획, 결정 대기 |
