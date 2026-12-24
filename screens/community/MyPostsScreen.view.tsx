@@ -44,7 +44,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
         <FlatList
           data={data}
           keyExtractor={keyExtractor}
-          renderItem={({ item }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} />}
+          renderItem={({ item }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} showBoard />}
           contentContainerStyle={{ paddingBottom: 48 }}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[ui.red]} />}
           ListHeaderComponent={

@@ -16,6 +16,7 @@ jest.mock("@expo/vector-icons", () => {
 });
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import MyPostsView from "@/screens/community/MyPostsScreen.view";
+import { FeedRow, formatCount } from "@/screens/community/CommunityScreen.view";
 import type { Post } from "@/contexts/CommunityContext";
 
 const post = (id: number, over: Partial<Post> = {}): Post => ({
@@ -89,4 +90,27 @@ test("뒤로 버튼은 로딩 중에도 동작", () => {
   render(<MyPostsView {...base} loading />);
   fireEvent.press(screen.getByLabelText("뒤로"));
   expect(base.onGoBack).toHaveBeenCalled();
+});
+
+// FeedRow 숫자 표기(사용자 #284): 999 그대로 · 1,000~9,999 쉼표 · 1만 이상 "1.2만"(버림, .0 버림) + 인기·게시판 라벨
+test("FeedRow: 좋아요·댓글 숫자를 국내 앱식으로, 반응 많으면 '인기' 라벨, 섞인 목록이면 게시판 라벨", () => {
+  expect(formatCount(0)).toBe("0");
+  expect(formatCount(999)).toBe("999");
+  expect(formatCount(1234)).toBe("1,234");
+  expect(formatCount(9999)).toBe("9,999");
+  expect(formatCount(10000)).toBe("1만");
+  expect(formatCount(12999)).toBe("1.2만");
+  expect(formatCount(253000)).toBe("25.3만");
+  render(<FeedRow post={post(7, { likesCount: 12345, commentsCount: 1500, category: "question" })} onPress={jest.fn()} showBoard />);
+  expect(screen.getByText("1.2만")).toBeTruthy();
+  expect(screen.getByText("1,500")).toBeTruthy();
+  expect(screen.getByText("인기")).toBeTruthy();
+  expect(screen.getByText("질문")).toBeTruthy();
+});
+
+test("FeedRow: 반응이 적으면 '인기' 없음, showBoard 없으면 게시판 라벨 없음", () => {
+  render(<FeedRow post={post(8, { likesCount: 3, commentsCount: 2, category: "question" })} onPress={jest.fn()} />);
+  expect(screen.queryByText("인기")).toBeNull();
+  expect(screen.queryByText("질문")).toBeNull();
+  expect(screen.getByLabelText("좋아요 3개")).toBeTruthy();
 });

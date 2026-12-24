@@ -1,19 +1,21 @@
 import React, { useCallback, useMemo } from "react";
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import { Asset, Chip, IconBtn, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
-import { Avatar, ExploreBlock, chunkExplore, PostRow, type ExploreItem } from "@/components/express";
+import { Avatar, ExploreBlock, chunkExplore, type ExploreItem } from "@/components/express";
+import { imgSrc } from "@/utils/photoUrl";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
-import { corner, express, float, iconSize, rhythm, ui } from "@/styles/foundation";
+import { corner, express, fine, float, iconSize, rhythm, tabular, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
+import { radius } from "@/styles/radius";
 import { tones } from "@/styles/tones";
 import { colors } from "@/styles/colors";
-import { BOARDS } from "./utils/postSelectors";
+import { BOARDS, getCategoryShort } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
 import { StripBannerSlot } from "@/components/StripBanner";
 import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
@@ -45,21 +47,58 @@ type Props = {
   onPressWrite: () => void;
 };
 
-// 게시판 글 한 줄 — BoardScreen·내 글 등에서도 같이 씀
-export function FeedRow({ post, onPress, onPressAuthor }: { post: Post; onPress: () => void; onPressAuthor?: (userId: number) => void }) {
+// 좋아요·댓글 수 국내 앱식(사용자 #284, korean-app-feel.md '숫자 표기'): 0~999 그대로, 1,000~9,999 쉼표, 1만 이상 "1.2만"(소수 한 자리, .0 버림).
+// TODO: dense-cards의 utils/format.ts formatCount와 합칠 것(그 브랜치가 결재 대기라 파일이 겹치지 않게 여기 둠)
+export function formatCount(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return "0";
+  if (n < 10000) return Math.floor(n).toLocaleString("en-US");
+  const man = Math.floor(n / 1000) / 10; // 버림 — 12,999가 "1.3만"으로 부풀지 않게
+  return `${man % 1 === 0 ? man.toFixed(0) : man.toFixed(1)}만`;
+}
+
+// '인기' 라벨 기준 — selectHotPosts 점수(좋아요×2 + 댓글)에서 조회수만 뺌. 목록마다 몇 개만 붙을 정도로
+const HOT_SCORE = 20;
+
+// 작은 연한 면 라벨(게시판·인기) — 11은 딱지 전용(DESIGN.md)
+function Label({ text, hot }: { text: string; hot?: boolean }) {
+  return (
+    <View style={[s.label, hot && s.labelHot]}>
+      <Text style={[s.labelText, hot && s.labelHotText]}>{text}</Text>
+    </View>
+  );
+}
+
+// 게시판 글 한 줄 — BoardScreen·내 글·글 검색에서도 같이 씀. showBoard: 여러 게시판 글이 섞인 목록(내 글·검색)에서 게시판 라벨
+// 사용자 #284 "한 화면에 정보가 적다": 위아래 12 → 8, 줄 사이 4 → 2, 메타 한 줄에 라벨 + 아이콘 숫자(댓글 3 · ♡ 12 → 💬3 ♡12 식)
+export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () => void; onPressAuthor?: (userId: number) => void; showBoard?: boolean }) {
   const reviews = post.place_reviews ?? [];
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const img = post.trip ? reviews.find((r) => r.place_thumbnail_url)?.place_thumbnail_url : post.image_urls?.[0];
   const title = post.trip ? `${getCityLabel(post.trip.city)} 여행 후기` : post.title;
   const body = post.trip ? `장소 ${reviews.length}곳${avg !== null ? ` · ★ ${avg.toFixed(1)}` : ""}` : post.content;
+  const hot = post.likesCount * 2 + post.commentsCount >= HOT_SCORE;
+  const board = showBoard && post.category ? getCategoryShort(post.category) : "";
   return (
-    <PostRow
-      title={title}
-      body={body}
-      meta={[post.nickname ?? "사용자", timeAgo(post.created_at), `댓글 ${post.commentsCount}`, `♡ ${post.likesCount}`].join(" · ")}
-      image={img}
-      onPress={onPress}
-    />
+    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
+      <View style={s.rowText}>
+        {title ? <Text style={[text.t6, s.rowTitle]} numberOfLines={2}>{title}</Text> : null}
+        {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
+        <View style={s.meta}>
+          {board ? <Label text={board} /> : null}
+          {hot ? <Label text="인기" hot /> : null}
+          <Text style={[text.t8, s.metaText]} numberOfLines={1}>{`${post.nickname ?? "사용자"} · ${timeAgo(post.created_at)}`}</Text>
+          <View style={s.count} accessibilityLabel={`좋아요 ${post.likesCount}개`}>
+            <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
+            <Text style={[text.t8, tabular]}>{formatCount(post.likesCount)}</Text>
+          </View>
+          <View style={s.count} accessibilityLabel={`댓글 ${post.commentsCount}개`}>
+            <Ionicons name="chatbubble-outline" size={iconSize.s} color={ui.sub} />
+            <Text style={[text.t8, tabular]}>{formatCount(post.commentsCount)}</Text>
+          </View>
+        </View>
+      </View>
+      {img ? <Image source={imgSrc(img)} style={s.thumb} resizeMode="cover" /> : null}
+    </Press>
   );
 }
 
@@ -188,6 +227,18 @@ const s = StyleSheet.create({
   tabs: { gap: spacing.sm, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm },
   list: { paddingTop: spacing.sm, paddingBottom: rhythm.chapter + express.fab },
   strip: { marginVertical: spacing.md }, // 띠배너 위아래 — 글 줄 사이 간격보다 조금 넓게
+  // 글 줄(FeedRow) — 위아래 8(전 12), 글자 줄 사이 2(전 4). 썸네일은 64 정사각 그대로(글자 세 줄 높이와 맞음)
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm, backgroundColor: ui.page, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  rowText: { flex: 1, gap: spacing.xxs },
+  rowTitle: { color: ui.ink, fontWeight: text.t5.fontWeight },
+  thumb: { width: express.thumb, height: express.thumb, borderRadius: corner.small, backgroundColor: ui.tint },
+  meta: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  metaText: { flexShrink: 1, marginRight: spacing.xxs },
+  count: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  label: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: ui.tint },
+  labelText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.body }, // 11/700 라벨 — 손 숫자 대신 fine.note + t1 굵기(토큰 래칫)
+  labelHot: { backgroundColor: ui.redWeak },
+  labelHotText: { color: ui.red },
   more: { marginVertical: spacing.lg },
   moreRetry: { textAlign: "center", paddingVertical: spacing.lg },
   events: { paddingVertical: spacing.md, gap: spacing.md },
