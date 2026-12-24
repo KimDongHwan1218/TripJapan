@@ -29,17 +29,19 @@
 
 ## 3. 진행 중인 브랜치와 그 뒤
 
-- `autopilot/strip-banner`: 띠배너(위 표 "띠배너").
-- `autopilot/dense-cards`: 카드 밀도·홈 여백(위 표 "카드 밀도"·"섹션 간격"의 홈 부분).
-- 두 브랜치는 이 문서 작성 시점에 origin에 아직 없어 내용을 확인하지 못했다. 합쳐진 뒤 겹치는 칸은 지운다.
+2026-12-24 20:34 KST 기준 — 아래는 모두 결재 대기(master 안 합침). 다음 단계 6개를 전부 브랜치로 만들었다.
 
-**그 뒤 다음 단계(우선순위 순)**
-1. kit `Badge` + 장소 카드 첫 배지(유튜버 PICK·내 일정·인기) — 배지는 숫자와 함께 "국내 앱 카드"의 핵심인데 지금 0개.
-2. `domain/number.ts` formatCount + 장소 메타 "★4.5(128) · 350m", 타비톡 좋아요·댓글.
-3. 장소 시트 카드를 가로 줄형(88 썸네일)으로 — dense-cards가 홈만 다루면 이것이 남음.
-4. rhythm block 24 / chapter → 8 회색 띠(토큰 한 곳 수정, 화면 전체 반영 — 실기기로 홈·둘러보기·설정 확인).
-5. 정렬 칩 "추천순 ▾"(서버 ranking-v1과 연결, [ranking.md](ranking.md)).
-6. 둘러보기 상단 검색창 고정, 홈 가로 줄 추가("유튜버 PICK").
+| 다음 단계 | 브랜치(결재) |
+|---|---|
+| 띠배너 | `autopilot/strip-banner`(#357), 관리자에서 넣고 빼기 `autopilot/strip-banner-remote`(#360) |
+| 1 배지 · 2 숫자 표기 · 홈 카드 밀도 | `autopilot/dense-cards`(#358), 장소 상세 `autopilot/detail-dense`(#363) |
+| 3 장소 시트 가로 줄형 | dense-cards에 일부. 합쳐진 뒤 남은 차이를 다시 본다 |
+| 4 구역 간격 24 · 8 회색 띠 | `autopilot/section-band`(#371) — kit `SectionBand`, `Section space="chapter"`가 띠를 그림 |
+| 5 정렬 칩 | `autopilot/sort-chip`(#374) — 추천순·거리순만. 별점순·리뷰순은 서버 `/places`에 sort 인자가 있어야 함(서버가 추천 점수로 먼저 자름) |
+| 6 검색창 고정 · 홈 가로 줄 | `autopilot/hub-search-sticky`(#366), `autopilot/home-youtuber-row`(#372, 전체보기 화면은 없음) |
+| 화면별 밀도 | 니루톡 #367, 일정 #368, 애니 성지 #369, 편의점 #370 |
+
+같은 파일을 고친 브랜치: CategoryScreen.view(dense-cards·sort-chip), 홈 view(dense-cards·section-band·home-youtuber-row) — 합칠 때 충돌을 푼다.
 
 ## 4. 출처
 
