@@ -98,6 +98,12 @@ appId: com.hwan1218.tripjapan
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ci_d06_detail
+# 2026-12-25: 테스트 계정에 저장한 곳이 없어 둘러보기 '저장한 곳' 구역이 숨겨져 ci_d09_favorites가 한 번도 안 찍혔음
+# (#416 목록 밀도 결재에 사진이 없던 이유) → 상세의 '저장'을 눌러 한 곳을 저장해 둠. 전체 일치라 이미 '저장됨'이면 안 누름
+# (다음 실행에서 풀리지 않고 한 곳으로 유지 → 전후 비교가 같은 상태)
+- tapOn:
+    text: "저장"
+    optional: true
 # 장소 상세는 탭 바를 숨김(HIDE_TABBAR) → 'tab-search'를 못 찾아 여기서 흐름이 멈추고 d07 이후 사진이 전부 빠졌음(43회차 확인).
 # 탭 바가 안 보일 때만 back 한 번(상세가 안 열렸으면 탭 바가 보여 누르지 않음)
 - runFlow:
@@ -139,6 +145,13 @@ appId: com.hwan1218.tripjapan
 - takeScreenshot: ci_d08_facility
 - tapOn:
     id: "tab-search"
+# 저장한 곳 구역은 띠배너·종류 칸 아래라 화면 밖일 수 있음 → 보일 때까지 내림(없으면 그냥 지나감)
+- scrollUntilVisible:
+    element:
+      text: "저장한 곳 더 보기"
+    direction: DOWN
+    timeout: 8000
+    optional: true
 - runFlow:
     when:
       visible: "저장한 곳 더 보기" # 테스트 계정에 저장한 곳이 있을 때만
