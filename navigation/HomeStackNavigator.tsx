@@ -2,7 +2,6 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import HomeScreenContainer from "../screens/home/HomeScreen.container";
-import ReviewWriteScreen from "../screens/home/ReviewWriteScreen";
 import TextTranslationScreen from "../screens/home/translation/TextTranslationScreen";
 import ImageTranslationScreen from "../screens/home/translation/ImageTranslationScreen";
 import VoiceTranslationScreen from "../screens/home/translation/VoiceTranslationScreen";
@@ -13,7 +12,6 @@ import EmergencyContactsScreen from "../screens/settings/EmergencyContactsScreen
 
 export type HomeStackParamList = {
   Home: undefined;
-  ReviewWrite: { placeId: number; placeName: string; placeThumb?: string | null; placeCategory?: string | null };
   TextTranslation: undefined;
   ImageTranslation: undefined;
   VoiceTranslation: undefined;
@@ -36,7 +34,6 @@ export default function HomeStackNavigator() {
       <Stack.Screen name="TextTranslation" component={TextTranslationScreen} />
       <Stack.Screen name="ImageTranslation" component={ImageTranslationScreen} />
       <Stack.Screen name="VoiceTranslation" component={VoiceTranslationScreen} />
-      <Stack.Screen name="ReviewWrite" component={ReviewWriteScreen} />
       <Stack.Screen name="WeatherDetail" component={WeatherDetailScreen} />
       <Stack.Screen name="ExchangeRateDetail" component={ExchangeRateDetailScreen} />
       <Stack.Screen name="TravelAlertDetail" component={TravelAlertDetailScreen} />

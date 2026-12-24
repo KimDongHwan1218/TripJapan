@@ -15,9 +15,7 @@ export type CommunityStackParamList = {
   CommunityScreen:
     | {
         newPost?: any;
-        updatedPost?: any;
         fromCreate?: boolean;
-        fromComment?: boolean;
       }
     | undefined;
 

@@ -7,13 +7,6 @@ import TripEditScreen from "../screens/schedules/TripEditScreen";
 import PastTripScreen from "../screens/schedules/PastTripScreen";
 import ReviewWriteScreen from "../screens/home/ReviewWriteScreen";
 
-export type Plan = {
-  time: string;
-  title: string;
-  detail: string;
-  place?: string;
-};
-
 export type ScheduleStackParamList = {
   SchedulingScreen:
     | {

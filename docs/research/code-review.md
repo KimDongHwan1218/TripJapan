@@ -9,6 +9,8 @@
 
 ## 2026-12-24 들어갈 길 없는 화면·안 쓰는 파일 (오토파일럿 하위 작업, master 4918b20)
 
+**정리 브랜치 autopilot/dead-code-clean에서 지움(2026-12-24)**: 2번(홈 스택 ReviewWrite 등록·타입·import), 3·5·6번 부품 파일, `ScheduleStackNavigator`의 `Plan` 타입, CommunityScreen params의 `updatedPost`·`fromComment`. 남긴 것: 1·4·7번(사용자 결정), SchedulingScreen params `id`·`title`·`start_date`·`end_date` — 아래 표와 달리 `AddTripModal.tsx:141`이 보냄(읽는 곳만 0, 보내는 쪽까지 고쳐야 해서 확실한 정리에서 뺌), `newPost`(보내는 곳 있음), FacilityScreen `kind`(다른 브랜치와 겹침).
+
 결재 전 보고만 — 코드 안 바꿈. 찾은 방법: 내비게이터 6개의 `name="…"` 46개를 navigate/push/replace·`screen: "…"`·띠배너 target·탭 TABS와 대조, 모든 .ts/.tsx/.js의 import·require·jest.mock을 `@/`·상대경로로 풀어 아무도 안 부르는 파일을 셈(스크립트는 저장 안 함, 다시 할 땐 같은 방식).
 **결과: 들어갈 길 없는 라우트 2 · 안 쓰는 파일 5(+반쯤 안 쓰는 훅 1) · 이름 오타 0 · 타입과 실제가 어긋난 것 7.** 테스트만 import하는 파일은 0개(HotPostsScreen은 내비게이터가 import해서 '파일'로는 안 잡히고 '라우트'로 잡힘).
 
