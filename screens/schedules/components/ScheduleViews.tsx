@@ -2,7 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { Button, Chip, FadeUp, IconBtn, kit, ListRow, PlaceAsset, Press, TextLink, Top, type } from "@/components/kit";
+import { Button, Chip, FadeUp, IconBtn, kit, ListRow, PlaceAsset, Press, Section, SectionBand, TextLink, Top, type } from "@/components/kit";
 import Spinner from "@/components/ui/Spinner";
 import { mix, PhotoCard, t } from "@/components/mix";
 import { corner, iconSize, medium, rhythm, tabular, ui } from "@/styles/foundation";
@@ -30,6 +30,14 @@ const md = (x: string) => { const d = localDay(x); return `${d.getMonth() + 1}.$
 // Day 머리 한 줄 "1일째 · 12.29 (월)" — 칩엔 날짜만 있어 요일을 알려면 달력을 봐야 했음(사용자 #284 국내 앱처럼 촘촘하게)
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const wd = (x: string) => WEEKDAY[localDay(x).getDay()];
+// 제목 옆 "3박 4일" — 국내 여행 앱(여기어때·마이리얼트립)은 날짜 범위 옆에 박·일을 같이 써서 길이를 바로 알게 함(사용자 #284 2차).
+// 당일치기는 "당일". 날짜만 있을 땐 며칠짜리인지 칩 개수를 세야 했음
+const nightsDays = (a: string, b?: string | null) => {
+  const n = b ? Math.round((localDay(b).getTime() - localDay(a).getTime()) / 86400000) : 0;
+  return n > 0 ? `${n}박 ${n + 1}일` : "당일";
+};
+// 구글 경로 거리 "1.2 km" → "1.2km" — 국내 앱 숫자 표기(utils/format formatDistance "350m"/"1.2km")와 같은 모양으로 붙여 씀
+const tightUnit = (x: string) => x.replace(/(\d)\s+(k?m)\b/g, "$1$2");
 // 시간 열 폭 48(와이어프레임 .time). 시간 열은 항상 두고, 시간 없는 줄엔 연회색 '–'(다음 갈 곳이면 빨강 '다음')를 넣어 세로 정렬을 지킴.
 // 예전(46회차까지)엔 그날 시간이 하나도 없으면 열을 통째로 뺐는데, Day 칩을 바꿀 때마다 장소명 시작선·이동 구간 들여쓰기가
 // 왔다 갔다 하고 '다음' 표시도 이름 아래로 옮겨 다녀서 날마다 모양이 달랐음(47회차). 빈 48 칸 문제는 '–'로 채워 해결.
@@ -88,9 +96,12 @@ export function TripMap(p: TripMapProps) {
       {/* 여행기록은 로고 줄 오른쪽 아이콘(와이어프레임 .top .ic). 접근성 이름 "여행기록"은 maestro ci_trip이 찾는 글자 */}
       <Top background={mix.bg} right={<IconBtn icon="time-outline" label="여행기록" onPress={p.onPressViewHistory} />} />
       <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
-        <Text style={[type.t2, s.pad]} numberOfLines={1}>
-          {getCityLabel(p.activeTrip.city)} <Text style={[type.t2, tabular]}>{md(p.activeTrip.start_date)}{p.activeTrip.end_date && md(p.activeTrip.end_date) !== md(p.activeTrip.start_date) ? ` – ${md(p.activeTrip.end_date)}` : ""}</Text>
-        </Text>
+        <View style={s.titleRow}>
+          <Text style={[type.t2, s.titleText]} numberOfLines={1}>
+            {getCityLabel(p.activeTrip.city)} <Text style={[type.t2, tabular]}>{md(p.activeTrip.start_date)}{p.activeTrip.end_date && md(p.activeTrip.end_date) !== md(p.activeTrip.start_date) ? ` – ${md(p.activeTrip.end_date)}` : ""}</Text>
+          </Text>
+          <Text style={[type.t6, medium, tabular, s.subText]}>{nightsDays(p.activeTrip.start_date, p.activeTrip.end_date)}</Text>
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipsWrap} contentContainerStyle={s.chips}>
           {/* 날짜 칩은 날짜(12.29)만 — "1일 12.29"의 일차 표기는 날짜와 같은 말을 두 번 하는 셈(와이어프레임 메모 2026-12-19) */}
           {p.schedulesByDay.map((ds, i) => (
@@ -106,7 +117,7 @@ export function TripMap(p: TripMapProps) {
         {/* Day 머리: 날짜·요일·장소 수를 한 줄로(사용자 #284). 지도와 목록 사이, 이 날이 며칠째인지 칩을 다시 안 봐도 됨 */}
         {cur && (
           <View style={s.dayHead}>
-            <Text style={[type.t6, medium, tabular]} numberOfLines={1}>{p.currentDayIndex + 1}일째 · {md(cur.day.date)} ({wd(cur.day.date)})</Text>
+            <Text style={[type.t5, tabular]} numberOfLines={1}>{p.currentDayIndex + 1}일째 · {md(cur.day.date)} ({wd(cur.day.date)})</Text>
             {list.length ? <Text style={[type.t7, tabular, s.subText]}>{list.length}곳</Text> : null}
           </View>
         )}
@@ -145,7 +156,7 @@ export function TripMap(p: TripMapProps) {
                         {move ? (
                           <View style={s.moveWrap}>
                             <Ionicons name="arrow-down" size={iconSize.s} color={ui.sub} />
-                            <Text style={[type.t7, tabular, s.subText]} numberOfLines={1}>도보 {move}</Text>
+                            <Text style={[type.t7, tabular, s.subText]} numberOfLines={1}>도보 {tightUnit(move)}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -156,20 +167,23 @@ export function TripMap(p: TripMapProps) {
             );
           })}
         </View>
+        {/* 빈 날: 점선 버튼만 있으면 고장 난 화면처럼 보여서 한 줄 안내를 먼저(국내 앱 빈 목록은 "아직 ~이 없어요" + 버튼) */}
+        {cur && !list.length ? <Text style={[type.t7, s.subText, s.emptyDay]}>아직 이 날 일정이 없어요</Text> : null}
         {cur && (
           <Press onPress={edit} style={[s.addDashed, !list.length && s.addAlone]}>
             <Text style={[type.t6, s.addLabel]}>+ 장소 추가</Text>
           </Press>
         )}
+        {/* 내 일정 ↔ 추천은 성격이 다른 묶음 → 빈 여백 24 대신 8 회색 띠(Section chapter, 배민·여기어때식 구역 끊기).
+            여백만 있을 땐 사진 줄이 '+ 장소 추가'에 딸린 내 일정처럼 보였음 */}
         {ideas.length ? (
-          <View style={s.ideas}>
-            <Text style={[type.t4, s.pad]}>{getCityLabel(p.activeTrip.city)}에서 가볼 곳</Text>
+          <Section space="chapter" title={`${getCityLabel(p.activeTrip.city)}에서 가볼 곳`}>
             <PhotoTileRow>
               {ideas.map((pl) => (
                 <PhotoTile key={pl.id} uri={pl.thumbnail_url} category={pl.category} title={pl.name_ko || pl.name} onPress={() => openPlace(pl)} />
               ))}
             </PhotoTileRow>
-          </View>
+          </Section>
         ) : null}
       </ScrollView>
     </View>
@@ -214,13 +228,13 @@ export function EmptyTrip({
       <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
         {/* 다녀온 곳이 0곳이면 제목만 남지 않게 통째로 숨김. 돌아올 때마다 다시 받으므로 목록이 있으면 로딩 표시 없이 그대로 둠(#99) */}
         {recentlyEndedTrip && (visitedPlaces.length > 0 || visitedPlacesLoading || visitedPlacesError) && (
-          <FadeUp index={0} style={{ paddingBottom: spacing.xl }}>
+          <FadeUp index={0}>
             <Text style={[type.t4, { paddingHorizontal: kit.gutter }]}>{getCityLabel(recentlyEndedTrip.city)} 여행은 어떠셨나요?</Text>
             {visitedPlaces.length > 0 && (
-              <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: 4 }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
+              <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: spacing.xs }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
             )}
             {visitedPlacesLoading && visitedPlaces.length === 0 ? (
-              <Spinner size="small" style={{ paddingVertical: 16 }} />
+              <Spinner size="small" style={{ paddingVertical: spacing.lg }} />
             ) : visitedPlacesError ? (
               <ListRow title="다녀온 곳을 불러오지 못했어요" right={<TextLink label="다시 시도" onPress={onRetryVisitedPlaces} />} />
             ) : (
@@ -236,6 +250,8 @@ export function EmptyTrip({
             )}
             {/* 리뷰가 하나라도 있으면 다음 단계 — 모아서 타비톡 여행후기로 */}
             {reviewed > 0 && <Button variant="line" label="리뷰 모아 여행후기로 올리기" onPress={onPublishTripReview} style={s.add} />}
+            {/* 지난 여행 정리 ↔ 새 여행 고르기는 성격이 다른 묶음 → 빈 여백 24 대신 8 회색 띠(사용자 #284 2차) */}
+            <SectionBand />
           </FadeUp>
         )}
         <FadeUp index={1}>
@@ -262,6 +278,9 @@ const FIT = { top: spacing.xl, right: spacing.xl, bottom: spacing.xl, left: spac
 
 const s = StyleSheet.create({
   pad: { paddingHorizontal: mix.gutter },
+  // 제목 줄: "도쿄 12.29 – 1.2" + 오른쪽 옆 회색 "3박 4일"(글자 아래선 맞춤)
+  titleRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, paddingHorizontal: mix.gutter },
+  titleText: { flexShrink: 1 },
   // 와이어프레임 .g12: 제목·칩·지도·목록·버튼 사이 12
   chipsWrap: { flexGrow: 0, marginTop: spacing.md },
   chips: { gap: spacing.sm, paddingHorizontal: mix.gutter },
@@ -287,14 +306,14 @@ const s = StyleSheet.create({
   timeDone: { color: ui.sub },
   // 번호 원 — 시간 열(48) 안 왼쪽에 지도 핀과 같은 먹색 원, 장소명 첫 줄 높이에 맞춤
   numCol: { width: TIME_W, height: type.t5.lineHeight, justifyContent: "center" },
-  num: { width: 20, height: 20, borderRadius: 10, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
+  num: { width: iconSize.m, height: iconSize.m, borderRadius: radius.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
   numDone: { backgroundColor: ui.sub },
   numText: { color: ui.page, lineHeight: 14 },
   // 줄이 없는 날만 Day 머리와 띄움(줄이 있으면 마지막 줄의 아래 여백이 간격)
   addDashed: { marginHorizontal: mix.gutter, paddingVertical: spacing.md - spacing.xxs, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: ui.lineStrong, alignItems: "center" },
   addAlone: { marginTop: spacing.sm },
+  emptyDay: { paddingHorizontal: mix.gutter, paddingTop: spacing.sm },
   addLabel: { color: ui.ink, fontWeight: type.t5.fontWeight },
-  ideas: { marginTop: rhythm.block, gap: spacing.md },
   add: { marginHorizontal: mix.gutter, marginTop: spacing.xs },
   grid: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm, rowGap: spacing.md, paddingHorizontal: mix.gutter },
   gridItem: { width: "30%", flexGrow: 1 },

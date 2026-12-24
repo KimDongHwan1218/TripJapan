@@ -177,6 +177,9 @@ describe("SchedulingView", () => {
     expect(screen.getByText("센소지")).toBeTruthy();
     expect(screen.getByText("관광")).toBeTruthy();
     expect(screen.getByText("10:00")).toBeTruthy();
+    // 제목 옆 박·일(사용자 #284 2차)
+    expect(screen.getByText("1박 2일")).toBeTruthy();
+    expect(screen.queryByText("아직 이 날 일정이 없어요")).toBeNull();
     fireEvent.press(screen.getByLabelText("2일째 1.11"));
     expect(viewBase.onSelectDay).toHaveBeenCalledWith(1);
     fireEvent.press(screen.getByText("+ 장소 추가"));
