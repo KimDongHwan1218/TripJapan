@@ -224,7 +224,8 @@ function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPress
             <Text style={type.t5} numberOfLines={1}>{selected.name}</Text>
             {addr ? <Text style={type.t7} numberOfLines={1}>{addr}</Text> : null}
           </Press>
-          <Press onPress={() => setSelected(null)} style={s.mapCardClose} accessibilityLabel="장소 카드 닫기" hitSlop={10}>
+          {/* 왼쪽은 넓히지 않음 — 바로 옆 카드 본문(상세 가기)을 가로채 카드가 닫히던 것(12-24 검토) */}
+          <Press onPress={() => setSelected(null)} style={s.mapCardClose} accessibilityLabel="장소 카드 닫기" hitSlop={{ top: 10, bottom: 10, right: 10, left: 0 }}>
             <Ionicons name="close" size={iconSize.s} color={kit.text3} />
           </Press>
         </View>
