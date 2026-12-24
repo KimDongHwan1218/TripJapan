@@ -57,6 +57,7 @@ export default function App() {
     "Pretendard-Medium": require("./assets/fonts/Pretendard-Medium.otf"),
     "Pretendard-SemiBold": require("./assets/fonts/Pretendard-SemiBold.otf"),
     "Pretendard-Bold": require("./assets/fonts/Pretendard-Bold.otf"),
+    "LINESeedKR-Bold": require("./assets/fonts/LINESeedKR-Bd.otf"),
   });
 
   useEffect(() => {
