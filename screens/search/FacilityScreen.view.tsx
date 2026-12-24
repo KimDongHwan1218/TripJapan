@@ -15,6 +15,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { distanceKm } from "@/domain/geo";
+import { formatDistance } from "@/utils/format";
 import { corner, float, iconSize, tabular, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import type { Facility, FacilityKind } from "./hooks/useFacilities";
@@ -25,7 +26,8 @@ import type { Facility, FacilityKind } from "./hooks/useFacilities";
 // SubTop(뒤로 + 제목) → 지도 위 종류 칩 → 시트 맨 위 가장 가까운 한 곳(라벨 t8 빨강 · 이름 t3 + 오른쪽 길 찾기 빨강 · 도보·거리 t7 · 위치 t8) → 다음으로 가까운 줄.
 // 빨강은 가장 가까운 핀·라벨·길 찾기 세 곳만 짝으로. "N곳" 개수 머리는 뺌(가까운 순 정렬과 맨 위 강조가 대신) — 핀을 눌렀을 때만 "여기 N곳".
 const ANCHOR = { x: 0.5, y: 0.5 };
-const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
+// 거리 글자는 다른 장소 목록과 같은 규칙(utils/format) — 예전 자체 계산은 "347m"·"12.3km"라 둘러보기 목록의 "350m"·"12km"와 모양이 달랐음
+const distance = formatDistance;
 const WALK_M_PER_MIN = 80; // 도보 약 4.8km/h
 const NEAREST_MAX_M = 3000; // 이보다 멀면 '가장 가까운 곳' 카드가 오히려 헷갈림(걸어갈 거리가 아님)
 const walkMin = (m: number) => Math.max(1, Math.round(m / WALK_M_PER_MIN));

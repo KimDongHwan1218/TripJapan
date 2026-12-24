@@ -8,7 +8,7 @@ import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
-import { chipSize, corner, float as floatShadow, iconSize, motion, rhythm, social, text, ui } from "@/styles/foundation";
+import { chipSize, corner, fine, float as floatShadow, iconSize, motion, rhythm, social, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
 // 뼈대는 회색 페이지 + 흰 카드 + ListRow 하나. 시안 화면은 전부 이 부품 조합으로만 만든다(일관성이 최고 가치).
@@ -410,6 +410,16 @@ export function Chip({ label, on, onPress, a11yLabel, size = "m", caret }: { lab
   );
 }
 
+// 딱지("유튜버 PICK"·"인기") — 장소 줄 카드와 홈 사진 카드가 손으로 따로 그려 여백·면 색이 조금씩 달랐음(korean-app-feel.md 배지).
+// 글자 11은 딱지만 허용(DESIGN.md). 기본 = 연한 빨강 면 + 빨강 글자(채운 빨강은 버튼 강조라 피함, D2), onPhoto = 사진 위라 흰 면
+export function Badge({ label, onPhoto = false, style }: { label: string; onPhoto?: boolean; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[s.badge, onPhoto && s.badgeOnPhoto, style]}>
+      <Text style={s.badgeText}>{label}</Text>
+    </View>
+  );
+}
+
 // 말풍선 — 바로 아래 버튼에 붙는 짧은 한마디("3초 만에 시작해요"). 잉크 바탕 + 흰 t8, 꼬리는 아래 가운데. 화면에 하나만
 export function Tip({ label }: { label: string }) {
   return (
@@ -519,6 +529,9 @@ const s = StyleSheet.create({
   tipTail: { width: 10, height: 10, marginTop: -6, backgroundColor: ui.ink, transform: [{ rotate: "45deg" }] },
   // 46회차(design-loop): 36·14·진한 테두리 → 와이어프레임 칩(높이 약 30, 좌우 12, 옅은 line)에 맞춰 32·12·line.
   // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 hitSlop 4로 40 유지
+  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
+  badgeOnPhoto: { backgroundColor: colors.surface },
+  badgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
   chip: { borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
   chipCaret: { flexDirection: "row", alignItems: "center", gap: 2, paddingRight: 10 },

@@ -35,7 +35,7 @@
 |---|---|
 | 띠배너 | `autopilot/strip-banner`(#357), 관리자에서 넣고 빼기 `autopilot/strip-banner-remote`(#360) |
 | 1 배지 · 2 숫자 표기 · 홈 카드 밀도 | `autopilot/dense-cards`(#358), 장소 상세 `autopilot/detail-dense`(#363) |
-| 3 장소 시트 가로 줄형 | dense-cards에 일부. 합쳐진 뒤 남은 차이를 다시 본다 |
+| 3 장소 시트 가로 줄형 | dense-cards에 일부. 남은 차이는 `autopilot/sheet-row-dense`(2026-12-24): kit `Badge` 하나로 딱지 통일(시트 줄·홈 사진 카드), 저장 하트를 사진 없는 줄에도, 핀 미리보기에 딱지, 썸네일 크기 `thumbSize` 토큰, 편의시설 거리·니루톡/애니 성지/상세 개수를 utils/format으로. 사진 없는 줄 자리표시·저장한 곳 2열 격자(와이어프레임 ⑮)는 그대로 |
 | 4 구역 간격 24 · 8 회색 띠 | `autopilot/section-band`(#371) — kit `SectionBand`, `Section space="chapter"`가 띠를 그림 |
 | 5 정렬 칩 | `autopilot/sort-chip`(#374) — 추천순·거리순만. 별점순·리뷰순은 서버 `/places`에 sort 인자가 있어야 함(서버가 추천 점수로 먼저 자름) |
 | 6 검색창 고정 · 홈 가로 줄 | `autopilot/hub-search-sticky`(#366), `autopilot/home-youtuber-row`(#372, 전체보기 화면은 없음) |

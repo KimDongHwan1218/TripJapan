@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { BackButton, Chip, IconBtn, PlaceAsset, Press, SubTop } from "@/components/kit";
+import { BackButton, Badge, Chip, IconBtn, PlaceAsset, Press, SubTop } from "@/components/kit";
 import { mix } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { SearchField } from "@/components/mix/SearchField";
@@ -14,7 +14,7 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
-import { corner, fine, float, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { corner, fine, float, iconSize, tabular, text, thumbSize, ui } from "@/styles/foundation";
 import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
@@ -68,9 +68,7 @@ function Badges({ p }: { p: Place }) {
   return (
     <View style={s.badges}>
       {labels.map((l) => (
-        <View key={l} style={s.badge}>
-          <Text style={s.badgeText}>{l}</Text>
-        </View>
+        <Badge key={l} label={l} />
       ))}
     </View>
   );
@@ -138,6 +136,8 @@ function SortSheet({ visible, items, value, onPick, onClose }: { visible: boolea
 // 사용자 #284(2026-12-24): 사진 150 높이 카드는 한 화면에 1.5곳만 보여 "서양 미니멀 번역 앱" 같았음
 // → 배민·여기어때처럼 왼쪽 작은 정사각 사진 + 오른쪽 이름·숫자·딱지 한 줄 카드. 한 화면에 4~5곳.
 // 사진 없는 곳(13만 곳 대부분)은 회색 네모 자리표시 없이 글자만(같은 순서)
+// 저장 하트는 사진 유무와 상관없이 모든 줄 오른쪽 위에 — 예전엔 사진 있는 줄에만 있어 줄마다 오른쪽 끝이 들쭉날쭉했고,
+// 사진 없는 곳(대부분)은 목록에서 저장할 수 없었음(DESIGN.md '지도로 장소를 보여주는 화면에는 저장')
 const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
   const onPress = () => onOpen(p);
@@ -148,7 +148,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
       <View style={s.cardBody}>
         <View style={s.cardRow}>
           <Text style={[text.t5, { flex: 1 }]} numberOfLines={2}>{name}</Text>
-          {img && typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
+          {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
         </View>
         <Meta p={p} me={me} />
         <Badges p={p} />
@@ -277,6 +277,8 @@ export default function CategoryScreenView(p: Props) {
           <View style={{ flex: 1, gap: 4, padding: 14 }}>
             <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
             <Meta p={sel} me={p.me} />
+            {/* 딱지도 시트 줄 카드와 같은 자리(이름 → 숫자 → 딱지) — 핀으로 보면 '인기'·'유튜버 PICK'이 사라졌음 */}
+            <Badges p={sel} />
           </View>
         </Press>
       ) : null}
@@ -312,18 +314,15 @@ const s = StyleSheet.create({
   star: { color: ui.ink, fontWeight: text.t1.fontWeight },
   // 왼쪽 정사각 사진 — 예전 가로 꽉 찬 150 높이에서 줄임(사용자 #284). 모서리는 썸네일 규칙(corner.control)
   card: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  cardImg: { width: 88, height: 88, borderRadius: corner.control, backgroundColor: ui.tint },
+  cardImg: { width: thumbSize.row, height: thumbSize.row, borderRadius: corner.control, backgroundColor: ui.tint },
   cardBody: { flex: 1, gap: spacing.xxs },
   cardRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
   rowItem: { paddingVertical: spacing.xxs },
   badges: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xxs },
-  // 딱지는 11 허용(DESIGN.md '11은 배지·딱지만'), 연한 빨강 면 + 빨강 글자 — 채운 빨강은 버튼 강조라 피함(D2)
-  badge: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
-  badgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
   previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
-  previewImg: { width: 112, height: 112 },
+  previewImg: { width: thumbSize.preview, height: thumbSize.preview },
   grow: { flex: 1 },
   sheetBack: { backgroundColor: colors.scrim },
   sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: ui.gutter },
