@@ -3,6 +3,7 @@ import { View, Image, TouchableOpacity, StyleSheet, LayoutChangeEvent } from "re
 import Text from "@/components/ui/Text";
 import { colors, radius } from "@/styles";
 import ImageLightbox from "./ImageLightbox";
+import { isDrawableUri } from "@/utils/uploadedPhoto";
 
 const GAP = 4;
 
@@ -13,6 +14,12 @@ export default function ImageGrid({ images }: Props) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   if (images.length === 0) return null;
+
+  // 빈 값 = 기기 저장본에서 만료될 서명 주소를 뺀 자리(utils/uploadedPhoto stripSignedPhotos) → 회색 칸으로 두고 크게 보기도 막음
+  const src = (uri: string) => (isDrawableUri(uri) ? { uri } : undefined);
+  const open = (i: number) => {
+    if (isDrawableUri(images[i])) setLightboxIndex(i);
+  };
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
@@ -27,8 +34,8 @@ export default function ImageGrid({ images }: Props) {
   return (
     <View onLayout={handleLayout}>
       {images.length === 1 && (
-        <TouchableOpacity activeOpacity={0.9} onPress={() => setLightboxIndex(0)} accessibilityRole="imagebutton" accessibilityLabel="사진 크게 보기">
-          <Image source={{ uri: images[0] }} style={styles.single} resizeMode="cover" />
+        <TouchableOpacity activeOpacity={0.9} onPress={() => open(0)} accessibilityRole="imagebutton" accessibilityLabel="사진 크게 보기">
+          <Image source={src(images[0])} style={styles.single} resizeMode="cover" />
         </TouchableOpacity>
       )}
 
@@ -38,12 +45,12 @@ export default function ImageGrid({ images }: Props) {
             <TouchableOpacity
               key={i}
               activeOpacity={0.9}
-              onPress={() => setLightboxIndex(i)}
+              onPress={() => open(i)}
               accessibilityRole="imagebutton"
               accessibilityLabel={`사진 ${i + 1}장째 크게 보기`}
               style={{ width: (containerWidth - GAP) / 2, height: (containerWidth - GAP) / 2 }}
             >
-              <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
+              <Image source={src(uri)} style={styles.fill} resizeMode="cover" />
             </TouchableOpacity>
           ))}
         </View>
@@ -53,12 +60,12 @@ export default function ImageGrid({ images }: Props) {
         <View style={styles.row}>
           <TouchableOpacity
             activeOpacity={0.9}
-            onPress={() => setLightboxIndex(0)}
+            onPress={() => open(0)}
             accessibilityRole="imagebutton"
             accessibilityLabel="사진 1장째 크게 보기"
             style={{ width: bigSize, height: bigSize, borderRadius: radius.md, overflow: "hidden" }}
           >
-            <Image source={{ uri: images[0] }} style={styles.fill} resizeMode="cover" />
+            <Image source={src(images[0])} style={styles.fill} resizeMode="cover" />
           </TouchableOpacity>
 
           <View style={{ gap: GAP }}>
@@ -70,10 +77,10 @@ export default function ImageGrid({ images }: Props) {
                 <TouchableOpacity
                   key={idx}
                   activeOpacity={0.9}
-                  onPress={() => setLightboxIndex(idx)}
+                  onPress={() => open(idx)}
                   style={{ width: smallSize, height: smallSize, borderRadius: radius.md, overflow: "hidden" }}
                 >
-                  <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
+                  <Image source={src(uri)} style={styles.fill} resizeMode="cover" />
                   {showMoreOverlay && (
                     <View style={styles.moreOverlay}>
                       <Text style={styles.moreText}>+{remaining}</Text>

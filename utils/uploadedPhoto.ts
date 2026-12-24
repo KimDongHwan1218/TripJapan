@@ -19,3 +19,30 @@ export function storedPhotoValue(res: { path?: unknown; bucket?: unknown }, lega
 export function isDrawableUri(uri?: string | null): uri is string {
   return typeof uri === "string" && /^[a-z][a-z0-9+.-]*:/i.test(uri.trim());
 }
+
+// 서버가 비공개 버킷 사진에 붙여 준 서명 주소(…/storage/v1/object/sign/<버킷>/<경로>?token=…)인가.
+// 서명 주소는 유효시간이 있어(니루톡 24시간, 그 밖 1시간 — 서버 utils/signPhotos.js) 기기에 저장하면 나중에 깨짐.
+export function isSignedPhotoUrl(uri?: string | null): boolean {
+  return typeof uri === "string" && /\/storage\/v1\/object\/sign\//.test(uri);
+}
+
+const unsign = (v: unknown) => (isSignedPhotoUrl(v as string) ? "" : v);
+const unsignList = (v: unknown) => (Array.isArray(v) ? v.map(unsign) : v);
+
+type SavablePost = { image_urls?: unknown; profile_image_url?: unknown; place_reviews?: unknown };
+
+// 니루톡 글 목록을 기기에 저장하기 전에 서명 주소만 빈 칸("")으로 바꿈(사용자 #354 선택 ①, 2026-12-24).
+// 왜: 저장본은 다음 실행 때 잠든 서버(30~60초)를 기다리는 동안 먼저 보여 주는데, 그 사이 서명이 만료돼 사진이 깨진 그림으로 나왔음.
+// 빈 칸은 화면이 회색 자리로 그리고(ExploreBlock·PhotoStrip·PostRow·ImageGrid·Avatar), 새 목록이 오면 바로 채워짐.
+// 칸 수는 유지(사진 탭·홈 사진 줄이 image_urls 길이로 사진 글을 고르므로). 옛 공개 주소·장소 사진(place_thumbnail_url)은 만료가 없어 그대로.
+export function stripSignedPhotos<T extends SavablePost>(posts: T[]): T[] {
+  return posts.map((p) => {
+    if (!p || typeof p !== "object") return p;
+    const out: any = { ...p };
+    if (out.image_urls !== undefined) out.image_urls = unsignList(out.image_urls);
+    if (out.profile_image_url !== undefined) out.profile_image_url = unsign(out.profile_image_url);
+    if (Array.isArray(out.place_reviews))
+      out.place_reviews = out.place_reviews.map((r: any) => (r && typeof r === "object" ? { ...r, image_urls: unsignList(r.image_urls) } : r));
+    return out as T;
+  });
+}
