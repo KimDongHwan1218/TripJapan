@@ -87,10 +87,6 @@ export default function HomeScreenContainer() {
       }
       youtuberPicks={youtuberPicks}
       youtuberPicksLoading={youtuberPicksLoading}
-      // 가볼 곳 카드(useTaviPick.openPlace)와 같은 이동 — source="youtuber"라야 상세가 youtuber_places에서 읽음
-      onPressPlace={(place) =>
-        tabNavigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any)
-      }
     />
   );
 }

@@ -39,7 +39,6 @@ export type HomeProps = {
   // 유튜버 PICK 가로 줄(youtuber_places) — 읽는 중·0개면 줄을 숨김
   youtuberPicks: Place[];
   youtuberPicksLoading: boolean;
-  onPressPlace: (place: Place) => void; // 장소 상세(둘러보기 스택의 DetailScreen)
 };
 
 export function fmtTripRange(trip: Trip) {

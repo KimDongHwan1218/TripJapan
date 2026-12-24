@@ -31,7 +31,7 @@ const sched = (id: number, name: string, time: string) =>
 const fns = () => ({
   onRetryTrip: jest.fn(), onPressMyTrip: jest.fn(), onPressSearch: jest.fn(), onPressReview: jest.fn(), onPressCity: jest.fn(),
   onPressWeather: jest.fn(), onPressExchange: jest.fn(), onPressTranslation: jest.fn(), onPressTravelAlert: jest.fn(),
-  onPressEmergency: jest.fn(), onPressTaviTalk: jest.fn(), onPressTaviTalkPost: jest.fn(), onPressPlace: jest.fn(),
+  onPressEmergency: jest.fn(), onPressTaviTalk: jest.fn(), onPressTaviTalkPost: jest.fn(),
 });
 let cb: ReturnType<typeof fns>;
 const base = (over: Partial<HomeProps> = {}): HomeProps => ({

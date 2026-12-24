@@ -113,7 +113,7 @@ export const brand = {
 // 색은 사진이 담당해 새 색이 없다. 움직임·진동도 없다(장난스러워 보임, 2026-11-14 사용자).
 export const express = {
   gap: 10, // 2열 피드·가로 카드 사이
-  tile: { w: 128, h: 160 }, // 가로로 넘기는 사진 카드(4:5). 150→128(사용자 #284 정보 밀도: 한 화면에 2.5장 → 3장 가까이)
+  tile: { w: 128, h: 160, gap: 6 }, // 가로로 넘기는 사진 카드(4:5). 150→128(사용자 #284 정보 밀도: 한 화면에 2.5장 → 3장 가까이). gap = 사진–이름 사이
   cover: { tall: 1.4, short: 1.0 }, // 2열 표지 높이 = 칸 너비 × 비율, 번갈아 써서 메이슨리
   avatar: { s: 18, m: 40, l: 72 },
   stamp: { s: 18, l: 68 }, // 뱃지: 이름 옆 / 프로필
@@ -127,9 +127,12 @@ export const express = {
 // 높이 72: 64는 제목+한 줄 설명이 빠듯했고, 80이 넘으면 띠가 아니라 카드로 보임. 4초마다 다음 장(만지는 동안 멈춤)
 export const stripBanner = {
   height: 72,
-  art: 48, // 오른쪽 사진·아이콘 칸
+  art: 48, // 왼쪽 사진·아이콘 칸
   interval: 4000,
 } as const;
+
+// 사진 위 작은 딱지(PhotoTile '인기' 등) — 좌우 6·위아래 1, 사진 모서리에서 6 안쪽. 글자는 fine.note(11, 딱지 전용)
+export const badge = { inset: 6, paddingHorizontal: 6, paddingVertical: 1 } as const;
 
 // 소셜 로그인 색 — 각 회사 버튼 가이드가 정한 값이라 타비 색 규칙의 예외. 로그인 버튼에만 쓴다
 export const social = {

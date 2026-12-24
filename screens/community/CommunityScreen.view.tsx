@@ -173,6 +173,19 @@ export default function CommunityScreenView(p: Props) {
     () => (photo ? chunkExplore(posts.map((post) => ({ key: String(post.id), uri: post.image_urls![0], onPress: () => onPressPost(post.id) }))) : []),
     [photo, posts, onPressPost]
   );
+  // 띠배너(사용자 #284) — 글이 다섯 개 이상이면 다섯 번째 글 뒤, 적으면 목록 끝(ListFooterComponent)에 한 번.
+  // 예전엔 '마지막 글 뒤'를 행 안에서 index로 골라, 더 보기로 글이 늘면 띠가 다른 행으로 옮겨 가며 다시 만들어지고(쪽 번호 1로)
+  // renderItem이 매 렌더 새 함수라 보이는 행이 전부 다시 그려졌음(12-24 38개 합친 뒤 리뷰 6)
+  const stripInList = p.posts.length >= 5;
+  const renderPost = useCallback(
+    ({ item, index }: { item: Post; index: number }) => (
+      <>
+        <FeedRow post={item} onPress={() => onPressPost(item.id)} />
+        {stripInList && index === 4 ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
+      </>
+    ),
+    [onPressPost, stripInList],
+  );
   const renderBlock = useCallback(({ item, index }: { item: ExploreItem[]; index: number }) => <ExploreBlock items={item} index={index} />, []);
 
   // 서버 실패(잠든 서버·5xx)도 예전엔 "첫 글을 남겨보세요"로 보였음(2026-12-02 8회차) → 실패 문구 + 다시 시도
@@ -195,25 +208,22 @@ export default function CommunityScreenView(p: Props) {
         ref={p.flatListRef}
         data={photo ? photoBlocks : p.posts}
         keyExtractor={photo ? (b: ExploreItem[]) => b[0].key : (x: Post) => String(x.id)}
-        renderItem={photo ? renderBlock : ({ item, index }: { item: Post; index: number }) => (
-          <>
-            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
-            {/* 띠배너(사용자 #284) — 다섯 번째 글 뒤에 한 번(글이 적으면 마지막 글 뒤) */}
-            {index === Math.min(4, p.posts.length - 1) ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
-          </>
-        )}
+        renderItem={photo ? renderBlock : renderPost}
         ItemSeparatorComponent={photo ? PhotoGap : null}
         ListHeaderComponent={photo ? photoHeader : null}
         ListEmptyComponent={photo && p.posts.length ? null : empty}
         ListFooterComponent={
-          p.loadingMore ? (
+          <>
+          {!photo && !stripInList && p.posts.length > 0 ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
+          {p.loadingMore ? (
             <Spinner size="small" style={s.more} />
           ) : p.loadMoreFailed ? (
             // 다음 쪽 실패를 말없이 끝내면 글이 더 없는 것처럼 보였음(게시판과 같은 처리, 55회차)
             <Text style={[t.sub, s.moreRetry]} onPress={p.onRetryMore} accessibilityRole="button">
               더 불러오지 못했어요. 눌러서 다시 시도
             </Text>
-          ) : null
+          ) : null}
+          </>
         }
         contentContainerStyle={s.list}
         showsVerticalScrollIndicator={false}

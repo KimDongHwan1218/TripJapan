@@ -8,6 +8,7 @@ import Text from "@/components/ui/Text";
 import { TabiLogo } from "@/components/Header/TabHeader";
 import { colors } from "@/styles/colors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { spacing } from "@/styles/spacing";
 import { chipSize, corner, float as floatShadow, iconSize, motion, rhythm, social, text, ui } from "@/styles/foundation";
 
 // 타비 "토스형" 공용 부품 — 규칙은 docs/toss-design-analysis.md §3.
@@ -521,7 +522,7 @@ const s = StyleSheet.create({
   // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 hitSlop 4로 40 유지
   chip: { borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
-  chipCaret: { flexDirection: "row", alignItems: "center", gap: 2, paddingRight: 10 },
+  chipCaret: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, paddingRight: chipSize.s.paddingHorizontal }, // 꺾쇠 쪽은 좁게(m이어도 s 좌우 10)
   cta: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: kit.bg },
   seg: { flexDirection: "row", height: 44, padding: 4, borderRadius: corner.control, backgroundColor: kit.weak, marginHorizontal: kit.gutter },
   segThumb: { position: "absolute", top: 4, left: 4, bottom: 4, borderRadius: corner.small, backgroundColor: kit.card },

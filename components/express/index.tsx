@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { PlaceAsset, Press, Tip } from "@/components/kit";
 import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
-import { corner, express, fine, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { artSize, badge as badgeSize, corner, express, fine, iconSize, tabular, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
@@ -73,16 +73,16 @@ export function PhotoTile({ uri, category, title, sub, rating, badge, onPress }:
   const [broken, setBroken] = useState(false);
   const line = [rating, sub].filter(Boolean);
   return (
-    <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 6 }} scaleTo={0.97} accessibilityLabel={title}>
+    <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={s.tile} scaleTo={0.97} accessibilityLabel={title}>
       <View style={s.tileImg}>
-        {photoUrl(uri) && !broken ? <Image source={imgSrc(photoUrl(uri)!)} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={48} />}
+        {photoUrl(uri) && !broken ? <Image source={imgSrc(photoUrl(uri)!)} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={artSize.grid} />}
         {badge ? (
           <View style={s.tileBadge}>
             <Text style={s.tileBadgeText}>{badge}</Text>
           </View>
         ) : null}
       </View>
-      <View style={{ gap: 2 }}>
+      <View style={s.tileText}>
         <Text style={[text.t6, { fontWeight: text.t1.fontWeight, color: ui.ink }]} numberOfLines={2}>{title}</Text>
         {line.length ? (
           <Text style={[text.t7, tabular]} numberOfLines={1}>
@@ -263,8 +263,10 @@ const s = StyleSheet.create({
   lockedVeil: { backgroundColor: "rgba(244,244,245,0.55)" },
   tipAt: { position: "absolute", zIndex: 2, alignItems: "center", width: 200 },
   // 사진 왼쪽 위 딱지 — 흰 면 + 빨강 글자(사진 위라 대비를 위해 흰 면). 11은 딱지 전용(DESIGN.md)
-  tileBadge: { position: "absolute", top: 6, left: 6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.surface },
+  tileBadge: { position: "absolute", top: badgeSize.inset, left: badgeSize.inset, paddingHorizontal: badgeSize.paddingHorizontal, paddingVertical: badgeSize.paddingVertical, borderRadius: corner.full, backgroundColor: colors.surface },
   tileBadgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
+  tile: { gap: express.tile.gap },
+  tileText: { gap: spacing.xxs },
   tileImg: { width: express.tile.w, height: express.tile.h, borderRadius: corner.control, overflow: "hidden", backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", gap: express.gap, paddingHorizontal: ui.gutter },
   byline: { flexDirection: "row", alignItems: "center", gap: 6 },

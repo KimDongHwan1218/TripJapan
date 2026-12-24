@@ -58,8 +58,11 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
 
   useEffect(() => {
     if (!step || shown.current === index) return;
+    // 멀리 건너뛰면(점으로 0 → 12) 애니메이션 없이 바로 — 사진은 목표 칸 앞뒤(NEAR)만 그려서, 미끄러지며 지나가는
+    // 3~9번 카드가 회색 빈 칸으로 보였음(12-24 38개 합친 뒤 리뷰 7). 가까운 칸은 예전처럼 미끄러지게
+    const far = Math.abs(index - shown.current) > NEAR;
     shown.current = index;
-    jump(index, true);
+    jump(index, !far);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, step]);
 

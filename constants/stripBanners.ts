@@ -21,7 +21,7 @@ export type StripBannerItem = {
   kind: StripBannerKind;
   title: string;
   subtitle?: string;
-  image?: ImageSourcePropType; // 오른쪽 작은 사진(도시 사진 등)
+  image?: ImageSourcePropType; // 왼쪽 작은 사진(도시 사진 등)
   icon?: keyof typeof Ionicons.glyphMap; // 사진이 없을 때 글리프
   tone?: ToneKey; // 띠 바탕·아이콘 색(styles/tones) — 없으면 회색 면
   // 광고가 무엇을 파는지 — 핫페퍼 사진 옆 음식점 광고 금지 규칙(filterStripBanners)에 씀

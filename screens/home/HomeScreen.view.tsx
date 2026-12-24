@@ -14,20 +14,18 @@ import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange, scheduleTime } from "./homeShared";
 import { useLatestTalk, useTaviPick } from "./components/sections/shared";
-import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
+import { PhotoStrip } from "@/components/express";
 import { photoUrl } from "@/utils/photoUrl";
 import { hasJapanese } from "@/utils/korean";
-import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
-import YoutuberPickRow from "./components/sections/YoutuberPickRow";
-import { formatRating, placeBadgeLabels } from "@/utils/format";
+import YoutuberPickRow, { PlaceTileRow } from "./components/sections/YoutuberPickRow";
 import { StripBannerSlot } from "@/components/StripBanner";
 
 // 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17) + 주인공 구역 시안 v2 A안(2026-12-23 사용자 메모로 채택).
-// 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳 → 유튜버 PICK).
+// 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (회색 띠, Section chapter) 표현 층(여행자 사진 → 가볼 곳 → 유튜버 PICK).
 // - 여행 단계(없음/떠나기 전/여행 중/끝남)에 따라 바뀌는 건 강조 카드 한 칸뿐 — 예전엔 단계마다 제목·카드·버튼이 따로 바뀌어
 //   화면 뼈대가 흔들렸음. 단계 판정은 domain/tripPhase 그대로.
 // - "어디로 떠나볼까요?" 같은 인사·설명 문구는 뺌 — 카드의 숫자(D-12)와 버튼이 할 말을 대신함.
-// - 간격은 세 층만: 2~4(한 덩어리 안) / 8~16(제목–내용, 카드 안) / 32·56(구역 사이, rhythm).
+// - 간격은 세 층만: 2~4(한 덩어리 안) / 8~16(제목–내용, 카드 안) / 24(구역 사이, rhythm.block)·회색 띠(성격이 바뀌는 곳, Section chapter).
 
 function hhmm(time?: string | null) {
   if (!time || time.startsWith("00:00")) return "";
@@ -93,22 +91,7 @@ export default function HomeScreenView(p: HomeProps) {
   const eats = tiles.filter((pl) => pl.category === "restaurant" || pl.category === "cafe");
   const sees = tiles.filter((pl) => !(pl.category === "restaurant" || pl.category === "cafe"));
   const split = eats.length >= 3 && sees.length >= 3;
-  const tileRow = (list: typeof tiles) => (
-    <PhotoTileRow>
-      {list.slice(0, 8).map((pl) => (
-        <PhotoTile
-          key={pl.id}
-          uri={pl.thumbnail_url}
-          category={pl.category}
-          title={pl.name_ko || pl.name}
-          rating={formatRating(pl.avg_rating, pl.review_count)}
-          badge={placeBadgeLabels(pl.badges)[0]}
-          sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
-          onPress={() => openPlace(pl)}
-        />
-      ))}
-    </PhotoTileRow>
-  );
+  const tileRow = (list: typeof tiles) => <PlaceTileRow places={list.slice(0, 8)} meta onPressPlace={openPlace} />;
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
   const phase = p.tripPhase?.status ?? null;
@@ -298,13 +281,13 @@ export default function HomeScreenView(p: HomeProps) {
           </FadeUp>
         ) : null}
 
-        {/* 유튜버 PICK — 맨 아래라 늦게 떠도 위가 밀리지 않음. 위에 줄이 하나도 없을 때만 chapter(56) 간격 */}
+        {/* 유튜버 PICK — 맨 아래라 늦게 떠도 위가 밀리지 않음. 위에 줄이 하나도 없을 때만 chapter(회색 띠) */}
         <FadeUp index={5}>
           <YoutuberPickRow
             places={p.youtuberPicks}
             loading={p.youtuberPicksLoading}
             space={photos.length || trip || (!p.tripLoading && !p.tripLoadFailed) ? "block" : "chapter"}
-            onPressPlace={p.onPressPlace}
+            onPressPlace={openPlace}
           />
         </FadeUp>
       </ScrollView>
