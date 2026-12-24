@@ -130,8 +130,14 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 }
 
 
+// 구역 묶음 사이 회색 띠(8, 화면 끝까지) — 국내 앱(배민·여기어때)식 구역 끊기. 빈 공간 56보다 덜 휑하고 경계가 분명함.
+// 화면당 1~2번, 성격이 바뀌는 곳만. 보통은 Section space="chapter"로 쓰고 직접 놓을 땐 좌우 여백 없는 곳에.
+export function SectionBand({ style }: { style?: StyleProp<ViewStyle> }) {
+  return <View style={[s.band, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
+}
+
 // 구역 하나 = 제목(선택) + 내용. 세로 간격은 foundation rhythm 세 칸만 쓴다(화면에서 margin 숫자를 쓰지 않게).
-// space: 위 구역과의 거리 — block(기본, 32) / chapter(성격이 바뀌는 큰 묶음, 56) / none(화면 첫 구역).
+// space: 위 구역과의 거리 — block(기본, 24) / chapter(성격이 바뀌는 큰 묶음 → 8 회색 띠 SectionBand) / none(화면 첫 구역).
 // onPress를 주면 제목이 곧 이동 버튼(제목 + ›, 두 겹 시스템의 LinkTitle 규칙) — "더 보기" 글자를 따로 두지 않는다.
 // 내용은 좌우 여백을 넣지 않는다(사진 줄은 화면 끝까지 가야 해서) — 제목만 gutter.
 // large: 표현 층(사진 줄·사진 표지) 구역 제목은 t3(20) — 예전 express LinkTitle과 같은 크기(홈 2026-12-02).
@@ -152,10 +158,11 @@ export function Section({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const top = space === "none" ? 0 : rhythm[space];
+  const top = space === "block" ? rhythm.block : 0;
   const titleType = large ? type.t3 : type.t4;
   return (
     <View style={[{ marginTop: top }, style]}>
+      {space === "chapter" ? <SectionBand /> : null}
       {title ? (
         <View style={s.sectionHead}>
           {onPress ? (
@@ -488,6 +495,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: kit.bg },
   pageBody: { gap: 12, paddingTop: 4 },
   card: { backgroundColor: kit.card, borderRadius: kit.radius, borderCurve: "continuous", overflow: "hidden", marginHorizontal: 12, paddingVertical: 8 },
+  band: { height: rhythm.band, backgroundColor: ui.tint, marginVertical: rhythm.bandGap },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: kit.gutter, marginBottom: rhythm.inner, minHeight: 32 },
   sectionTitle: { flexShrink: 1 },
   sectionLink: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 },

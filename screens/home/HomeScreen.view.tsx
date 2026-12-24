@@ -257,7 +257,7 @@ export default function HomeScreenView(p: HomeProps) {
           )}
         </FadeUp>
 
-        {/* 여기부터 표현 층(56) — 여행자 사진 → 가볼 곳 */}
+        {/* 여기부터 표현 층(8 회색 띠, Section chapter) — 여행자 사진 → 가볼 곳 */}
         {photos.length ? (
           <FadeUp index={3}>
             <Section space="chapter" large title="여행자들의 사진" onPress={p.onPressTaviTalk}>
