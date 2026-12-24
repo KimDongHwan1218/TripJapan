@@ -1,6 +1,6 @@
 // 15차 — 순수 함수(정렬 칩·숫자 표기·사진 주소·공용 사진 출처·날씨 보조) 경계값
 import { canSortByDistance, sortLabel, sortPlaces, NEAR_KM, PLACE_SORTS } from "@/domain/placeSort";
-import { formatCount, formatRating } from "@/utils/detailFormat";
+import { formatCount, formatScore as formatRating } from "@/utils/format";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { commonsCredit, withPlaceImage } from "@/utils/placeImage";
 import { isWetCode, isWetDay, summarizeTripWeather, weatherIconColor, WET_PROB, roundTemp, type DayWeather } from "@/domain/weather";
@@ -79,7 +79,7 @@ describe("geo 경계", () => {
   });
 });
 
-describe("detailFormat", () => {
+describe("format(옛 detailFormat)", () => {
   it("개수: 1만 미만은 쉼표, 이상은 '만'(소수 한 자리 내림, .0은 버림)", () => {
     expect(formatCount(0)).toBe("0");
     expect(formatCount(7)).toBe("7");
