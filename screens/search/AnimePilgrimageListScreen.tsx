@@ -16,14 +16,9 @@ import { useAnimeTitles } from "./hooks/useAnimeTitles";
 import { SearchField } from "@/components/mix/SearchField";
 import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
 import EmptyState from "@/components/ui/EmptyState";
+import { formatCount } from "@/utils/format";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
-
-// 국내 앱식 숫자 표기(1,234 · 1.2만) — TODO: dense-cards의 utils/format.ts formatCount와 합칠 것
-function formatCount(n: number) {
-  if (n < 10000) return n.toLocaleString("ko-KR");
-  return `${(Math.round(n / 1000) / 10).toString().replace(/\.0$/, "")}만`;
-}
 
 // 애니 성지 — 작품 줄 목록(와이어프레임 ⑰: 세로 포스터 + 이름 + 성지 수, 성지 많은 순). 예전엔 2열 표지 카드라 한 화면에 4편뿐이었음.
 // 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)

@@ -16,7 +16,8 @@ jest.mock("@expo/vector-icons", () => {
 });
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import MyPostsView from "@/screens/community/MyPostsScreen.view";
-import { FeedRow, formatCount } from "@/screens/community/CommunityScreen.view";
+import { FeedRow } from "@/screens/community/CommunityScreen.view";
+import { formatCount } from "@/utils/format";
 import type { Post } from "@/contexts/CommunityContext";
 
 const post = (id: number, over: Partial<Post> = {}): Post => ({
