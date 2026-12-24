@@ -2,6 +2,7 @@ import type { Trip, Schedule } from "@/contexts/TripContext";
 import { localDay, type TripPhase } from "@/domain/tripPhase";
 
 import type { TripCity } from "@/constants/cities";
+import type { Place } from "@/screens/search/hooks/usePlaces";
 
 export type HomeProps = {
   nickname: string;
@@ -35,6 +36,10 @@ export type HomeProps = {
   onPressEmergency: () => void; // 여행 중 작은 칸 → 긴급 연락처(오늘 스택 안)
   onPressTaviTalk: () => void;
   onPressTaviTalkPost: (postId: number) => void;
+  // 유튜버 PICK 가로 줄(youtuber_places) — 읽는 중·0개면 줄을 숨김
+  youtuberPicks: Place[];
+  youtuberPicksLoading: boolean;
+  onPressPlace: (place: Place) => void; // 장소 상세(둘러보기 스택의 DetailScreen)
 };
 
 export function fmtTripRange(trip: Trip) {

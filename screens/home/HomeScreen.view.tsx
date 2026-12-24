@@ -18,9 +18,10 @@ import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { photoUrl } from "@/utils/photoUrl";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import YoutuberPickRow from "./components/sections/YoutuberPickRow";
 
 // 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17) + 주인공 구역 시안 v2 A안(2026-12-23 사용자 메모로 채택).
-// 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳).
+// 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳 → 유튜버 PICK).
 // - 여행 단계(없음/떠나기 전/여행 중/끝남)에 따라 바뀌는 건 강조 카드 한 칸뿐 — 예전엔 단계마다 제목·카드·버튼이 따로 바뀌어
 //   화면 뼈대가 흔들렸음. 단계 판정은 domain/tripPhase 그대로.
 // - "어디로 떠나볼까요?" 같은 인사·설명 문구는 뺌 — 카드의 숫자(D-12)와 버튼이 할 말을 대신함.
@@ -274,6 +275,16 @@ export default function HomeScreenView(p: HomeProps) {
             </Section>
           </FadeUp>
         ) : null}
+
+        {/* 유튜버 PICK — 맨 아래라 늦게 떠도 위가 밀리지 않음. 위에 줄이 하나도 없을 때만 chapter(56) 간격 */}
+        <FadeUp index={5}>
+          <YoutuberPickRow
+            places={p.youtuberPicks}
+            loading={p.youtuberPicksLoading}
+            space={photos.length || trip || (!p.tripLoading && !p.tripLoadFailed) ? "block" : "chapter"}
+            onPressPlace={p.onPressPlace}
+          />
+        </FadeUp>
       </ScrollView>
     </View>
   );
