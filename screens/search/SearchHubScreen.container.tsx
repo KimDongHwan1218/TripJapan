@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { useIsFocused, useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { EXPLORE_CITIES } from "@/domain/exploreCity";
+import { distanceKm } from "@/domain/geo";
 import { useExploreCity } from "@/hooks/useExploreCity";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useTrip } from "@/contexts/TripContext";
@@ -30,12 +31,6 @@ const TILES: HubTile[] = [
 ];
 const LINK_KEYS = new Set(["anime", "facility", "conbini"]);
 
-function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const dx = (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180);
-  const dy = (a.lat - b.lat) * 111;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
 export default function SearchHubScreenContainer() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProps>();
@@ -46,7 +41,6 @@ export default function SearchHubScreenContainer() {
   const { city, tripCity, setCity } = useExploreCity();
   const focused = useIsFocused();
   const myCity = tripCity ?? undefined;
-  const meta = CITY_META[myCity ?? city];
   const cities = useMemo(
     () =>
       EXPLORE_CITIES.map((k) => ({
@@ -59,12 +53,25 @@ export default function SearchHubScreenContainer() {
   );
 
   // 저장한 곳: 내 도시 것 먼저(좌표 없는 것은 뒤). 여행이 없으면 저장한 순서 그대로
-  const favs = myCity
-    ? [...favorites].sort((a, b) => {
-        const d = (f: typeof a) => (f.latitude != null && f.longitude != null ? km({ lat: f.latitude, lng: f.longitude }, meta.center) : 1e9);
-        return d(a) - d(b);
-      })
-    : favorites;
+  // 카드를 넘길 때마다 다시 정렬하지 않게 useMemo(정렬 기준은 여행 도시라 넘긴 칸과 무관). 거리는 domain/geo 하나로
+  const favs = useMemo(() => {
+    if (!myCity) return favorites;
+    const { lat, lng } = CITY_META[myCity].center;
+    const center = { latitude: lat, longitude: lng };
+    const d = (f: (typeof favorites)[number]) =>
+      f.latitude != null && f.longitude != null ? distanceKm({ latitude: f.latitude, longitude: f.longitude }, center) : 1e9;
+    return [...favorites].sort((a, b) => d(a) - d(b));
+  }, [favorites, myCity]);
+
+  const onCityChange = useCallback((i: number) => setCity(EXPLORE_CITIES[i]), [setCity]);
+  const onCity = useCallback(
+    (k: string) => {
+      const c = k as TripCity;
+      setCity(c);
+      navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: CITY_META[c].label.ko, region: c });
+    },
+    [setCity, navigation]
+  );
 
   // 다른 탭에서 검색어를 들고 들어오면 허브를 거치지 않고 바로 검색 결과로
   useEffect(() => {
@@ -82,15 +89,11 @@ export default function SearchHubScreenContainer() {
       cities={cities}
       cityIndex={Math.max(0, EXPLORE_CITIES.indexOf(city))}
       active={focused}
-      onCityChange={(i) => setCity(EXPLORE_CITIES[i])}
+      onCityChange={onCityChange}
       tiles={TILES}
       favorites={favs}
       onSearch={() => navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true })}
-      onCity={(k) => {
-        const c = k as TripCity;
-        setCity(c);
-        navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: CITY_META[c].label.ko, region: c });
-      }}
+      onCity={onCity}
       onTile={(t) => {
         if (!LINK_KEYS.has(t.key)) return navigation.navigate("CategoryScreen", { categoryKey: t.key, categoryLabel: t.label, region: city });
         if (t.key === "anime") return navigation.navigate("AnimePilgrimageList");

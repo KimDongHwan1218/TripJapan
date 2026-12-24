@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image, ImageSourcePropType, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import { kit, Press, type } from "@/components/kit";
@@ -37,6 +37,10 @@ const BAR_BOTTOM = spacing.lg; // 사진 아래 끝에서 막대까지
 const HIT_PAD = spacing.md; // 막대 위아래 누름 여백(+hitSlop으로 44 이상)
 const HIT_SLOP = (44 - BAR - HIT_PAD * 2) / 2;
 const SCRIM_MAX = 0.55; // 아래 끝 어둡기 — 밝은 하늘·눈 사진(삿포로)에서도 흰 이름·점이 읽히게
+// 지금 칸 앞뒤 몇 장까지 사진·그라데이션을 그릴지. 예전엔 16장 전부(사진 디코딩 16장 + Svg 16개)를 그리고
+// 넘길 때마다 16장 모두 다시 그렸음(2026-12-24 코드 리뷰 4번) → 카드를 memo로 떼고 가까운 칸만 사진을 그림.
+// 먼 칸은 같은 크기의 빈 카드(배경색 + 이름)라 스크롤 길이·스냅 위치는 그대로.
+const NEAR = 2;
 
 export default function CityPager({ cities, index, onChange, onPress, active = true }: Props) {
   const [w, setW] = useState(0);
@@ -70,6 +74,11 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, step]);
 
+  // 카드에 넘기는 누름 함수는 하나로 고정(부모가 매 렌더 새 화살표를 줘도 카드 memo가 깨지지 않게)
+  const onPressRef = useRef(onPress);
+  onPressRef.current = onPress;
+  const pressCard = useCallback((key: string) => onPressRef.current(key), []);
+
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -94,23 +103,8 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
         scrollEventThrottle={32}
         contentContainerStyle={{ paddingLeft: kit.gutter, paddingRight: Math.max(kit.gutter, w - cardW - kit.gutter), gap: GAP }}
       >
-        {cities.map((c) => (
-          <Press key={c.key} onPress={() => onPress(c.key)} scaleTo={0.98} accessibilityLabel={`${c.name} 둘러보기`} outerStyle={{ width: cardW || undefined }} style={s.card}>
-            <Image source={c.image} style={s.fill} resizeMode="cover" />
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-              <Defs>
-                <LinearGradient id="cityScrim" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0.35" stopColor={colors.black} stopOpacity={0} />
-                  <Stop offset="1" stopColor={colors.black} stopOpacity={SCRIM_MAX} />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill="url(#cityScrim)" />
-            </Svg>
-            <View style={s.cardText}>
-              <Text style={[type.t1, s.onPhoto, s.cityName]} numberOfLines={1}>{c.name}</Text>
-              {c.sub ? <Text style={[type.t7, s.onPhoto, tabular]} numberOfLines={1}>{c.sub}</Text> : null}
-            </View>
-          </Press>
+        {cities.map((c, i) => (
+          <CityCard key={c.key} city={c} width={cardW} near={Math.abs(i - index) <= NEAR} onPress={pressCard} />
         ))}
       </ScrollView>
 
@@ -136,6 +130,35 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
     </View>
   );
 }
+
+type CardProps = { city: PagerCity; width: number; near: boolean; onPress: (key: string) => void };
+
+const CityCard = memo(function CityCard({ city: c, width, near, onPress }: CardProps) {
+  const press = useCallback(() => onPress(c.key), [onPress, c.key]);
+  const outerStyle = useMemo(() => ({ width: width || undefined }), [width]);
+  return (
+    <Press onPress={press} scaleTo={0.98} accessibilityLabel={`${c.name} 둘러보기`} outerStyle={outerStyle} style={s.card}>
+      {near ? (
+        <>
+          <Image source={c.image} style={s.fill} resizeMode="cover" />
+          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="cityScrim" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0.35" stopColor={colors.black} stopOpacity={0} />
+                <Stop offset="1" stopColor={colors.black} stopOpacity={SCRIM_MAX} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#cityScrim)" />
+          </Svg>
+        </>
+      ) : null}
+      <View style={s.cardText}>
+        <Text style={[type.t1, s.onPhoto, s.cityName]} numberOfLines={1}>{c.name}</Text>
+        {c.sub ? <Text style={[type.t7, s.onPhoto, tabular]} numberOfLines={1}>{c.sub}</Text> : null}
+      </View>
+    </Press>
+  );
+});
 
 const s = StyleSheet.create({
   card: { height: CARD_H, borderRadius: corner.card, overflow: "hidden", backgroundColor: ui.tint, justifyContent: "flex-end" },

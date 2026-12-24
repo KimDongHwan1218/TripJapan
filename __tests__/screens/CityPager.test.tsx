@@ -31,4 +31,19 @@ describe("CityPager", () => {
     fireEvent.press(screen.getByLabelText("오사카 둘러보기"));
     expect(onPress).toHaveBeenCalledWith("Osaka");
   });
+
+  it("사진은 지금 칸 앞뒤 2장까지만 그림(16장 한꺼번에 그리지 않게)", () => {
+    const many = (Object.keys(CITY_META) as (keyof typeof CITY_META)[]).slice(0, 8).map((k) => ({
+      key: k,
+      name: CITY_META[k].label.ko,
+      image: CITY_META[k].image,
+    }));
+    const { UNSAFE_getAllByType, rerender } = render(<CityPager cities={many} index={0} onChange={jest.fn()} onPress={jest.fn()} />);
+    const { Image } = require("react-native");
+    expect(UNSAFE_getAllByType(Image)).toHaveLength(3); // 0,1,2
+    rerender(<CityPager cities={many} index={4} onChange={jest.fn()} onPress={jest.fn()} />);
+    expect(UNSAFE_getAllByType(Image)).toHaveLength(5); // 2~6
+    // 먼 칸도 이름·누름은 그대로
+    expect(screen.getByLabelText(`${many[7].name} 둘러보기`)).toBeTruthy();
+  });
 });
