@@ -149,10 +149,13 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     update((prev) => prev.filter((f) => !set.has(f.id)));
   };
 
-  const isFavorite = useCallback(
-    (placeId: number) => favorites.some((f) => f.id === placeId),
-    [favorites]
-  );
+  // 행마다 여러 번 부르는데 예전엔 부를 때마다 목록 전체를 훑었음(성지 300곳 × 저장 100곳이면 한 번 그릴 때 수만 번 비교,
+  // 2026-12-24 코드 리뷰 8) → 키 집합을 한 번 만들어 O(1)로 확인
+  const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
+  const isFavorite = useCallback((placeId: number) => favoriteIds.has(placeId), [favoriteIds]);
+  // 하트·일괄 저장은 '지금 목록'을 ref로 읽음 — 예전엔 favorites가 의존성이라 하트 하나만 눌러도 모든 저장 버튼이 새 함수를 받았음
+  const favoritesRef = useRef(favorites);
+  favoritesRef.current = favorites;
 
   // 서버에 가는 중인 장소 id — 하트를 빨리 두 번 누르면 저장(POST)과 해제(DELETE)가 함께 나가, 해제가 먼저 닿으면
   // 화면은 '저장 안 함'인데 서버엔 저장된 채로 남았음(53회차 버그 찾기) → 가는 중이면 두 번째 누름은 무시
@@ -169,7 +172,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const toggleFavorite = useCallback(
     async (place: FavoritePlace) => {
       if (inFlight.current.has(place.id)) return;
-      const exists = favorites.some((f) => f.id === place.id);
+      const exists = favoritesRef.current.some((f) => f.id === place.id);
       if (exists) removeLocal([place.id]);
       else addLocal([place]);
 
@@ -199,7 +202,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favorites, user, accessToken, authFetch]
+    [user, accessToken, authFetch]
   );
 
   const syncBulk = useCallback(
@@ -223,26 +226,26 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const addFavorites = useCallback(
     async (places: FavoritePlace[]) => {
-      const known = new Set(favorites.map((f) => f.id));
+      const known = new Set(favoritesRef.current.map((f) => f.id));
       const added = places.filter((p) => !known.has(p.id));
       if (!added.length) return;
       addLocal(added);
       await syncBulk("bulk", added.map((p) => p.id), () => removeLocal(added.map((p) => p.id)));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favorites, syncBulk]
+    [syncBulk]
   );
 
   const removeFavorites = useCallback(
     async (placeIds: number[]) => {
       const ids = new Set(placeIds);
-      const removed = favorites.filter((f) => ids.has(f.id));
+      const removed = favoritesRef.current.filter((f) => ids.has(f.id));
       if (!removed.length) return;
       removeLocal(removed.map((f) => f.id));
       await syncBulk("bulk/remove", removed.map((f) => f.id), () => addLocal(removed));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favorites, syncBulk]
+    [syncBulk]
   );
 
   const value = useMemo(

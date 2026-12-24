@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 import { retryPendingPushUnregister, syncPushTokenSilently, unregisterPushToken } from "@/services/notifications";
@@ -57,7 +57,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // 뒤의 것이 "옛 세션 응답"으로 버려져 null → 멀쩡한데 "로그인이 만료됐어요"가 떴음(20회차 버그 찾기).
   // 진행 중인 갱신이 있으면 그 결과를 같이 씀
   const refreshing = useRef<Promise<string | null> | null>(null);
-  const refreshAccessToken = (): Promise<string | null> => {
+  // 함수들은 렌더마다 새로 만들지 않음 — 예전엔 value·refreshAccessToken이 렌더마다 새것이라 Auth가 바뀔 때마다
+  // Trip·Favorites Provider까지 새 value를 내 쓰는 화면이 전부 다시 그려졌음(2026-12-24 코드 리뷰 6).
+  // 최신 상태가 필요한 곳은 아래 ref로 읽음
+  const accessTokenRef = useRef<string | null>(null);
+  accessTokenRef.current = accessToken;
+  const refreshAccessToken = useCallback((): Promise<string | null> => {
     if (!refreshing.current) {
       const p: Promise<string | null> = refreshOnce().finally(() => {
         if (refreshing.current === p) refreshing.current = null; // 로그인·로그아웃으로 이미 비웠으면 새 것을 지우지 않음
@@ -65,7 +70,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       refreshing.current = p;
     }
     return refreshing.current;
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const refreshOnce = async (): Promise<string | null> => {
     try {
       const savedRefresh = await AsyncStorage.getItem("refreshToken");
@@ -152,7 +158,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   // 로그인
-  const login = async (data: AuthData) => {
+  const login = useCallback(async (data: AuthData) => {
     refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(data.user);
     setAccessToken(data.accessToken);
@@ -161,15 +167,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await AsyncStorage.setItem("user", JSON.stringify(data.user));
     await AsyncStorage.setItem("accessToken", data.accessToken);
     await AsyncStorage.setItem("refreshToken", data.refreshToken);
-  };
+  }, []);
 
   // 로그아웃
-  const logout = async () => {
+  const logout = useCallback(async () => {
     refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     // 로그아웃한 폰으로 알림이 계속 가지 않게 서버에서 이 폰 토큰을 먼저 지움(토큰이 있어야 지울 수 있음, #147)
     // 기다리지 않음 — 잠든 서버(30~60초) 때문에 로그아웃이 늦어지면 안 됨
     // 상태의 accessToken은 시작 때 갱신 실패로 불린 logout(첫 렌더 클로저)에선 null이라 서버에서 못 지웠음 → 저장된 값을 먼저 읽음
-    const savedAccess = (await AsyncStorage.getItem("accessToken")) ?? accessToken;
+    const savedAccess = (await AsyncStorage.getItem("accessToken")) ?? accessTokenRef.current;
     void unregisterPushToken(savedAccess);
     setUser(null);
     setAccessToken(null);
@@ -177,14 +183,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await AsyncStorage.removeItem("user");
     await AsyncStorage.removeItem("accessToken");
     await AsyncStorage.removeItem("refreshToken");
-  };
+  }, []);
 
 
   // 401이면 토큰을 한 번 갱신해 다시 보냄 — 규칙·과거 버그는 utils/authFetch.ts
   const authFetch = (url: string, init: RequestInit, auth: { token: string }) =>
     sharedAuthFetch(url, init, auth, refreshAccessToken);
 
-const deleteAccount = async () => {
+  const deleteAccount = useCallback(async () => {
     if (!user?.id || !accessToken) {
       throw new Error("로그인 정보를 찾지 못했어요.");
     }
@@ -195,10 +201,11 @@ const deleteAccount = async () => {
     if (!response.ok) throw new Error(`탈퇴 실패 (code: ${response.status})`);
 
     await logout();
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, accessToken, logout]);
 
   // 프로필 업데이트
-  const updateProfile = async (payload: UpdateProfilePayload) => {
+  const updateProfile = useCallback(async (payload: UpdateProfilePayload) => {
     // 토큰이 없으면 말없이 return해서, 프로필 편집은 성공으로 알고 화면을 닫았는데 바뀐 게 없었음
     // (2026-12-20 버그 찾기 14차) → 실패로 던져 화면이 알림을 띄우게
     if (!user || !accessToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
@@ -250,10 +257,16 @@ const deleteAccount = async () => {
 
     setUser(nextUser);
     await AsyncStorage.setItem("user", JSON.stringify(nextUser));
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, accessToken]);
+
+  const value = useMemo(
+    () => ({ user, accessToken, loading, login, logout, updateProfile, deleteAccount, refreshAccessToken }),
+    [user, accessToken, loading, login, logout, updateProfile, deleteAccount, refreshAccessToken]
+  );
 
   return (
-    <AuthContext.Provider value={{ user, accessToken, loading, login, logout, updateProfile, deleteAccount, refreshAccessToken }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

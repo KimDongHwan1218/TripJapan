@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useCallback, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useCallback, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -82,6 +82,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 토큰 갱신(AuthContext)이 끝나 토큰이 바뀌면 여행 목록·상세를 처음부터 한 번 더 받았음(2026-10-29)
   const tokenRef = useRef(accessToken);
   tokenRef.current = accessToken;
+  // 아래 동작 함수들은 useCallback(…, [])로 고정함 — 예전엔 value와 함수 12개가 렌더마다 새것이라, activeTrip만 읽는 화면까지
+  // 일정 한 칸 추가·순서 끌기·로딩 상태 변경 때마다 전부 다시 그려졌음(2026-12-24 코드 리뷰 6). 그래서 함수 안에서 쓰는
+  // 값은 전부 ref로 읽어야 함(토큰은 tokenRef, 갱신 함수는 refreshRef, 목록은 tripsRef·schedulesRef·activeTripRef)
+  const refreshRef = useRef(refreshAccessToken);
+  refreshRef.current = refreshAccessToken;
   const headers = () => (tokenRef.current ? { Authorization: `Bearer ${tokenRef.current}` } : undefined);
   // 쓰기 요청(일정 추가·수정·순서·삭제, 여행 삭제)이 401이면 토큰을 한 번 갱신해 다시 보냄 — 여행 만들기만 이렇게 하고
   // 나머지는 그냥 실패해서, 며칠 안 켠 앱을 열자마자(백그라운드 갱신이 잠든 서버 때문에 늦을 때) 일정을 고치면
@@ -94,7 +99,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       if (e?.response?.status !== 401) throw e;
       // 앱 시작 때 백그라운드 갱신이 먼저 끝나 refreshToken이 바뀌면 이 갱신은 null을 돌려줌(옛 세션 응답 무시 규칙) →
       // 그땐 이미 저장된 새 accessToken으로 다시 보냄. 안 그러면 로그인이 멀쩡한데 '만료'가 떴음(23회차 리뷰)
-      const newToken = (await refreshAccessToken()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
+      const newToken = (await refreshRef.current()) ?? (await AsyncStorage.getItem("accessToken").catch(() => null));
       if (!newToken || newToken === used) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
       return send({ Authorization: `Bearer ${newToken}` });
     }
@@ -286,12 +291,12 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 여행 만들기·복사 공용 — accessToken이 만료됐을 수 있음(장시간 미사용 등) — 401이면 한 번 갱신해서 재시도.
   // 갱신도 실패하면 "생성이 안 된다"고 조용히 묻히지 않도록 명확한 메시지로 던짐
   const postTripWithRefresh = (path: string, payload: object) => {
-    if (!accessToken) throw new Error("로그인이 필요해요.");
+    if (!tokenRef.current) throw new Error("로그인이 필요해요.");
     // 401이면 갱신해 한 번 더(withAuth — 시작 때 갱신과 겹쳐도 새 토큰으로). 갱신도 안 되면 명확한 메시지로 던짐
     return withAuth((h) => axios.post(`${API_BASE}${path}`, payload, { headers: h }));
   };
 
-  const createTrip = async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
+  const createTrip = useCallback(async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
     const res = await postTripWithRefresh("/trips", payload);
     // 서버가 { trip, trip_days } 반환
     const newTrip: Trip = res.data.trip;
@@ -308,9 +313,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     setSchedules([]);
     setActiveTripState({ status: "success", data: newTrip });
     return newTrip;
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const copyTrip = async (tripId: number, start_date: string): Promise<Trip> => {
+  const copyTrip = useCallback(async (tripId: number, start_date: string): Promise<Trip> => {
     const res = await postTripWithRefresh(`/trips/${tripId}/copy`, { start_date });
     const newTrip: Trip = res.data.trip;
     tripsEditSeq.current++;
@@ -318,9 +324,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     // 복사된 일정까지 받아야 해서 full로 다시 읽음
     await loadTripFull(newTrip.id);
     return newTrip;
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadTripFull]);
 
-  const addSchedule = (tripdayid: number, payload: any) => trackWrite(async () => {//trip은 activeTrip
+  const addSchedule = useCallback((tripdayid: number, payload: any) => trackWrite(async () => {//trip은 activeTrip
     try {
       const res = await withAuth((h) => axios.post(`${API_BASE}/schedules`, {
         trip_day_id: tripdayid,
@@ -332,9 +339,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       console.error("스케줄 추가 실패", e?.response?.data ?? e?.message);
       throw e;
     }
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
 
-  const updateSchedule = (scheduleid: number, payload: any) => trackWrite(async () => {
+  const updateSchedule = useCallback((scheduleid: number, payload: any) => trackWrite(async () => {
     try {
       const res = await withAuth((h) => axios.patch(`${API_BASE}/schedules/${scheduleid}`, payload, { headers: h }));
       // 서버는 { message, schedule }을 돌려줌 — res.data를 그대로 넣으면 일정 한 칸이 깨짐
@@ -346,7 +354,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       console.error("스케줄 수정 실패", e);
       throw e;
     }
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
 
   // 드래그한 순서 저장. 화면은 바로 바꾸고 서버에 저장, 실패하면 되돌림.
   // 예전엔 편집 화면 상태에만 있어서 일정 화면으로 돌아가면 시간순으로 초기화됨(2026-11-26 박현욱 제보)
@@ -356,7 +365,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 따로 update(Promise.all)라 두 요청의 update가 섞이거나 앞 요청이 나중에 처리돼, 화면은 마지막 순서인데 서버엔 앞 순서·뒤섞인
   // 순서가 남았음 — 다시 들어오면 순서가 바뀌어 있음(28차 버그 찾기)
   const reorderChain = useRef(new Map<number, Promise<unknown>>());
-  const reorderSchedules = (tripDayId: number, ids: number[]) => {
+  const reorderSchedules = useCallback((tripDayId: number, ids: number[]) => {
     const before = schedulesRef.current;
     const my = (reorderSeq.current.get(tripDayId) ?? 0) + 1;
     reorderSeq.current.set(tripDayId, my);
@@ -378,9 +387,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     });
     reorderChain.current.set(tripDayId, save);
     return save;
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const deleteTrip = async (tripId: number) => {
+  const deleteTrip = useCallback(async (tripId: number) => {
     await withAuth((h) => axios.delete(`${API_BASE}/trips/${tripId}`, { headers: h }));
 
     // 지운 여행이 보던 여행인지는 setState 전에 판단 — updater 안에서 정하면 늦게 실행돼 늘 false였고,
@@ -414,9 +424,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     if (next) {
       await loadTripFull(next.id);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadTripFull]);
 
-  const deleteSchedule = (scheduleid: number) => trackWrite(async () => {
+  const deleteSchedule = useCallback((scheduleid: number) => trackWrite(async () => {
     try {
       await withAuth((h) => axios.delete(`${API_BASE}/schedules/${scheduleid}`, { headers: h }));
       setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
@@ -431,7 +442,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       console.error("스케줄 삭제 실패", e);
       throw e; // 화면이 실패를 알 수 있게(삭제 실패 알림이 한 번도 안 떴음)
     }
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
 
   // 앱 시작(또는 로그인한 사용자 변경) 시: 저장해 둔 여행을 먼저 보여주고, 목록과 (저장된) 상세를 동시에 새로 받음
   useEffect(() => {
@@ -531,28 +543,49 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     }
   }, [accessToken]);
 
+  const value = useMemo(
+    () => ({
+      trips,
+      tripsState,
+      activeTrip,
+      activeTripState,
+      tripDays,
+      schedules,
+      createTrip,
+      copyTrip,
+      deleteTrip,
+      addSchedule,
+      updateSchedule,
+      deleteSchedule,
+      reorderSchedules,
+      loadTrips,
+      loadTripFull,
+      resyncIfFailed,
+      setActiveTripById,
+    }),
+    [
+      trips,
+      tripsState,
+      activeTrip,
+      activeTripState,
+      tripDays,
+      schedules,
+      createTrip,
+      copyTrip,
+      deleteTrip,
+      addSchedule,
+      updateSchedule,
+      deleteSchedule,
+      reorderSchedules,
+      loadTrips,
+      loadTripFull,
+      resyncIfFailed,
+      setActiveTripById,
+    ]
+  );
+
   return (
-    <TripContext.Provider
-      value={{
-        trips,
-        tripsState,
-        activeTrip,
-        activeTripState,
-        tripDays,
-        schedules,
-        createTrip,
-        copyTrip,
-        deleteTrip,
-        addSchedule,
-        updateSchedule,
-        deleteSchedule,
-        reorderSchedules,
-        loadTrips,
-        loadTripFull,
-        resyncIfFailed,
-        setActiveTripById,
-      }}
-    >
+    <TripContext.Provider value={value}>
       {children}
     </TripContext.Provider>
   );
