@@ -66,17 +66,30 @@ export function StampBadge({ city, count = 1, size = express.stamp.s, interactiv
 }
 
 // 가로로 넘기는 사진 카드(4:5) — 장소처럼 정보가 있는 사진. 사진이 없으면 카테고리 아이콘
-export function PhotoTile({ uri, category, title, sub, onPress }: { uri?: string | null; category?: string | null; title: string; sub?: string; onPress: () => void }) {
+// rating("★4.3 (128)")·badge("인기")는 데이터가 있을 때만 — 사용자 #284: 사진·이름만 있어 한눈에 고를 근거가 없었음
+export function PhotoTile({ uri, category, title, sub, rating, badge, onPress }: { uri?: string | null; category?: string | null; title: string; sub?: string; rating?: string | null; badge?: string; onPress: () => void }) {
   // 사진 주소가 깨졌으면(더미 dummy.image 등) 빈 회색 칸 대신 아이콘 — 홈 타비 PICK이 큰 회색 상자만 보였음(2026-11-26)
   const [broken, setBroken] = useState(false);
+  const line = [rating, sub].filter(Boolean);
   return (
-    <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 8 }} scaleTo={0.97} accessibilityLabel={title}>
+    <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 6 }} scaleTo={0.97} accessibilityLabel={title}>
       <View style={s.tileImg}>
-        {photoUrl(uri) && !broken ? <Image source={imgSrc(photoUrl(uri)!)} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
+        {photoUrl(uri) && !broken ? <Image source={imgSrc(photoUrl(uri)!)} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={48} />}
+        {badge ? (
+          <View style={s.tileBadge}>
+            <Text style={s.tileBadgeText}>{badge}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ gap: 2 }}>
         <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={2}>{title}</Text>
-        {sub ? <Text style={text.t7} numberOfLines={1}>{sub}</Text> : null}
+        {line.length ? (
+          <Text style={[text.t7, tabular]} numberOfLines={1}>
+            {rating ? <Text style={[text.t7, tabular, { fontWeight: "700", color: ui.ink }]}>{rating}</Text> : null}
+            {rating && sub ? " · " : ""}
+            {sub ?? ""}
+          </Text>
+        ) : null}
       </View>
     </Press>
   );
@@ -242,6 +255,9 @@ const s = StyleSheet.create({
   locked: { opacity: 0.45, filter: "grayscale(1)" },
   lockedVeil: { backgroundColor: "rgba(244,244,245,0.55)" },
   tipAt: { position: "absolute", zIndex: 2, alignItems: "center", width: 200 },
+  // 사진 왼쪽 위 딱지 — 흰 면 + 빨강 글자(사진 위라 대비를 위해 흰 면). 11은 딱지 전용(DESIGN.md)
+  tileBadge: { position: "absolute", top: 6, left: 6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.surface },
+  tileBadgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: ui.red },
   tileImg: { width: express.tile.w, height: express.tile.h, borderRadius: corner.control, overflow: "hidden", backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", gap: express.gap, paddingHorizontal: ui.gutter },
   byline: { flexDirection: "row", alignItems: "center", gap: 6 },

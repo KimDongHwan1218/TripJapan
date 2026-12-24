@@ -20,6 +20,8 @@ import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { HotpepperCredit } from "@/components/HotpepperCredit";
+import { formatCount, formatRating, placeBadgeLabels } from "@/utils/format";
+import { spacing } from "@/styles/spacing";
 import EmptyState from "@/components/ui/EmptyState";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
@@ -40,20 +42,36 @@ function reach(me: Me, p: Place) {
   const km = distanceKm(me, { latitude: p.latitude, longitude: p.longitude });
   return km > 300 ? null : formatKm(km);
 }
-// 메타 한 줄 "★4.5 · 리뷰 128 · 350m"(와이어프레임 ③, 2026-12-17) — 없는 값은 빼고, ★값만 진하게.
+// 메타 한 줄 "★4.5 (128) · 350m"(와이어프레임 ③, 2026-12-17 → 사용자 #284 배민·여기어때식 숫자 묶음) — 없는 값은 빼고, ★값만 진하게.
 // 종류 이름은 뺌 — 목록이 이미 한 종류(제목·칩 '관광')라 줄마다 '관광'이 또 붙었음(39회차 CI 50160088171)
-// 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음
+// 예전엔 목록 응답에 avg_rating이 없어 평판이 아예 안 보였음. 별점 없이 리뷰만 있으면 "리뷰 N"
+// 영업 중 여부는 목록 응답에 없어(서버 /places는 opening_hours를 안 내려줌) 쓰지 않음
 function Meta({ p, me }: { p: Place; me: Me }) {
   const n = p.review_count ?? 0;
-  const rest = [n > 0 ? `리뷰 ${n}` : null, reach(me, p)].filter(Boolean).join(" · ");
-  const star = p.avg_rating != null ? `★${p.avg_rating.toFixed(1)}` : null;
+  const star = formatRating(p.avg_rating, n);
+  const rest = [!star && n > 0 ? `리뷰 ${formatCount(n)}` : null, reach(me, p)].filter(Boolean).join(" · ");
   if (!star && !rest) return null;
   return (
     <Text style={[text.t7, tabular]} numberOfLines={1}>
-      {star ? <Text style={s.star}>{star}</Text> : null}
+      {star ? <Text style={[s.star, tabular]}>{star}</Text> : null}
       {star && rest ? " · " : ""}
       {rest}
     </Text>
+  );
+}
+
+// 딱지(유튜버 PICK·인기) — 서버 badges가 있을 때만. NEW는 목록 응답에 등록일이 없어 안 씀
+function Badges({ p }: { p: Place }) {
+  const labels = placeBadgeLabels(p.badges);
+  if (!labels.length) return null;
+  return (
+    <View style={s.badges}>
+      {labels.map((l) => (
+        <View key={l} style={s.badge}>
+          <Text style={s.badgeText}>{l}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -90,32 +108,27 @@ type Props = {
   onOpen: (p: Place) => void;
 };
 
-// 시트 목록 한 칸 — 사진이 있으면 사진이 주인공, 없으면 작은 줄. 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
+// 시트 목록 한 칸 — 이름은 2줄까지(1줄 말줄임은 긴 시설·호텔 이름이 잘림, 2026-11-26 마디아 영상)
 // memo: 지도를 끌 때마다(onRegionChangeComplete → region state) 화면이 다시 그려지는데, 예전엔 시트 카드 전부가
 // 같이 다시 그려져 저사양 폰에서 지도 끌기가 버벅였음(2026-12-02 코드 리뷰 검색 5번) → 장소·내 위치·onOpen이 같으면 건너뜀
-// 와이어프레임 ③(2026-12-17): 사진 150 → 8 → 이름 t5 한 줄(말줄임) + 저장 하트 → 4 → 메타 t7. 사진 없는 줄은 이름 2줄까지 그대로
+// 사용자 #284(2026-12-24): 사진 150 높이 카드는 한 화면에 1.5곳만 보여 "서양 미니멀 번역 앱" 같았음
+// → 배민·여기어때처럼 왼쪽 작은 정사각 사진 + 오른쪽 이름·숫자·딱지 한 줄 카드. 한 화면에 4~5곳.
+// 사진 없는 곳(13만 곳 대부분)은 회색 네모 자리표시 없이 글자만(같은 순서)
 const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
   const onPress = () => onOpen(p);
   const img = photoUrl(p.thumbnail_url); // 더미 주소(dummy.image)는 사진 없음 — 회색 큰 칸이 됐음
-  if (img) {
-    return (
-      <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
-        <Image source={imgSrc(img)} style={s.cardImg} resizeMode="cover" />
-        <View style={{ gap: 4 }}>
-          <View style={s.cardRow}>
-            <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{name}</Text>
-            {typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
-          </View>
-          <Meta p={p} me={me} />
-        </View>
-      </Press>
-    );
-  }
   return (
-    <Press onPress={onPress} style={s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
-      <Text style={text.t5} numberOfLines={2}>{name}</Text>
-      <Meta p={p} me={me} />
+    <Press onPress={onPress} style={img ? s.card : s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
+      {img ? <Image source={imgSrc(img)} style={s.cardImg} resizeMode="cover" /> : null}
+      <View style={s.cardBody}>
+        <View style={s.cardRow}>
+          <Text style={[text.t5, { flex: 1 }]} numberOfLines={2}>{name}</Text>
+          {img && typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
+        </View>
+        <Meta p={p} me={me} />
+        <Badges p={p} />
+      </View>
     </Press>
   );
 });
@@ -135,7 +148,7 @@ export default function CategoryScreenView(p: Props) {
   const key = useCallback((x: Place) => String(x.id), []);
   const { me, onOpen } = p;
   const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);
-  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: 12 }), [h]);
+  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: spacing.md }), [h]);
   const pts = useMemo(() => p.places.filter((x): x is Pt => x.latitude != null && x.longitude != null), [p.places]);
   const clusters = useMemo(() => clusterPoints(pts, p.region), [pts, p.region]);
   const sel = p.selected ? p.places.find((x) => key(x) === p.selected) ?? null : null;
@@ -244,11 +257,11 @@ export default function CategoryScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
-  top: { position: "absolute", top: 0, left: 0, right: 0, gap: 12 },
+  top: { position: "absolute", top: 0, left: 0, right: 0, gap: spacing.sm },
   // 검색을 펼쳤을 때도 SubTop과 같은 높이·색(제목 자리에 검색창만 들어옴)
   searchBar: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 16, backgroundColor: ui.page },
   search: { flex: 1 },
-  chips: { gap: 6, paddingHorizontal: 16 },
+  chips: { gap: spacing.xs, paddingHorizontal: spacing.lg },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
   plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
@@ -257,12 +270,18 @@ const s = StyleSheet.create({
   pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
   pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.red },
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
-  star: { color: ui.ink, fontWeight: text.t5.fontWeight },
-  // 와이어프레임 ③ 사진 150, 모서리 ~14 → 토큰 중 가까운 radius.md(12)
-  cardImg: { width: "100%", height: 150, borderRadius: radius.md, backgroundColor: ui.tint },
-  cardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  // 사진 없는 곳(13만 곳 대부분)은 회색 네모 자리표시 없이 글자만 — 이름 t5 → 4 → 메타 t7, 카드와 같은 순서
-  rowItem: { gap: 4, paddingVertical: 4 },
+  // 숫자(★4.3 (128))는 굵게 — 한눈에 비교하는 값이라(사용자 #284)
+  star: { color: ui.ink, fontWeight: "700" },
+  // 왼쪽 정사각 사진 — 예전 가로 꽉 찬 150 높이에서 줄임(사용자 #284). 모서리는 썸네일 규칙(corner.control)
+  card: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  cardImg: { width: 88, height: 88, borderRadius: corner.control, backgroundColor: ui.tint },
+  cardBody: { flex: 1, gap: spacing.xxs },
+  cardRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
+  rowItem: { paddingVertical: spacing.xxs },
+  badges: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xxs },
+  // 딱지는 11 허용(DESIGN.md '11은 배지·딱지만'), 연한 빨강 면 + 빨강 글자 — 채운 빨강은 버튼 강조라 피함(D2)
+  badge: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
+  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: ui.red },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
   previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },

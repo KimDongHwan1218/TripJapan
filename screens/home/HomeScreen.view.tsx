@@ -18,6 +18,7 @@ import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
 import { photoUrl } from "@/utils/photoUrl";
 import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
+import { formatRating, placeBadgeLabels } from "@/utils/format";
 
 // 홈(오늘) — 와이어프레임 v1 「① 오늘」(2026-12-17) + 주인공 구역 시안 v2 A안(2026-12-23 사용자 메모로 채택).
 // 위에서 아래로: 주인공 사진(도시 사진 위에 제목·D-day·할 일) → 첫날(오늘) 일정 → 작은 칸 2×2(여행 중엔 번역·긴급 연락처가 위) → (56) 표현 층(여행자 사진 → 가볼 곳).
@@ -82,7 +83,28 @@ export default function HomeScreenView(p: HomeProps) {
   const tiles = places
     .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
     .sort((a, b) => Number(!!photoUrl(b.thumbnail_url)) - Number(!!photoUrl(a.thumbnail_url))) // 더미 주소(dummy.image)는 사진 없음으로
-    .slice(0, 8);
+    .slice(0, 16);
+  // 먹을 곳(맛집·카페)과 볼 곳을 두 줄로(사용자 #284 — 한눈에 더 많이). 이미 받은 '전체' 목록을 나누기만 해서 새 요청 없음.
+  // 한쪽이 3곳 미만이면 나누지 않고 예전처럼 한 줄(빈약한 줄이 생기지 않게)
+  const eats = tiles.filter((pl) => pl.category === "restaurant" || pl.category === "cafe");
+  const sees = tiles.filter((pl) => !(pl.category === "restaurant" || pl.category === "cafe"));
+  const split = eats.length >= 3 && sees.length >= 3;
+  const tileRow = (list: typeof tiles) => (
+    <PhotoTileRow>
+      {list.slice(0, 8).map((pl) => (
+        <PhotoTile
+          key={pl.id}
+          uri={pl.thumbnail_url}
+          category={pl.category}
+          title={pl.name_ko || pl.name}
+          rating={formatRating(pl.avg_rating, pl.review_count)}
+          badge={placeBadgeLabels(pl.badges)[0]}
+          sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
+          onPress={() => openPlace(pl)}
+        />
+      ))}
+    </PhotoTileRow>
+  );
   const weather = getWeatherInfo(p.weatherCode);
   const trip = p.activeTrip;
   const phase = p.tripPhase?.status ?? null;
@@ -248,19 +270,13 @@ export default function HomeScreenView(p: HomeProps) {
         {trip ? (
           <FadeUp index={4}>
             <Section space={photos.length ? "block" : "chapter"} large title={`${cityLabel}에서 가볼 곳`} onPress={openMore}>
-              <PhotoTileRow>
-                {tiles.map((pl) => (
-                  <PhotoTile
-                    key={pl.id}
-                    uri={pl.thumbnail_url}
-                    category={pl.category}
-                    title={pl.name_ko || pl.name}
-                    sub={PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined}
-                    onPress={() => openPlace(pl)}
-                  />
-                ))}
-              </PhotoTileRow>
+              {tileRow(split ? sees : tiles)}
             </Section>
+            {split ? (
+              <Section large title={`${cityLabel}에서 먹을 곳`} onPress={openMore}>
+                {tileRow(eats)}
+              </Section>
+            ) : null}
           </FadeUp>
         ) : !p.tripLoading && !p.tripLoadFailed ? (
           // 여행이 없으면 가볼 곳 대신 도시 사진 — 누르면 그 도시로 여행 만들기
@@ -283,7 +299,8 @@ const s = StyleSheet.create({
   gutter: { paddingHorizontal: kit.gutter },
   // 주인공 사진: 정사각에 가까운 한 장(시안 v2 A). 글자는 아래쪽에 모아 사진 윗부분(건물·하늘)이 보이게
   heroOuter: { marginTop: spacing.sm },
-  hero: { aspectRatio: 1, borderRadius: corner.card, overflow: "hidden", justifyContent: "flex-end", backgroundColor: ui.tint },
+  // 정사각 → 5:4(사용자 #284 정보 밀도: 주인공 사진이 첫 화면 절반을 차지해 아래 칸이 밀렸음)
+  hero: { aspectRatio: 5 / 4, borderRadius: corner.card, overflow: "hidden", justifyContent: "flex-end", backgroundColor: ui.tint },
   // 폭·높이를 100%로 — absoluteFill만 주면 웹에서 사진이 원래 크기로 그려져 오른쪽·아래가 비었음(전후 사진)
   heroImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   heroScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrimHero },
@@ -297,7 +314,7 @@ const s = StyleSheet.create({
   },
   heroPillText: { flex: 1 },
   // 읽는 중 자리 — 주인공 사진과 같은 크기라 뜬 뒤에 아래가 밀리지 않음
-  focusSkeleton: { marginTop: spacing.sm, aspectRatio: 1, borderRadius: corner.card, backgroundColor: ui.tint },
+  focusSkeleton: { marginTop: spacing.sm, aspectRatio: 5 / 4, borderRadius: corner.card, backgroundColor: ui.tint },
   plans: { paddingHorizontal: kit.gutter, gap: spacing.md },
   plan: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   planTime: { width: 48 },

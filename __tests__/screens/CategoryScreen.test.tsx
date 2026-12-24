@@ -24,7 +24,7 @@ const viewBase = {
   loading: false,
   error: false,
   onRetry: jest.fn(),
-  me: null,
+  me: null as { latitude: number; longitude: number } | null,
   cat: "attraction",
   input: "",
   autoFocus: false,
@@ -67,6 +67,20 @@ describe("CategoryScreenView", () => {
     expect(screen.queryByText("이 지역엔 찾는 곳이 없어요")).toBeNull();
     fireEvent.press(screen.getByText("다시 시도"));
     expect(viewBase.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  // 사용자 #284 정보 밀도: 카드에 별점·리뷰 수·거리·딱지가 있는 값만 보임
+  test("카드 메타: ★별점 (리뷰 수) · 거리, 딱지는 배지가 있을 때만", () => {
+    const places = [
+      { id: 1, name: "a", name_ko: "가게", address: "", category: "restaurant", thumbnail_url: "", avg_rating: 4.25, review_count: 12345, latitude: 35.6827, longitude: 139.76, badges: ["YOUTUBER_PICK", "HOT"] },
+      { id: 2, name: "b", name_ko: "절", address: "", category: "attraction", thumbnail_url: "", avg_rating: null, review_count: 0, latitude: null, longitude: null },
+    ] as Place[];
+    renderView({ places, me: { latitude: 35.68, longitude: 139.76 } });
+    expect(screen.getByText(/★4\.3 \(1\.2만\)/)).toBeTruthy();
+    expect(screen.getByText(/· 300m/)).toBeTruthy();
+    expect(screen.getByText("유튜버 PICK")).toBeTruthy();
+    expect(screen.getByText("인기")).toBeTruthy();
+    expect(screen.getByText("절")).toBeTruthy();
   });
 
   test("받았는데 0곳이면 '이 지역엔 찾는 곳이 없어요'", () => {
