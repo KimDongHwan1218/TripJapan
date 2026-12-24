@@ -197,7 +197,7 @@ export default function CategoryScreenView(p: Props) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
           {CATS.map((c) => (
             <View key={c.key} style={s.chipBg}>
-              <Chip label={c.label} on={p.cat === c.key} onPress={() => p.onSelectCat(c.key)} />
+              <Chip size="s" label={c.label} on={p.cat === c.key} onPress={() => p.onSelectCat(c.key)} />
             </View>
           ))}
         </ScrollView>

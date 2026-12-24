@@ -68,6 +68,18 @@ export const iconSize = {
   xl: 32, // 사진 자리표시
 } as const;
 
+// 종류 격자 그림(3D 컬러 그림, constants/categoryArt) — 글리프가 아니라 그림이라 iconSize 네 단계와 따로.
+// 국내 앱 카테고리 격자는 그림 40~56 + 글자 12~13(docs/research/korean-app-feel.md 2절 '아이콘 크기')
+export const artSize = {
+  grid: 48, // 둘러보기 종류 칸 — 2026-12-24 회색 칸(64) 안 40 → 칸 없이 48(배민·NOL식 아이콘 격자)
+} as const;
+
+// 칩 높이 — m=기본(목록 위 필터), s=지도 위처럼 좁은 곳(당근 SEED small/medium 참고, korean-app-feel.md '칩 필터')
+export const chipSize = {
+  m: { height: 32, paddingHorizontal: 12 },
+  s: { height: 28, paddingHorizontal: 10 },
+} as const;
+
 // 모서리 규칙(design-system §05): 면이 작으면 작게. 사진 카드·시트=lg, 버튼·칸·썸네일=md, 작은 썸네일=sm, 칩·아바타=full
 export const corner = {
   card: radius.lg,

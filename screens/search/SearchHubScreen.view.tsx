@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
-import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
+import { artSize, corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
@@ -29,8 +29,7 @@ function rows<T>(items: T[]): (T | null)[][] {
   return out;
 }
 
-// 와이어프레임 v1 규격(값은 전부 토큰에서): 도시 사진 200(CityPager), 종류 칸 64, 저장한 곳 카드 120×90
-const TILE_H = 64;
+// 와이어프레임 v1 규격: 도시 사진 200(CityPager), 종류 그림 48(artSize.grid), 저장한 곳 카드 120×90
 const FAV_W = 120;
 const FAV_PHOTO_H = 90;
 
@@ -68,11 +67,10 @@ export default function SearchHubScreenView(p: Props) {
                   if (!c) return <View key={`empty-${ci}`} style={s.tileCell} />;
                   return (
                     <Press key={c.key} onPress={() => p.onTile(c)} outerStyle={s.tileCell} scaleTo={0.94} accessibilityLabel={c.label}>
-                      <View style={s.tileBox}>
-                        <Image source={categoryArt(c.key)} style={s.tileArt} resizeMode="contain" accessibilityIgnoresInvertColors />
-                      </View>
+                      {/* 회색 칸(높이 64) 없이 그림 48 + 글자 t7 — 칸이 있으면 버튼 판처럼 보여 국내 앱(배민·NOL) 아이콘 격자와 달랐음(2026-12-24 korean-app-feel.md) */}
+                      <Image source={categoryArt(c.key)} style={s.tileArt} resizeMode="contain" accessibilityIgnoresInvertColors />
                       {/* 4열이라 칸이 좁아 "코인락커·충전"(7자)이 잘릴 수 있음 → 한 줄 유지하고 글자만 조금 줄임 */}
-                      <Text style={[type.t6, s.tileLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.label}</Text>
+                      <Text style={[type.t7, s.tileLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.label}</Text>
                     </Press>
                   );
                 })}
@@ -131,13 +129,12 @@ const s = StyleSheet.create({
   num: { fontVariant: ["tabular-nums"] },
   tiles: { gap: spacing.md },
   tileRow: { flexDirection: "row", gap: spacing.sm },
-  tileCell: { flex: 1 },
-  tileBox: { height: TILE_H, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center" },
-  tileLabel: { color: ui.ink, textAlign: "center", marginTop: spacing.xs },
+  tileCell: { flex: 1, alignItems: "center" },
+  tileLabel: { alignSelf: "stretch", color: ui.ink, textAlign: "center", marginTop: spacing.xs },
   count: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, paddingVertical: spacing.xs, paddingLeft: spacing.sm },
   favRow: { gap: spacing.md, paddingHorizontal: kit.gutter }, // 제목과의 8은 Section이 넣음
   favPhoto: { width: FAV_W, height: FAV_PHOTO_H, borderRadius: corner.thumb, backgroundColor: ui.tint },
   favEmpty: { alignItems: "center", justifyContent: "center" },
-  tileArt: { width: 40, height: 40 },
+  tileArt: { width: artSize.grid, height: artSize.grid },
   favName: { color: ui.ink, marginTop: spacing.xs },
 });
