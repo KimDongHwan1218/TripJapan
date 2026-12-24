@@ -9,6 +9,22 @@
 
 
 
+## 12-24 밤 — 한꺼번에 합친 38개 브랜치 리뷰 (2026-12-24 오토파일럿 하위 작업)
+
+범위: `git diff 5824eaa~1..1cd32cb -- '*.ts' '*.tsx'`(22:34 회차에 승인 38건 합친 것). 결재 전 제안만 — 코드 안 바꿈. tsc 통과 확인.
+빼고 본 것: formatCount 네 벌(utils/format·detailFormat·CommunityScreen.view·AnimePilgrimageList — 다른 브랜치가 합치는 중), CategoryScreen 시트 장소 카드 모양(다른 브랜치가 고치는 중).
+순서는 중요한 것부터. [버그]=눈에 보이는 잘못, [성능]·[정리]=동작은 맞음. "작다"=파일 1~2개로 끝남.
+
+1. **[버그] 홈 유튜버 PICK 줄과 가볼 곳·먹을 곳 줄에 같은 장소가 두 번** — `screens/home/HomeScreen.view.tsx:85`(tiles). 가볼 곳은 `useTaviPick → usePlaces`인데 usePlaces 첫 쪽이 `[...apiPlaces, ...youtuberPlaces]`(screens/search/hooks/usePlaces.ts:135)로 youtuber_places를 이미 섞고, photoFirst가 사진 있는 유튜버 장소를 앞으로 올림 → home-youtuber-row가 아래에 같은 장소를 또 그림(같은 도시 40km·같은 사진 우선 정렬이라 겹칠 확률 큼). 제안: tiles에서 `pl.source !== "youtuber"`로 거르거나(유튜버 PICK 줄이 있을 때만), youtuberPicks id 집합을 빼기. 영향: 중간, 작다(1파일).
+2. **[버그] 니루톡 목록에서 '만료될 사진 빈 칸' 처리가 빠짐 + PostRow가 죽은 코드** — talk-dense가 FeedRow를 PostRow 대신 직접 그리게 바꿨는데(`screens/community/CommunityScreen.view.tsx:100` `{img ? <Image …/> : null}`), talk-photo-expiry는 같은 처리(`"" → 회색 칸`, `isDrawableUri` 검사)를 PostRow(`components/express/index.tsx:228-239`)에 넣음 → 합친 뒤 PostRow는 아무 데서도 안 쓰고, FeedRow는 저장본의 `""` 사진이면 썸네일 칸이 통째로 사라졌다가 새 목록이 오면 생겨 줄 글자 폭이 바뀜(깜빡임). 제안: FeedRow 100줄을 `img === "" ? <View style={s.thumb}/> : isDrawableUri(img) ? <Image …/> : null`로, PostRow·`rowThumb`·`rowTitle` 등 쓰지 않는 스타일 삭제. 같이: FeedRow의 `onPressAuthor`는 받기만 하고 안 씀(73줄) → CommunityScreen.view Props 43줄·196줄, container 89줄까지 지우거나 닉네임 누름으로 다시 연결(사용자 결정). 영향: 중간, 작다(2파일).
+3. **[성능] 띠배너 자동 넘김이 안 보이는 탭에서도 계속 돔** — `components/StripBanner/index.tsx:42-53`. 정리(clearInterval)는 있지만 탭 화면은 떠나도 언마운트되지 않음 → 홈·둘러보기·니루톡 세 자리가 앱을 쓰는 내내 4초마다 setState + scrollToOffset(앱이 백그라운드여도 JS 타이머가 도는 동안). 제안: StripBannerSlot에서 `useIsFocused()`(+ `AppState === "active"`)를 `paused`로 넘기고 paused면 setInterval을 만들지 않기. 영향: 중간(배터리·재렌더), 작다(1파일).
+4. **[버그] 띠배너 항목이 바뀌어도 쪽 번호가 그대로** — 같은 파일 36·45줄. 앱 상수(예: 5장)로 먼저 그린 뒤 서버 응답(예: 2장)이 오면 index가 3에 남아 "4/2"가 보이고 목록은 내용 밖 위치로 스크롤된 채. 또 `setIndex` 갱신 함수 안에서 `scrollToOffset`(부수 효과)을 불러 React가 갱신 함수를 두 번 부르는 개발 모드에서 두 번 스크롤. 제안: `items` id 묶음이 바뀌면 index 0 + `scrollToOffset(0)`(또는 StripBanner에 `key={ids}`), 다음 칸 계산은 ref로 하고 스크롤은 갱신 함수 밖에서. 영향: 작다, 작다(1파일).
+5. **[정리] 홈 장소 사진 줄이 두 벌 + 상세 이동도 두 벌** — `HomeScreen.view.tsx:94`(tileRow: 별점·딱지 있음)와 `screens/home/components/sections/YoutuberPickRow.tsx`(별점·딱지 없음)가 같은 PhotoTile 줄을 따로 그림. 이동도 view의 `useTaviPick.openPlace`와 container 91줄 `onPressPlace`(주석에 "같은 이동"이라고 적힘)가 같은 navigate. 제안: YoutuberPickRow를 tileRow처럼 rating·badge를 넘기는 공용 `PlaceTileRow`로 바꾸고, view에서 `onPressPlace={openPlace}`를 넘겨 HomeProps.onPressPlace·container 콜백 삭제. 영향: 작다, 작다(3파일이지만 각각 몇 줄).
+6. **[성능] 니루톡 띠배너가 목록 행 안에 붙어 다시 만들어짐** — `CommunityScreen.view.tsx:194-199`. renderItem이 매 렌더 새 화살표라 보이는 행이 전부 다시 그려지고, 글이 5개 미만일 때 '마지막 글 뒤'였던 띠가 더 보기로 글이 늘면 4번째 행으로 옮겨가며 언마운트·마운트(쪽 번호 1로 돌아감). 스크롤로 멀어지면 가상화로 내려갔다가 다시 마운트되는 것도 같음. 제안: renderItem을 useCallback으로 빼고, 띠 위치를 "글이 5개 이상일 때만 4번째 뒤"로 고정(적으면 ListFooterComponent). 영향: 작다, 작다(1파일).
+7. **[정리] CityPager 점으로 멀리 건너뛸 때 중간 카드가 빈 칸으로 지나감** — `screens/search/components/CityPager.tsx:107`. citypager-perf가 `near`를 목표 index(props) 기준으로만 계산해서, 점으로 0 → 12를 누르면 애니메이션으로 지나가는 3~9번 카드가 사진 없이 회색+이름으로 보임. 손으로 넘길 땐 onScroll이 index를 따라가서 괜찮음. 제안: 점 누름 이동은 `animated:false`로 바로 점프하거나, near를 "지금 보이는 칸(shown) 또는 목표 칸 근처"로. 영향: 작다, 작다(1파일).
+8. **[정리] 새 코드의 손 숫자(토큰 래칫)** — `components/express/index.tsx:76`(gap 6)·78(PlaceAsset 48)·266(tileBadge top/left/paddingHorizontal 6, paddingVertical 1), `components/kit/index.tsx:524`(chipCaret gap 2·paddingRight 10 — `chipSize[size].paddingHorizontal`로), `screens/search/AnimePilgrimageListScreen.tsx:191-195`(rank 22, poster 48×64, gap·padding 6). 제안: spacing.xs(6)·artSize.grid(48)처럼 있는 토큰으로, 딱지 규격(좌우 6·위아래 1·반경)은 CommunityScreen `label`·CategoryScreen `badge`·AnimeList `badge`와 같은 값이라 foundation에 `badge` 토큰 하나로. 영향: 작다, 작다.
+9. **[정리] 합친 뒤 틀린 주석** — `HomeScreen.view.tsx:26·30·299`의 "(56)"·"32·56"(section-band 뒤 chapter는 회색 띠, block 24), `styles/foundation.ts:130` stripBanner.art "오른쪽 사진"·`constants/stripBanners.ts:24` "오른쪽 작은 사진"(지금은 왼쪽). 제안: 주석만 고침. 영향: 작다.
+
 ## 국내 앱다움(#284) 브랜치 겹침 — 합치는 순서 (2026-12-24 오토파일럿 19:34 KST 회차)
 
 결재 전 메모만. 브랜치끼리 같은 파일을 고쳐서 승인 순서대로 합칠 때 맞출 곳.
