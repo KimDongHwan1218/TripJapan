@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { View, ScrollView, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { SubTop, kit, type as kitType } from "@/components/kit";
 import { layout, spacing, colors } from "@/styles";
+import { rhythm, tabular } from "@/styles/foundation";
+import Spinner from "@/components/ui/Spinner";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
 import { ENV } from "@/config/env";
@@ -59,32 +61,41 @@ export default function NoticeDetailScreen() {
         <Text style={[kitType.t2, styles.title]}>{notice.title}</Text>
         {date ? <Text style={styles.date}>{`${date[0]}년 ${date[1]}월 ${date[2]}일`}</Text> : null}
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
+          // ActivityIndicator 직접 쓰기 금지(DESIGN.md 공통 동작) → 앱 공통 Spinner
+          <View style={styles.loading}>
+            <Spinner onRetry={() => setAttempt((n) => n + 1)} />
+          </View>
         ) : failed ? (
           <EmptyState title="내용을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={() => setAttempt((n) => n + 1)} />
         ) : (
-          <Text style={styles.body}>{content}</Text>
+          // 공지 본문(점검 시간·주소 등)을 길게 눌러 복사할 수 있게
+          <Text style={styles.body} selectable>
+            {content}
+          </Text>
         )}
       </ScrollView>
     </View>
   );
 }
 
+// 손 숫자(8·24·48) → 토큰(값은 그대로)
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: kit.gutter,
-    paddingTop: 8,
-    paddingBottom: 48,
+    paddingTop: rhythm.inner,
+    paddingBottom: spacing.xxxl,
   },
   title: { color: colors.textPrimary }, // 크기는 kit t2
   date: {
     ...kitType.t7,
+    ...tabular,
     color: colors.textTertiary,
     marginTop: spacing.xs,
   },
+  loading: { marginTop: spacing.xl, alignItems: "center" },
   body: {
     ...kitType.t6,
     color: kit.text2,
-    marginTop: 24,
+    marginTop: spacing.xl,
   },
 });
