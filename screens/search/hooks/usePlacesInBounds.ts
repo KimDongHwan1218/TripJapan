@@ -34,11 +34,29 @@ const keyOf = (b: Bounds, category: string, query: string) =>
 const TTL_MS = 5 * 60 * 1000;
 const done = new Map<string, { at: number; places: Place[] }>();
 const running = new Map<string, Promise<Place[]>>();
+// 상한 — 예전엔 TTL을 읽을 때만 보고 지우지 않아서 '이 지역 다시 찾기'·검색어(멈출 때마다 새 키)·칩을 바꿀 때마다
+// 최대 150곳짜리 목록이 앱을 끌 때까지 쌓였음(code-review.md 둘러보기 1). useFacilities와 같은 방식으로 오래된 것부터 버림.
+// 홈 미리 받기 4개 키가 금방 밀려나지 않을 만큼 넉넉히
+export const PLACES_CACHE_MAX = 30;
+function remember(key: string, places: Place[]) {
+  done.delete(key);
+  done.set(key, { at: Date.now(), places });
+  while (done.size > PLACES_CACHE_MAX) done.delete(done.keys().next().value as string);
+}
+/** 테스트용 — 지금 캐시에 든 키 수 */
+export const placesCacheSize = () => done.size;
 
 function load(b: Bounds, category: string, query: string): Promise<Place[]> {
   const key = keyOf(b, category, query);
   const hit = done.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return Promise.resolve(hit.places);
+  if (hit && Date.now() - hit.at < TTL_MS) {
+    // 쓴 것은 뒤로 옮겨 자주 쓰는 키(미리 받은 첫 화면)가 먼저 밀려나지 않게
+    done.delete(key);
+    done.set(key, hit);
+    return Promise.resolve(hit.places);
+  }
+  // 지난 것은 꺼낼 때 지움(화면은 effect에서 이미 hit을 꺼내 받는 동안 보여 줌)
+  if (hit) done.delete(key);
   const r = running.get(key);
   if (r) return r;
   const p = new URLSearchParams({ limit: String(LIMIT), minLat: String(b.minLat), maxLat: String(b.maxLat), minLng: String(b.minLng), maxLng: String(b.maxLng) });
@@ -51,7 +69,7 @@ function load(b: Bounds, category: string, query: string): Promise<Place[]> {
     .then(([api, yt]: [Place[], Place[]]) => {
       // 유튜버 추천(사진 있음)을 앞에
       const places = [...yt.filter(inBox(b)), ...(Array.isArray(api) ? api.map(withPlaceImage) : [])];
-      if (places.length) done.set(key, { at: Date.now(), places });
+      if (places.length) remember(key, places);
       return places;
     })
     .finally(() => running.delete(key));
