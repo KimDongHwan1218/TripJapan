@@ -73,13 +73,23 @@ export function useHotpepperPhotos<T extends P>(places: T[]): (T & { photo_credi
     () =>
       places.map((p) => {
         const hp = p.hotpepper ?? (p.id != null && !photoUrl(p.thumbnail_url) ? known.get(String(p.id)) : null);
-        return hp
-          ? { ...p, thumbnail_url: hp.photo, photo_credit: { author: "ホットペッパー グルメ", license: "", pageUrl: hp.shopUrl || HOTPEPPER_SITE, text: HOTPEPPER_CREDIT } }
-          : p;
+        return hp ? withPhoto(p, hp) : p;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [places, tick]
   );
+}
+
+// 원래 장소 객체 → {붙인 사진, 합친 객체}. 예전엔 사진 응답(tick)마다 사진 붙은 장소를 전부 새 객체로 만들어
+// 목록 행이 memo여도 모두 다시 그렸음(더 보기로 60개씩 물을 때마다 반복, code-review 12-24 6번).
+// 같은 장소 객체 + 같은 사진이면 지난번 객체를 그대로 돌려준다. WeakMap이라 목록에서 빠진 장소는 저절로 비워짐.
+const merged = new WeakMap<object, { hp: HP; out: object }>();
+function withPhoto<T extends P>(p: T, hp: HP): T & { photo_credit?: PhotoCredit } {
+  const hit = merged.get(p);
+  if (hit && hit.hp === hp) return hit.out as T & { photo_credit?: PhotoCredit };
+  const out = { ...p, thumbnail_url: hp.photo, photo_credit: { author: "ホットペッパー グルメ", license: "", pageUrl: hp.shopUrl || HOTPEPPER_SITE, text: HOTPEPPER_CREDIT } };
+  merged.set(p, { hp, out });
+  return out;
 }
 
 // 사진 있는 곳 먼저(같은 그룹 안 순서는 그대로) — 2026-12-23 사용자: "목록은 사진 있는 곳 위주로".

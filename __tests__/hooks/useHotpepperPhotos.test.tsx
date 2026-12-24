@@ -54,3 +54,22 @@ it("실패하면 다음에 다시 묻지만, 다시 묻는 사이 다시 렌더�
   rerender({ p: list([5]) });
   expect(calls.length).toBe(2);
 });
+
+it("다른 장소 사진이 와도 이미 사진 붙은 장소는 같은 객체 그대로(memo 행이 다시 안 그려지게)", async () => {
+  const { useHotpepperPhotos } = require("@/hooks/useHotpepperPhotos");
+  const p = list([11, 12]);
+  const { rerender, result } = renderHook(({ p }: { p: ReturnType<typeof list> }) => useHotpepperPhotos(p), { initialProps: { p } });
+  await act(async () => {
+    pending[0](ok({ 11: { photo: "https://imgfp.hotp.jp/11.jpg", credit: "c" } }));
+  });
+  await waitFor(() => expect(result.current[0].thumbnail_url).toBe("https://imgfp.hotp.jp/11.jpg"));
+  const first = result.current[0];
+  // 더 보기: 같은 장소 객체 + 새 장소 → 새 장소 사진 응답(tick)
+  rerender({ p: [...p, ...list([13])] });
+  await act(async () => {
+    pending[1](ok({ 13: { photo: "https://imgfp.hotp.jp/13.jpg", credit: "c" } }));
+  });
+  await waitFor(() => expect(result.current[2].thumbnail_url).toBe("https://imgfp.hotp.jp/13.jpg"));
+  expect(result.current[0]).toBe(first);
+  expect(result.current[1]).toBe(p[1]); // 사진 없는 곳은 원래 객체
+});

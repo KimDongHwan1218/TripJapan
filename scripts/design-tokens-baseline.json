@@ -27,10 +27,8 @@
   "screens/search/AnimePilgrimageDetailScreen.tsx": 7,
   "screens/search/CategoryScreen.view.tsx": 3,
   "screens/search/components/ReviewCard.tsx": 16,
-  "screens/search/ConbiniScreen.tsx": 4,
   "screens/search/FacilityScreen.view.tsx": 3,
   "screens/settings/EmergencyContactsScreen.tsx": 5,
   "screens/settings/NoticeScreen.tsx": 3,
-  "screens/settings/ProfileEditScreen.view.tsx": 1,
   "screens/settings/SupportScreen.tsx": 1
 }
