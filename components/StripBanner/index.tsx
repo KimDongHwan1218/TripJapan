@@ -15,10 +15,12 @@ import {
   type StripBannerItem,
   type StripBannerPlacement,
 } from "@/constants/stripBanners";
+import { useCachedQuery } from "@/hooks/useCachedQuery";
+import { fetchStripBanners, pickStripBanners } from "@/services/stripBanners";
 
 // 띠배너 — 국내 앱(토스·배민·여기어때·마이리얼트립·NOL·당근)이 구역 사이에 두는 얇은 가로 배너(사용자 #284 "번역 앱 같다").
 // 왼쪽 사진(아이콘) | 제목·설명. 4초마다 다음 장, 손가락이 닿아 있는 동안은 멈추고, 끝에서 처음으로 돈다. 오른쪽 아래 "1/5".
-// 데이터는 constants/stripBanners(우리 콘텐츠), 정책은 docs/research/strip-banner.md
+// 데이터는 서버 /strip-banners(관리자 사이트) → 없으면 constants/stripBanners(우리 콘텐츠), 정책은 docs/research/strip-banner.md
 
 type Props = {
   items: StripBannerItem[];
@@ -116,9 +118,12 @@ function Slide({ item, width, onPress }: { item: StripBannerItem; width: number;
 // 화면 view마다 props를 늘리면 다른 작업(카드 밀도·홈 간격)과 같은 줄을 고쳐 충돌해서, 한 줄로 끼울 수 있게 여기서 navigation을 씀
 export function StripBannerSlot({ placement, style }: { placement: StripBannerPlacement; style?: React.ComponentProps<typeof View>["style"] }) {
   const navigation = useNavigation<any>();
+  // 관리자 사이트에서 넣은 띠(서버 strip_banners)를 받아 쓰고, 비었거나 실패·로딩 중이면 앱 상수(services/stripBanners)
+  // 핫페퍼 옆 음식점 광고 거르기는 서버 항목에도 똑같이 — 관리자가 실수로 넣어도 약관을 어기지 않게
+  const { data: remote } = useCachedQuery(`strip-banners::${placement}`, () => fetchStripBanners(placement));
   const items = useMemo(
-    () => filterStripBanners(stripBannersFor(placement), { nearHotpepper: HOTPEPPER_PLACEMENTS.has(placement) }),
-    [placement],
+    () => filterStripBanners(pickStripBanners(remote, stripBannersFor(placement)), { nearHotpepper: HOTPEPPER_PLACEMENTS.has(placement) }),
+    [placement, remote],
   );
   const onPressItem = useCallback(
     (it: StripBannerItem) => {
