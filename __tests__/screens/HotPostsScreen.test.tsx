@@ -80,3 +80,13 @@ test("다시 들어오면 캐시를 바로 보여 줌(로딩 없이)", async () 
   expect(screen.getByText("캐시 글")).toBeTruthy();
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 });
+
+test("개수는 formatCount 표기(1,234·1.2만), 순위는 숫자만", async () => {
+  fetchMock.mockReturnValue(json(200, [post(31, "많이 본 글", { likes_count: 1234, comments_count: 0, views: 12345 })]));
+  render(<HotPostsScreen />);
+  await screen.findByText("많이 본 글");
+  expect(screen.getByText("1,234")).toBeTruthy();
+  expect(screen.getByText("1.2만")).toBeTruthy();
+  expect(screen.getByText("1")).toBeTruthy();
+  expect(screen.getByLabelText("조회 12345회")).toBeTruthy();
+});

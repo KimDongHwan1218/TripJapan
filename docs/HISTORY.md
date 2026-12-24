@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, autopilot/hot-board-dense) 사용자 #284 실시간 인기글 화면 밀도 — 줄을 세 층(칩·날짜/제목/개수)+28 순위 상자+화살표 → 제목 + [게시판 라벨·날짜·♡·댓글·조회] 두 층(FeedRow와 같은 모양), 순위는 숫자만(1~3 빨강), 위아래 12→8·층 사이 8→2·구분선 hairline·좌우 16→20, 개수 formatCount(1,234·1.2만). 손 숫자 14→0(기준표에서 뺌). 지금 이 화면으로 가는 버튼이 앱에 없음(CommunityStack에 등록만) — 웹 확인 못 함. tsc·jest 538·design-lint 통과, 실기기 미확인
 - 2026-12-24: (오토파일럿 23:34 KST 회차) inbox: PC Claude #301 — design/web-density(둘러보기 5화면) 합쳐질 때까지 CategoryScreen·FacilityScreen·AnimePilgrimage*·InfoCard·facilityInfo 손대지 않기로. 하위 에이전트로 결재 8건: #404 숫자 표기 함수 하나로(format-one), #405 장소 시트 줄 카드(sheet-row-dense, format-one 위, web-density와 겹쳐 보류 권함), #406·#409·#412 테스트 13·14·15차(jest 476·490·495), #407 38개 합친 브랜치 리뷰 9건(review-merge38, 문서), #408 리뷰 고침 4건(review-fixes-38: 홈 유튜버 중복·니루톡 사진 자리·띠배너 멈춤·번호), #410 리뷰 정리 5~9(review-cleanup-38, #408 위), #411 니루톡 글 상세 밀도(post-detail-dense). tests-15는 detailFormat을 테스트해서 format-one과 같이 합치면 import 옮겨야 함.
 - 2026-12-24: (오토파일럿 하위 작업, autopilot/format-one) 숫자 표기 함수 4벌(utils/format·utils/detailFormat·니루톡 목록·애니 성지 목록)을 utils/format 하나로, detailFormat 삭제. 상세 별점 "4.5"는 formatScore(반올림 규칙이 formatRating과 달라 따로). 애니 성지 옛 함수는 1만 이상 반올림이었으나 성지 수가 1만에 못 닿아 화면 차이 없음. 테스트 추가, jest 440 통과, 실기기 미확인
 - 2026-12-24: (오토파일럿 하위 작업, review-fixes-38) code-review.md '38개 합친 뒤 리뷰' 4건 수정 — 홈 가볼 곳·먹을 곳 줄에서 유튜버 추천 빼기(아래 유튜버 PICK 줄과 중복), 니루톡 FeedRow 썸네일에 저장본 사진 자리("" → 회색 칸, path는 안 그림), 띠배너는 다른 탭·백그라운드에서 멈춤, 항목이 바뀌면 첫 장으로(번호 넘침·갱신 함수 안 스크롤 제거). 테스트 59 suites / 442 통과. 실기기 미확인.

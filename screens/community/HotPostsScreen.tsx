@@ -1,5 +1,5 @@
 import React from "react";
-import { SubTop, Press, kit, type } from "@/components/kit";
+import { SubTop, Press } from "@/components/kit";
 import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,6 +7,8 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { layout, colors, spacing, radius } from "@/styles";
+import { fine, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { formatCount } from "@/utils/format";
 import { useCachedQuery } from "@/hooks/useCachedQuery";
 import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
@@ -28,41 +30,40 @@ function formatDate(dateStr: string) {
   }
 }
 
+// 국내 앱다움(사용자 #284) 밀도 — 예전엔 줄 하나가 [게시판 칩·날짜] / 제목 / [하트·댓글·조회] 세 층 + 28 순위 상자 + 오른쪽 화살표라
+// 한 화면에 6줄 남짓. 니루톡 글 줄(FeedRow, talk-dense)처럼 제목 → [게시판 라벨 · 날짜 · 개수] 두 층, 순위는 상자 없이 숫자만(1~3 빨강,
+// 애니 성지 목록과 같은 방식), 개수는 formatCount(1,234·1.2만).
 function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPress: () => void }) {
   const isTop3 = rank <= 3;
+  const views = post.views ?? 0;
   return (
-    <Press style={styles.item} onPress={onPress} scaleTo={0.985} pressedBg={kit.press}>
-      {/* 순위 배지 */}
-      <View style={[styles.rankBadge, isTop3 && styles.rankBadgeTop]}>
-        <Text style={[styles.rankText, isTop3 && styles.rankTextTop]}>{rank}</Text>
-      </View>
+    <Press style={styles.item} onPress={onPress} scaleTo={0.99} pressedBg={ui.press}>
+      <Text style={[styles.rankText, isTop3 && styles.rankTextTop]}>{rank}</Text>
 
-      {/* 본문 */}
       <View style={styles.itemBody}>
-        <View style={styles.itemTopRow}>
-          {post.category ? (
-            <View style={styles.categoryChip}>
-              <Text style={styles.categoryChipText}>
-                {getCategoryLabel(post.category)}
-              </Text>
-            </View>
-          ) : null}
-          <Text style={styles.date}>{formatDate(post.created_at)}</Text>
-        </View>
-
-        <Text style={styles.title} numberOfLines={2}>{post.title}</Text>
+        <Text style={[text.t6, styles.title]} numberOfLines={2}>{post.title}</Text>
 
         <View style={styles.metaRow}>
-          <Ionicons name="heart" size={16} color={colors.primary} />
-          <Text style={styles.metaNum}>{post.likesCount}</Text>
-          <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.neutral500} />
-          <Text style={styles.metaNum}>{post.commentsCount}</Text>
-          <Ionicons name="eye-outline" size={16} color={colors.neutral500} />
-          <Text style={styles.metaNum}>{post.views ?? 0}</Text>
+          {post.category ? (
+            <View style={styles.categoryChip}>
+              <Text style={styles.categoryChipText}>{getCategoryLabel(post.category)}</Text>
+            </View>
+          ) : null}
+          <Text style={[text.t8, styles.date]}>{formatDate(post.created_at)}</Text>
+          <View style={styles.count} accessibilityLabel={`좋아요 ${post.likesCount}개`}>
+            <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
+            <Text style={[text.t8, tabular]}>{formatCount(post.likesCount)}</Text>
+          </View>
+          <View style={styles.count} accessibilityLabel={`댓글 ${post.commentsCount}개`}>
+            <Ionicons name="chatbubble-outline" size={iconSize.s} color={ui.sub} />
+            <Text style={[text.t8, tabular]}>{formatCount(post.commentsCount)}</Text>
+          </View>
+          <View style={styles.count} accessibilityLabel={`조회 ${views}회`}>
+            <Ionicons name="eye-outline" size={iconSize.s} color={ui.sub} />
+            <Text style={[text.t8, tabular]}>{formatCount(views)}</Text>
+          </View>
         </View>
       </View>
-
-      <Ionicons name="chevron-forward" size={16} color={colors.neutral300} />
     </Press>
   );
 }
@@ -83,7 +84,7 @@ export default function HotPostsScreen() {
       <SubTop title="실시간 인기글" background={colors.surface} />
 
       <View style={styles.banner}>
-        <Ionicons name="flame" size={20} color={colors.warning} />
+        <Ionicons name="flame" size={iconSize.s} color={colors.warning} />
         <Text style={styles.bannerText}>최근 7일 글을 좋아요 · 댓글 · 조회수로 매겼어요</Text>
       </View>
 
@@ -119,76 +120,51 @@ const styles = StyleSheet.create({
   loading: { alignItems: "center", marginTop: 80 },
   container: { ...layout.screen },
 
-  // 배너
+  // 배너 — 안내 한 줄이라 글자 t8, 좌우는 글 줄과 같은 gutter
   banner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: ui.gutter,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.neutral100,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
+    backgroundColor: ui.tint,
   },
-  bannerText: { fontSize: 12, color: colors.textTertiary, flex: 1 },
+  bannerText: { ...text.t8, flex: 1 },
 
   listContent: { paddingBottom: spacing.xl },
 
-  // 아이템
+  // 줄 — 위아래 12→8, 구분선 1→hairline(FeedRow와 같은 값)
   item: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: ui.gutter,
+    paddingVertical: spacing.sm,
     gap: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: ui.line,
+    backgroundColor: ui.page,
   },
 
-  rankBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.xs,
-    backgroundColor: colors.neutral100,
-    justifyContent: "center",
-    alignItems: "center",
-    flexShrink: 0,
-  },
-  rankBadgeTop: { backgroundColor: colors.primarySoft },
-  rankText: { fontSize: 14, fontWeight: "700", color: colors.textTertiary },
-  rankTextTop: { color: colors.primary },
+  // 순위 숫자 — 두 자리(30위)까지 폭 고정, 상자 없음
+  rankText: { ...text.t5, ...tabular, width: spacing.xl, textAlign: "center", color: ui.sub },
+  rankTextTop: { color: ui.red },
 
-  itemBody: { flex: 1, gap: 8 },
+  itemBody: { flex: 1, gap: spacing.xxs },
 
-  itemTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  categoryChip: {
-    backgroundColor: colors.neutral100,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
-  },
-  categoryChipText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
-
-  date: { ...type.t7, color: colors.neutral300 },
-
-  title: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.textPrimary,
-    lineHeight: 20,
-  },
+  title: { color: ui.ink, fontWeight: text.t5.fontWeight },
 
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
   },
-  metaNum: { fontSize: 12, fontWeight: "600", color: colors.textTertiary, marginRight: spacing.xs },
-
+  categoryChip: {
+    backgroundColor: ui.tint,
+    paddingHorizontal: spacing.xs + spacing.xxs,
+    paddingVertical: 1,
+    borderRadius: radius.xs,
+  },
+  categoryChipText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.body }, // FeedRow 게시판 라벨과 같은 11/700
+  date: { marginRight: spacing.xxs },
+  count: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
 });
