@@ -21,7 +21,8 @@
 - 나머지 19개(테스트 15~22차, 화면 밀도 브랜치들, dead-code-clean, ci-trip-alert)는 순서와 상관없이 깨끗하게 합쳐짐.
 - **master와 공통 조상이 없는 옛 브랜치 6개**: #127~#135 `autopilot/ia-base`(정보 구조 시안), #159 tokens-4screens, #160 font-scale-off, #173 ds-text-one, #179 icon-outline, #181 empty-state-one.
   12-03~04 무렵 기록 정리(히스토리 다시 쓰기) 전에 만든 것이라 그대로는 합칠 수 없음. 필요한 것만 골라 master 위에 새로 만들어야 함 → 사용자에게 닫을지 물어볼 것.
-- 서버 브랜치(#418·#423·#429·#445 테스트, #422·#425·#433·#439 장소 이름, #441 rank-compare, #446 입력 검사)는 다음 회차에 같은 방법으로 볼 것.
+- **서버 브랜치 10개를 한꺼번에 합쳐 봄**(origin/main 기준): 테스트 #418·#423·#429·#445, 입력 검사 #446, 장소 이름 #422·#425·#433·#439, #441 rank-compare → 충돌 없음, 합친 상태로 서버 테스트 306개 통과·실패 0, data/placeNamesKo.json 54,249개로 파싱됨. 한 번에 승인·배포해도 됨.
+  따로: #395 ranking-popularity는 `utils/rankPlaces.js`, #344 release-rest는 `routes/users.js`가 지금 main과 충돌 → 승인되면 그때 main 위로 다시 맞춤.
 
 ## 2026-12-24 의존성·자산 점검 (오토파일럿 하위 작업, origin/master)
 
