@@ -48,7 +48,7 @@ type Props = {
   onPlace: (placeId: number) => void;
 };
 
-// 둘러보기 첫 화면 — 와이어프레임 v1「② 둘러보기 허브(L1)」. 위에서부터 1 지역(2026-12-23 한 장 → 넘기는 카드) 2 종류 3 저장한 곳, 구역 사이는 rhythm.block(32)만.
+// 둘러보기 첫 화면 — 와이어프레임 v1「② 둘러보기 허브(L1)」. 위에서부터 1 지역(2026-12-23 한 장 → 넘기는 카드) 2 종류 3 저장한 곳, 구역 사이는 rhythm.block(24)만.
 export default function SearchHubScreenView(p: Props) {
   return (
     <View style={s.screen}>

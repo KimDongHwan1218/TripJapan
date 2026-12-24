@@ -10,7 +10,7 @@ import AddTripModal from "./components/AddTripModal";
 
 // 여행 기록 배치(와이어프레임 ⑭) — props만 받는다. 데이터·이동은 TripHistoryScreen.container.
 // 순위: 1 여행 중 카드(사진 머리 + 도시 t4 + 며칠째, 빨간 테두리 = 지금 위치) · 2 앞으로(D-숫자) · 3 다녀온 여행(줄 목록).
-// 여백: 도시↔날짜 4, 카드 안 12~16, 묶음 사이 32(rhythm.block). 빈 묶음은 라벨째 숨김("아직 다녀온 여행이 없어요" 같은 문장 안 씀).
+// 여백: 도시↔날짜 4, 카드 안 12~16, 묶음 사이 24(rhythm.block). 빈 묶음은 라벨째 숨김("아직 다녀온 여행이 없어요" 같은 문장 안 씀).
 
 export type HistoryItem = {
   key: string;

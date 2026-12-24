@@ -54,10 +54,15 @@ export const figure = {
 // 세로 리듬은 세 칸만(2026-11-26 리듬 점검: 화면마다 구역 간격이 12~36 손 숫자라 흐름이 끊김).
 // inner=구역 제목과 내용 사이, block=구역과 구역 사이, chapter=성격이 바뀌는 큰 묶음 사이(정보 층 → 표현 층 등).
 // 화면에서 구역 간격을 숫자로 쓰지 말고 kit Section을 쓴다.
+// 2026-12-24(korean-app-feel.md 4단계): 배민·여기어때처럼 구역 안은 촘촘하게 block 32→24,
+// 성격이 바뀌는 곳은 빈 공간 56 대신 8 높이 회색 띠(kit SectionBand, 위아래 bandGap) — Section space="chapter"가 띠를 그린다.
+// chapter 56은 목록 맨 아래 여유(FAB 가림 방지 등)에만 남음.
 export const rhythm = {
   inner: 8,
-  block: 32,
+  block: 24,
   chapter: 56,
+  band: 8, // 회색 띠 높이
+  bandGap: 20, // 띠 위아래 여백
 } as const;
 
 // 아이콘은 네 크기만. 기본은 -outline, 선택된 것만 채운 모양
