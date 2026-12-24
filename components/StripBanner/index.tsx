@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import Text from "@/components/ui/Text";
 import { kit, Press, type } from "@/components/kit";
-import { corner, iconSize, stripBanner, ui } from "@/styles/foundation";
+import { corner, fine, iconSize, stripBanner, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
@@ -158,12 +158,12 @@ const s = StyleSheet.create({
   },
   body: { flex: 1, gap: spacing.xxs, paddingRight: spacing.xxl }, // 긴 설명이 오른쪽 아래 쪽 번호 밑으로 들어가지 않게
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  title: { color: ui.ink, fontWeight: "600", flexShrink: 1 },
+  title: { color: ui.ink, fontWeight: type.t5.fontWeight, flexShrink: 1 },
   sub: { color: ui.body },
   art: { width: stripBanner.art, height: stripBanner.art, borderRadius: corner.thumb, backgroundColor: ui.page },
   iconBox: { alignItems: "center", justifyContent: "center" },
   // 광고 표시 — 우리 콘텐츠와 구분돼야 함(표시광고법). 작은 딱지라 11 허용(DESIGN.md: 배지·딱지만)
-  adLabel: { ...type.t8, fontSize: 11, lineHeight: 15, color: ui.sub, borderWidth: 1, borderColor: ui.lineStrong, borderRadius: corner.small, paddingHorizontal: spacing.xs },
+  adLabel: { ...type.t8, ...fine.note, color: ui.sub, borderWidth: 1, borderColor: ui.lineStrong, borderRadius: corner.small, paddingHorizontal: spacing.xs },
   counter: {
     position: "absolute",
     right: spacing.sm,
@@ -172,7 +172,7 @@ const s = StyleSheet.create({
     borderRadius: corner.full,
     backgroundColor: colors.scrim,
   },
-  counterText: { ...type.t8, fontSize: 11, lineHeight: 16, color: colors.surface, fontVariant: ["tabular-nums"] },
+  counterText: { ...type.t8, ...fine.note, color: colors.surface, fontVariant: ["tabular-nums"] },
 });
 
 export default StripBanner;
