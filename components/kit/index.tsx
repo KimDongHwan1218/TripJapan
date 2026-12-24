@@ -56,8 +56,8 @@ export function Press({
   scaleTo?: number;
   pressedBg?: string;
   accessibilityLabel?: string;
-  /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상) */
-  hitSlop?: number;
+  /** 보이는 크기는 작게 두고 누르는 범위만 넓힐 때(손가락 기준 44 이상). 옆 칸과 겹치지 않게 위아래만 넓힐 땐 객체로 */
+  hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number };
   /** maestro CI가 찾는 이름(글자가 매번 다른 목록 칸 등) — 화면엔 영향 없음 */
   testID?: string;
   /** 칩·탭처럼 '골라진' 상태가 있는 버튼 — 스크린리더가 "선택됨"을 읽음 */
@@ -358,7 +358,7 @@ export function BackButton({ onPress, floating = false, icon = "chevron-back", l
 // 지도·사진 위에 떠 있는 둥근 버튼(뒤로·공유·저장 등) — 흰 원 40 + float 그림자
 export function FloatButton({ icon, label, onPress, color = kit.text1 }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color?: string }) {
   return (
-    <Press onPress={onPress} style={s.float} accessibilityLabel={label} scaleTo={0.9}>
+    <Press onPress={onPress} style={s.float} accessibilityLabel={label} scaleTo={0.9} hitSlop={4}>
       <Ionicons name={icon} size={iconSize.m} color={color} />
     </Press>
   );
@@ -400,10 +400,13 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 // a11y: 보이는 글자가 짧을 때(Day 칩 "12.29") 스크린리더용 이름을 따로. 선택 상태는 selected로 알림(예전엔 안 알림)
 // size: m(기본 32) / s(28, 지도 위처럼 좁은 곳). s는 높이가 낮아진 만큼 hitSlop을 늘려 터치 영역은 그대로 둠
 // caret: 누르면 고르는 시트가 뜨는 칩(정렬 "추천순 ▾") — 글자 뒤 아래 화살표
+// 칩 누름 범위를 위아래 44로(m 32+6+6, s 28+8+8). 예전엔 4·6이라 40이었음(2026-12-24 접근성 점검).
+// 칩끼리 간격이 8이라 좌우는 4만 — 더 넓히면 옆 칩과 누름 범위가 겹침
+const CHIP_SLOP = { m: { top: 6, bottom: 6, left: 4, right: 4 }, s: { top: 8, bottom: 8, left: 4, right: 4 } } as const;
 export function Chip({ label, on, onPress, a11yLabel, size = "m", caret }: { label: string; on?: boolean; onPress: () => void; a11yLabel?: string; size?: "m" | "s"; caret?: boolean }) {
   const color = on ? colors.textInverse : kit.text1;
   return (
-    <Press onPress={onPress} style={[s.chip, chipSize[size], on && s.chipOn, caret && s.chipCaret]} hitSlop={size === "s" ? 6 : 4} selected={!!on} accessibilityLabel={a11yLabel}>
+    <Press onPress={onPress} style={[s.chip, chipSize[size], on && s.chipOn, caret && s.chipCaret]} hitSlop={CHIP_SLOP[size]} selected={!!on} accessibilityLabel={a11yLabel}>
       <Text style={[type.t7, { color, fontWeight: on ? "700" : "500" }]}>{label}</Text>
       {caret ? <Ionicons name="chevron-down" size={iconSize.s} color={color} /> : null}
     </Press>
@@ -473,10 +476,10 @@ export function Segment({ items, index, onChange }: { items: string[]; index: nu
   }, [x, index]);
   const cell = items.length ? w / items.length : 0;
   return (
-    <View style={s.seg} onLayout={(e) => setW(e.nativeEvent.layout.width - 8)}>
+    <View style={s.seg} onLayout={(e) => setW(e.nativeEvent.layout.width - 8)} accessibilityRole="tablist">
       {w > 0 && <Animated.View style={[s.segThumb, { width: cell, transform: [{ translateX: Animated.multiply(x, cell) }] }]} />}
       {items.map((t, i) => (
-        <Pressable key={t} style={s.segItem} onPress={() => onChange(i)}>
+        <Pressable key={t} style={s.segItem} onPress={() => onChange(i)} accessibilityRole="tab" accessibilityState={{ selected: i === index }}>
           <Text style={[type.t6, i === index ? { color: kit.text1, fontWeight: "700" } : { color: kit.text3 }]}>{t}</Text>
         </Pressable>
       ))}
@@ -518,7 +521,7 @@ const s = StyleSheet.create({
   tip: { height: 30, paddingHorizontal: 12, justifyContent: "center", borderRadius: corner.full, backgroundColor: ui.ink },
   tipTail: { width: 10, height: 10, marginTop: -6, backgroundColor: ui.ink, transform: [{ rotate: "45deg" }] },
   // 46회차(design-loop): 36·14·진한 테두리 → 와이어프레임 칩(높이 약 30, 좌우 12, 옅은 line)에 맞춰 32·12·line.
-  // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 hitSlop 4로 40 유지
+  // CI 사진에서 게시판·금액·문장 칩이 버튼만큼 커서 내용보다 먼저 보였음. 누르는 범위는 CHIP_SLOP으로 위아래 44
   chip: { borderRadius: corner.full, borderWidth: 1, borderColor: ui.line, justifyContent: "center" },
   chipOn: { backgroundColor: ui.ink, borderColor: ui.ink },
   chipCaret: { flexDirection: "row", alignItems: "center", gap: 2, paddingRight: 10 },

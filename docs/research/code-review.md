@@ -911,3 +911,34 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 
 덤(작음): `routes/places.js:390-429` `/places/facilities/kinds`는 종류 3개 × (전체 1 + 도시 16) = **51번 count 조회**를 하고 캐시는 5분이다. 서버가 깨어날 때마다 첫 코인락커 화면이 이걸 기다린다. 시설 데이터는 CSV 임포트 때만 바뀌므로 TTL을 6~24시간으로 늘리거나, `source=facility` 행의 `category, latitude, longitude`를 한 번만 받아 메모리에서 센다.
 문제없던 것: 일정 탭의 목록들(하루 일정·지난 여행·여행 기록)은 ScrollView + map인데, 하루 일정이 수십 개 안쪽이라 FlatList로 바꿀 필요가 없다(끌어 옮기기 목록은 전부 그려져 있어야 함). `/places/search`는 10개 상한이 있다. 인기글은 300개만 가볍게 읽은 뒤 상위만 다시 읽는다. 좋아요·신고는 중복을 확인한다. ToastContext value는 이미 메모돼 있다(12-02 #7 반영됨). Favorites 받기는 늦은 응답을 버린다(alive).
+
+## 2026-12-24 접근성 점검
+
+범위: 앱 전체 `.tsx`의 누름 요소(Pressable·TouchableOpacity·kit `Press`) 약 160개를 스크립트로 훑고(라벨·역할·hitSlop 유무), 걸린 곳만 코드를 읽었다. 탭바·헤더 뒤로·이미지·스위치·선택 상태도 봤다. 실기기 TalkBack으로는 확인하지 않았다.
+먼저 결론: **이미 대부분 잘 돼 있다.** kit `Press`가 `accessibilityRole="button"`·disabled/selected 상태를 기본으로 붙이고, `IconBtn`·`BackButton`·`FloatButton`·`SquareButton`·`SaveButton`·ui `IconButton`은 라벨이 필수이거나 기본값("뒤로")이 있다. 탭바는 `tabBarAccessibilityLabel`이 있고, 아이콘만 있는 버튼에 라벨이 빠진 곳은 찾지 못했다. RN `Image`는 기본이 접근 불가(장식)라 따로 숨길 필요가 없다. 남은 문제는 (1) `TouchableOpacity`·맨 `Pressable`에 역할이 없어 "버튼"이라고 안 읽히는 곳, (2) 44 미만 누름 범위 몇 곳, (3) 선택 상태(selected) 누락이었다.
+고친 것은 브랜치 `autopilot/a11y-labels-2` — **모두 화면은 바뀌지 않는다**(라벨·역할·상태·hitSlop만).
+
+| 화면·파일 | 문제 | 제안 | 고침 |
+|---|---|---|---|
+| kit `Segment`(공통) | 칸이 맨 Pressable — 역할·선택 상태 없음(어느 칸이 골라졌는지 안 읽힘) | `accessibilityRole="tab"` + `selected`, 바깥은 `tablist` | 고침 |
+| kit `Chip`(공통, 15곳) | 높이 32 + hitSlop 4 = 40, s는 28 + 6 = 40 — 44 미만 | 위아래만 넓힘(m 6, s 8), 좌우는 칩 간격 8이라 4 유지(겹침 방지). `Press`의 hitSlop이 객체도 받게 | 고침 |
+| kit `FloatButton`(공통, 지도·사진 위 뒤로·공유) | 원 40, hitSlop 없음 | hitSlop 4 → 48 | 고침 |
+| ui `Button`(공통) | 역할·상태 없음, 로딩 중인지 안 읽힘 | role button + `{disabled, busy}` | 고침 |
+| ui `ImageGrid`(리뷰·글 사진) | 3장 이상일 때 작은 두 칸만 라벨·역할 없음, "+N" 덮개 의미 없음 | "사진 N장째 크게 보기, M장 더 있음" + imagebutton | 고침 |
+| express `ExploreBlock`·`PhotoStrip`(홈·니루톡 사진 격자) | 라벨은 있으나 역할 없음 | imagebutton | 고침 |
+| 알림 설정 | `Switch` 이름이 옆 Text라 스위치만 잡히면 "켜짐"만 읽힘 | `accessibilityLabel={label}` | 고침 |
+| 즐겨찾기 | 도시 고르기 시트 줄에 선택 상태 없음(체크 아이콘만), 지도 카드 닫기 약 24×24, 시트 배경 닫기 역할 없음 | `selected`, hitSlop 10, role button | 고침 |
+| 장소 상세 | 며칠차 시트 배경 닫기 역할 없음 | role button | 고침 |
+| 리뷰 쓰기 | 사진 빼기 버튼 22×22, hitSlop 없음 | hitSlop 11 → 44 | 고침 |
+| 시간 고르기 시트(TimeSheet) | 배경 닫기에 라벨·역할 없음 | "닫기" + button | 고침 |
+| 여행후기 쓰기 | 여행 칩 역할·선택 상태 없음, "리뷰쓰기" 버튼이 어느 장소 것인지 모름 | role + `selected`, "{장소} 리뷰쓰기" | 고침 |
+| 이미지 번역 | 사진 찍기·앨범·번역하기 역할 없음, 번역하기 막힘·로딩 상태 없음 | role + `{disabled, busy}` | 고침 |
+| 일정 편집(검색 모드) | TouchableOpacity 13곳 역할 없음, 결과 줄 "추가"가 어느 장소인지 모름, 시간 버튼이 고른 시간을 안 읽음, 메뉴 배경 닫기 라벨 없음 | role 추가, "{장소} 일정에 추가"·`busy`, "시간 HH:MM, 바꾸기", "닫기" | 고침 |
+| 일정 편집(옛 view) | TouchableOpacity 4곳 역할 없음, 일정 추가 로딩 상태 없음 | role + `{disabled, busy}` | 고침 |
+| 일정 목록(SortableScheduleList) | "삭제"가 어느 일정인지 모름, 더보기 역할 없음 | "{일정} 삭제", role | 고침 |
+| 애니 성지 상세 | 상세 모드 하트 라벨이 상태와 상관없이 늘 "저장"(목록 모드는 "저장 취소"까지 맞음), TouchableOpacity 5곳 역할 없음, "출처 보기"·"교차검증 자료" 링크가 글자 크기만큼만 눌림(hitSlop 없음) | 하트 라벨을 목록과 같게, role(링크는 `link`), hitSlop 8 | 안 고침(다른 브랜치 작업 중) |
+| 둘러보기 카테고리 | 정렬 시트 줄에 선택 상태 없음(체크 아이콘만), 배경 닫기 역할 없음 | `selected`, role button | 안 고침(다른 브랜치 작업 중) |
+| 드래그 순서 바꾸기(공통) | 끌어 옮기기는 스크린리더로 못 함(손잡이 길게 누르기만) | `accessibilityActions`로 "위로/아래로 옮기기" 두 동작을 붙여 onReorder 호출 — 동작이 생기는 변경이라 결재 후 | 안 고침(제안) |
+| 지도 핀(카테고리·편의시설·일정) | 마커는 스크린리더로 고를 수 없음 — 같은 내용이 아래 목록에도 있어 막히진 않음 | 지금대로 두되, 지도만 있는 상태(시트 접힘)에서 목록으로 가는 버튼이 읽히는지 실기기 확인 | 확인 필요 |
+
+확인 방법: `__tests__/components/a11y.test.tsx`(Segment 역할·선택, Chip·FloatButton hitSlop, ui Button 상태, ImageGrid 라벨 — getByLabelText·getByRole). 다음에 할 만한 것: 실기기 TalkBack으로 홈 → 일정 편집 → 장소 상세 한 바퀴(읽는 순서·중복 읽기), 글자 크기 최대(시스템 설정)에서 잘리는 곳.

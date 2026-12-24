@@ -113,6 +113,7 @@ export default function TripEditScreenView({
                 style={styles.searchResultItem}
                 onPress={() => onSelectPlace(item)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 {item.thumbnail_url ? (
                   <Image source={imgSrc(item.thumbnail_url)} style={styles.resultThumb} />
@@ -179,7 +180,7 @@ export default function TripEditScreenView({
               </Text>
             </View>
             <View style={styles.selectedPlaceActions}>
-              <TouchableOpacity onPress={onClearSearch} style={styles.cancelBtn} activeOpacity={0.7}>
+              <TouchableOpacity onPress={onClearSearch} style={styles.cancelBtn} activeOpacity={0.7} accessibilityRole="button">
                 <Text style={styles.cancelBtnText}>취소</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -187,6 +188,8 @@ export default function TripEditScreenView({
                 disabled={addingPlace}
                 style={styles.addPlaceBtn}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: addingPlace, busy: addingPlace }}
               >
                 {addingPlace ? (
                   <ActivityIndicator size="small" color={colors.textWhite} />
@@ -218,7 +221,7 @@ export default function TripEditScreenView({
         </View>
 
         {/* 편집 완료 */}
-        <TouchableOpacity style={styles.doneRow} onPress={onDone} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.doneRow} onPress={onDone} activeOpacity={0.7} accessibilityRole="button">
           <Text style={styles.doneText}>편집 완료</Text>
         </TouchableOpacity>
 

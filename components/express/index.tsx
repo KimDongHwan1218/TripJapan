@@ -166,7 +166,7 @@ export const ExploreBlock = React.memo(function ExploreBlock({ items: b, index: 
   const big = cell * 2 + gap;
   const tile = (it: ExploreItem | undefined, size: number, k: string) =>
     it ? (
-      <Pressable key={it.key} onPress={it.onPress} accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      <Pressable key={it.key} onPress={it.onPress} accessibilityRole="imagebutton" accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
         {/* 빈 uri = 기기 저장본에서 만료될 서명 주소를 뺀 자리(utils/uploadedPhoto stripSignedPhotos) → 회색 칸 */}
         {isDrawableUri(it.uri) ? (
           <Image source={{ uri: it.uri }} style={{ width: size, height: size, backgroundColor: ui.tint }} resizeMode="cover" />
@@ -246,7 +246,7 @@ export function PhotoStrip({ items }: { items: ExploreItem[] }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: ui.gutter, gap: express.strip.gap }}>
       {items.map((it) => (
-        <Pressable key={it.key} onPress={it.onPress} accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        <Pressable key={it.key} onPress={it.onPress} accessibilityRole="imagebutton" accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
           {isDrawableUri(it.uri) ? <Image source={{ uri: it.uri }} style={s.stripImg} resizeMode="cover" /> : <View style={s.stripImg} />}
         </Pressable>
       ))}

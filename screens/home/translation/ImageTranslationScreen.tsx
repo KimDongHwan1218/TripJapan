@@ -129,11 +129,11 @@ export default function ImageTranslationScreen() {
 
         {/* 바로 찍기 / 앨범 */}
         <View style={styles.sourceRow}>
-          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("camera")} activeOpacity={0.7}>
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("camera")} activeOpacity={0.7} accessibilityRole="button">
             <Ionicons name="camera-outline" size={18} color={colors.textPrimary} />
             <Text style={styles.sourceText}>사진 찍기</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("library")} activeOpacity={0.7}>
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button">
             <Ionicons name="images-outline" size={18} color={colors.textPrimary} />
             <Text style={styles.sourceText}>앨범에서 고르기</Text>
           </TouchableOpacity>
@@ -145,6 +145,8 @@ export default function ImageTranslationScreen() {
           onPress={translate}
           disabled={loading || !imageUri}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: loading || !imageUri, busy: loading }}
         >
           {loading ? (
             <ActivityIndicator color={colors.textWhite} />

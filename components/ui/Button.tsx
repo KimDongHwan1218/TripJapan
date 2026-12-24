@@ -49,6 +49,8 @@ export default function Button({
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       android_ripple={{ color: colors.neutral200 }}
       style={({ pressed }) => [
         styles.base,

@@ -350,7 +350,7 @@ export default function DetailView(p: DetailProps) {
 
       {/* 며칠차에 담을지 — 아래에서 올라오는 목록 하나 */}
       <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
-        <Pressable style={s.dim} onPress={() => setPicking(false)} accessibilityLabel="닫기" />
+        <Pressable style={s.dim} onPress={() => setPicking(false)} accessibilityRole="button" accessibilityLabel="닫기" />
         <View style={[s.pick, { paddingBottom: insets.bottom + spacing.lg }]}>
           <Text style={[type.t4, s.pickTitle]}>며칠차에 담을까요?</Text>
           {(p.planDays ?? []).map((label, i) => (

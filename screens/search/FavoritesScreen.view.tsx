@@ -70,12 +70,12 @@ function CitySheet({ visible, items, value, onPick, onClose }: { visible: boolea
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityLabel="닫기" />
+      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityRole="button" accessibilityLabel="닫기" />
       <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <Text style={[type.t4, s.sheetTitle]}>도시</Text>
         <ScrollView style={s.sheetList}>
           {items.map((x) => (
-            <Press key={x} onPress={() => onPick(x)} style={s.sheetRow}>
+            <Press key={x} onPress={() => onPick(x)} style={s.sheetRow} selected={x === value}>
               <Text style={[type.t5, { fontWeight: x === value ? "700" : "500" }]}>{x === "전체" ? "모든 도시" : x}</Text>
               {x === value ? <Ionicons name="checkmark" size={iconSize.m} color={kit.text1} /> : null}
             </Press>
@@ -224,7 +224,7 @@ function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPress
             <Text style={type.t5} numberOfLines={1}>{selected.name}</Text>
             {addr ? <Text style={type.t7} numberOfLines={1}>{addr}</Text> : null}
           </Press>
-          <Press onPress={() => setSelected(null)} style={s.mapCardClose} accessibilityLabel="장소 카드 닫기">
+          <Press onPress={() => setSelected(null)} style={s.mapCardClose} accessibilityLabel="장소 카드 닫기" hitSlop={10}>
             <Ionicons name="close" size={iconSize.s} color={kit.text3} />
           </Press>
         </View>

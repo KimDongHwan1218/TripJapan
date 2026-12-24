@@ -49,6 +49,8 @@ function NotifRow({
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
+        // 이름 글자가 옆 Text라 스위치만 잡히면 "켜짐"만 읽혔음 → 이름을 직접 붙임
+        accessibilityLabel={label}
         // 켜짐 = 빨강 트랙 + 흰 손잡이(49회차 디자인 루프): 예전 연분홍 트랙 + 빨강 손잡이는 안드로이드 옛 머티리얼 모양이라
         // 켜짐/꺼짐이 한눈에 덜 갈렸음. 꺼짐은 회색 트랙 + 흰 손잡이
         trackColor={{ false: colors.neutral300, true: colors.primary }}

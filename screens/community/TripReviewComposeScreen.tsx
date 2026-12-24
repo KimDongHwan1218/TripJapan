@@ -186,6 +186,8 @@ export default function TripReviewComposeScreen() {
                   style={[styles.tripChip, selected && styles.tripChipSelected]}
                   onPress={() => handleSelectTrip(trip)}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                 >
                   <Text style={[styles.tripChipText, selected && styles.tripChipTextSelected]}>
                     {/* 같은 도시를 두 번 가면 구분이 안 돼서 날짜도(정보 구조 점검 2026-12-03) */}
@@ -235,6 +237,8 @@ export default function TripReviewComposeScreen() {
                           navigation.navigate("ReviewWrite", { placeId: place.id, placeName: place.name })
                         }
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${place.name} 리뷰쓰기`}
                       >
                         <Text style={styles.placeWriteBtnText}>리뷰쓰기</Text>
                       </TouchableOpacity>

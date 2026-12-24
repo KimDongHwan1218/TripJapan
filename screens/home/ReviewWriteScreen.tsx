@@ -97,7 +97,7 @@ export default function ReviewWriteScreen() {
               {images.map((uri) => (
                 <View key={uri} style={s.photo}>
                   <Image source={{ uri }} style={s.photoImg} resizeMode="cover" />
-                  <Press onPress={() => removeImage(uri)} style={s.photoRemove} accessibilityLabel="사진 빼기" scaleTo={0.85}>
+                  <Press onPress={() => removeImage(uri)} style={s.photoRemove} accessibilityLabel="사진 빼기" scaleTo={0.85} hitSlop={11}>
                     <Ionicons name="close" size={14} color="#FFFFFF" />
                   </Press>
                 </View>

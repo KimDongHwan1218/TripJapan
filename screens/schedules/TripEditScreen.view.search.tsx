@@ -141,7 +141,7 @@ export default function TripEditSearchView(p: Props) {
     const key = String(r.id);
     const added = addedIds.has(key);
     return (
-      <TouchableOpacity key={key} style={styles.row} onPress={() => preview(r)} activeOpacity={0.7}>
+      <TouchableOpacity key={key} style={styles.row} onPress={() => preview(r)} activeOpacity={0.7} accessibilityRole="button">
         <View style={styles.rowIcon}>
           <Ionicons name={k.icon} size={18} color={t.fg} />
         </View>
@@ -157,7 +157,7 @@ export default function TripEditSearchView(p: Props) {
             <Text style={styles.addedText}>추가됨</Text>
           </View>
         ) : (
-          <TouchableOpacity testID="place-add-btn" style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
+          <TouchableOpacity testID="place-add-btn" style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${r.name} 일정에 추가`} accessibilityState={{ disabled: addingId !== null, busy: addingId === key }}>
             {addingId === key ? (
               <ActivityIndicator size="small" color={colors.textPrimary} />
             ) : (
@@ -176,7 +176,7 @@ export default function TripEditSearchView(p: Props) {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {searchMode ? `${cur ? `Day ${p.currentDayIndex + 1}` : ""}에 장소 추가` : dayLabel}
         </Text>
-        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerDone} hitSlop={8}>
+        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerDone} hitSlop={8} accessibilityRole="button">
           <Text style={styles.headerDoneText}>완료</Text>
         </TouchableOpacity>
       </View>
@@ -213,7 +213,7 @@ export default function TripEditSearchView(p: Props) {
               <Text style={styles.sectionLabel}>이런 걸 찾아보세요</Text>
               <View style={styles.chips}>
                 {QUICK.map((w) => (
-                  <TouchableOpacity key={w} style={styles.chip} onPress={() => p.onChangeQuery(w)} activeOpacity={0.7}>
+                  <TouchableOpacity key={w} style={styles.chip} onPress={() => p.onChangeQuery(w)} activeOpacity={0.7} accessibilityRole="button">
                     <Text style={styles.chipText}>{w}</Text>
                   </TouchableOpacity>
                 ))}
@@ -275,14 +275,14 @@ export default function TripEditSearchView(p: Props) {
             </MapView>
             {p.selectedPlace && (
               <View style={styles.pickCard}>
-                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityLabel="취소">
+                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="취소">
                   <Ionicons name="close" size={20} color={colors.textTertiary} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pickName} numberOfLines={1}>{p.selectedPlace.name}</Text>
                   {p.selectedPlace.address ? <Text style={styles.rowSub} numberOfLines={1}>{p.selectedPlace.address}</Text> : null}
                 </View>
-                <TouchableOpacity onPress={() => setTimeTarget({ kind: "new" })} style={styles.ghostBtn} hitSlop={6} accessibilityLabel="시간 정하기">
+                <TouchableOpacity onPress={() => setTimeTarget({ kind: "new" })} style={styles.ghostBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel={pendingTime ? `시간 ${pendingTime}, 바꾸기` : "시간 정하기"}>
                   <Ionicons name="time-outline" size={16} color={pendingTime ? colors.textPrimary : colors.textTertiary} />
                   <Text style={[styles.ghostText, pendingTime ? { color: colors.textPrimary } : null]}>{pendingTime ?? "시간"}</Text>
                 </TouchableOpacity>
@@ -295,6 +295,9 @@ export default function TripEditSearchView(p: Props) {
                   disabled={p.addingPlace}
                   style={styles.primaryBtn}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${p.selectedPlace.name} 일정에 추가`}
+                  accessibilityState={{ disabled: p.addingPlace, busy: p.addingPlace }}
                 >
                   {p.addingPlace ? <ActivityIndicator size="small" color={colors.textWhite} /> : <Text style={styles.primaryText}>추가</Text>}
                 </TouchableOpacity>
@@ -306,7 +309,7 @@ export default function TripEditSearchView(p: Props) {
           </View>
           <View style={styles.pad}>
             {list.length === 0 ? (
-              <TouchableOpacity style={styles.emptyAdd} onPress={() => inputRef.current?.focus()} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.emptyAdd} onPress={() => inputRef.current?.focus()} activeOpacity={0.7} accessibilityRole="button">
                 <Ionicons name="add-circle-outline" size={22} color={colors.textSecondary} />
                 <Text style={styles.emptyAddText}>첫 장소를 검색해서 추가해보세요</Text>
               </TouchableOpacity>
@@ -318,7 +321,7 @@ export default function TripEditSearchView(p: Props) {
         </ScrollView>
       )}
       <Modal visible={!!menuFor} transparent animationType="slide" onRequestClose={() => setMenuFor(null)}>
-        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} />
+        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} accessibilityRole="button" accessibilityLabel="닫기" />
         <View style={[styles.menuSheet, { paddingBottom: insets.bottom + spacing.lg }]}>
           <Text style={styles.menuTitle} numberOfLines={1}>{menuFor?.activity}</Text>
           {[
@@ -339,6 +342,7 @@ export default function TripEditSearchView(p: Props) {
               key={m.label}
               style={styles.menuRow}
               activeOpacity={0.7}
+              accessibilityRole="button"
               onPress={() => {
                 const s = menuFor;
                 setMenuFor(null);
@@ -374,12 +378,14 @@ export default function TripEditSearchView(p: Props) {
               selectTextOnFocus
             />
             <View style={styles.renameBtns}>
-              <TouchableOpacity onPress={() => setRenaming(null)} style={styles.ghostBtn} hitSlop={6}>
+              <TouchableOpacity onPress={() => setRenaming(null)} style={styles.ghostBtn} hitSlop={6} accessibilityRole="button">
                 <Text style={styles.ghostText}>닫기</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.primaryBtn}
                 disabled={!renaming?.name.trim()}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !renaming?.name.trim() }}
                 onPress={() => {
                   if (renaming) p.onRename(renaming.id, renaming.name.trim());
                   setRenaming(null);
