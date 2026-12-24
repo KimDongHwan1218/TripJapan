@@ -11,7 +11,7 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
-import { iconSize } from "@/styles/foundation";
+import { iconSize, tabular } from "@/styles/foundation";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BackButton, Chip, Press, type } from "@/components/kit";
@@ -20,6 +20,7 @@ import { colors, spacing, radius } from "@/styles";
 import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
 import type { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { CITY_META, JAPAN_REGION, nearestCity } from "@/constants/cities";
+import { distanceKm, formatKm } from "@/domain/geo";
 import { useTrip } from "@/contexts/TripContext";
 import { kit, type as kitType } from "@/components/kit";
 
@@ -56,6 +57,15 @@ export default function AnimePilgrimageDetailScreen() {
   // 정보 구조(2026-12-03 ia-audit 애니성지 작품 상세): 예전엔 핀을 하나씩 눌러야만 정보가 보였고 아래 패널은 빈 안내.
   // 1순위는 "어느 도시에 몇 곳" → 선택 전엔 도시별 목록(내 여행 도시 먼저, 그다음 많은 순)
   const { activeTrip } = useTrip();
+  // 줄 요약용 "도심에서 몇 km"(사용자 #284 한 줄에 정보가 적음) — 도시 중심 좌표는 CITY_META 단일 출처
+  const centerKm = useMemo(() => {
+    const m = new Map<number, number>();
+    spots.forEach((sp) => {
+      const c = nearestCity(sp.latitude, sp.longitude);
+      if (c) m.set(sp.id, distanceKm(sp, { latitude: CITY_META[c].center.lat, longitude: CITY_META[c].center.lng }));
+    });
+    return m;
+  }, [spots]);
   const groups = useMemo(() => {
     const m = new Map<string, AnimeSpot[]>();
     spots.forEach((sp) => {
@@ -196,29 +206,35 @@ export default function AnimePilgrimageDetailScreen() {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 24 }}
               initialNumToRender={15}
+              ItemSeparatorComponent={() => <View style={styles.spotSep} />}
               // 성지가 0곳인 작품은 목록 자리가 빈 흰 화면으로만 남았음(2026-12-20 버그 찾기 14차) → 빈 화면 안내
               ListEmptyComponent={<EmptyState compact icon="film-outline" title="아직 등록된 성지가 없어요" description="성지를 모으는 중이에요" />}
               renderItem={({ item: sp }) => (
                 <Press onPress={() => pickSpot(sp)} scaleTo={0.985} pressedBg={kit.press} style={styles.spotRow}>
-                  <View style={{ flex: 1, gap: 4 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={kitType.t5} numberOfLines={1}>{sp.name}</Text>
                     {/* 장면 설명이 길면 한 줄 말줄임에 '출처 보기'까지 잘렸음(CI #504 "…출처 보기…") →
                         장면만 줄이고 출처 링크는 따로 두어 항상 보이게(저작권상 출처를 숨기지 않음) */}
-                    {sp.scene_reference || sp.source_url ? (
-                      <View style={styles.metaRow}>
-                        {sp.scene_reference ? (
-                          <Text style={[kitType.t7, styles.metaScene]} numberOfLines={1}>
-                            {sp.scene_reference}
-                            {sp.source_url ? " · " : ""}
-                          </Text>
-                        ) : null}
-                        {sp.source_url ? (
-                          <Text style={[kitType.t7, styles.sourceInline]} onPress={() => openLink(sp.source_url!)} suppressHighlighting>
-                            출처 보기 ↗
-                          </Text>
-                        ) : null}
-                      </View>
-                    ) : null}
+                    {/* 한 줄 요약: 도심 거리(숫자 먼저) · 장면 · 출처 — 거리는 줄지 않게, 장면만 말줄임 */}
+                    <View style={styles.metaRow}>
+                      {centerKm.has(sp.id) ? (
+                        <Text style={[kitType.t7, tabular, styles.metaKm]}>
+                          {`도심 ${formatKm(centerKm.get(sp.id)!)}`}
+                          {sp.scene_reference || sp.source_url ? " · " : ""}
+                        </Text>
+                      ) : null}
+                      {sp.scene_reference ? (
+                        <Text style={[kitType.t7, styles.metaScene]} numberOfLines={1}>
+                          {sp.scene_reference}
+                          {sp.source_url ? " · " : ""}
+                        </Text>
+                      ) : null}
+                      {sp.source_url ? (
+                        <Text style={[kitType.t7, styles.sourceInline]} onPress={() => openLink(sp.source_url!)} suppressHighlighting>
+                          출처 보기 ↗
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
                   {sp.place_id !== null ? (
                     <TouchableOpacity onPress={() => handleToggleSpot(sp)} hitSlop={8} accessibilityLabel={isFavorite(sp.place_id) ? `${sp.name} 저장 취소` : `${sp.name} 저장`}>
@@ -316,7 +332,10 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: kit.gutter, paddingTop: 16 },
   meta: { marginTop: 4 },
   chips: { gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
-  spotRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 12 },
+  // 위아래 12 → 8, 이름–요약 4 → 2: 성지 줄 약 62(예전 70) + 얇은 선(사용자 #284 한 화면 정보 적음)
+  spotRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 8 },
+  spotSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle, marginHorizontal: kit.gutter },
+  metaKm: { flexShrink: 0, color: colors.textSecondary },
   sourceInline: { fontWeight: "600", color: colors.primary, flexShrink: 0 },
   metaRow: { flexDirection: "row", alignItems: "center" },
   metaScene: { flexShrink: 1 },

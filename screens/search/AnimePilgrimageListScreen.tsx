@@ -10,13 +10,20 @@ import { mix } from "@/components/mix";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, tabular, ui } from "@/styles/foundation";
+import { radius } from "@/styles";
 import { useAnimeTitles } from "./hooks/useAnimeTitles";
 import { SearchField } from "@/components/mix/SearchField";
 import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
 import EmptyState from "@/components/ui/EmptyState";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
+
+// 국내 앱식 숫자 표기(1,234 · 1.2만) — TODO: dense-cards의 utils/format.ts formatCount와 합칠 것
+function formatCount(n: number) {
+  if (n < 10000) return n.toLocaleString("ko-KR");
+  return `${(Math.round(n / 1000) / 10).toString().replace(/\.0$/, "")}만`;
+}
 
 // 애니 성지 — 작품 줄 목록(와이어프레임 ⑰: 세로 포스터 + 이름 + 성지 수, 성지 많은 순). 예전엔 2열 표지 카드라 한 화면에 4편뿐이었음.
 // 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
@@ -125,8 +132,10 @@ export default function AnimePilgrimageListScreen() {
               <EmptyState compact icon="film-outline" title={q.trim() ? `'${q.trim()}' 작품이 없어요` : "아직 등록된 애니 성지가 없어요"} />
             )
           }
-          renderItem={({ item }) => {
+          ItemSeparatorComponent={() => <View style={s.sep} />}
+          renderItem={({ item, index }) => {
             const saved = isTitleSaved(item.id, item.spot_count);
+            const savedN = (savedByTitle.get(String(item.id)) ?? []).length;
             return (
               <Press
                 onPress={() => navigation.navigate("AnimePilgrimageDetail", { titleId: item.id, titleName: item.title })}
@@ -134,11 +143,23 @@ export default function AnimePilgrimageListScreen() {
                 pressedBg={kit.press}
                 style={s.row}
               >
+                {/* 국내 앱 순위 목록처럼 앞에 순위 숫자(사용자 #284 "한 화면 정보가 적다") — 찾는 중엔 순위가 아니라 뺌 */}
+                {q.trim() ? null : <Text style={[type.t5, tabular, s.rank, index < 3 && { color: ui.red }]}>{index + 1}</Text>}
                 {/* 포스터가 없는 작품은 빈 회색 칸 대신 자리 자체를 뺌 */}
                 {item.cover_image_url ? <Image source={{ uri: item.cover_image_url }} style={s.poster} resizeMode="cover" /> : null}
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1, gap: 2 }}>
                   <Text style={type.t5} numberOfLines={1}>{item.title}</Text>
-                  <Text style={type.t7}>{`성지 ${item.spot_count}곳`}</Text>
+                  {/* 숫자를 줄의 중심으로: "성지 120곳"의 숫자만 굵게 + 저장한 성지가 있으면 연한 빨강 라벨(korean-app-feel 배지·숫자) */}
+                  <View style={s.metaRow}>
+                    <Text style={type.t7}>
+                      성지 <Text style={[type.t7, tabular, s.num]}>{formatCount(item.spot_count)}</Text>곳
+                    </Text>
+                    {savedN > 0 ? (
+                      <View style={s.badge}>
+                        <Text style={[type.t8, tabular, { color: ui.red }]}>{saved ? "모두 저장" : `저장 ${formatCount(savedN)}곳`}</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
                 <Press
                   onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
@@ -165,7 +186,13 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   search: { paddingHorizontal: kit.gutter, paddingBottom: 12 },
   head: { paddingHorizontal: kit.gutter, paddingBottom: 8 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 8 },
-  poster: { width: 52, height: 68, borderRadius: corner.thumb, backgroundColor: ui.line },
+  // 줄 높이 약 76(포스터 48×64 + 위아래 6) — 예전 84에서 줄여 한 화면 8~9편 + 줄 사이 얇은 선(국내 앱 목록)
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 6 },
+  rank: { width: 22, textAlign: "center" },
+  poster: { width: 48, height: 64, borderRadius: corner.small, backgroundColor: ui.line },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  num: { color: ui.ink, fontWeight: type.t5.fontWeight },
+  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: ui.redWeak },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginLeft: kit.gutter, marginRight: kit.gutter },
   save: { width: 36, height: 36, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
 });
