@@ -12,6 +12,8 @@ import { Asset, BackButton, BottomCTA, Button, CTA_HEIGHT, ListRow, Press, Stars
 import { colors } from "@/styles/colors";
 import { spacing } from "@/styles/spacing";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { tones } from "@/styles/tones";
+import { formatCount, formatRating } from "@/utils/detailFormat";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
@@ -49,10 +51,11 @@ type DetailProps = {
 };
 
 // 와이어프레임 v1 「④ 장소 상세(L3)」 치수 — 사진 머리 높이와 사진 줄 칸 크기(화면 하나에서만 쓰는 값이라 토큰이 아님)
-const HERO_H = 220;
+// 220 → 184(사용자 #284 정보 밀도): 첫 화면에 이름·요약·행동 셋·정보 줄 시작까지 보이게
+const HERO_H = 184;
 const STRIP = { w: 96, h: 80 };
 // 머리 사진이 있을 때 아래쪽에 두는 작은 위치 지도 높이
-const MINI_MAP_H = 160;
+const MINI_MAP_H = 136;
 
 // 와이어프레임 ④에 맞춤(2026-12-17 디자인 루프): 사진 머리 + 떠 있는 뒤로 → 이름·★·거리 → [저장][길찾기][공유] → 사진 줄
 // → 32 띄우고 주소·정보 줄 → 아래 고정 "일정에 담기" 하나(탭 바 자리).
@@ -107,7 +110,8 @@ export default function DetailView(p: DetailProps) {
   const category = extra?.label ?? (place.category ? CATEGORY_LABEL[place.category] ?? place.category : null);
   // 가까우면 도보 시간, 멀면 거리(이름 옆에 있던 것을 ★ 줄 끝으로)
   const reach = p.walk ? `도보 ${p.walk.duration}` : p.distanceKm !== null ? formatKm(p.distanceKm) : null;
-  const metaRest = [category, reach, p.youtuberMeta ? `${p.youtuberMeta.youtuber} 추천` : null].filter(Boolean).join(" · ");
+  // 요약 줄: ★4.5(128) · 종류 · 거리 — 유튜버 추천은 글자 대신 작은 칩으로(국내 앱 카드식 라벨, korean-app-feel.md)
+  const metaRest = [category, reach].filter(Boolean).join(" · ");
   const region = hasCoords(place) ? { latitude: place.latitude!, longitude: place.longitude!, latitudeDelta: 0.006, longitudeDelta: 0.006 } : undefined;
 
   // 아래 고정 주 행동 하나: 일정에 담기 → (여행이 없으면) 일정 탭으로 → 담을 수 없는 곳은 리뷰 쓰기 → 없으면 줄 자체를 안 둠
@@ -185,17 +189,25 @@ export default function DetailView(p: DetailProps) {
           {avg !== null || metaRest ? (
             <View style={s.metaRow}>
               {avg !== null ? (
-                <>
-                  <Stars value={avg} />
-                  <Text style={[type.t7, tabular, s.rating]}>{avg.toFixed(1)}</Text>
-                  <Text style={[type.t7, tabular]}>({place.reviews.length})</Text>
-                </>
+                <View style={s.score} accessibilityLabel={`별점 ${formatRating(avg)}점, 리뷰 ${place.reviews.length}개`}>
+                  <Ionicons name="star" size={iconSize.s} color={tones.yellow.fg} />
+                  <Text style={[type.t6, tabular, s.rating]}>{formatRating(avg)}</Text>
+                  <Text style={[type.t7, tabular]}>({formatCount(place.reviews.length)})</Text>
+                </View>
               ) : null}
               {metaRest ? (
                 <Text style={[type.t7, s.shrink]} numberOfLines={1}>
-                  {avg !== null ? ` · ${metaRest}` : metaRest}
+                  {avg !== null ? `· ${metaRest}` : metaRest}
                 </Text>
               ) : null}
+            </View>
+          ) : null}
+          {p.youtuberMeta ? (
+            <View style={s.chips}>
+              <View style={s.chip}>
+                <Ionicons name="logo-youtube" size={iconSize.s} color={ui.red} />
+                <Text style={[type.t8, { color: ui.red }]} numberOfLines={1}>{`${p.youtuberMeta.youtuber} 추천`}</Text>
+              </View>
             </View>
           ) : null}
 
@@ -227,13 +239,13 @@ export default function DetailView(p: DetailProps) {
           </ScrollView>
         ) : null}
 
-        {/* 정보 줄: 주소(누르면 복사)·시설 정보 — 행동 구역과 성격이 달라 32 띄움 */}
+        {/* 정보 줄: 주소(누르면 복사)·시설 정보 — 32 → 16 띄움, 줄 높이도 좁혀 첫 화면에 정보 줄이 걸치게(사용자 #284) */}
         {infoRows.length ? (
-          <View style={[s.section, { marginTop: rhythm.block }]}>
+          <View style={[s.section, { marginTop: spacing.lg }]}>
             {infoRows.map((row, i) => {
               const content = (
                 <View style={[s.infoRow, i < infoRows.length - 1 && s.infoLine]}>
-                  <Ionicons name={row.icon} size={iconSize.m} color={ui.sub} />
+                  <Ionicons name={row.icon} size={iconSize.s} color={ui.sub} />
                   <Text style={[type.t6, s.grow]}>{row.text}</Text>
                   {row.onPress ? <Ionicons name="copy-outline" size={iconSize.s} color={ui.sub} /> : null}
                 </View>
@@ -360,21 +372,26 @@ const s = StyleSheet.create({
   credit: { position: "absolute", right: 8, bottom: 8, maxWidth: "80%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: corner.full, backgroundColor: colors.scrim },
   creditText: { fontSize: 10, lineHeight: 14, color: colors.textWhite },
   back: { position: "absolute", left: spacing.lg },
-  body: { paddingHorizontal: ui.gutter, paddingTop: spacing.lg },
+  body: { paddingHorizontal: ui.gutter, paddingTop: spacing.md },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
-  rating: { color: ui.ink, fontWeight: type.t5.fontWeight },
+  // 별점 숫자는 굵게 잉크로 — 요약 줄에서 눈이 먼저 가는 값
+  rating: { color: ui.ink, fontWeight: "700" },
+  score: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
+  // 작은 라벨 칩(높이 약 24) — 연빨강 면 + 빨강 글자(korean-app-feel.md 배지 brand 톤)
+  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: corner.small, backgroundColor: ui.redWeak, maxWidth: "100%" },
   shrink: { flexShrink: 1 },
   grow: { flex: 1 },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   action: { flex: 1 },
   actionBox: { paddingHorizontal: spacing.sm },
-  strip: { paddingHorizontal: ui.gutter, gap: spacing.sm, paddingTop: spacing.md },
+  strip: { paddingHorizontal: ui.gutter, gap: spacing.sm, paddingTop: spacing.sm },
   thumb: { width: STRIP.w, height: STRIP.h, borderRadius: corner.thumb, backgroundColor: ui.tint },
   // 지금 머리에 뜬 사진 — 같은 줄에서 어느 것을 보고 있는지
   thumbOn: { borderWidth: 2, borderColor: ui.ink },
   section: { paddingHorizontal: ui.gutter },
   block: { marginTop: rhythm.block },
-  infoRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
+  infoRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 44 },
   infoLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   miniMap: { height: MINI_MAP_H, borderRadius: corner.card, overflow: "hidden", backgroundColor: ui.tint },
   link: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
