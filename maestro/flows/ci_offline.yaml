@@ -43,7 +43,7 @@ appId: com.hwan1218.tripjapan
     id: "tab-home"
     optional: true
 - tapOn:
-    text: "날씨"
+    text: ".*날씨" # 칸 글자가 '도쿄 날씨'라 전체 일치 "날씨"로는 못 찾고 ci_off_07에 홈이 찍혔음(실행 51655751364)
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000

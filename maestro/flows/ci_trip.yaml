@@ -139,6 +139,10 @@ appId: com.hwan1218.tripjapan
           index: 0
       - waitForAnimationToEnd:
           timeout: 5000
+      # 두 번째 줄이 구글 자동완성이면 좌표 받기 실패 창(OK)이 '완료'를 덮음(실행 51655751364) → 있으면 닫음
+      - tapOn:
+          text: "OK"
+          optional: true
       # 검색 화면의 '완료'는 검색만 닫음 → 한 번 더 눌러 편집 화면을 나감
       - tapOn: "완료"
       - tapOn: "완료"
