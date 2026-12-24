@@ -11,6 +11,8 @@ import { getTripPhase } from "@/domain/tripPhase";
 const mockOpenPlace = jest.fn();
 const mockOpenMore = jest.fn();
 let mockPlaces: unknown[] = [];
+// 띠배너 자리는 navigation을 직접 써서 view 테스트에선 비움(strip-banner #357)
+jest.mock("@/components/StripBanner", () => ({ StripBannerSlot: () => null }));
 jest.mock("@/screens/home/components/sections/shared", () => ({
   useTaviPick: () => ({ places: mockPlaces, openPlace: mockOpenPlace, openMore: mockOpenMore }),
   useLatestTalk: () => ({ posts: [], loading: false }),

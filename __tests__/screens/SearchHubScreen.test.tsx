@@ -76,7 +76,7 @@ describe("SearchHubScreen", () => {
 
   test("검색 아이콘은 검색 결과 화면(자판 열기), 도시 카드는 그 도시 관광으로 + 지역 바꿈", () => {
     render(<SearchHubScreen />);
-    fireEvent.press(screen.getByLabelText("장소 찾기"));
+    fireEvent.press(screen.getByLabelText("가고 싶은 곳, 맛집 검색"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true });
     fireEvent.press(screen.getByLabelText("오사카 둘러보기"));
     expect(mockSetCity).toHaveBeenCalledWith("Osaka");

@@ -48,7 +48,8 @@ describe("BoardScreen", () => {
     fireEvent.press(screen.getByText("다시 시도"));
     expect(await screen.findByText("오사카 라멘 추천")).toBeTruthy();
     expect(screen.queryByText("불러오지 못했어요")).toBeNull();
-    expect(screen.getByText(/댓글 1 · ♡ 2/)).toBeTruthy();
+    expect(screen.getByLabelText("댓글 1개")).toBeTruthy();
+    expect(screen.getByLabelText("좋아요 2개")).toBeTruthy();
     expect(screen.queryAllByText(KANA)).toHaveLength(0);
   });
 
