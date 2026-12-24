@@ -100,11 +100,11 @@
 | 사진 | `places.thumbnail_url`, 핫페퍼 사진 | curated + 브랜드 대표 사진 + 핫페퍼(맛집·카페) | 1 |
 | 브랜드(체인) | 같은 사진 주소, 지점명 뗀 이름 | 추정만 가능. OSM `brand` 태그는 버림 | 1(추정) → 2(태그) |
 | 별점·리뷰 수 | `place_reviews`, `review_count` | 거의 0 | 1(베이즈로 안전하게) |
-| 조회 수 | `view_count` | 상세 열람 시 올라감(중복 방지 있음) | 1 → 2(감쇠) |
+| 조회 수 | `places.view_count` | **올리는 코드 없음**(12-24 확인: 서버 `GET /places/:id`는 읽기만, `increment_views`는 니루톡 `posts.views`용). 사실상 0 | 2-관심사(`place_views`로 새로 기록) |
 | trending / local_pick / booking | `places` 열 | curated 일부만 값 | 1 |
 | 편집자 추천 | `source='curated'` | 150곳 | 1 |
 | 유튜버 추천 | `youtuber_places`(67곳, 앱이 직접) | 앱이 맨 앞에 붙임 | 2(서버로 합치기) |
-| 즐겨찾기·일정 넣기 | `favorites`, `schedules` | 행 수 적음 | 2(인기 신호) → 3(함께 넣은 장소) |
+| 즐겨찾기·일정 넣기 | `favorites`, `schedules` | 행 수 적음 | 2-관심사(인기·개인 신호) → 3(함께 넣은 장소) |
 | 외부 유명도 | OSM `wikipedia`/`wikidata` 태그 | 버림 | 2(관광 가산) |
 | 영업시간 | OSM `opening_hours` | 버림 | 2(지금 영업 중) |
 | 노출·클릭 기록 | 없음 | 없음 | 2(쌓기) → 3(학습) |
@@ -159,8 +159,196 @@ update places p set rank_score =
    그 뒤 목록 정렬을 `rank_score desc, id`로 바꾸면 offset 페이지도 전체 순서가 맞는다(페이지 안 체인 재정렬은 1단계 그대로).
 3. **유튜버 추천을 서버 순서 안으로**: `/places`가 `youtuber_places`를 같은 점수 체계로 합쳐(가산 +1.0) 내려 주고, 앱의 "맨 앞에 붙이기"는 제거.
 4. **여행 맥락 가산**(요청에 tripCity·날짜·일정 좌표가 있을 때): `+1.0·exp(−오늘 일정 동선까지 거리/1.2km)`, 식사 시간대 맛집 영업 중 +0.5, 이미 일정·즐겨찾기에 있는 곳 −1.0(이미 앎).
-5. **"요즘 뜨는" 점수**: 상세 열람·즐겨찾기·일정 추가를 날짜별로 세고 `Σ 가중치 × 0.5^(경과일/14)`(즐겨찾기 3, 일정 5, 열람 1)를 trending_score에 매일 덮어쓰기.
-6. **기록 쌓기**: 목록 응답마다 "요청 id, 칸 번호, 장소 id"를 남기고(노출), 상세 진입·저장·일정 추가 때 요청 id를 같이 보냄(클릭). 이게 있어야 3단계가 가능. 개인정보처리방침 갱신 필요(docs/research/data-flow.md).
+5. **"요즘 뜨는" 점수** → 아래 **2단계-관심사**로 구체화(trending_score를 덮어쓰지 않고 별도 열 `popularity`, k-익명·사람당 상한 추가).
+6. **기록 쌓기**: 목록 응답마다 "요청 id, 칸 번호, 장소 id"를 남기고(노출), 상세 진입·저장·일정 추가 때 요청 id를 같이 보냄(클릭). 이게 있어야 3단계가 가능. 관심사 기록(아래)과는 별개 — 노출 기록은 3단계 직전에. 개인정보처리방침은 [data-flow.md 8절](data-flow.md#8-추천용-앱-이용-기록2단계-관심사--처리방침-문구-초안play-답변-변화)에 같이 넣을 것.
+
+### 2단계-관심사 — 외부 데이터 없이 우리 앱 데이터로 (2026-12-24 사용자 지시)
+
+> 사용자: 관심사 데이터는 외부(네이버 검색 API — 약관상 저장·AI 입력 금지, 디시 크롤링 — robots가 AI 크롤러 차단)를 쓰지 않고
+> **우리 앱 데이터**(검색어, 저장/즐겨찾기, 일정에 넣은 장소, 니루톡 글·좋아요, 리뷰)로 간다. 이 절은 설계(코드 수정 없음).
+> 근거는 서버 main e719c2d 기준 코드·마이그레이션, 스키마는 `../TripJapan_Server/docs/DB.schema.md`(11-15 생성).
+
+#### ① 신호별 현황 — 이미 있는 것 / 새로 기록할 것
+
+| 신호 | 지금 있나(테이블·라우트) | 시각 정보 | 없거나 모자란 것 → 새로 기록 |
+|---|---|---|---|
+| 즐겨찾기 | **있음** `favorites`(user_id, place_id, created_at), 서버 `routes/favorites.js`(GET·POST·bulk·DELETE, requireAuth) | created_at 있음 | 지우면 행이 사라져 기록 없음 → 그대로 둠("지금 저장한 사람"만 세는 게 맞음) |
+| 일정에 넣은 장소 | **있음** `schedules.place_id`(trip_days → trips.user_id·city·날짜), `routes/schedules.js` POST | **없음**(schedules에 created_at 없음) | `schedules.created_at` 추가. place_id는 null 가능(Google에서 고른 곳은 이름·좌표만) → 그런 곳은 신호에서 빠짐 |
+| 리뷰 | **있음** `place_reviews`(place_id, user_id, rating, created_at, is_hidden), `POST /places/:id/reviews`, `utils/reviewCount.js` | 있음 | 없음(1단계에서 이미 별점·수로 씀). 관심사로는 "이 사람이 리뷰를 쓴 종류"로 추가 이용 |
+| 니루톡 좋아요 | **있음** `likes`(post_id, user_id, created_at), `POST /community/posts/:id/like-toggle` | 있음 | 글↔장소 연결은 **여행후기 글의 `posts.trip_id` → 그 여행의 schedules.place_id** 경로뿐(`routes/community.js` 상단 attach 함수가 이미 이렇게 읽음). 본문 속 장소 이름 매칭은 안 함(오탐·비용) |
+| 니루톡 글 | **있음** `posts`(category, trip_id, is_itinerary_public, views) | 있음 | 내가 쓴 여행후기의 장소 = 일정 신호와 같음(중복 세지 않음). `posts.views`는 사람 구분 없는 숫자라 안 씀 |
+| 검색어 | **저장 안 함**. 서버로는 `GET /places?keyword=`(앱 `usePlaces.ts:87`, `usePlacesInBounds.ts:46`, `CategoryScreen.container.tsx:126`)와 `GET /places/search?q=`(일정 장소 추가 `usePlaceSearch.ts:54`)로 오고, 같은 글이 Google Autocomplete로도 감 | — | **새 표 `search_events`**. 서버가 위 두 라우트에서 직접 기록(앱 수정 최소). 검색 → 상세 진입 연결(`clicked_place_id`)은 앱이 상세 열 때 search_event_id를 보내야 함(앱 수정) |
+| 장소 상세 열람 | **없음**. `places.view_count` 열만 있고 올리는 코드 없음(4절 정정). 최근 본 장소는 폰 안(`hooks/useRecentPlaces.ts`, AsyncStorage 10곳)에만 | — | **새 표 `place_views`**(로그인 사용자, 사람·장소·하루 1행). `GET /places/:id`(이미 optionalAuth)에서 userId가 있으면 기록 |
+| 여행 도시·날짜 | **있음** `trips.city`, start/end | — | 관심사라기보다 맥락(2단계 4번). 개인 항에서 "지금 여행 도시"만 씀 |
+| 맞춤 추천 끄기 | **없음** | — | `users.personalized_ranking boolean`(설정 화면 토글, 결정 대기) |
+
+#### ② 집계 방식
+
+두 갈래로 나눈다. **섞지 않는 이유**: 전체 인기는 모두에게 같은 숫자라 DB 열에 미리 계산해 페이지 정렬(`rank_score`)에 쓸 수 있고, 개인 항은 요청마다 달라 서버 메모리에서 페이지 안/지도 후보 안 재정렬로만 쓴다.
+
+**A. 전체 인기(익명 집계)** — 장소별 숫자 하나 `places.popularity`, 하루 한 번 다시 계산.
+- 사건 가중치: 일정 추가 5, 즐겨찾기 3, 리뷰 4(숨김 제외), 상세 열람 1, 좋아요한 여행후기 글 속 장소 1.
+- 최근 가중: `0.5^(경과일/14)`(반감기 14일 — 2단계 5번과 같음). 즐겨찾기·일정은 "아직 남아 있는 행"이라 오래된 저장도 천천히 약해지기만 함.
+- **사람당 상한**: 한 사람이 한 장소에 주는 합은 최대 6(일정+저장+열람 반복으로 혼자 순위를 올리지 못하게).
+- **최소 집계 수(k-익명)**: 서로 다른 사용자 **k=5명 미만**이 남긴 장소는 popularity=0. 이유: 사용자 7명 규모에선 "저장 1"이 곧 특정인의 행동이고, 순서로 거꾸로 추정될 수 있음. 화면에 "N명이 저장" 같은 숫자를 보여 줄 땐 같은 k 이상만. → **초기엔 거의 모든 곳이 0**(정상. 사용자가 늘면 켜짐). k는 결정 대기.
+- 제외: 운영자·테스트 계정(목록은 결정 대기), `personalized_ranking=false`인 사람(결정 대기 — 끄면 집계에서도 빠질지).
+
+**B. 개인 맞춤(내 신호)** — 저장하지 않고 요청 때 계산(새 "관심사 프로필" 표를 만들지 않아 수집 항목이 늘지 않음).
+- 로그인 사용자가 `/places`(목록·지도)를 부르면 서버가 내 신호를 읽는다: 즐겨찾기·일정·리뷰 장소(최근 180일), 좋아요한 여행후기 속 장소, 검색어(최근 30일·최대 20개), 열람(최근 30일). 합쳐도 수백 행 → 사용자별 10분 메모리 캐시.
+- 뽑는 관심 특징: ⓐ 종류 분포(관광·맛집·카페·쇼핑 비율 — 홈 타비PICK 같은 섞인 목록에만 의미) ⓑ 음식 종류(`extra.osm.cuisine`, v2-tags 이후) ⓒ 검색어 토큰(이름·name_ko·cuisine과 맞으면 가산) ⓓ 지금 여행 도시.
+- **콜드스타트**: 내 신호 수 n에 따라 `n/(n+5)`로 개인 항을 줄임 → 신호 없는 사람은 1단계(+태그+인기) 순서와 **완전히 같음**(회귀 시험 기준). 첫 실행 관심사 고르기(칩 3~5개)는 결정 대기. 새 장소는 popularity 0 → 1단계 식(사진·curated·위키) 그대로, 묻힘 방지는 3단계 탐색.
+- 이미 저장·일정에 있는 곳: −1.0(2단계 4번)으로 내릴지, 그대로 두고 '저장함' 표시할지 결정 대기.
+
+**보관 기간**: 새로 쌓는 원시 기록(`search_events`, `place_views`)은 **90일 후 자동 삭제**, 탈퇴 시 즉시 삭제. `places.popularity`는 사람을 알 수 없는 숫자라 계속 보관. 즐겨찾기·일정·리뷰·좋아요는 지금 보관 기준 그대로(탈퇴 처리 `utils/withdrawUser.js`).
+⚠️ 탈퇴는 users 행을 지우지 않고 비우므로(`20261205000000_users_deleted_at.sql`) FK cascade가 안 걸린다 → 새 표 두 개를 `PERSONAL_TABLES`(`utils/withdrawUser.js:16`)에 꼭 추가.
+
+#### ③ rankPlaces 점수식에 넣는 법
+
+1단계 식(위)과 v2-tags 가산을 그대로 두고 두 항을 **더한다**. 기존 `trending_score`(편집자가 넣은 값)는 덮어쓰지 않는다(2단계 5번 수정).
+
+```
+점수 = [1단계 점수] + [v2-tags: 위키 +1.0 / fast_food −0.5 / 영업 중 +0.3]
+     + W_POP · ln(1 + popularity)                         ← A. 전체 인기, k 미만이면 popularity=0
+     + min(1.5, n/(n+5) · (0.6·종류선호 + 0.8·음식종류일치 + 0.6·검색어일치 + 0.3·지금여행도시))   ← B. 개인
+     − 1.0 · (이미 저장·일정에 있음)                       ← 결정 대기
+```
+
+| 숫자 | 초안 | 이유 |
+|---|---|---|
+| W_POP | 0.5 | 5명이 2주 안에 저장(합 15) → 0.5·ln16 ≈ 1.4: 사진(2.0)보다 약하고 브랜드 사진(1.0)보다 강함. 50명(합 150) → 2.5로 사진을 넘음 |
+| 종류선호 | 0~1 | 내 신호 중 그 장소 종류 비율 |
+| 음식종류일치 / 검색어일치 | 0 또는 1 | 맛집 목록 안에서 실제로 순서를 바꾸는 건 이 둘 |
+| 개인 항 상한 1.5 | | 개인 취향이 "사진 없는 무명 가게"를 사진 있는 곳 위로 끌어올리지 못하게(사진 2.0 > 1.5) |
+| 신뢰 n/(n+5) | | 베이즈 평균의 C=5와 같은 생각: 신호 1개짜리 사람은 개인 항 1/6만 |
+
+- 어디서 계산: popularity는 DB 열 → 2단계 2번의 `rank_score` 업데이트 식에 `+ 0.5 * ln(1 + popularity)`를 더해 **offset 페이지 전체 순서**에도 반영. 개인 항은 `rankPlaces(rows, { …, interest })`의 새 옵션(순수 함수, 없으면 지금과 같음) → 지도 후보 600곳과 목록 한 페이지 안에서만.
+- RANK 객체에 `W_POP`, `P_CAP`, `P_PRIOR` 등을 추가하고 이 표와 같이 고친다(숫자 출처 한 곳 규칙).
+- 응답 캐시: 개인 항이 들어간 응답은 사람마다 다르므로 서버에서 사람 간 캐시 공유 금지. 앱 `useCachedQuery`는 기기 단위라 문제없음(로그아웃·계정 전환 때 캐시 비우는지만 확인).
+
+#### ④ 테이블·마이그레이션 초안 (아직 실행하지 않음 — 사용자가 Supabase SQL 편집기에서, Claude는 실행 안 함)
+
+```sql
+-- 2단계-관심사 초안 (2026-12-24). 실행 전 사용자 결재 + 처리방침 게시 필요(data-flow.md 8절)
+
+-- 1) 일정 추가 시각 (기존 행은 이 ALTER 시각으로 채워짐 → 최근 가중에서 '오늘 넣은 것'처럼 보이니 첫 집계 땐 trips.created_at으로 덮어씀)
+alter table schedules add column if not exists created_at timestamptz not null default now();
+update schedules s set created_at = t.created_at
+  from trip_days d join trips t on t.id = d.trip_id
+  where d.id = s.trip_day_id;
+
+-- 2) 검색어 (서버만 씀. 비로그인은 user_id null)
+create table if not exists search_events (
+  id bigint generated always as identity primary key,
+  user_id bigint references users(id) on delete cascade,
+  query text not null check (char_length(query) between 1 and 50),
+  surface text not null check (surface in ('category', 'list', 'schedule_add')),
+  category text,
+  city text,
+  result_count int,
+  clicked_place_id bigint references places(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists search_events_user_idx on search_events (user_id, created_at desc);
+create index if not exists search_events_created_idx on search_events (created_at);
+
+-- 3) 장소 상세 열람 (로그인 사용자만, 사람·장소·하루 1행 — 새로고침 반복으로 부풀지 않게)
+create table if not exists place_views (
+  user_id bigint not null references users(id) on delete cascade,
+  place_id bigint not null references places(id) on delete cascade,
+  day date not null default ((now() at time zone 'Asia/Seoul')::date),
+  created_at timestamptz not null default now(),
+  primary key (user_id, place_id, day)
+);
+create index if not exists place_views_place_idx on place_views (place_id, created_at);
+
+-- 앱이 anon 키로 Supabase를 직접 읽는 곳이 있으므로(youtuber_places) 새 표는 RLS 켜고 정책 없음 = 서버(service key)만
+alter table search_events enable row level security;
+alter table place_views enable row level security;
+
+-- 4) 맞춤 추천 끄기 (결정 대기)
+alter table users add column if not exists personalized_ranking boolean not null default true;
+
+-- 5) 전체 인기 열
+alter table places add column if not exists popularity real not null default 0;
+
+-- 6) 하루 한 번: 인기 다시 계산 (k = 최소 사용자 수, 사람당 상한 6, 반감기 14일)
+create or replace function refresh_place_popularity(k int default 5) returns void
+language sql security definer set search_path = public as $$
+  with ev as (
+    select f.place_id, f.user_id, 3.0 as w, f.created_at as at from favorites f
+    union all
+    select s.place_id, t.user_id, 5.0, s.created_at
+      from schedules s join trip_days d on d.id = s.trip_day_id join trips t on t.id = d.trip_id
+      where s.place_id is not null
+    union all
+    select r.place_id, r.user_id, 4.0, r.created_at from place_reviews r
+      where not r.is_hidden and r.user_id is not null
+    union all
+    select v.place_id, v.user_id, 1.0, v.created_at from place_views v
+    union all
+    select s.place_id, l.user_id, 1.0, l.created_at
+      from likes l
+      join posts p on p.id = l.post_id and p.trip_id is not null and p.is_itinerary_public
+      join trip_days d on d.trip_id = p.trip_id
+      join schedules s on s.trip_day_id = d.id
+      where s.place_id is not null
+  ),
+  per_user as (   -- 사람당 상한
+    select ev.place_id, ev.user_id,
+           least(6.0, sum(ev.w * power(0.5, extract(epoch from now() - ev.at) / 86400.0 / 14))) as s
+    from ev join users u on u.id = ev.user_id
+    where u.deleted_at is null and u.personalized_ranking   -- 끈 사람 제외(결정 대기)
+      -- and ev.user_id not in (운영자·테스트 계정 id)      -- 결정 대기
+    group by ev.place_id, ev.user_id
+  ),
+  agg as (
+    select place_id, count(*) as users, sum(s) as pop from per_user group by place_id
+  )
+  update places p
+     set popularity = case when a.users >= k then a.pop else 0 end
+    from (select pl.id, coalesce(agg.users, 0) as users, coalesce(agg.pop, 0) as pop
+            from places pl left join agg on agg.place_id = pl.id
+           where pl.popularity <> 0 or agg.place_id is not null) a
+   where a.id = p.id;
+$$;
+
+-- 7) 하루 한 번: 보관 기간 지난 원시 기록 삭제
+delete from search_events where created_at < now() - interval '90 days';
+delete from place_views  where created_at < now() - interval '90 days';
+-- 6·7 실행 주기: Supabase pg_cron(무료 플랜에서 켤 수 있는지 사용자 확인) 또는 오토파일럿 하루 1회 관리자 호출
+```
+
+- 서버 쪽(코드 재개 때): 검색어는 저장 전에 다듬기 — 앞뒤 공백·50자 자르기, **전화번호·이메일·숫자만 6자리 이상 꼴은 저장하지 않음**(사람이 실수로 넣은 개인정보), `personalized_ranking=false`면 기록 안 함.
+- `users.deleted_at` 열은 `20261205000000_users_deleted_at.sql` 기준. 이름이 다르면 맞출 것.
+
+#### ⑤ 구현 순서와 시험 방법
+
+| 순서 | 무엇 | 새로 모으는 데이터 | 시험 |
+|---|---|---|---|
+| 0 | 결정 대기 확정, 처리방침 문구 확정·게시 | — | — |
+| 1 | **이미 있는 데이터로 전체 인기**: SQL 1·5·6, rankPlaces에 `W_POP`, rank_score 식에 항 추가 | 없음(이용 목적에 '추천' 추가만) | 서버 `test/rankPlaces.test.js`에 "popularity 0이면 지금 순서와 같음", "k 미만이면 0" 추가. SQL은 먼저 `select`만으로 상위 20곳 확인. 도시×카테고리 12장 스크린샷 점검표(3-9) |
+| 2 | **개인 항**: `/places`에 optionalAuth, 내 신호 읽기 + 10분 캐시, `rankPlaces(…, {interest})` | 없음 | 단위 시험: 신호 없는 사람 = 1단계와 같은 순서(회귀), 개인 항 상한 1.5, n/(n+5). 테스트 계정 2개(라멘 저장 vs 카페 저장)로 맛집 목록 앞 10칸이 달라지는지 web-peek(`scripts/web-peek.js --login`) |
+| 3 | **새 기록**: SQL 2·3·4·7, `/places?keyword`·`/places/search`에서 search_events, `GET /places/:id`에서 place_views, 탈퇴 PERSONAL_TABLES 추가 | 검색어, 열람 | 검색어 다듬기 시험(전화·이메일 꼴 미저장), 탈퇴 시험(새 표 행 삭제), 같은 장소 하루 여러 번 열람 = 1행, 90일 삭제 SQL을 날짜 바꾼 행으로 확인 |
+| 4 | **앱**: 설정 '맞춤 추천' 토글 + '검색 기록 지우기', 검색 → 상세 진입 때 search_event_id 전달 | (토글 상태) | RNTL 컴포넌트 시험(토글 끄면 API에 false), 에뮬레이터 CI 흐름에 설정 화면 추가 |
+| 5 | 평가: 일주일 단위로 "저장·일정 추가 중 목록 앞 10칸에서 나온 비율" | — | 3-9의 NDCG는 사용자 늘어난 뒤 |
+
+1·2는 새 수집이 없어 방침 변화가 작고(목적 추가), 3부터 Play 답변이 바뀐다(data-flow.md 8절). 그래서 3은 방침 게시 뒤에만.
+
+#### ⑥ 개인정보처리방침·Play 데이터 보안
+
+문구 초안과 Play 답변 변화는 한 곳에만: **[data-flow.md 8절](data-flow.md#8-추천용-앱-이용-기록2단계-관심사--처리방침-문구-초안play-답변-변화)**.
+
+#### 결정 대기 (2단계-관심사)
+
+1. 검색어를 저장할지, 저장하면 **user_id를 붙일지**(개인 맞춤에 씀) 아니면 user_id 없이 전체 집계(인기 검색어)에만 쓸지.
+2. 원시 기록 보관 기간 90일(30일·180일?).
+3. 최소 집계 수 k=5(사용자 7명이면 당분간 인기 항이 사실상 꺼짐. k=3으로 낮출지).
+4. 설정 '맞춤 추천 끄기' 토글을 둘지, 끄면 **전체 인기 집계에서도 빠질지**(초안: 빠짐).
+5. 운영자·테스트 계정을 집계에서 뺄지(뺄 계정 목록).
+6. 가중치: 일정 5·저장 3·리뷰 4·열람 1·좋아요 1, 반감기 14일, 사람당 상한 6, W_POP 0.5, 개인 상한 1.5.
+7. 이미 저장·일정에 있는 곳을 내릴지(−1.0) 그대로 두고 '저장함' 표시할지.
+8. 첫 실행 관심사 고르기(칩)를 넣을지 — 콜드스타트용, 넣으면 수집 항목에 '선택한 관심사' 추가.
+9. 처리방침 개정 게시 시점(1단계 '이미 있는 데이터의 목적 추가'만으로도 고지할지).
 
 ### 3단계 — 배우는 순서 (사용자·기록이 충분해진 뒤)
 
@@ -175,6 +363,7 @@ update places p set rank_score =
 - [ ] "같은 브랜드는 앞 10칸에 한 번" — 적당한지(5칸·20칸?). 사진 없는 가게가 체인 둘째 매장보다 먼저 나오는 게 괜찮은지.
 - [ ] 2단계 1번(OSM 재임포트, Overpass를 도시별로 다시 부름)과 2번 SQL 실행 시점.
 - [ ] 노출·클릭 기록을 남겨도 되는지(개인정보처리방침에 한 줄 추가).
+- [ ] 2단계-관심사 결정 대기 9가지(위 절 끝).
 
 ## 7. 출처 모음
 
