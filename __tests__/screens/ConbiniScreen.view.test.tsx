@@ -42,13 +42,25 @@ describe("ConbiniScreen.view", () => {
     render(<Harness />);
     expect(screen.getByText("파미치키")).toBeTruthy();
     expect(screen.getByText("가라아게쿤")).toBeTruthy();
+    // 체인은 칩 줄 맨 앞 "체인 ▾"을 눌러 시트에서 고름(칩 줄 하나만, #284)
+    fireEvent.press(screen.getByLabelText("체인 고르기"));
     fireEvent.press(screen.getByLabelText("체인 로손"));
     expect(screen.queryByText("파미치키")).toBeNull();
     expect(screen.getByText("가라아게쿤")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("종류 술"));
     expect(screen.getByText(/0개/)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("체인 고르기"));
     fireEvent.press(screen.getByLabelText("체인 3사 공통"));
     expect(screen.getByText("호로요이")).toBeTruthy();
+  });
+
+  it("공식 가격이 있는 상품만 엔·원 환산을 보여 준다", () => {
+    render(
+      <ConbiniScreenView onBack={() => {}} tab={0} onTab={() => {}} chain="family" onChain={() => {}} category="hotsnack" onCategory={() => {}} items={filterKonbini(KONBINI_ITEMS, "family", "hotsnack")} tips={[]} krwPer100Yen={930} />,
+    );
+    expect(screen.getByText("248엔")).toBeTruthy();
+    expect(screen.getByText("약 2,300원")).toBeTruthy();
+    expect(KONBINI_ITEMS.filter((it) => it.price != null).length).toBeLessThanOrEqual(3);
   });
 
   it("이용 팁 탭으로 바꾸면 팁이 보이고 화면 글자에 가나가 없다", () => {

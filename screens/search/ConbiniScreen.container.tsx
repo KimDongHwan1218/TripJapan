@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { KONBINI_ITEMS, KONBINI_TIPS, filterKonbini } from "@/constants/konbini";
+import { useExchangeRate } from "@/screens/home/hooks/useExchangeRate";
 import ConbiniScreenView, { type CategoryFilter, type ChainFilter } from "./ConbiniScreen.view";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "ConbiniScreen">;
@@ -13,6 +14,8 @@ export default function ConbiniScreenContainer() {
   const [tab, setTab] = useState(0);
   const [chain, setChain] = useState<ChainFilter>("any");
   const [category, setCategory] = useState<CategoryFilter>("any");
+  // 가격 옆 "약 ○원" 환산 — 홈·환율 화면과 같은 훅(모듈 캐시라 요청이 겹치지 않음). 실패하면 엔만 보임
+  const { exchangeRate } = useExchangeRate();
   const items = useMemo(() => filterKonbini(KONBINI_ITEMS, chain, category), [chain, category]);
 
   return (
@@ -26,6 +29,7 @@ export default function ConbiniScreenContainer() {
       onCategory={setCategory}
       items={items}
       tips={KONBINI_TIPS}
+      krwPer100Yen={exchangeRate}
     />
   );
 }
