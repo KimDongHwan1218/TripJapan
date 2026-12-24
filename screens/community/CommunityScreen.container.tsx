@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useNavigation, useRoute, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { FlatList } from "react-native";
@@ -51,7 +51,9 @@ export default function CommunityScreenContainer() {
   );
 
   const raw = getPosts(category);
-  const posts: Post[] = tab === "photo" ? raw.filter((p) => p.image_urls?.length) : raw;
+  // 렌더마다 새 배열이면 view의 사진 덩어리 useMemo([posts])가 매번 깨져 새로고침 표시만 바뀌어도
+  // 6장 덩어리·onPress를 전부 다시 만들었음(12-25 코드 리뷰 2번) → 받은 목록이 바뀔 때만
+  const posts: Post[] = useMemo(() => (tab === "photo" ? raw.filter((p) => p.image_urls?.length) : raw), [tab, raw]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -60,16 +62,18 @@ export default function CommunityScreenContainer() {
   }, [refreshPosts, category]);
 
   const flatListRef = useRef<FlatList>(null);
-  const onChangeTab = (next: TalkTab) => {
+  const onChangeTab = useCallback((next: TalkTab) => {
     setTab(next);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-  };
+  }, []);
 
   const events = useEventBoards();
   // 내 여행 도시 후기·"궁금한 게 있나요?" 배너는 와이어프레임 v1 ⑦에서 뺌(후기는 '후기' 칩, 묻기는 글쓰기 버튼) — 그 데이터 계산도 함께 지움
 
   // 사진 탭 덩어리(memo)가 다시 만들어지지 않게 같은 함수 유지
   const openPost = useCallback((postId: number) => navigation.navigate("PostDetailScreen", { postId }), [navigation]);
+  const onLoadMore = useCallback(() => hasMore(category) && loadMorePosts(category), [hasMore, loadMorePosts, category]);
+  const onRetryMore = useCallback(() => loadMorePosts(category, true), [loadMorePosts, category]);
 
   return (
     <CommunityScreenView
@@ -82,9 +86,9 @@ export default function CommunityScreenContainer() {
       loadingMore={isLoadingMore(category)}
       refreshing={refreshing}
       onRefresh={onRefresh}
-      onLoadMore={() => hasMore(category) && loadMorePosts(category)}
+      onLoadMore={onLoadMore}
       loadMoreFailed={loadMoreFailed(category)}
-      onRetryMore={() => loadMorePosts(category, true)}
+      onRetryMore={onRetryMore}
       onPressPost={openPost}
       onPressAuthor={(userId) => navigation.navigate("ProfileScreen", { userId })}
       onPressBoard={(board) => navigation.navigate("BoardScreen", { board })}

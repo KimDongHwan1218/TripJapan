@@ -34,7 +34,7 @@ type Props = {
 const keyExtractor = (item: Post) => item.id.toString();
 
 export default function BoardScreenView({ board, posts, loading, loadingMore, error, refreshing, onRefresh, onLoadMore, loadMoreFailed, onRetryMore, onPressPost, onPressCreate, onGoBack }: Props) {
-  const renderItem = useCallback(({ item }: { item: Post }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} />, [onPressPost]);
+  const renderItem = useCallback(({ item }: { item: Post }) => <FeedRow post={item} onPress={onPressPost} />, [onPressPost]);
   const ev = board.event;
   const photoGrid = !!ev?.requireImage;
   // 사진 격자는 사진 있는 글만 그림 → 개수도 같은 기준(전엔 전체 글 수라 '참가작 5개'인데 3장만 보이던 것, 17회차)

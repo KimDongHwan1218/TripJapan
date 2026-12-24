@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { View, FlatList, StyleSheet, RefreshControl } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
@@ -27,6 +27,8 @@ const reaction = (p: Post) => (p.commentsCount ?? 0) * 2 + (p.likesCount ?? 0); 
 
 export default function MyPostsView({ posts, loading, error, onPressPost, onGoBack, onRefresh }: Props) {
   const [sort, setSort] = useState(0);
+  // 같은 renderItem 유지 → memo된 FeedRow가 정렬·새로고침 표시 때 다시 안 그려짐(12-25 코드 리뷰 3번)
+  const renderItem = useCallback(({ item }: { item: Post }) => <FeedRow post={item} onPress={onPressPost} showBoard />, [onPressPost]);
   const data = useMemo(() => (sort === 0 ? posts : [...posts].sort((a, b) => reaction(b) - reaction(a))), [posts, sort]);
 
   return (
@@ -44,7 +46,7 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
         <FlatList
           data={data}
           keyExtractor={keyExtractor}
-          renderItem={({ item }) => <FeedRow post={item} onPress={() => onPressPost(item.id)} showBoard />}
+          renderItem={renderItem}
           contentContainerStyle={{ paddingBottom: 48 }}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[ui.red]} />}
           ListHeaderComponent={

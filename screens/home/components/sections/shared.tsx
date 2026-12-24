@@ -11,7 +11,6 @@ import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
 import { photoFirst, useHotpepperPhotos } from "@/hooks/useHotpepperPhotos";
-import { parseServerTime } from "@/domain/serverTime";
 
 // 홈 시안 B·C·D의 타비 PICK / 실시간 타비톡 — 데이터·이동은 여기서 한 번만, 모양은 시안별 파일에서.
 // (A의 TaviPick·TaviTalkPreview와 로직이 겹침 — 시안 채택 시 A 쪽을 이 훅으로 합칠 것)
@@ -82,20 +81,6 @@ export function useLatestTalk(limit: number) {
     }, [])
   );
   return { posts: selectLatestPosts(getPosts("전체"), limit), loading: isLoading("전체") };
-}
-
-// "방금 / N분 전 / N시간 전 / 어제 / 26.04.02"
-export function timeAgo(dateStr: string) {
-  // 글 created_at은 시간대 없는 UTC라 new Date로 읽으면 한국 폰에서 9시간 밀림(domain/serverTime)
-  const t = parseServerTime(dateStr);
-  if (Number.isNaN(t)) return "";
-  const m = Math.floor((Date.now() - t) / 60000);
-  if (m < 1) return "방금";
-  if (m < 60) return `${m}분 전`;
-  if (m < 60 * 24) return `${Math.floor(m / 60)}시간 전`;
-  if (m < 60 * 48) return "어제";
-  const d = new Date(t);
-  return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
 // 장소 썸네일 — 주소가 없거나 안 열리면(더미 데이터) 회색 상자 대신 카테고리 색 + 아이콘

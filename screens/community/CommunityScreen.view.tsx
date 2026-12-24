@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
@@ -10,7 +10,7 @@ import { imgSrc } from "@/utils/photoUrl";
 import { isDrawableUri } from "@/utils/uploadedPhoto";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
-import { timeAgo } from "@/screens/home/components/sections/shared";
+import { timeAgo } from "@/domain/timeAgo";
 import { corner, express, fine, float, iconSize, rhythm, tabular, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { radius } from "@/styles/radius";
@@ -63,7 +63,9 @@ function Label({ text, hot }: { text: string; hot?: boolean }) {
 
 // 게시판 글 한 줄 — BoardScreen·내 글·글 검색에서도 같이 씀. showBoard: 여러 게시판 글이 섞인 목록(내 글·검색)에서 게시판 라벨
 // 사용자 #284 "한 화면에 정보가 적다": 위아래 12 → 8, 줄 사이 4 → 2, 메타 한 줄에 라벨 + 아이콘 숫자(댓글 3 · ♡ 12 → 💬3 ♡12 식)
-export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () => void; showBoard?: boolean }) {
+// memo + onPress(id): 예전엔 줄마다 `() => onPressPost(item.id)` 새 함수라 한 쪽 더 받을 때마다 이미 그린 30~60줄이
+// 전부 다시 그려지고 리뷰 평균·timeAgo도 다시 계산(12-25 코드 리뷰 3번) → 같은 함수 하나를 받아 id는 줄 안에서 넘김
+export const FeedRow = memo(function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: (id: number) => void; showBoard?: boolean }) {
   const reviews = post.place_reviews ?? [];
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const img = post.trip ? reviews.find((r) => r.place_thumbnail_url)?.place_thumbnail_url : post.image_urls?.[0];
@@ -72,7 +74,7 @@ export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () 
   const hot = post.likesCount * 2 + post.commentsCount >= HOT_SCORE;
   const board = showBoard && post.category ? getCategoryShort(post.category) : "";
   return (
-    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
+    <Press onPress={() => onPress(post.id)} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
       <View style={s.rowText}>
         {title ? <Text style={[text.t6, s.rowTitle]} numberOfLines={2}>{title}</Text> : null}
         {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
@@ -96,7 +98,7 @@ export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () 
       {img === "" ? <View style={s.thumb} testID="feed-thumb-empty" /> : isDrawableUri(img) ? <Image source={imgSrc(img)} style={s.thumb} resizeMode="cover" /> : null}
     </Press>
   );
-}
+});
 
 // 와이어프레임 v1 ⑦: 오른쪽 아래 빨간 원 + (52). 게시판 소개 문구·"궁금한 게 있나요?" 배너가 하던 "쓰기로 이끌기"를 이 버튼 하나가 맡음
 export function WriteButton({ onPress }: { onPress: () => void }) {
@@ -166,6 +168,18 @@ export default function CommunityScreenView(p: Props) {
     [photo, posts, onPressPost]
   );
   const renderBlock = useCallback(({ item, index }: { item: ExploreItem[]; index: number }) => <ExploreBlock items={item} index={index} />, []);
+  // 글 줄도 같은 함수 유지(예전엔 렌더마다 새 renderItem → 보이는 줄 전부 다시 그림). 띠배너 자리는 글 수만 봄
+  const bannerAt = Math.min(4, posts.length - 1);
+  const renderRow = useCallback(
+    ({ item, index }: { item: Post; index: number }) => (
+      <>
+        <FeedRow post={item} onPress={onPressPost} />
+        {/* 띠배너(사용자 #284) — 다섯 번째 글 뒤에 한 번(글이 적으면 마지막 글 뒤) */}
+        {index === bannerAt ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
+      </>
+    ),
+    [onPressPost, bannerAt]
+  );
 
   // 서버 실패(잠든 서버·5xx)도 예전엔 "첫 글을 남겨보세요"로 보였음(2026-12-02 8회차) → 실패 문구 + 다시 시도
   const empty =
@@ -187,13 +201,7 @@ export default function CommunityScreenView(p: Props) {
         ref={p.flatListRef}
         data={photo ? photoBlocks : p.posts}
         keyExtractor={photo ? (b: ExploreItem[]) => b[0].key : (x: Post) => String(x.id)}
-        renderItem={photo ? renderBlock : ({ item, index }: { item: Post; index: number }) => (
-          <>
-            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
-            {/* 띠배너(사용자 #284) — 다섯 번째 글 뒤에 한 번(글이 적으면 마지막 글 뒤) */}
-            {index === Math.min(4, p.posts.length - 1) ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
-          </>
-        )}
+        renderItem={photo ? renderBlock : renderRow}
         ItemSeparatorComponent={photo ? PhotoGap : null}
         ListHeaderComponent={photo ? photoHeader : null}
         ListEmptyComponent={photo && p.posts.length ? null : empty}
