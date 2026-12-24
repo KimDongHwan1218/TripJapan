@@ -37,6 +37,11 @@ export const text = {
   t8: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: ui.sub },
 } as const;
 
+// t8(12)보다 작은 글자 — 사진 저작자 표기·제공처 표기처럼 화면 정보가 아닌 "출처 줄"에만(2026-12-24 토큰 래칫: 손 숫자 10·11 → 토큰)
+export const fine = {
+  credit: { fontSize: 10, lineHeight: 14 } as TextStyle, // 사진 위 저작자 알약(흰 글자)
+  note: { fontSize: 11, lineHeight: 15 } as TextStyle, // 바탕 위 제공처 표기(회색 글자)
+} as const;
 // 숫자 — 자릿수 폭을 고정해(tabular) D-12·912원·10:30이 바뀌어도 글자가 좌우로 흔들리지 않게.
 // hero는 화면에 하나뿐인 큰 숫자(홈 D-N 카드) — 디자인 시스템 D7 "큰 숫자 40/48 예외"의 사이 값, 와이어프레임 v1 기준 44.
 export const tabular: TextStyle = { fontVariant: ["tabular-nums"] };
