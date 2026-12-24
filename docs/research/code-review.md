@@ -7,6 +7,22 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 결재 대기 브랜치 합치기 지도 (2026-12-25 04:34 KST 오토파일럿)
+
+결재 대기가 47건으로 쌓여서, 한 번에 승인해도 되는지 미리 합쳐 봄(origin/master d490d8f 기준, `git merge-tree` + 임시 worktree에서 id 순서대로 차례 merge, HISTORY.md는 union으로 처리).
+
+- **master와 단독 충돌: 없음** — 앱 브랜치 23개 모두 `docs/HISTORY.md`(맨 위 한 줄씩)만 겹침. 합칠 때 두 줄을 다 남기면 됨.
+- **브랜치끼리 충돌 3곳**(#405 sheet-row-dense를 먼저 합쳤을 때):
+  | 브랜치 | 겹치는 파일 | 내용 | 푸는 법 |
+  |---|---|---|---|
+  | #410 review-cleanup-38 | `components/express/index.tsx`, `components/kit/index.tsx` | 둘 다 PhotoTile·import 줄을 고침(#405는 딱지 Badge 통일, #410은 스타일 이름 정리) | #405 쪽 Badge를 두고 #410의 `s.tile`·`s.tileText` 이름만 옮김 |
+  | #415 a11y-labels-2 | `components/kit/index.tsx` | 칩 스타일 주석·CHIP_SLOP 부근 | 두 쪽 다 남김(한쪽은 주석) |
+  | #416 list-dense | `styles/foundation.ts` | 둘 다 썸네일 크기 토큰 추가(#405 `thumbSize`, #416 `rowThumb=88`) | `rowThumb` 대신 #405의 `thumbSize`를 쓰게 FavoritesScreen 한 줄 바꿈 |
+- 나머지 19개(테스트 15~22차, 화면 밀도 브랜치들, dead-code-clean, ci-trip-alert)는 순서와 상관없이 깨끗하게 합쳐짐.
+- **master와 공통 조상이 없는 옛 브랜치 6개**: #127~#135 `autopilot/ia-base`(정보 구조 시안), #159 tokens-4screens, #160 font-scale-off, #173 ds-text-one, #179 icon-outline, #181 empty-state-one.
+  12-03~04 무렵 기록 정리(히스토리 다시 쓰기) 전에 만든 것이라 그대로는 합칠 수 없음. 필요한 것만 골라 master 위에 새로 만들어야 함 → 사용자에게 닫을지 물어볼 것.
+- 서버 브랜치(#418·#423·#429·#445 테스트, #422·#425·#433·#439 장소 이름, #441 rank-compare, #446 입력 검사)는 다음 회차에 같은 방법으로 볼 것.
+
 ## 2026-12-24 의존성·자산 점검 (오토파일럿 하위 작업, origin/master)
 
 결재 전 보고만 — 코드 안 바꿈. 찾은 방법: package.json 패키지 53개마다 앱 코드·scripts·__tests__의 `from`/`require`/`import()`를 grep, app.config.js plugins·babel·metro·jest 설정·eas.json과 대조. assets/ 38개(8.4MB) 파일 이름을 코드·스크립트에서 grep.
