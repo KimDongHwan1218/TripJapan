@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿, 사용자 #275, 문서만) YouTube로 장소 한국어 이름 추론 약관 조사 docs/research/place-names-youtube.md — Developer Policies III.E.4.h(파생 데이터 금지)·III.E.4.d(30일)·III.E.6(스크래핑 금지)로 자동 추론 저장은 위험, 권장은 관리자 수동 참고 링크 + 다른 출처. 할당량 약 90곳/일. 브랜치 autopilot/yt-names-terms.
 - 2026-12-24: (사용자 지시, 문서만) 추천 2단계 관심사를 외부(네이버·디시) 대신 앱 데이터로 — ranking.md '2단계-관심사'(신호 현황·전체 인기 k-익명/개인 맞춤·점수식·SQL 초안·구현 순서·결정 대기 9), data-flow.md 8절(처리방침 문구·Play 답변 변화). places.view_count는 올리는 코드가 없음을 확인해 4절 정정. 브랜치 autopilot/ranking-v2-interest.
 - 2026-12-24: (오토파일럿 00:34 KST 회차, 15분 만에 주간 사용량 한도 — 12-24 16:00 UTC에 풀림) 사용자 #259~261 답. 승인 #340 서버 main 배포(e719c2d, 테스트 127). #332 반려 반영 — 인디케이터를 사진 아래 폭 전체 막대로(autopilot/explore-region f7212aa, 다시 결재). 편의점 데이터 조사 docs/research/konbini-data.md(#260). 관리자 루프 7번(45분 전엔 끝내지 않기, #261). 장소 순서 2단계 1번 OSM 태그 보존(서버 autopilot/ranking-v2-tags 1618969, 테스트 137, 결재). 코드 리뷰 12건(code-review.md 끝). 한도로 멈춘 것: 테스트 늘리기(worktree wt-tests), useVisitedPlaces 훅(wt-visited), 인기글 디자인(wt-hot) — 커밋 안 됨, 장소 이름 4차는 한도 직전에 끝남 — 146개(DB 357행), 서버 autopilot/place-names-common-4 d0e551e 결재. 남은 건 1곳짜리 긴 꼬리 뜻풀이 후보 약 4,300개.
 - 2026-12-23: (오토파일럿 23:34 회차 후반) 승인 반영 — 서버 main 45703de 배포(#338 서명 주소 저장 막기·#334 사진 이전 스크립트·#333 rankPlaces 1단계·#335·#339 장소 이름 사전, 테스트 127, 배포 뒤 맛집 지도 앞 15곳이 모두 다른 브랜드인 것 확인), 앱 master 6a13a55(#337 오늘 주인공 구역)·55043fb(#334 앱 path 저장·읽기 토큰, #333 ranking.md). #332 반려(인디케이터를 사진 안으로) → ac0af66 다시 결재. 장소 이름 3차 422개(DB 428행, place-names-common-3 cfa1678, #340). 남은 후보: 사적 '跡' 약 220개, 엉터리 식당 이름(궁전·팰리스·드래곤류).
