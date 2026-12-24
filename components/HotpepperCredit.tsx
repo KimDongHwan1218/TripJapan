@@ -4,7 +4,7 @@ import React from "react";
 import { Linking, Pressable, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { HOTPEPPER_CREDIT, HOTPEPPER_POWERED, HOTPEPPER_SITE } from "@/hooks/useHotpepperPhotos";
-import { ui } from "@/styles/foundation";
+import { fine, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
 export function HotpepperCredit() {
@@ -18,5 +18,5 @@ export function HotpepperCredit() {
 
 const s = StyleSheet.create({
   box: { alignItems: "center", paddingVertical: spacing.lg, gap: 2 },
-  text: { fontSize: 11, lineHeight: 15, color: ui.sub },
+  text: { ...fine.note, color: ui.sub },
 });

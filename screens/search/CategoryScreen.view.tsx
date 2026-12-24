@@ -251,7 +251,7 @@ const s = StyleSheet.create({
   chips: { gap: 6, paddingHorizontal: 16 },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
   redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
-  plan: { paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  plan: { paddingHorizontal: 3, minWidth: 28, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   planText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.textWhite },
   // 핀은 기본 회색, 고른 것만 빨강(와이어프레임 ③ — 빨강은 선택된 핀·현재 위치에만)
   pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
