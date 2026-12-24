@@ -1031,3 +1031,31 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 
 명백한 버그 메모(고치지 않음): `useReviewWrite.ts:57` 7일 수정 기한을 `new Date(mine.created_at)`로 계산 — 서버 시각이 시간대 없는 UTC 문자열이면 한국 폰에서 9시간 어긋남(다른 곳은 `parseServerTime`). 실제 `place_reviews.created_at` 응답 모양 확인 필요.
 문제없던 것: 내 정보 첫 화면 목록은 줄 7개라 ScrollView 그대로 괜찮음, 공지 목록은 이미 FlatList. 내 정보의 프로필 요청(`SettingsScreen.container.tsx:39-58`)은 sessionFetch + alive. 프로필 편집은 떠난 뒤 알림·goBack을 막음. 환율은 모듈 캐시·inflight·포커스 때 오래된 것만 다시 받음. 날씨 칸도 실패하거나 30분 지났을 때만 다시 받음.
+
+## 둘러보기 최적화 제안 (2026-12-25 06:34 KST 회차)
+
+범위: `screens/search/**`(허브·카테고리 지도+시트·애니 성지·편의점·코인락커·충전·저장한 곳·장소 상세)와 `contexts/FavoritesContext.tsx`, origin/master 93ab2a6. 버그 찾기가 아니라 속도·요청 수·중복을 봤다. 코드는 안 바꿈(design/web-density가 같은 화면을 고치는 중).
+뺀 것: 위 절들에 이미 있는 것 — 유튜버 표 통째로 받기(지금은 10분 캐시 있음), 상세 첫 진입 2번 요청(고침), 카테고리 이름표 여러 벌·CATS 위치, 도시 좌표 하드코딩, 시트 카드 memo(고침)·핀마다 새 화살표, 애니 스팟 훅 따로(고침), 안 쓰는 스타일(`FacilityScreen.view` `round`, 애니 상세 `header/backBtn/headerTitle` — 아직 남아 있음), CityPager 16장·useExploreCity 쓰기, 핫페퍼 사진 새 객체, `isFavorite` 목록 훑기(지금은 Set으로 고쳐짐), usePlaceDetail에 useCachedQuery 없음.
+
+1. `screens/search/hooks/usePlacesInBounds.ts:34-36, 54` — **지도 결과 캐시(`done`)에 상한이 없다**. 5분 TTL은 읽을 때만 보고 지우지 않아서, '이 지역 다시 찾기'·검색어(멈출 때마다 새 키)·칩을 바꿀 때마다 최대 150곳짜리 목록이 계속 쌓인다(앱을 끌 때까지). 같은 폴더 `useFacilities.ts:35-42`는 이미 60개 상한(오래된 것부터 버림)이 있다. — 같은 `remember()` 방식으로 30개 정도 상한, 꺼낼 때 TTL 지난 것도 지움. — 효과 작다~중간(오래 둘러보면 메모리) / 위험 작다(홈 미리 받기 4개 키가 밀려나지 않을 만큼 넉넉히).
+
+2. `screens/search/CategoryScreen.container.tsx:229-235` · `usePlacesInBounds.ts:47-50, 114-116` — **검색어를 치는 동안 요청이 겹쳐 쌓이고 하나도 취소되지 않는다**. 0.35초 멈출 때마다 새 키로 `/places?keyword=` + 유튜버 거르기가 나가고, 화면은 `alive`로 옛 응답을 버리기만 한다. 잠든 서버(30~60초)에선 "오", "오사", "오사카 라" … 요청이 줄줄이 서버를 붙잡아 마지막 검색이 더 늦게 온다. 0곳이면 `:249-266`의 일본 전체 검색이 하나 더 나간다. — (a) 한글 조합 중 짧게 멈추는 걸 감안해 검색어 디바운스만 0.5초로, (b) `load()`에 `AbortController`를 달고 effect 정리 때 "이 키를 기다리는 곳이 화면 하나뿐이면" 취소(홈 미리 받기가 같은 약속을 쓰고 있으면 두기). — 효과 중간 / 위험 중간(같은 키를 여럿이 나눠 쓰는 `running` 때문에 취소 조건을 잘못 잡으면 미리 받기가 끊김).
+
+3. `screens/search/CategoryScreen.view.tsx:259-269` — **시트 목록 FlatList가 기본값 그대로**(최대 150곳). `windowSize` 기본 21(화면 21장 분량을 그려 둠)이라 스크롤하면 사진 카드 대부분이 디코딩된 채 남고, `maxToRenderPerBatch`·`removeClippedSubviews`도 없다. 줄 높이가 사진 카드(88)·글자 줄로 달라 `getItemLayout`은 지금 못 쓴다. — `windowSize={7}`·`maxToRenderPerBatch={8}`·안드로이드만 `removeClippedSubviews`. 사진 없는 줄도 높이를 맞추면(최소 높이 고정) `getItemLayout`까지 가능. 저장한 곳·애니 상세 목록도 같은 설정. — 효과 중간(저사양 폰 메모리·스크롤) / 위험 작다(아주 빨리 넘기면 잠깐 빈칸).
+
+4. `screens/search/FacilityScreen.container.tsx:22, 95-104` · `hooks/useFacilities.ts:54` — **지도를 조금만 확대·축소해도 다시 받고, 캐시도 거의 안 맞는다**. 반경이 `latitudeDelta`에서 미터 단위로 계산돼 손가락으로 살짝 줌만 해도 `radius`가 바뀌어 새 요청이 나가고, 캐시 키에 반경이 미터 그대로 들어가 같은 곳으로 돌아와도 안 맞는다(위경도는 소수 셋째 자리로 묶는데 반경만 안 묶음). — 반경을 단계로 묶기(예: 1.5·3·6·12·24·30km) + 요청에도 묶은 값·묶은 중심을 그대로 써서 키와 요청이 같게. — 효과 중간(코인락커 화면 요청 수) / 위험 작다(단계 경계에서 결과가 조금 넓게 옴, 핀은 묶이므로 괜찮음).
+
+5. `screens/search/DetailScreen.container.tsx:41-56` — **장소 상세가 다시 보일 때마다 통째로 다시 받는다**. 주석은 "리뷰 작성 후 돌아왔을 때"인데 실제로는 모든 재포커스(다른 탭 갔다 오기, 상세에서 다른 상세·지도로 갔다 뒤로)에 `/places/:id`가 나간다. 서버 쪽은 장소 → 리뷰(개수 제한 없음) → 사진 3번 조회(위 '서버 경로' 절 3번)라 잠든 서버면 볼 때마다 30초. — 리뷰 쓰기에서 돌아올 때만(ReviewWrite가 `navigation.navigate("DetailScreen", { ..., reviewed: Date.now() })` 같은 표시를 넘기거나 리뷰 Context 이벤트) 또는 마지막으로 받은 지 1분 넘었을 때만 다시 받기. — 효과 중간 / 위험 작다(리뷰 삭제 뒤 새로고침은 `:147`이 따로 부름).
+
+6. `contexts/FavoritesContext.tsx:226-229` — **하트 하나 누르면 `useFavorites`를 쓰는 모든 화면·부품이 다시 그려진다**. value에 `favorites` 배열이 들어 있어서 둘러보기 허브, 스택에 남은 카테고리 지도(시트 카드마다 `SaveButton`), 코인락커, 애니 목록·상세, 장소 상세가 한꺼번에 렌더. 게다가 `toggleFavorite`·`syncBulk`가 `accessToken`에 걸려 있어 토큰이 갱신될 때도 value가 새로 바뀐다. — (a) 동작용 Context(toggle·add·remove·reload, 토큰은 ref로 읽어 함수가 안 바뀌게)와 목록용 Context를 나누고, (b) 하트 부품은 `useSyncExternalStore`로 "이 id가 저장됐나"만 구독(해당 하트만 다시 그림). — 효과 중간(저장 많을 때·지도 화면 위에서 누를 때) / 위험 중간(쓰는 곳 10여 군데 import 바뀜).
+
+7. `contexts/FavoritesContext.tsx:120-126` — **상태 업데이트 함수(`setFavorites(prev => …)`) 안에서 AsyncStorage에 쓴다**. 업데이트 함수는 순수해야 해서 StrictMode(개발)에선 두 번 불려 두 번 쓰고, 연달아 누르면 누를 때마다 목록 전체 JSON을 쓴다(애니 '다 저장'이면 수백 곳). 첫 GET(`:96-98`)도 `sharedAuthFetch`가 아닌 맨 fetch라 401이면 토큰 갱신 없이 '실패'로 남고, 토큰이 바뀌기를 기다린다(다른 요청과 방식이 다름). — `useEffect([favorites])`에서 0.5초 모아 한 번 저장(첫 받기 전 빈 목록은 저장 안 함), GET도 `authFetch`로. — 효과 작다 / 위험 작다(저장 시점이 0.5초 늦어짐 — 그 사이 앱이 죽으면 마지막 하트가 기기 사본에 없음, 서버엔 있음).
+
+8. `screens/search/AnimePilgrimageDetailScreen.tsx:60-79` · `AnimePilgrimageListScreen.tsx:35-41` — **같은 계산을 두 번, 배열을 매번 새로 복사**. 상세는 스팟마다 `nearestCity`를 `centerKm`·`groups`에서 따로 한 번씩(도시 15개와 거리 계산) 부르고, 묶을 때 `m.set(k, [...(m.get(k) ?? []), sp])`로 스팟마다 배열 전체를 복사(스팟 수의 제곱). 목록의 `savedByTitle`도 저장한 곳 전체에 같은 복사 꼴이고, 하트 하나 누를 때마다 다시 돈다. — 한 번 훑어 `{city, km}`를 같이 구하고 `push`로. — 효과 작다(스팟 수백 개 작품에서 체감) / 위험 작다.
+
+9. `screens/search/AnimePilgrimageListScreen.tsx:57` · `hooks/useAnimeSpots.ts:38-51` · `hooks/useCachedQuery.ts:6` — **'다 저장'은 캐시를 건너뛰고, 캐시는 끝없이 쌓인다**. 목록의 '다 저장'이 `fetchAnimeSpots`를 바로 불러 `anime-spots::id` 캐시를 안 써서, 상세를 봤던 작품이어도 다시 받고(반대로 '다 저장' 뒤 상세를 열어도 다시 받음). 공용 `useCachedQuery` 캐시는 상한이 없어 작품을 열 때마다 스팟 목록이 남는다. — useCachedQuery에 "캐시 먼저 보고 없으면 받아 넣는" `fetchCached(key, fn)`를 내보내 '다 저장'이 같이 쓰게, 캐시에 개수 상한(예: 50키). — 효과 작다 / 위험 작다(useCachedQuery는 홈·설정도 씀 — 상한이 작으면 자주 쓰는 키가 밀려 스켈레톤이 다시 보임).
+
+10. `screens/search/AnimePilgrimageDetailScreen.tsx:17, 25` · `CategoryScreen.view.tsx:18` — **안 쓰는·겹친 import**. 애니 상세가 `@/components/kit`에서 같은 `type`을 `type`과 `type as kitType` 두 이름으로 두 줄에 나눠 들여와 섞어 씀(같은 화면에서 `type.t*`와 `kitType.t*`가 함께 보임). 카테고리 view의 `radius`(`@/styles/radius`)는 import만 있고 안 씀. — 한 줄·한 이름으로. — 효과 작다 / 위험 없음.
+
+명백한 버그 메모(고치지 않음): 없음. (`usePlaces.ts:93` `fetchPlacesPage`가 `res.ok`를 안 봄 — 서버 오류 본문이 배열이 아니라 빈 목록으로 보일 뿐이라 해는 작고, 이제 홈 줄에서만 씀.)
+문제없던 것: 지도 핀은 전부 `SettledMarker`(바뀔 때만 잠깐 `tracksViewChanges`)라 핀 다시 찍기 없음. 지도를 끌어도 장소 목록은 '이 지역 다시 찾기'를 눌러야만 받음(요청 폭주 없음), 코인락커는 0.3초 디바운스 + 떠나면 타이머 취소. 늦은 응답은 모두 `alive`·요청 번호로 버림(언마운트 뒤 setState 없음). 인증이 필요한 요청(하트·일괄 저장·리뷰 삭제·신고)은 authFetch/sessionFetch. keyExtractor는 다섯 목록 모두 id. 편의점은 정적 데이터라 요청 없음.
