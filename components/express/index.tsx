@@ -7,7 +7,7 @@ import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { corner, express, iconSize, tabular, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
-import { photoUrl } from "@/utils/photoUrl";
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { realProfileImage } from "@/constants/profile";
 
 // 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
@@ -27,7 +27,7 @@ export function LinkTitle({ title, onPress }: { title: string; onPress: () => vo
 export function Avatar({ uri, size = express.avatar.m }: { uri?: string | null; size?: number }) {
   const box = { width: size, height: size, borderRadius: corner.full };
   uri = realProfileImage(uri);
-  if (uri) return <Image source={{ uri }} style={[box, { backgroundColor: ui.tint }]} />;
+  if (uri) return <Image source={imgSrc(uri)} style={[box, { backgroundColor: ui.tint }]} />;
   return (
     <View style={[box, s.avatarEmpty]}>
       <Ionicons name="person" size={size / 2} color={ui.sub} />
@@ -72,7 +72,7 @@ export function PhotoTile({ uri, category, title, sub, onPress }: { uri?: string
   return (
     <Press onPress={onPress} outerStyle={{ width: express.tile.w }} style={{ gap: 8 }} scaleTo={0.97} accessibilityLabel={title}>
       <View style={s.tileImg}>
-        {photoUrl(uri) && !broken ? <Image source={{ uri: photoUrl(uri)! }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
+        {photoUrl(uri) && !broken ? <Image source={imgSrc(photoUrl(uri)!)} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} /> : <PlaceAsset category={category} size={56} />}
       </View>
       <View style={{ gap: 2 }}>
         <Text style={[text.t6, { fontWeight: "700", color: ui.ink }]} numberOfLines={2}>{title}</Text>
@@ -216,7 +216,7 @@ export function PostRow({ title, body, meta, image, onPress }: { title?: string 
         {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
         <Text style={[text.t8, tabular]} numberOfLines={1}>{meta}</Text>
       </View>
-      {image ? <Image source={{ uri: image }} style={s.rowThumb} resizeMode="cover" /> : null}
+      {image ? <Image source={imgSrc(image)} style={s.rowThumb} resizeMode="cover" /> : null}
     </Press>
   );
 }

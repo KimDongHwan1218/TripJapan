@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { imgSrc } from "@/utils/photoUrl";
 import { View, Image, InteractionManager, StyleProp, ViewStyle, ImageStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -9,6 +10,7 @@ import { prefetchCategoryMaps } from "@/screens/search/hooks/usePlacesInBounds";
 import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
+import { photoFirst, useHotpepperPhotos } from "@/hooks/useHotpepperPhotos";
 import { parseServerTime } from "@/domain/serverTime";
 
 // 홈 시안 B·C·D의 타비 PICK / 실시간 타비톡 — 데이터·이동은 여기서 한 번만, 모양은 시안별 파일에서.
@@ -35,7 +37,10 @@ export const PLACE_CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap>
 export function useTaviPick(region = "") {
   const navigation = useNavigation<TabNav>();
   const [cat, setCat] = useState<PickCategory>(PICK_CATEGORIES[0]);
-  const { places, loading } = usePlaces(cat.apiKey, "", region);
+  const { places: rawPlaces, loading } = usePlaces(cat.apiKey, "", region);
+  // 맛집·카페 핫페퍼 사진을 채우고 사진 있는 곳 먼저(홈 추천 카드가 회색 칸으로 시작하지 않게)
+  const hp = useHotpepperPhotos(rawPlaces);
+  const places = useMemo(() => photoFirst(hp), [hp]);
   // 검색에서 관광·맛집·카페·쇼핑을 눌렀을 때 바로 보이게 그 지도 첫 화면을 미리 받아 둠(2026-12-02 사용자 #17 반려).
   // 예전엔 홈이 열리자마자 목록용 /places 4개를 같이 보내 첫 화면을 늦추면서도, 지도 화면은 그걸 못 썼음.
   // 이제 홈 '전체'가 뜨고(= 서버도 깨어남) 화면 전환·애니메이션이 끝난 뒤, 하나씩 차례로
@@ -111,7 +116,7 @@ export function PlaceThumb({
   const tone = tones[CATEGORY_TONE[category ?? ""] ?? "blue"];
   if (uri && !broken) {
     return <Image
-        source={{ uri }}
+        source={imgSrc(uri)}
         style={style as StyleProp<ImageStyle>}
         resizeMode="cover"
         onError={() => {

@@ -1,7 +1,9 @@
-import React, { useEffect } from "react";
-import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import React, { useEffect, useMemo } from "react";
+import { useIsFocused, useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CITY_META, DEFAULT_CITY, type TripCity } from "@/constants/cities";
+import { CITY_META, type TripCity } from "@/constants/cities";
+import { EXPLORE_CITIES } from "@/domain/exploreCity";
+import { useExploreCity } from "@/hooks/useExploreCity";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useTrip } from "@/contexts/TripContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -39,10 +41,22 @@ export default function SearchHubScreenContainer() {
   const route = useRoute<RouteProps>();
   const { favorites } = useFavorites();
   const { activeTrip } = useTrip();
-  // 여행이 없으면 기본(인기) 도시 사진 + 이름만 — "어디로 가볼까요?" 같은 질문 문구는 두지 않음(와이어프레임)
-  const myCity = (activeTrip?.city as TripCity | undefined) ?? undefined;
-  const city: TripCity = myCity && CITY_META[myCity] ? myCity : DEFAULT_CITY;
-  const meta = CITY_META[city];
+  // 지역은 useExploreCity 하나에서(고른 도시 > 여행 도시 > 지난번 고른 도시 > 도쿄) — 카테고리 지도·코인락커도 같은 값을 씀.
+  // 질문 문구("어디로 가볼까요?")는 두지 않음(와이어프레임). 여행 도시 카드에만 날짜
+  const { city, tripCity, setCity } = useExploreCity();
+  const focused = useIsFocused();
+  const myCity = tripCity ?? undefined;
+  const meta = CITY_META[myCity ?? city];
+  const cities = useMemo(
+    () =>
+      EXPLORE_CITIES.map((k) => ({
+        key: k,
+        name: CITY_META[k].label.ko,
+        image: CITY_META[k].image,
+        sub: k === tripCity && activeTrip ? `내 여행 · ${fmtTripRange(activeTrip)}` : null,
+      })),
+    [tripCity, activeTrip]
+  );
 
   // 저장한 곳: 내 도시 것 먼저(좌표 없는 것은 뒤). 여행이 없으면 저장한 순서 그대로
   const favs = myCity
@@ -65,15 +79,20 @@ export default function SearchHubScreenContainer() {
 
   return (
     <SearchHubScreenView
-      cityName={meta.label.ko}
-      cityImage={meta.image}
-      tripDates={myCity && activeTrip ? fmtTripRange(activeTrip) : null}
+      cities={cities}
+      cityIndex={Math.max(0, EXPLORE_CITIES.indexOf(city))}
+      active={focused}
+      onCityChange={(i) => setCity(EXPLORE_CITIES[i])}
       tiles={TILES}
       favorites={favs}
       onSearch={() => navigation.navigate("CategoryScreen", { categoryKey: "", categoryLabel: "검색 결과", autoFocusSearch: true })}
-      onCity={() => navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: meta.label.ko, region: city })}
+      onCity={(k) => {
+        const c = k as TripCity;
+        setCity(c);
+        navigation.navigate("CategoryScreen", { categoryKey: "attraction", categoryLabel: CITY_META[c].label.ko, region: c });
+      }}
       onTile={(t) => {
-        if (!LINK_KEYS.has(t.key)) return navigation.navigate("CategoryScreen", { categoryKey: t.key, categoryLabel: t.label });
+        if (!LINK_KEYS.has(t.key)) return navigation.navigate("CategoryScreen", { categoryKey: t.key, categoryLabel: t.label, region: city });
         if (t.key === "anime") return navigation.navigate("AnimePilgrimageList");
         if (t.key === "facility") return navigation.navigate("FacilityScreen");
         navigation.navigate("ConbiniScreen");

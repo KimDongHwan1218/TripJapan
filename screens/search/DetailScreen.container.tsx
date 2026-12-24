@@ -1,6 +1,6 @@
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Alert } from "react-native";
 import { RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -18,6 +18,7 @@ import { useTrip } from "@/contexts/TripContext";
 import { getTripPhase, localDay } from "@/domain/tripPhase";
 import { addRecentPlace } from "@/hooks/useRecentPlaces";
 import { errorText } from "@/utils/korean";
+import { useHotpepperPhotos } from "@/hooks/useHotpepperPhotos";
 import { authFetch } from "@/utils/authFetch";
 
 // 길찾기를 앱 안에서: 내 위치 → 장소 도보 경로를 지도에 그리고 시간·거리를 보여줌(2026-11-14 사용자 "외부 구글지도로 넘어가는데 앱 안에서 안 되나").
@@ -34,7 +35,11 @@ export default function DetailScreenContainer() {
   const isYoutuberPlace = source === "youtuber";
   // 시안: A 현재(큰 사진) / B 지도 중심 / C 요약 카드 + 탭 + 하단 고정 버튼
 
-  const { place, youtuberMeta, loading, error, refetch } = usePlaceDetail(placeId, source);
+  const { place: rawPlace, youtuberMeta, loading, error, refetch } = usePlaceDetail(placeId, source);
+  // 맛집·카페 사진이 없으면 핫페퍼 가게 사진(작가 대신 「画像提供：ホットペッパー グルメ」 표시)
+  const one = useMemo(() => (rawPlace ? [rawPlace] : []), [rawPlace]);
+  const hpOne = useHotpepperPhotos(one);
+  const place = rawPlace ? hpOne[0] ?? rawPlace : rawPlace;
   // 편의시설·애니 성지는 리뷰를 받지 않음
   const isInfoPlace = place?.source === "facility" || place?.source === "anime";
 

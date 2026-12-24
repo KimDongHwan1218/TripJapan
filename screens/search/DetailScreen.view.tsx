@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Polyline } from "react-native-maps";
 import { formatKm } from "@/domain/geo";
 import SelectedPin from "@/components/SelectedPin";
@@ -18,7 +18,8 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
 import { openLink } from "@/utils/openLink";
 import { copyAddress, hasCoords, openDirections, sharePlace } from "./utils/placeActions";
-import { photoUrl } from "@/utils/photoUrl";
+import { HotpepperCredit } from "@/components/HotpepperCredit";
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
 
 type DetailProps = {
   // 내 위치 → 장소 도보 경로(5km 이내일 때만). 없으면 거리만 또는 아무것도 없음
@@ -161,7 +162,7 @@ export default function DetailView(p: DetailProps) {
         {/* 사진 머리 — 상태바까지 덮음. 사진이 없으면 지도, 둘 다 없으면 회색 면 */}
         <View style={[s.hero, { height: HERO_H + insets.top }]}>
           {hero ? (
-            <Image source={{ uri: hero }} style={s.fill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [hero]: true }))} />
+            <Image source={imgSrc(hero)} style={s.fill} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [hero]: true }))} />
           ) : map ? (
             map
           ) : (
@@ -169,6 +170,14 @@ export default function DetailView(p: DetailProps) {
               <Ionicons name="image-outline" size={iconSize.xl} color={ui.sub} />
             </View>
           )}
+          {/* 위키미디어 공용 사진이면 작가·라이선스 표시(CC BY·BY-SA 의무). 누르면 원본 파일 페이지 */}
+          {hero && place.photo_credit && hero === place.thumbnail_url ? (
+            <Pressable style={s.credit} onPress={() => Linking.openURL(place.photo_credit!.pageUrl)} accessibilityRole="link" accessibilityLabel="사진 출처 보기">
+              <Text style={s.creditText} numberOfLines={1}>
+                {place.photo_credit.text ?? `사진 ${place.photo_credit.author} · ${place.photo_credit.license} · Wikimedia Commons`}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={s.body}>
@@ -212,7 +221,7 @@ export default function DetailView(p: DetailProps) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip}>
             {photos.map((u, i) => (
               <Press key={`${u}-${i}`} onPress={() => setHeroIndex(i)} scaleTo={0.97} accessibilityLabel={`사진 ${i + 1} 크게 보기`}>
-                <Image source={{ uri: u }} style={[s.thumb, u === hero && s.thumbOn]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [u]: true }))} />
+                <Image source={imgSrc(u)} style={[s.thumb, u === hero && s.thumbOn]} resizeMode="cover" onError={() => setBroken((b) => ({ ...b, [u]: true }))} />
               </Press>
             ))}
           </ScrollView>
@@ -310,6 +319,7 @@ export default function DetailView(p: DetailProps) {
             </View>
           </View>
         ) : null}
+        {place.photo_credit?.text ? <HotpepperCredit /> : null}
       </ScrollView>
 
       {/* 떠 있는 뒤로 — 사진 위라 흰 원(BackButton floating) */}
@@ -346,6 +356,9 @@ const s = StyleSheet.create({
   fill: { width: "100%", height: "100%" },
   hero: { width: "100%", backgroundColor: ui.tint, overflow: "hidden" },
   heroEmpty: { alignItems: "center", justifyContent: "center" },
+  // 사진 출처 — 사진 오른쪽 아래 반투명 띠(사진을 가리지 않게 작게)
+  credit: { position: "absolute", right: 8, bottom: 8, maxWidth: "80%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: corner.full, backgroundColor: colors.scrim },
+  creditText: { fontSize: 10, lineHeight: 14, color: colors.textWhite },
   back: { position: "absolute", left: spacing.lg },
   body: { paddingHorizontal: ui.gutter, paddingTop: spacing.lg },
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },

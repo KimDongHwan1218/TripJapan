@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ENV } from "@/config/env";
+import { withPlaceImage, type PhotoCredit } from "@/utils/placeImage";
 import { supabase } from "@/utils/supabaseClient";
 import { sessionFetch } from "@/utils/sessionFetch";
 
@@ -41,6 +42,8 @@ export type PlaceDetail = {
   longitude: number | null;
   category: string | null;
   reviews: Review[];
+  // 서버 사진이 없을 때 채운 위키미디어 공용 사진의 작가·라이선스(utils/placeImage) — 상세에 표시 의무
+  photo_credit?: PhotoCredit;
 };
 
 export type YoutuberMeta = {
@@ -108,7 +111,7 @@ export function usePlaceDetail(placeId: number | string, source?: "youtuber") {
         if (!res.ok) throw new Error(`장소 조회 실패: ${res.status}`);
         const data = await res.json();
         if (stale()) return;
-        setPlace({ ...data, images: data.images ?? [], reviews: data.reviews ?? [] });
+        setPlace(withPlaceImage({ ...data, images: data.images ?? [], reviews: data.reviews ?? [] }));
         setYoutuberMeta(null);
       }
     } catch (err) {

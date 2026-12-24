@@ -16,7 +16,7 @@ import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { colors } from "@/styles";
 import { corner, float as floatShadow, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { koreanOnly } from "@/utils/korean";
-import { photoUrl } from "@/utils/photoUrl";
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
 
 // 저장한 곳 배치(와이어프레임 ⑮) — props만 받는다. 데이터·거르기는 FavoritesScreen.container.
 // 순위: 1 도시 선택 줄("오사카 · 바꾸기") + 종류 칩 한 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
@@ -205,7 +205,7 @@ function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPress
       {selected && (
         <View style={s.mapCard}>
           {photoUrl(selected.thumbnail_url) ? (
-            <Image source={{ uri: photoUrl(selected.thumbnail_url)! }} style={s.mapCardImg} resizeMode="cover" />
+            <Image source={imgSrc(photoUrl(selected.thumbnail_url)!)} style={s.mapCardImg} resizeMode="cover" />
           ) : (
             <View style={[s.mapCardImg, s.mapCardImgEmpty]}>
               <Ionicons name="image-outline" size={iconSize.l} color={kit.text3} />

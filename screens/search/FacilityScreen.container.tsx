@@ -4,7 +4,7 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as Location from "expo-location";
 import { CITY_META, type TripCity } from "@/constants/cities";
-import { useTrip } from "@/contexts/TripContext";
+import { useExploreCity } from "@/hooks/useExploreCity";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -26,7 +26,6 @@ const toRegion = (latitude: number, longitude: number): Region => ({ latitude, l
 export default function FacilityScreenContainer() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SearchStackParamList, "FacilityScreen">>();
-  const { activeTrip } = useTrip();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
   // 종류 목록을 못 받으면(서버 깨는 중) 예전엔 '이 근처에는 없어요'만 뜨고 다시 시도가 없었음 → 오류·다시 시도로 넘김(2026-12-04 25회차)
@@ -36,9 +35,9 @@ export default function FacilityScreenContainer() {
   const [picked, setPicked] = useState<string | null>(route.params?.kind ?? null);
   const kind = kinds?.find((k) => k.key === picked) ?? kinds?.[0] ?? null;
 
-  // 서버는 여행 도시 값을 검사하지 않음 — 표(CITY_META)에 없는 도시면 아래 center에서 화면이 죽어서 허브·카테고리처럼 도쿄로(29차 버그 찾기)
-  const tripCity = activeTrip?.city as TripCity | undefined;
-  const startCity: TripCity = tripCity && CITY_META[tripCity] ? tripCity : "Tokyo";
+  // 처음 도시는 둘러보기 지역(hooks/useExploreCity — 고른 도시 > 여행 도시 > 지난번 > 도쿄, 표에 없는 여행 도시는 건너뜀(29차 버그 찾기)).
+  // 예전엔 여기서 "여행 도시 ?? 도쿄"를 따로 정해서 허브에서 고른 지역과 따로 놀았음
+  const { city: startCity } = useExploreCity();
   const [city, setCity] = useState<TripCity | null>(startCity);
   const [initialRegion] = useState(() => toRegion(CITY_META[startCity].center.lat, CITY_META[startCity].center.lng));
   const [center, setCenter] = useState<MapCenter>({ lat: initialRegion.latitude, lng: initialRegion.longitude, radius: radiusOf(initialRegion) });

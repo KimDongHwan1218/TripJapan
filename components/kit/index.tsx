@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { imgSrc } from "@/utils/photoUrl";
 import { Animated, ActivityIndicator, Easing, Image, ImageSourcePropType, Pressable, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -445,7 +446,7 @@ export function PlaceAsset({ uri, category, size = 40 }: { uri?: string | null; 
   if (uri && !broken) {
     return (
       <View style={[s.asset, { width: size, height: size }]}>
-        <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="cover" onError={() => setBroken(true)} />
+        <Image source={imgSrc(uri)} style={{ width: size, height: size }} resizeMode="cover" onError={() => setBroken(true)} />
       </View>
     );
   }

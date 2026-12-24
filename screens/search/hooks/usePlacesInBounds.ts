@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Region } from "react-native-maps";
 import { ENV } from "@/config/env";
 import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/cities";
+import { withPlaceImage } from "@/utils/placeImage";
 import { fetchYoutuberPlaces, type Place } from "./usePlaces";
 
 // 검색 지도(3차 시안): 지도 화면 영역 안의 장소. 서버 GET /places?minLat…(사진 있는 곳 먼저) + 유튜버 추천(앱이 Supabase로 직접).
@@ -49,7 +50,7 @@ function load(b: Bounds, category: string, query: string): Promise<Place[]> {
   ])
     .then(([api, yt]: [Place[], Place[]]) => {
       // 유튜버 추천(사진 있음)을 앞에
-      const places = [...yt.filter(inBox(b)), ...(Array.isArray(api) ? api : [])];
+      const places = [...yt.filter(inBox(b)), ...(Array.isArray(api) ? api.map(withPlaceImage) : [])];
       if (places.length) done.set(key, { at: Date.now(), places });
       return places;
     })

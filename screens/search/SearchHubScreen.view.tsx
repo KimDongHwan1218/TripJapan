@@ -1,27 +1,21 @@
 import React from "react";
-import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
-import { colors } from "@/styles/colors";
 import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
-import { tones, CATEGORY_TONE } from "@/styles/tones";
-import { photoUrl } from "@/utils/photoUrl";
+
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
+import { categoryArt } from "@/constants/categoryArt";
+import CityPager, { type PagerCity } from "./components/CityPager";
 
 export type HubTile = { key: string; label: string };
 
-// 종류 칸 아이콘 — 지도·목록의 장소 종류 아이콘과 같은 글리프(색은 CATEGORY_TONE)
-const CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
-  attraction: "location",
-  restaurant: "restaurant",
-  cafe: "cafe",
-  shopping: "bag-handle",
-  anime: "film",
-  facility: "briefcase",
-  conbini: "storefront",
-};
+// 종류 칸 그림은 constants/categoryArt(Fluent Emoji 3D, MIT) — 2026-12-23 Ionicons 글리프에서 교체
+// 저장한 곳 사진이 없을 때 글리프(사진 대신 종류 그림은 사용자가 싫다고 함, 2026-12-23)
+const FAV_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { attraction: "location", restaurant: "restaurant", cafe: "cafe", shopping: "bag-handle", anime: "film" };
 // 한 줄 4칸 — 8개가 4×2, 7개면 4+3. 마지막 줄은 빈 칸(null)으로 채워 위 줄과 칸 너비를 맞춤
 // (flexWrap+% 너비는 칸 사이 간격(px)과 섞이면 오차가 나서 줄 단위 flex:1로)
 const COLS = 4;
@@ -35,41 +29,34 @@ function rows<T>(items: T[]): (T | null)[][] {
   return out;
 }
 
-// 와이어프레임 v1 규격(값은 전부 토큰에서): 도시 사진 200, 종류 칸 64, 저장한 곳 카드 120×90
-const CITY_H = 200;
+// 와이어프레임 v1 규격(값은 전부 토큰에서): 도시 사진 200(CityPager), 종류 칸 64, 저장한 곳 카드 120×90
 const TILE_H = 64;
 const FAV_W = 120;
 const FAV_PHOTO_H = 90;
 
 type Props = {
-  cityName: string;
-  cityImage: ImageSourcePropType;
-  tripDates: string | null;
+  cities: PagerCity[];
+  cityIndex: number;
+  active: boolean; // 화면이 보이는 중(CityPager 참고)
+  onCityChange: (index: number) => void;
   tiles: HubTile[];
   favorites: FavoritePlace[];
   onSearch: () => void;
-  onCity: () => void;
+  onCity: (key: string) => void;
   onTile: (t: HubTile) => void;
   onFavorites: () => void;
   onPlace: (placeId: number) => void;
 };
 
-// 둘러보기 첫 화면 — 와이어프레임 v1「② 둘러보기 허브(L1)」. 위에서부터 1 내 도시 2 종류 3 저장한 곳, 구역 사이는 rhythm.block(32)만.
+// 둘러보기 첫 화면 — 와이어프레임 v1「② 둘러보기 허브(L1)」. 위에서부터 1 지역(2026-12-23 한 장 → 넘기는 카드) 2 종류 3 저장한 곳, 구역 사이는 rhythm.block(32)만.
 export default function SearchHubScreenView(p: Props) {
   return (
     <View style={s.screen}>
       <Top background={ui.page} right={<IconBtn icon="search-outline" label="장소 찾기" onPress={p.onSearch} />} />
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        {/* 1순위: 내 도시 — 사진 위 이름(t2)과 여행 날짜. 날짜는 여행이 있을 때만 */}
-        <FadeUp index={0} style={s.gutter}>
-          <Press onPress={p.onCity} scaleTo={0.98} accessibilityLabel={`${p.cityName} 둘러보기`} style={s.city}>
-            <Image source={p.cityImage} style={s.fill} resizeMode="cover" />
-            <View style={s.scrim} />
-            <View style={s.cityText}>
-              <Text style={[type.t2, s.onPhoto]} numberOfLines={1}>{p.cityName}</Text>
-              {p.tripDates ? <Text style={[type.t7, s.onPhoto, s.num]}>{p.tripDates}</Text> : null}
-            </View>
-          </Press>
+        {/* 1순위: 지역 고르기 — 도시 사진을 가로로 넘기고 점 인디케이터로 위치 표시. 고른 지역이 아래 종류 칸으로 이어짐 */}
+        <FadeUp index={0}>
+          <CityPager cities={p.cities} index={p.cityIndex} onChange={p.onCityChange} onPress={p.onCity} active={p.active} />
         </FadeUp>
 
         {/* 2순위: 종류 칸 4열 한 격자(설명 줄 없음) — 장소 종류와 따로 가는 화면을 같은 칸으로(와이어프레임 메모 2026-12-19) */}
@@ -79,11 +66,10 @@ export default function SearchHubScreenView(p: Props) {
               <View key={ri} style={s.tileRow}>
                 {row.map((c, ci) => {
                   if (!c) return <View key={`empty-${ci}`} style={s.tileCell} />;
-                  const tone = tones[CATEGORY_TONE[c.key] ?? "blue"];
                   return (
                     <Press key={c.key} onPress={() => p.onTile(c)} outerStyle={s.tileCell} scaleTo={0.94} accessibilityLabel={c.label}>
                       <View style={s.tileBox}>
-                        <Ionicons name={CATEGORY_ICON[c.key] ?? "location"} size={iconSize.l} color={tone.fg} />
+                        <Image source={categoryArt(c.key)} style={s.tileArt} resizeMode="contain" accessibilityIgnoresInvertColors />
                       </View>
                       {/* 4열이라 칸이 좁아 "코인락커·충전"(7자)이 잘릴 수 있음 → 한 줄 유지하고 글자만 조금 줄임 */}
                       <Text style={[type.t6, s.tileLabel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.label}</Text>
@@ -129,11 +115,11 @@ function FavPhoto({ uri, category }: { uri?: string | null; category?: string | 
   // 더미 주소(dummy.image)·http는 사진 없음으로 — 에뮬레이터에선 onError가 늦어 회색 칸으로 남았음(홈 PhotoTile과 같은 처리)
   const src = photoUrl(uri);
   if (src && !broken) {
-    return <Image source={{ uri: src }} style={s.favPhoto} resizeMode="cover" onError={() => setBroken(true)} />;
+    return <Image source={imgSrc(src)} style={s.favPhoto} resizeMode="cover" onError={() => setBroken(true)} />;
   }
   return (
     <View style={[s.favPhoto, s.favEmpty]}>
-      <Ionicons name={CATEGORY_ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={tones[CATEGORY_TONE[category ?? ""] ?? "blue"].fg} />
+      <Ionicons name={FAV_ICON[category ?? ""] ?? "location"} size={iconSize.xl} color={ui.sub} />
     </View>
   );
 }
@@ -142,12 +128,6 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   scroll: { paddingTop: spacing.sm, paddingBottom: rhythm.block },
   gutter: { paddingHorizontal: kit.gutter },
-  // 사진 큰 카드는 corner.card(lg 20) — 와이어프레임 16은 토큰 단계에 없어 가장 가까운 카드 모서리로
-  city: { height: CITY_H, borderRadius: corner.card, overflow: "hidden", backgroundColor: ui.tint, justifyContent: "flex-end" },
-  fill: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
-  cityText: { padding: spacing.lg, gap: spacing.xxs },
-  onPhoto: { color: colors.textInverse },
   num: { fontVariant: ["tabular-nums"] },
   tiles: { gap: spacing.md },
   tileRow: { flexDirection: "row", gap: spacing.sm },
@@ -158,5 +138,6 @@ const s = StyleSheet.create({
   favRow: { gap: spacing.md, paddingHorizontal: kit.gutter }, // 제목과의 8은 Section이 넣음
   favPhoto: { width: FAV_W, height: FAV_PHOTO_H, borderRadius: corner.thumb, backgroundColor: ui.tint },
   favEmpty: { alignItems: "center", justifyContent: "center" },
+  tileArt: { width: 40, height: 40 },
   favName: { color: ui.ink, marginTop: spacing.xs },
 });

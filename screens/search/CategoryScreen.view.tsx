@@ -18,7 +18,8 @@ import { corner, float, iconSize, tabular, text, ui } from "@/styles/foundation"
 import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
-import { photoUrl } from "@/utils/photoUrl";
+import { photoUrl, imgSrc } from "@/utils/photoUrl";
+import { HotpepperCredit } from "@/components/HotpepperCredit";
 import EmptyState from "@/components/ui/EmptyState";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
@@ -100,7 +101,7 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
   if (img) {
     return (
       <Press onPress={onPress} style={{ gap: 8 }} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
-        <Image source={{ uri: img }} style={s.cardImg} resizeMode="cover" />
+        <Image source={imgSrc(img)} style={s.cardImg} resizeMode="cover" />
         <View style={{ gap: 4 }}>
           <View style={s.cardRow}>
             <Text style={[text.t5, { flex: 1 }]} numberOfLines={1}>{name}</Text>
@@ -221,6 +222,8 @@ export default function CategoryScreenView(p: Props) {
               ListEmptyComponent={p.error ? <EmptyState compact title="불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={p.onRetry} /> : <EmptyState compact icon="map-outline" title="이 지역엔 찾는 곳이 없어요" description="지도를 옮겨 보세요" />}
               showsVerticalScrollIndicator={false}
               initialNumToRender={6}
+              // 핫페퍼 사진이 하나라도 있으면 목록 끝에 출처(약관: 画像提供 명기 + Powered by 표시)
+              ListFooterComponent={p.places.some((x) => (x as { photo_credit?: { text?: string } }).photo_credit?.text) ? <HotpepperCredit /> : null}
             />
           )}
         </SnapSheet>
@@ -228,7 +231,7 @@ export default function CategoryScreenView(p: Props) {
       {/* 핀을 누르면: 시트는 내려가고 지도 위에 미리보기 카드. 시트(elevation 12)보다 뒤에 그려야 안 가려짐 */}
       {sel && h > 0 ? (
         <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + 12 }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${sel.name_ko || sel.name} 보기`}>
-          {photoUrl(sel.thumbnail_url) ? <Image source={{ uri: photoUrl(sel.thumbnail_url)! }} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
+          {photoUrl(sel.thumbnail_url) ? <Image source={imgSrc(photoUrl(sel.thumbnail_url)!)} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
           <View style={{ flex: 1, gap: 4, padding: 14 }}>
             <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
             <Meta p={sel} me={p.me} />
