@@ -12,7 +12,7 @@ export const FONT_FAMILY = {
   medium: "Pretendard-Medium",
   semibold: "Pretendard-SemiBold",
   bold: "Pretendard-Bold",
-  title: "LINESeedKR-Bold", // 큰 제목 전용(components/ui/Text가 20px+굵게일 때 자동 적용)
+  title: "LINESeedKR-Regular", // 큰 제목 전용(components/ui/Text가 20px+굵게일 때 자동 적용). Bold는 너무 굵다는 피드백(12-24)으로 Regular
 } as const;
 
 // 글자 정의는 styles/foundation.ts text.t1~t8 하나(components/kit의 type). 옛 정의 셋 정리
