@@ -84,23 +84,30 @@ export default function ExchangeRateDetailView(p: Props) {
             <View style={s.rule} />
           </View>
           <Text style={type.t8}>{p.toUnit}</Text>
-          <Text style={s.result} numberOfLines={1} adjustsFontSizeToFit>
-            {p.result === null ? "—" : resultText(p.result)}
-          </Text>
+          {/* 결과 숫자 옆에 단위를 붙여 "27,162원"처럼 읽히게(국내 앱 금액 표기, 사용자 #284).
+              예전엔 단위가 위 작은 라벨에만 있어 큰 숫자만 덩그러니 보였음. 숫자·단위를 따로 두는 건 단위를 한 단계 작게 하려고 */}
+          <View style={s.resultRow}>
+            <Text style={[s.result, s.flexShrink]} numberOfLines={1} adjustsFontSizeToFit>
+              {p.result === null ? "—" : resultText(p.result)}
+            </Text>
+            {p.result === null ? null : <Text style={s.resultUnit}>{p.toUnit}</Text>}
+          </View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
           {p.presets.map((v) => (
-            <Chip key={v} label={comma(v)} on={p.amount === v} onPress={() => p.onPreset(v)} />
+            <Chip key={v} label={`${comma(v)}${p.fromUnit}`} on={p.amount === v} onPress={() => p.onPreset(v)} />
           ))}
         </ScrollView>
 
-        {/* 2순위: 오늘 환율 — 홈과 같은 100엔 기준 */}
-        <Section space="block">
+        {/* 2순위: 오늘 환율 — 홈과 같은 100엔 기준.
+            계산기(쓰는 곳)와 참고 정보(읽는 곳)는 성격이 달라 회색 띠로 끊음(chapter) — 예전엔 같은 24 여백이라 칩 줄에 붙어 보였음 */}
+        <Section title="오늘 환율" space="chapter">
           <View style={s.gutter}>
             <View style={s.todayRow}>
-              <Text style={[type.t5, s.flex]}>오늘</Text>
-              {/* 홈 칸과 같은 정수 원(834.16원 vs 834원로 두 화면 숫자가 달라 보였음, 48회차) */}
-              <Text style={[type.t5, tabular]}>100엔 = {comma(p.rate)}원</Text>
+              <Text style={[type.t6, s.flex]}>100엔 기준</Text>
+              {/* 홈 칸과 같은 정수 원(834.16원 vs 834원로 두 화면 숫자가 달라 보였음, 48회차).
+                  이 구역의 주인공이라 한 단계 크게(t4) — 예전엔 왼쪽 "오늘"과 같은 크기라 어디를 볼지 흐렸음 */}
+              <Text style={[type.t4, tabular]}>100엔 = {comma(p.rate)}원</Text>
             </View>
             {diff !== null ? (
               <Text style={[type.t7, tabular, s.right]}>
@@ -147,7 +154,10 @@ const s = StyleSheet.create({
   swapRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.md },
   rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: ui.lineStrong },
   swap: { width: 36, height: 36, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
-  result: { ...type.t1, ...tabular, marginTop: spacing.xs },
+  resultRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.xs, marginTop: spacing.xs },
+  result: { ...type.t1, ...tabular },
+  resultUnit: { ...type.t3, color: kit.text1 },
+  flexShrink: { flexShrink: 1 },
   chips: { gap: spacing.sm, paddingHorizontal: kit.gutter, paddingTop: spacing.md },
   todayRow: { flexDirection: "row", alignItems: "center" },
   flex: { flex: 1 },

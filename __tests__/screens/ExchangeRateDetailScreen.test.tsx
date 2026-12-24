@@ -55,7 +55,7 @@ describe("ExchangeRateDetailView", () => {
   test("1 미만 결과는 0 대신 소수 둘째 자리, 칩·바꾸기 버튼이 콜백을 부름", () => {
     render(<ExchangeRateDetailView {...viewBase} rate={900} fromUnit="원" toUnit="엔" amount={5} result={0.56} />);
     expect(screen.getByText("0.56")).toBeTruthy();
-    fireEvent.press(screen.getByText("1,000"));
+    fireEvent.press(screen.getByText("1,000원"));
     expect(viewBase.onPreset).toHaveBeenCalledWith(1000);
     fireEvent.press(screen.getByLabelText("엔·원 바꾸기"));
     expect(viewBase.onSwap).toHaveBeenCalledTimes(1);

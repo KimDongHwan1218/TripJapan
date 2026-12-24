@@ -8,6 +8,8 @@ import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
 import { colors } from "@/styles";
+import { spacing } from "@/styles/spacing";
+import { corner, iconSize, rhythm, ui } from "@/styles/foundation";
 import { ENV } from "@/config/env";
 import { useTrip } from "@/contexts/TripContext";
 import { getCityLabel } from "@/constants/cities";
@@ -87,11 +89,11 @@ export default function TravelAlertDetailScreen() {
           {/* ① 상태 한 줄 */}
           <View style={styles.head}>
             <View style={[styles.badge, { backgroundColor: alerts.length ? kit.redWeak : colors.neutral100 }]}>
-              <Ionicons name={alerts.length ? "warning" : "shield-checkmark"} size={24} color={alerts.length ? kit.red : kit.text2} />
+              <Ionicons name={alerts.length ? "warning" : "shield-checkmark"} size={iconSize.l} color={alerts.length ? kit.red : kit.text2} />
             </View>
-            <Text style={[type.t3, { marginTop: 16 }]}>{alerts.length ? `일본에 여행 경보 ${alerts.length}건이 있어요` : "지금 일본엔 여행 경보가 없어요"}</Text>
+            <Text style={[type.t3, styles.headTitle]}>{alerts.length ? `일본에 여행 경보 ${alerts.length}건이 있어요` : "지금 일본엔 여행 경보가 없어요"}</Text>
             {/* 내 도시가 경보에 나오면 빨강 한 줄(이 화면의 유일한 빨강 글자), 아니면 회색 설명 */}
-            <Text style={[type.t6, { marginTop: 4 }, alerts.length && cityHit ? styles.hit : null]}>
+            <Text style={[type.t6, styles.headSub, alerts.length && cityHit ? styles.hit : null]}>
               {!alerts.length
                 ? "외교부 해외안전여행 기준이에요. 경보가 생기면 여기에 바로 보여요."
                 : !cityKo || cityCheck === "unknown"
@@ -105,18 +107,25 @@ export default function TravelAlertDetailScreen() {
           {/* ② 경보 — 같은 화면에서 펼쳐 읽기 */}
           {alerts.length ? (
             <Section title="발령 중인 경보" space="block">
-              {alerts.map((a) => {
+              {alerts.map((a, i) => {
                 const on = open === a.id;
                 return (
+                  // 경보가 둘 이상이면 줄 사이 구분선(목록 줄 모양) — 예전엔 펼친 본문과 다음 제목이 이어 붙어 어디서 끊기는지 몰랐음
                   <View key={a.id}>
+                    {i > 0 ? <View style={styles.divider} /> : null}
                     <Press onPress={() => setOpen(on ? null : a.id)} scaleTo={0.985} pressedBg={kit.press} style={styles.alertRow} accessibilityLabel={`${a.title} ${on ? "접기" : "펼치기"}`}>
-                      <View style={{ flex: 1 }}>
+                      <View style={styles.alertMain}>
                         <Text style={type.t5}>{a.title}</Text>
                         {a.date ? <Text style={type.t7}>{a.date}</Text> : null}
                       </View>
-                      <Ionicons name={on ? "chevron-up" : "chevron-down"} size={18} color={kit.text3} />
+                      <Ionicons name={on ? "chevron-up" : "chevron-down"} size={iconSize.s} color={kit.text3} />
                     </Press>
-                    {on ? <Text style={[type.t6, styles.body]}>{a.content}</Text> : null}
+                    {/* 본문은 연한 면 위에 — 제목 줄(누르는 곳)과 읽을 글이 한눈에 갈림(토스 펼침 목록식) */}
+                    {on ? (
+                      <View style={styles.bodyBox}>
+                        <Text style={[type.t6, styles.body]}>{a.content}</Text>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}
@@ -125,7 +134,7 @@ export default function TravelAlertDetailScreen() {
 
           {/* ③ 위급할 때 */}
           <Section title="위급할 때" space="chapter">
-            <ListRow title={CONSULAR.label} sub={`${CONSULAR.number} · 24시간`} right={<Ionicons name="call" size={20} color={kit.text1} />} onPress={call} />
+            <ListRow title={CONSULAR.label} sub={`${CONSULAR.number} · 24시간`} right={<Ionicons name="call" size={iconSize.m} color={kit.text1} />} onPress={call} />
           </Section>
         </ScrollView>
       )}
@@ -136,10 +145,17 @@ export default function TravelAlertDetailScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: kit.gutter },
-  content: { paddingBottom: 48 },
-  head: { paddingHorizontal: kit.gutter, paddingTop: 24 },
-  badge: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  alertRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
+  // 손으로 쓴 숫자(48·24·16·14·4)를 토큰으로 — 4 단위 간격(사용자 #284)
+  content: { paddingBottom: spacing.xxxl },
+  head: { paddingHorizontal: kit.gutter, paddingTop: rhythm.block },
+  headTitle: { marginTop: spacing.lg },
+  headSub: { marginTop: spacing.xs },
+  badge: { width: spacing.xxxl, height: spacing.xxxl, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
+  // kit ListRow와 같은 줄 높이(최소 64·위아래 12) — 예전 14 위아래라 아래 영사콜센터 줄과 높이가 달랐음
+  alertRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md, minHeight: 64 },
+  alertMain: { flex: 1, gap: spacing.xxs },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginHorizontal: kit.gutter },
   hit: { color: kit.red, fontWeight: type.t5.fontWeight },
-  body: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
+  bodyBox: { marginHorizontal: kit.gutter, marginBottom: spacing.md, padding: spacing.lg, borderRadius: corner.card, backgroundColor: ui.tint },
+  body: { color: kit.text2 },
 });
