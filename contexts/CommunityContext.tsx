@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useRe
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ENV } from "@/config/env";
 import { sessionFetch } from "@/utils/sessionFetch";
+import { stripSignedPhotos } from "@/utils/uploadedPhoto";
 
 const API_BASE = ENV.API_BASE_URL;
 const PAGE_SIZE = 20;
@@ -96,7 +97,8 @@ async function readSavedAll(): Promise<Post[]> {
   try {
     const raw = await AsyncStorage.getItem(SAVED_ALL_KEY);
     const v = raw ? JSON.parse(raw) : null;
-    return Array.isArray(v) ? v : [];
+    // 읽을 때도 거름 — 이 처리 전 빌드가 저장해 둔 목록엔 서명 주소가 그대로 들어 있음
+    return Array.isArray(v) ? stripSignedPhotos(v) : [];
   } catch {
     return [];
   }
@@ -144,7 +146,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       const data: any[] = await res.json();
       if (my !== listSeq.current[category]) return;
       const posts = mapPosts(data);
-      if (category === "전체") AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(posts)).catch(() => {});
+      if (category === "전체") AsyncStorage.setItem(SAVED_ALL_KEY, JSON.stringify(stripSignedPhotos(posts))).catch(() => {});
       patchState(category, {
         posts,
         offset: posts.length,

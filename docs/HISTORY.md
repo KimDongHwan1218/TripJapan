@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿, 사용자 #354 선택 ③+①) 니루톡 사진 주소 만료 — 서버 니루톡 응답 서명 1시간→24시간(COMMUNITY_PHOTO_URL_TTL_SEC), 앱은 글 목록 기기 저장본(@community_all_v1)에서 서명 주소를 ""로 빼고(utils/uploadedPhoto stripSignedPhotos, 읽을 때도) 빈 칸은 회색 자리로(ExploreBlock·PhotoStrip·PostRow·ImageGrid). 장소 리뷰·프로필(1시간)과 기기에 저장되는 로그인 사용자 profile_image는 그대로. 브랜치 autopilot/talk-photo-expiry(앱·서버), 실기기 미확인.
 - 2026-12-24: (오토파일럿, 사용자 #284, 문서만) 국내 앱다움 차이 표 `docs/research/korean-app-feel.md` — 토스·배민·여기어때·마이리얼트립·NOL·당근과 배지·숫자 표기·카드 밀도·섹션 간격·띠배너·칩·고정 헤더 비교. 1순위: kit Badge, formatCount(★4.5(128)·1.2만), 장소 시트 가로 줄 카드. 수치 대부분 추정(공개 문서에 px 없음)
 - 2026-12-24: (오토파일럿 18:14 KST 회차, 한도 해제 #268) 승인 반영 — #332 둘러보기 지역 진입(+feat/place-images) master 04830f5, #341 OSM 태그 서버 main 1618969, #343 추천 2단계 설계 문서, #346 장소 이름 5차 9개(DB 105행, 서버 f302550), #347 도시 이름 굵기·#348 화면 테스트 26개 master, #352 사진 API 서버 main d9e4674. 새 결재: #344 출시 준비 남은 4가지(서버 release-rest 49ae113·앱 60628e6, SQL #345), #350 사진 2차(링크 575개 깨짐 0·홍콩 4장 교체 표, 체인 후보는 위키미디어 429), #351 편의점 탭(상품 83·팁 12, konbini-tab ede8dca), #353 목록이 사진 주소 글자순이라 야요이켄 도배(서버 list-brand-mix 38976b5). 유튜브 약관(place-names-youtube.md): 파생 데이터 저장 위험 → 검색 링크 방식 제안. 4차 장소 이름이 반려 전 이미 DB에 있음 → 되돌릴지 질문.
 - 2026-12-24: (오토파일럿 18:34 KST 회차) 승인 #352 사진 API 고침 반영 — 앱 master 0af1627(tsc·jest 136), 서버 main d9e4674 배포(테스트 140, 배포 뒤 /places·/community/posts 200). 니루톡 사진 주소 만료는 고르기 카드로 분리. 앞 회차가 아직 돌고 있어 겹치지 않게 테스트 3차·디자인 깎기(일정/내 정보)만 하위 에이전트로.

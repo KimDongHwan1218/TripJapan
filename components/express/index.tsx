@@ -9,6 +9,7 @@ import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { realProfileImage } from "@/constants/profile";
+import { isDrawableUri } from "@/utils/uploadedPhoto";
 
 // 표현 층 부품(두 겹 시스템, docs/research/attraction.md, 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH).
 // 사람·사진이 보이는 곳(홈 아래, 타비톡, 프로필)에만 쓴다. 정보 화면은 kit.
@@ -153,7 +154,12 @@ export const ExploreBlock = React.memo(function ExploreBlock({ items: b, index: 
   const tile = (it: ExploreItem | undefined, size: number, k: string) =>
     it ? (
       <Pressable key={it.key} onPress={it.onPress} accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <Image source={{ uri: it.uri }} style={{ width: size, height: size, backgroundColor: ui.tint }} resizeMode="cover" />
+        {/* 빈 uri = 기기 저장본에서 만료될 서명 주소를 뺀 자리(utils/uploadedPhoto stripSignedPhotos) → 회색 칸 */}
+        {isDrawableUri(it.uri) ? (
+          <Image source={{ uri: it.uri }} style={{ width: size, height: size, backgroundColor: ui.tint }} resizeMode="cover" />
+        ) : (
+          <View style={{ width: size, height: size, backgroundColor: ui.tint }} />
+        )}
       </Pressable>
     ) : (
       <View key={k} style={{ width: size, height: size }} />
@@ -216,7 +222,8 @@ export function PostRow({ title, body, meta, image, onPress }: { title?: string 
         {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
         <Text style={[text.t8, tabular]} numberOfLines={1}>{meta}</Text>
       </View>
-      {image ? <Image source={imgSrc(image)} style={s.rowThumb} resizeMode="cover" /> : null}
+      {/* "" = 저장본에서 서명 주소를 뺀 사진 자리 → 회색 칸만(새 목록이 오면 채워짐) */}
+      {image === "" ? <View style={s.rowThumb} /> : isDrawableUri(image) ? <Image source={imgSrc(image)} style={s.rowThumb} resizeMode="cover" /> : null}
     </Press>
   );
 }
@@ -227,7 +234,7 @@ export function PhotoStrip({ items }: { items: ExploreItem[] }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: ui.gutter, gap: express.strip.gap }}>
       {items.map((it) => (
         <Pressable key={it.key} onPress={it.onPress} accessibilityLabel="사진 글 보기" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-          <Image source={{ uri: it.uri }} style={s.stripImg} resizeMode="cover" />
+          {isDrawableUri(it.uri) ? <Image source={{ uri: it.uri }} style={s.stripImg} resizeMode="cover" /> : <View style={s.stripImg} />}
         </Pressable>
       ))}
     </ScrollView>
