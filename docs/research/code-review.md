@@ -7,6 +7,20 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 29차·서버 10차·장소 이름 20·21차에서 본 의심점 (2026-12-25 07:34 KST 오토파일럿)
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 서버 admin.js DELETE /reviews/:id, GET /reports, autopilot.js PATCH /tasks/:id | DB 오류를 무시(없는 리뷰 200·닉네임 null·403으로 보임) | **브랜치 autopilot/admin-error-paths(#472)로 고침** | 작다 |
+| 서버 admin.js PATCH /translations·/places/:id/name | 숫자·객체 값이면 .trim() TypeError → 500 | 이미 server-tests-4(#423)에 textOf로 고침 — 4차 승인 때 같이 | 작다 |
+| 서버 admin.js PATCH /strip-banners/order | 한 줄씩 쓰고 트랜잭션 없음 → 중간 실패 시 순서 일부만 바뀜 | RPC 하나로 묶거나 실패 시 원래 순서로 되돌리기 | 작다 |
+| 서버 autopilot.js POST /workers | AUTOPILOT_KEY 없으면 supabase.from() 뒤에 예외로 400 | 키 검사를 DB 호출 앞으로 | 작다 |
+| 앱 navigation 타입 | Policy params·탭 안쪽 navigate가 타입 검사 밖 | **브랜치 autopilot/nav-types(#473)로 고침**. 합친 뒤 HomeScreen.container·home shared·SchedulingScreen.container의 `as any` 3곳 제거 가능 | 작다 |
+| 앱 MainTabNavigator HIDE_TABBAR | 탭바 숨김을 라우트 이름 문자열로만 판단 → 새 화면 이름 빠뜨리기 쉬움(ReviewWrite가 여러 스택에 같은 이름인 이유) | 화면 options(tabBarStyle)로 옮기거나 목록을 상수 하나로 — 29차 테스트가 지금 목록을 고정 | 작다 |
+| 앱 탭 누를 때 경고 | bottom-tabs 7.8 내부 'navigate 객체 인자 deprecated' | 라이브러리 올릴 때 확인 | 작다 |
+| 앱 RootStackNavigator | ✅❌ 이모지 주석 남음 | 정리 | 작다 |
+| 장소 이름 사전 | 17·18차 상호 목록이 남지 않아 20차부터 목록을 다시 만듦(끝 지점 조금 겹칠 수 있음). そば処 喜久家는 14차와 옆 줄 충돌로 빠짐 — 14차 합친 뒤 '기쿠야'. 읽기 애매해 둔 엉터리: 刀削麺荘 唐家(스카프)·別府辛麺 大翔(핫 수프)·千馬餃子楼(Gyoza 타워)·台湾酒場 紅福臨(대만 Liquor)·中華そば 喜富·中華酒場 多来福 등 | 사람이 읽기 확인하거나 원문 음차로 | 작다 |
+
 ## 테스트 27·28차·서버 8·9차에서 본 의심점 (2026-12-25 06:34 KST 오토파일럿, 고치지 않음)
 
 | 위치 | 문제 | 제안 | 영향 |
