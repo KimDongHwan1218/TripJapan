@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { errorText } from "@/utils/korean";
-import { storedPhotoValue } from "@/utils/uploadedPhoto";
+import { uploadPhoto } from "@/utils/uploadPhoto";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAX_IMAGES = 10;
@@ -113,23 +113,16 @@ export function useReviewWrite(placeId: number, existingReview?: ExistingReview,
     return res;
   }
 
-  async function uploadSingleImage(uri: string): Promise<string> {
+  // 업로드 주소 받기 → PUT → 저장 값은 utils/uploadPhoto 하나(글쓰기·리뷰·프로필 공용). 업로드 주소·올리기 결과를
+  // 확인 안 해서 실패해도 깨진 사진 주소로 리뷰가 저장되던 것(2026-12-02)도 거기서 막음
+  function uploadSingleImage(uri: string): Promise<string> {
     const filename = `review_${placeId}_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
-    const presigned = await authFetch(`${API_BASE}/community/upload-url`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename, kind: "review" }),
+    return uploadPhoto(uri, {
+      uploadUrlEndpoint: `${API_BASE}/community/upload-url`,
+      body: { filename, kind: "review" },
+      send: authFetch,
+      legacyBucket: "post-images",
     });
-    // 업로드 주소·올리기 결과를 확인 안 해서, 실패해도 없는 파일 주소로 리뷰가 저장돼 깨진 사진이 남았음(2026-12-02 오토파일럿)
-    const presign = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string; bucket?: string });
-    const { url } = presign;
-    if (!url) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
-    const file = await fetch(uri);
-    const blob = await file.blob();
-    const put = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
-    if (!put.ok) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
-    // 새 서버면 비공개 버킷 경로만, 옛 서버면 예전처럼 공개 주소(utils/uploadedPhoto, 사진 접근 7절 ③)
-    return storedPhotoValue(presign, "post-images");
   }
 
   // 리뷰 저장 직전까지 다 올린 사진 — 예전엔 저장이 실패해 다시 누르면 사진 10장을 처음부터 다시 올려
