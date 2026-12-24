@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { View, TouchableOpacity, StyleSheet, PanResponder, Animated, LayoutAnimation, Platform, UIManager, Alert } from "react-native";
+import { View, TouchableOpacity, StyleSheet, PanResponder, Animated, LayoutAnimation, Alert } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
@@ -7,9 +7,8 @@ import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule } from "@/contexts/TripContext";
 import type { RouteSegment } from "@/hooks/useRouteInfo";
 
-if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
+// (옛 Android용 setLayoutAnimationEnabledExperimental 호출은 지움 — New Architecture에선 아무 일도 안 하고
+//  매번 경고만 찍었음. LayoutAnimation은 켜는 설정 없이도 동작)
 
 const ITEM_HEIGHT = 72;
 

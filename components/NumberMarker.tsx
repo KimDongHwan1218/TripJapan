@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { PixelRatio, Platform, StyleSheet, View } from "react-native";
 import { Marker, MapMarkerProps } from "react-native-maps";
 import Text from "@/components/ui/Text";
 import { colors } from "@/styles";
@@ -10,15 +10,32 @@ import { colors } from "@/styles";
 // 커스텀 뷰는 처음 한 번은 추적해야 그려지므로 번호가 바뀔 때만 잠깐 켰다가 끔.
 const SETTLE_MS = 500;
 
+// 안드로이드 핀이 그려지는 칸(100×100 실제 픽셀, S23에서 약 33dp).
+// react-native-maps 1.20.1은 New Architecture에서 핀 크기를 전달받지 못해(SizeReportingShadowNode가 안 불림)
+// 왼쪽 위 100×100px만 찍는다. 그보다 큰 핀은 오른쪽·아래가 잘리고, 작은 핀은 중심이 좌표에서 어긋났음
+// (2026-12-24 실기기: 이름표 붙은 선택 핀이 거의 안 보임). 그래서 내용을 이 칸 가운데에 넣고, 핀은 이보다 크게 만들지 않는다.
+const ANDROID_BOX = 100 / PixelRatio.get();
+export const MAX_PIN = Platform.OS === "android" ? Math.floor(ANDROID_BOX) : 44;
+
 // 커스텀 뷰 마커 공용: changeKey가 바뀔 때만 잠깐 추적하고 끔
-export function SettledMarker({ changeKey, ...rest }: MapMarkerProps & { changeKey?: string | number | boolean }) {
+export function SettledMarker({ changeKey, children, ...rest }: MapMarkerProps & { changeKey?: string | number | boolean }) {
   const [tracks, setTracks] = useState(true);
   useEffect(() => {
     setTracks(true);
     const t = setTimeout(() => setTracks(false), SETTLE_MS);
     return () => clearTimeout(t);
   }, [changeKey]);
-  return <Marker {...rest} tracksViewChanges={tracks} />;
+  return (
+    <Marker {...rest} tracksViewChanges={tracks}>
+      {Platform.OS === "android" ? (
+        <View style={styles.box} collapsable={false}>
+          {children}
+        </View>
+      ) : (
+        children
+      )}
+    </Marker>
+  );
 }
 
 function NumberMarker({
@@ -47,7 +64,7 @@ const ANCHOR = { x: 0.5, y: 0.5 };
 
 // 묶인 핀의 숫자 동그라미
 export function CountPin({ count, color = colors.primary }: { count: number; color?: string }) {
-  const size = count >= 100 ? 40 : count >= 10 ? 34 : 28;
+  const size = Math.min(MAX_PIN, count >= 100 ? 40 : count >= 10 ? 34 : 28);
   return (
     <View style={[styles.dot, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
       <Text style={styles.text}>{count}</Text>
@@ -58,9 +75,10 @@ export function CountPin({ count, color = colors.primary }: { count: number; col
 export default memo(NumberMarker);
 
 const styles = StyleSheet.create({
+  box: { width: ANDROID_BOX, height: ANDROID_BOX, alignItems: "center", justifyContent: "center" },
   dot: {
-    width: 26,
-    height: 26,
+    width: Math.min(26, MAX_PIN),
+    height: Math.min(26, MAX_PIN),
     borderRadius: 13,
     backgroundColor: colors.primary,
     borderWidth: 2,
