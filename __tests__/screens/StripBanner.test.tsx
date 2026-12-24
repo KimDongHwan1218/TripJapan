@@ -1,5 +1,7 @@
 // 띠배너(components/StripBanner) — 쪽 번호·누름·광고 딱지·자동 넘김·핫페퍼 옆 음식점 광고 거르기(2026-12-24, 사용자 #284)
 import React from "react";
+import { AppState } from "react-native";
+import { NavigationContext } from "@react-navigation/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StripBanner } from "@/components/StripBanner";
 import { filterStripBanners, stripBannersFor, type StripBannerItem } from "@/constants/stripBanners";
@@ -39,6 +41,55 @@ describe("StripBanner", () => {
     expect(screen.getByText("2/3")).toBeTruthy();
     act(() => jest.advanceTimersByTime(8000));
     expect(screen.getByText("1/3")).toBeTruthy();
+  });
+
+  it("다른 탭으로 가면(blur) 멈추고, 돌아오면(focus) 다시 넘김", () => {
+    jest.useFakeTimers();
+    const listeners: Record<string, () => void> = {};
+    const nav = {
+      isFocused: () => true,
+      addListener: (e: string, cb: () => void) => {
+        listeners[e] = cb;
+        return () => delete listeners[e];
+      },
+    };
+    render(
+      <NavigationContext.Provider value={nav as never}>
+        <StripBanner items={items} onPressItem={jest.fn()} interval={4000} />
+      </NavigationContext.Provider>,
+    );
+    act(() => listeners.blur());
+    act(() => jest.advanceTimersByTime(12000));
+    expect(screen.getByText("1/3")).toBeTruthy();
+    act(() => listeners.focus());
+    act(() => jest.advanceTimersByTime(4000));
+    expect(screen.getByText("2/3")).toBeTruthy();
+  });
+
+  it("앱이 백그라운드면 멈춤", () => {
+    jest.useFakeTimers();
+    let onChange: (s: string) => void = () => {};
+    const spy = jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, cb: (s: string) => void) => {
+      onChange = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    render(<StripBanner items={items} onPressItem={jest.fn()} interval={4000} />);
+    act(() => onChange("background"));
+    act(() => jest.advanceTimersByTime(12000));
+    expect(screen.getByText("1/3")).toBeTruthy();
+    act(() => onChange("active"));
+    act(() => jest.advanceTimersByTime(4000));
+    expect(screen.getByText("2/3")).toBeTruthy();
+    spy.mockRestore();
+  });
+
+  it("항목이 바뀌면 첫 장으로 — 줄어도 '3/2' 같은 번호가 안 나옴", () => {
+    jest.useFakeTimers();
+    const view = render(<StripBanner items={items} onPressItem={jest.fn()} interval={4000} />);
+    act(() => jest.advanceTimersByTime(8000));
+    expect(screen.getByText("3/3")).toBeTruthy();
+    view.rerender(<StripBanner items={items.slice(0, 2)} onPressItem={jest.fn()} interval={4000} />);
+    expect(screen.getByText("1/2")).toBeTruthy();
   });
 
   it("한 장뿐이면 쪽 번호를 숨김", () => {

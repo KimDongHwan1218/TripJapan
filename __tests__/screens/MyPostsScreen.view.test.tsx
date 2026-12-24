@@ -115,3 +115,18 @@ test("FeedRow: 반응이 적으면 '인기' 없음, showBoard 없으면 게시�
   expect(screen.queryByText("질문")).toBeNull();
   expect(screen.getByLabelText("좋아요 3개")).toBeTruthy();
 });
+
+// 저장본에서 서명 주소를 뺀 사진("")은 회색 자리로 남고, 주소가 아닌 path는 안 그림(12-24 38개 합친 뒤 리뷰 — PostRow에만 있던 처리)
+test("FeedRow 썸네일: '' → 회색 자리, path → 안 그림, 주소 → 사진", () => {
+  const { Image } = jest.requireActual("react-native");
+  const r1 = render(<FeedRow post={post(9, { image_urls: [""] })} onPress={jest.fn()} />);
+  expect(screen.getByTestId("feed-thumb-empty")).toBeTruthy();
+  expect(r1.UNSAFE_queryAllByType(Image)).toHaveLength(0);
+  r1.unmount();
+  const r2 = render(<FeedRow post={post(10, { image_urls: ["u1/post/a.jpg"] })} onPress={jest.fn()} />);
+  expect(screen.queryByTestId("feed-thumb-empty")).toBeNull();
+  expect(r2.UNSAFE_queryAllByType(Image)).toHaveLength(0);
+  r2.unmount();
+  const r3 = render(<FeedRow post={post(11, { image_urls: ["https://x.test/a.jpg"] })} onPress={jest.fn()} />);
+  expect(r3.UNSAFE_queryAllByType(Image)).toHaveLength(1);
+});
