@@ -26,7 +26,7 @@ export default function TimeSheet({ visible, title, value, onClose, onSave }: Pr
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.back} onPress={onClose} />
+      <Pressable style={s.back} onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" />
       <View style={[s.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Text style={text.t4}>{title}</Text>
         <View style={s.wheel}>

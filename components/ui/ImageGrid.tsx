@@ -78,6 +78,8 @@ export default function ImageGrid({ images }: Props) {
                   key={idx}
                   activeOpacity={0.9}
                   onPress={() => open(idx)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={showMoreOverlay ? `사진 ${idx + 1}장째 크게 보기, ${remaining}장 더 있음` : `사진 ${idx + 1}장째 크게 보기`}
                   style={{ width: smallSize, height: smallSize, borderRadius: radius.md, overflow: "hidden" }}
                 >
                   <Image source={src(uri)} style={styles.fill} resizeMode="cover" />

@@ -179,7 +179,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
                 {hhmm(item.time) ? <Text style={styles.placeText}>{hhmm(item.time)}</Text> : null}
               </View>
               {onMore ? (
-                <TouchableOpacity style={styles.moreBtn} onPress={() => onMore(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`${item.activity} 편집`}>
+                <TouchableOpacity style={styles.moreBtn} onPress={() => onMore(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={`${item.activity} 편집`}>
                   <Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} />
                 </TouchableOpacity>
               ) : (

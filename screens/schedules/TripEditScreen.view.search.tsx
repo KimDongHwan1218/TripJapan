@@ -275,7 +275,7 @@ export default function TripEditSearchView(p: Props) {
             </MapView>
             {p.selectedPlace && (
               <View style={styles.pickCard}>
-                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityLabel="취소">
+                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="취소">
                   <Ionicons name="close" size={20} color={colors.textTertiary} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
@@ -318,7 +318,7 @@ export default function TripEditSearchView(p: Props) {
         </ScrollView>
       )}
       <Modal visible={!!menuFor} transparent animationType="slide" onRequestClose={() => setMenuFor(null)}>
-        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} />
+        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} accessibilityRole="button" accessibilityLabel="닫기" />
         <View style={[styles.menuSheet, { paddingBottom: insets.bottom + spacing.lg }]}>
           <Text style={styles.menuTitle} numberOfLines={1}>{menuFor?.activity}</Text>
           {[
