@@ -225,6 +225,8 @@ update places p set rank_score =
 - RANK 객체에 `W_POP`, `P_CAP`, `P_PRIOR` 등을 추가하고 이 표와 같이 고친다(숫자 출처 한 곳 규칙).
 - 응답 캐시: 개인 항이 들어간 응답은 사람마다 다르므로 서버에서 사람 간 캐시 공유 금지. 앱 `useCachedQuery`는 기기 단위라 문제없음(로그아웃·계정 전환 때 캐시 비우는지만 확인).
 
+**진행(2026-12-24 22:34 KST 회차)**: ②B 중 DB 변경 없이 되는 부분을 서버 `autopilot/ranking-interest`(결재 #392)로 — `rankPlaces`의 `interest` 옵션(RANK에 P_KIND·P_CUISINE·P_TERM·P_CITY·P_PRIOR·P_CAP, W_POP=0), `utils/interestSignals.js`(즐겨찾기·리뷰 180일·일정·여행 도시, 사람별 10분 캐시), `GET /places` optionalAuth + 개인 항 응답 `Cache-Control: private`. 신호 없으면 지금 순서와 같음(회귀 시험). 검색어·열람·popularity는 ④ 표가 생긴 뒤. 남은 결정: 맞춤 끄기 토글, 이미 저장한 곳 감점, 저장 직후 캐시 비우기(`clearInterestCache`는 아직 안 부름), 좋아요한 여행후기 속 장소.
+
 #### ④ 테이블·마이그레이션 초안 (아직 실행하지 않음 — 사용자가 Supabase SQL 편집기에서, Claude는 실행 안 함)
 
 ```sql
