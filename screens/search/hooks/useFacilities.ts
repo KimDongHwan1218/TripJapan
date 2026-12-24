@@ -19,6 +19,7 @@ export type Facility = {
   latitude: number;
   longitude: number;
   distance_m: number;
+  info?: { label: string; value: string }[]; // 요금·운영 시간 등(서버 listInfo — 코인락커는 원본에 없어 빈 배열)
 };
 
 export type MapCenter = { lat: number; lng: number; radius: number };

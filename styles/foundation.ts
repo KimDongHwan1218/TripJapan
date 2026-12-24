@@ -102,6 +102,9 @@ export const motion = {
   hero: { duration: 420, delay: 120, distance: 24 },
 } as const;
 
+// 고른 곳으로 지도가 날아가는 시간(ms) — 웹사이트 지도(0.6초)와 같게. 300은 툭 끊겨 보였음(2026-12-24)
+export const mapFlyMs = 600;
+
 // 브랜드: 네이티브 스플래시(app.config imageWidth)·인트로·로그인이 같은 로고 크기·자리를 써서 전환이 끊기지 않게
 export const brand = {
   splashSize: 200,

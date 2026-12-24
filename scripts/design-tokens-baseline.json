@@ -1,5 +1,4 @@
 {
-  "components/express/index.tsx": 4,
   "components/GoogleMapsIcon.tsx": 5,
   "components/kit/index.tsx": 5,
   "components/mix/index.tsx": 1,
@@ -24,11 +23,7 @@
   "screens/schedules/PastTripScreen.tsx": 9,
   "screens/schedules/TripEditScreen.view.search.tsx": 45,
   "screens/schedules/TripEditScreen.view.tsx": 23,
-  "screens/search/AnimePilgrimageDetailScreen.tsx": 7,
-  "screens/search/CategoryScreen.view.tsx": 3,
   "screens/search/components/ReviewCard.tsx": 16,
-  "screens/search/FacilityScreen.view.tsx": 3,
-  "screens/settings/EmergencyContactsScreen.tsx": 5,
-  "screens/settings/NoticeScreen.tsx": 3,
-  "screens/settings/SupportScreen.tsx": 1
+  "screens/search/FacilityScreen.view.tsx": 1,
+  "screens/settings/EmergencyContactsScreen.tsx": 1
 }

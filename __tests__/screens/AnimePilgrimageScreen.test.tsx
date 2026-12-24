@@ -59,7 +59,7 @@ describe("AnimePilgrimageListScreen", () => {
     expect(await screen.findByText("많은 작품")).toBeTruthy();
     expect(screen.getByText("성지 많은 순")).toBeTruthy();
     expect(screen.queryByText(ERR)).toBeNull();
-    const titles = screen.getAllByText(/작품$/).map((n) => n.props.children);
+    const titles = screen.getAllByText(/^(많은|적은) 작품$/).map((n) => n.props.children);
     expect(titles).toEqual(["많은 작품", "적은 작품"]);
   });
 

@@ -7,6 +7,7 @@ import type { BadgeType } from "../types";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { withPlaceImage } from "@/utils/placeImage";
 import { distanceKm } from "@/domain/geo";
+import type { ShopInfo } from "@/hooks/useHotpepperPhotos";
 
 const API_BASE = ENV.API_BASE_URL;
 const PAGE_SIZE = 30;
@@ -23,6 +24,7 @@ export type Place = {
   latitude?: number | null;
   longitude?: number | null;
   badges?: BadgeType[];
+  shop?: ShopInfo | null; // 핫페퍼 가게 정보(맛집·카페) — hooks/useHotpepperPhotos가 사진과 같이 붙임
   source?: "youtuber";
 };
 

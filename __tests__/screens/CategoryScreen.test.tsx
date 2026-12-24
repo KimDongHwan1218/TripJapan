@@ -100,6 +100,22 @@ describe("CategoryScreenView", () => {
   });
 });
 
+describe("가게 정보 카드", () => {
+  test("종류·저녁 예산·카드 결제는 있을 때만, 주소가 없으면 도시 중심 거리", () => {
+    const base = { address: "", category: "restaurant", thumbnail_url: "", latitude: 35.69, longitude: 139.77 };
+    renderView({
+      places: [
+        { ...base, id: 1, name: "a", name_ko: "키지", shop: { genre: "오코노미야키·몬자", budget: "2,001~3,000엔", card: true } },
+        { ...base, id: 2, name: "b", name_ko: "체인" },
+      ] as Place[],
+    });
+    expect(screen.getByText("오코노미야키·몬자")).toBeTruthy();
+    expect(screen.getByText("저녁 2,001~3,000엔")).toBeTruthy();
+    expect(screen.getAllByText("카드 결제")).toHaveLength(1);
+    expect(screen.getByText(/^도쿄 중심에서 /)).toBeTruthy();
+  });
+});
+
 describe("정렬 칩", () => {
   test("칩 줄 맨 앞에 '추천순', 누르면 시트에서 고르고 onSort", () => {
     renderView();

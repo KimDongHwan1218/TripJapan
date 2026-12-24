@@ -5,8 +5,9 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { kit, Press, SubTop, type } from "@/components/kit";
-import { mix } from "@/components/mix";
+import { Chip, kit, Press, SubTop, type } from "@/components/kit";
+import { InfoCard, StatBanner } from "@/components/InfoCard";
+import { formatCount } from "@/utils/format";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
@@ -19,13 +20,8 @@ import EmptyState from "@/components/ui/EmptyState";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "AnimePilgrimageList">;
 
-// 국내 앱식 숫자 표기(1,234 · 1.2만) — TODO: dense-cards의 utils/format.ts formatCount와 합칠 것
-function formatCount(n: number) {
-  if (n < 10000) return n.toLocaleString("ko-KR");
-  return `${(Math.round(n / 1000) / 10).toString().replace(/\.0$/, "")}만`;
-}
-
 // 애니 성지 — 작품 줄 목록(와이어프레임 ⑰: 세로 포스터 + 이름 + 성지 수, 성지 많은 순). 예전엔 2열 표지 카드라 한 화면에 4편뿐이었음.
+// 2026-12-24 웹사이트(niru-tools 성지 지도)처럼 맨 위 숫자 배너 + 회색 바탕 테두리 카드 + '저장한 작품' 걸러 보기.
 // 작품 전체 저장은 여기 표지의 하트로(성지 화면에 들어가기 전에 고르는 게 자연스러움, 2026-11-07 사용자)
 export default function AnimePilgrimageListScreen() {
   const navigation = useNavigation<Nav>();
@@ -37,10 +33,9 @@ export default function AnimePilgrimageListScreen() {
   // 목록은 이미 전부 받아 와서 앱 안에서 거름(띄어쓰기·대소문자 무시)
   const [q, setQ] = useState("");
   const norm = (v: string) => v.replace(/\s+/g, "").toLowerCase();
-  const shown = useMemo(
-    () => (q.trim() ? titles.filter((t) => norm(t.title).includes(norm(q))) : titles).slice().sort((a, b) => b.spot_count - a.spot_count),
-    [titles, q]
-  );
+  const [onlySaved, setOnlySaved] = useState(false);
+  const ranked = useMemo(() => titles.slice().sort((a, b) => b.spot_count - a.spot_count), [titles]);
+  const spotTotal = useMemo(() => titles.reduce((n, t) => n + t.spot_count, 0), [titles]);
 
   // 작품별로 저장한 성지 id
   const savedByTitle = useMemo(() => {
@@ -50,6 +45,12 @@ export default function AnimePilgrimageListScreen() {
     });
     return map;
   }, [favorites]);
+  // 저장한 게 다 빠지면 칩이 사라지므로 필터도 같이 풀림
+  const savedOn = onlySaved && savedByTitle.size > 0;
+  const shown = useMemo(() => {
+    const byName = q.trim() ? ranked.filter((t) => norm(t.title).includes(norm(q))) : ranked;
+    return savedOn ? byName.filter((t) => savedByTitle.has(String(t.id))) : byName;
+  }, [ranked, q, savedOn, savedByTitle]);
 
   // 작품별 저장할 수 있는 성지 수(place_id 있는 것) — 받아 본 작품만 앎.
   // place_id 없는 성지(서버 syncAnimePlaces가 아직 places 행을 안 만든 곳)는 저장이 안 되는데 예전엔 '다 저장됨'을
@@ -106,8 +107,8 @@ export default function AnimePilgrimageListScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }}>
-      <SubTop onBack={() => navigation.goBack()} title="애니 성지" background={mix.bg} />
+    <View style={{ flex: 1, backgroundColor: ui.tint }}>
+      <SubTop onBack={() => navigation.goBack()} title="애니 성지" background={ui.page} />
       {loading && titles.length === 0 ? (
         <View style={s.center}>
           <Spinner />
@@ -118,12 +119,22 @@ export default function AnimePilgrimageListScreen() {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <>
+              {titles.length > 0 ? (
+                <View style={s.banner}>
+                  <StatBanner title="애니 성지순례" sub="좋아하는 작품의 무대를 지도에서 찾아보세요" stats={[{ value: titles.length, label: "작품" }, { value: spotTotal, label: "성지" }]} />
+                </View>
+              ) : null}
               {titles.length > 6 ? <View style={s.search}><SearchField placeholder="작품 이름으로 찾기" value={q} onChangeText={setQ} /></View> : null}
-              {shown.length > 0 ? <Text style={[type.t8, s.head]}>성지 많은 순</Text> : null}
+              {titles.length > 0 ? (
+                <View style={s.head}>
+                  <Text style={[type.t8, { flex: 1 }]}>성지 많은 순</Text>
+                  {savedByTitle.size > 0 ? <Chip size="s" label="저장한 작품" on={savedOn} onPress={() => setOnlySaved(!savedOn)} /> : null}
+                </View>
+              ) : null}
             </>
           }
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
+          contentContainerStyle={{ paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 32, gap: 8 }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             error ? (
@@ -132,35 +143,22 @@ export default function AnimePilgrimageListScreen() {
               <EmptyState compact icon="film-outline" title={q.trim() ? `'${q.trim()}' 작품이 없어요` : "아직 등록된 애니 성지가 없어요"} />
             )
           }
-          ItemSeparatorComponent={() => <View style={s.sep} />}
           renderItem={({ item, index }) => {
             const saved = isTitleSaved(item.id, item.spot_count);
             const savedN = (savedByTitle.get(String(item.id)) ?? []).length;
             return (
-              <Press
+              <InfoCard
+                compact
                 onPress={() => navigation.navigate("AnimePilgrimageDetail", { titleId: item.id, titleName: item.title })}
-                scaleTo={0.985}
-                pressedBg={kit.press}
-                style={s.row}
-              >
+                left={
+                  <View style={s.left}>
                 {/* 국내 앱 순위 목록처럼 앞에 순위 숫자(사용자 #284 "한 화면 정보가 적다") — 찾는 중엔 순위가 아니라 뺌 */}
                 {q.trim() ? null : <Text style={[type.t5, tabular, s.rank, index < 3 && { color: ui.red }]}>{index + 1}</Text>}
                 {/* 포스터가 없는 작품은 빈 회색 칸 대신 자리 자체를 뺌 */}
                 {item.cover_image_url ? <Image source={{ uri: item.cover_image_url }} style={s.poster} resizeMode="cover" /> : null}
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={type.t5} numberOfLines={1}>{item.title}</Text>
-                  {/* 숫자를 줄의 중심으로: "성지 120곳"의 숫자만 굵게 + 저장한 성지가 있으면 연한 빨강 라벨(korean-app-feel 배지·숫자) */}
-                  <View style={s.metaRow}>
-                    <Text style={type.t7}>
-                      성지 <Text style={[type.t7, tabular, s.num]}>{formatCount(item.spot_count)}</Text>곳
-                    </Text>
-                    {savedN > 0 ? (
-                      <View style={s.badge}>
-                        <Text style={[type.t8, tabular, { color: ui.red }]}>{saved ? "모두 저장" : `저장 ${formatCount(savedN)}곳`}</Text>
-                      </View>
-                    ) : null}
                   </View>
-                </View>
+                }
+                right={
                 <Press
                   onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
                   style={s.save}
@@ -173,7 +171,21 @@ export default function AnimePilgrimageListScreen() {
                     <Ionicons name={saved ? "heart" : "heart-outline"} size={iconSize.m} color={saved ? ui.red : ui.ink} />
                   )}
                 </Press>
-              </Press>
+                }
+              >
+                  <Text style={type.t5} numberOfLines={1}>{item.title}</Text>
+                  {/* 숫자를 줄의 중심으로: "성지 120곳"의 숫자만 굵게 + 저장한 성지가 있으면 연한 빨강 라벨(korean-app-feel 배지·숫자) */}
+                  <View style={s.metaRow}>
+                    <Text style={type.t7}>
+                      성지 <Text style={[type.t7, tabular, s.num]}>{formatCount(item.spot_count)}</Text>곳
+                    </Text>
+                    {savedN > 0 ? (
+                      <View style={s.badge}>
+                        <Text style={[type.t8, tabular, { color: ui.red }]}>{saved ? "모두 저장" : `저장 ${formatCount(savedN)}곳`}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+              </InfoCard>
             );
           }}
         />
@@ -184,15 +196,14 @@ export default function AnimePilgrimageListScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  search: { paddingHorizontal: kit.gutter, paddingBottom: 12 },
-  head: { paddingHorizontal: kit.gutter, paddingBottom: 8 },
-  // 줄 높이 약 76(포스터 48×64 + 위아래 6) — 예전 84에서 줄여 한 화면 8~9편 + 줄 사이 얇은 선(국내 앱 목록)
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 6 },
+  banner: { marginBottom: 12 },
+  search: { marginBottom: 12 },
+  head: { flexDirection: "row", alignItems: "center", minHeight: 28 },
+  left: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56 },
   rank: { width: 22, textAlign: "center" },
-  poster: { width: 48, height: 64, borderRadius: corner.small, backgroundColor: ui.line },
+  poster: { width: 42, height: 56, borderRadius: corner.small, backgroundColor: ui.line },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   num: { color: ui.ink, fontWeight: type.t5.fontWeight },
   badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: ui.redWeak },
-  sep: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginLeft: kit.gutter, marginRight: kit.gutter },
   save: { width: 36, height: 36, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
 });

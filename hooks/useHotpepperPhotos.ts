@@ -10,7 +10,9 @@ export const HOTPEPPER_CREDIT = "画像提供：ホットペッパー グルメ"
 export const HOTPEPPER_POWERED = "Powered by ホットペッパーグルメ Webサービス";
 export const HOTPEPPER_SITE = "https://webservice.recruit.co.jp/";
 
-type HP = { photo: string; credit: string; shopUrl?: string | null };
+// 종류·저녁 예산·카드 결제(서버가 한국어로 바꿔 줌, 모르면 null)
+export type ShopInfo = { genre?: string | null; budget?: string | null; card?: boolean | null };
+type HP = { photo: string; credit: string; shopUrl?: string | null } & ShopInfo;
 const known = new Map<string, HP | null>(); // 앱이 켜져 있는 동안만(서버가 24시간 캐시)
 const CATS = new Set(["restaurant", "cafe"]);
 
@@ -87,7 +89,7 @@ const merged = new WeakMap<object, { hp: HP; out: object }>();
 function withPhoto<T extends P>(p: T, hp: HP): T & { photo_credit?: PhotoCredit } {
   const hit = merged.get(p);
   if (hit && hit.hp === hp) return hit.out as T & { photo_credit?: PhotoCredit };
-  const out = { ...p, thumbnail_url: hp.photo, photo_credit: { author: "ホットペッパー グルメ", license: "", pageUrl: hp.shopUrl || HOTPEPPER_SITE, text: HOTPEPPER_CREDIT } };
+  const out = { ...p, shop: { genre: hp.genre, budget: hp.budget, card: hp.card }, thumbnail_url: hp.photo, photo_credit: { author: "ホットペッパー グルメ", license: "", pageUrl: hp.shopUrl || HOTPEPPER_SITE, text: HOTPEPPER_CREDIT } };
   merged.set(p, { hp, out });
   return out;
 }

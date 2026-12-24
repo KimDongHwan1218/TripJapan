@@ -13,6 +13,7 @@ import type { Place } from "./hooks/usePlaces";
 import { photoFirst, useHotpepperPhotos } from "@/hooks/useHotpepperPhotos";
 import { usePlacesInBounds, toBounds, categoryStartRegion, type Bounds } from "./hooks/usePlacesInBounds";
 import { ENV } from "@/config/env";
+import { mapFlyMs } from "@/styles/foundation";
 import { PLACE_SORTS, canSortByDistance, sortPlaces, type PlaceSort } from "@/domain/placeSort";
 
 // 검색어 안의 도시 이름(「오사카 라멘」, 「京都」) → 그 도시와 나머지 검색어.
@@ -71,7 +72,7 @@ export default function CategoryScreenContainer() {
     setBounds(toBounds(r));
     setSearchedAt(r);
     setAreaLabel(label);
-    mapRef.current?.animateToRegion(r, 400);
+    mapRef.current?.animateToRegion(r, mapFlyMs);
   }, []);
 
   // 검색어 정하기 — 도시 이름이 있으면 지도를 그 도시로 옮기고 나머지 말로 찾음
@@ -118,7 +119,16 @@ export default function CategoryScreenContainer() {
   const withPhotos = useHotpepperPhotos(rawPlaces);
   // 정렬 칩: 추천순 = 서버 순서(+사진 먼저), 거리순 = 받은 영역 목록을 내 위치 기준으로. 내 위치가 없거나 300km 넘게 멀면 거리순은 고를 수 없고 추천순으로 보임
   const [sort, setSort] = useState<PlaceSort>("recommended");
-  const ranked = useMemo(() => photoFirst(withPhotos), [withPhotos]);
+  // 카드 결제 되는 곳만 — 핫페퍼 가게 정보가 있는 맛집·카페에서만 고를 수 있음(정보 없는 곳은 '안 됨'이 아니라 모름이라 빠짐)
+  const [cardOnly, setCardOnly] = useState(false);
+  const hasCard = useMemo(() => withPhotos.some((x) => x.shop?.card), [withPhotos]);
+  const cardOn = cardOnly && hasCard;
+  // 가게 정보(종류·예산)가 있는 곳 → 사진만 있는 곳(대부분 체인) → 나머지. 체인이 위에 몰려 이름만 있는 카드가 이어졌음(12-24 웹 확인)
+  const ranked = useMemo(() => {
+    const list = photoFirst(cardOn ? withPhotos.filter((x) => x.shop?.card) : withPhotos);
+    const rich = list.filter((x) => x.shop?.genre || x.shop?.budget);
+    return rich.length ? [...rich, ...list.filter((x) => !(x.shop?.genre || x.shop?.budget))] : list;
+  }, [withPhotos, cardOn]);
   const near = useMemo(() => canSortByDistance(ranked, me), [ranked, me]);
   const sortOptions = useMemo(() => PLACE_SORTS.filter((x) => x.key !== "distance" || near), [near]);
   const activeSort: PlaceSort = sort === "distance" && !near ? "recommended" : sort;
@@ -177,7 +187,10 @@ export default function CategoryScreenContainer() {
       autoFocus={!!autoFocusSearch}
       paramsKey={paramsKey}
       openSearch={!!autoFocusSearch || !!initialQuery}
-      headline={(query ? `'${query}' ${count}` : `${area} ${count}`).trim()}
+      headline={query ? `'${query}'` : `${area} ${CATS.find((c) => c.key === cat)?.label ?? ""}`.trim()}
+      count={count}
+      cardOnly={cardOn}
+      onToggleCard={hasCard ? () => { setSelected(null); setCardOnly(!cardOn); } : undefined}
       title={title}
       showRedo={moved}
       selected={selected}
@@ -196,7 +209,14 @@ export default function CategoryScreenContainer() {
         setSearchedAt(region);
         setBounds(toBounds(region));
       }}
-      onSelect={setSelected}
+      onSelect={(k) => {
+        setSelected(k);
+        // 고른 핀을 지도 가운데로 — 확대 정도는 그대로 두고 부드럽게 옮기기만
+        const hit = k ? places.find((x) => String(x.id) === k) : null;
+        if (hit?.latitude != null && hit.longitude != null) {
+          mapRef.current?.animateToRegion({ ...region, latitude: hit.latitude, longitude: hit.longitude }, mapFlyMs);
+        }
+      }}
       onOpen={openDetail}
       sort={activeSort}
       sortOptions={sortOptions}

@@ -10,10 +10,12 @@ import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { MapCenter, useFacilities, useFacilityKinds, type Facility } from "./hooks/useFacilities";
 import FacilityScreenView from "./FacilityScreen.view";
+import { mapFlyMs } from "@/styles/foundation";
 
 type Nav = NativeStackNavigationProp<SearchStackParamList, "FacilityScreen">;
 
 const DELTA = 0.12; // 도시 단위로 보는 범위(약 13km). 2km만 보면 요코하마처럼 역이 도시 중심에서 먼 곳이 0곳으로 나옴. 핀은 묶이므로 넓어도 괜찮음
+const FOCUS_DELTA = 0.01; // 카드·핀 하나를 볼 때(약 1km, 역 한 곳이 보이는 정도)
 const MIN_RADIUS = 1500;
 const MAX_RADIUS = 30000;
 // 한국에서 여행을 준비할 때 지도가 내 위치로 가면 아무것도 안 나옴 — 일본 안일 때만 내 위치로 이동.
@@ -43,6 +45,10 @@ export default function FacilityScreenContainer() {
   const [center, setCenter] = useState<MapCenter>({ lat: initialRegion.latitude, lng: initialRegion.longitude, radius: radiusOf(initialRegion) });
   const [region, setRegion] = useState<Region>(initialRegion);
   const [selected, setSelected] = useState<number[] | null>(null); // 누른 핀의 시설들
+  // 목록에서 누른 카드 — 그 자리에서 펼치고 지도를 그곳으로 옮김(웹사이트 락커 검색기, 2026-12-24)
+  const [openId, setOpenId] = useState<number | null>(null);
+  // 카드를 눌러 지도가 움직인 것으로는 다시 조회하지 않음 — 다시 받으면 목록 순서·거리가 바뀌어 누른 카드가 손 밑에서 사라짐
+  const flyingUntil = useRef(0);
   // 일본 안에서 받은 내 위치 — 지도를 끌어도 거리·'가장 가까운 곳'은 내 위치 기준으로(예전엔 지도 가운데 기준이라 끌면 거리가 바뀜)
   const [me, setMe] = useState<{ latitude: number; longitude: number } | null>(null);
 
@@ -82,8 +88,28 @@ export default function FacilityScreenContainer() {
     if (!auto) touched.current = true;
     setCity(c);
     setSelected(null);
-    mapRef.current?.animateToRegion(toRegion(CITY_META[c].center.lat, CITY_META[c].center.lng), 300);
+    setOpenId(null);
+    flyingUntil.current = 0;
+    mapRef.current?.animateToRegion(toRegion(CITY_META[c].center.lat, CITY_META[c].center.lng), mapFlyMs);
   }, []);
+
+  const flyTo = useCallback((f: Facility) => {
+    touched.current = true;
+    flyingUntil.current = Date.now() + mapFlyMs + 900;
+    mapRef.current?.animateToRegion({ latitude: f.latitude, longitude: f.longitude, latitudeDelta: FOCUS_DELTA, longitudeDelta: FOCUS_DELTA }, mapFlyMs);
+  }, []);
+  const handleFocus = useCallback((f: Facility) => {
+    // 한 번 더 누르면 접음(지도는 그대로)
+    if (openId === f.id) return setOpenId(null);
+    setOpenId(f.id);
+    flyTo(f);
+  }, [openId, flyTo]);
+  const handleSelectPin = useCallback((ids: number[] | null) => {
+    setSelected(ids);
+    setOpenId(ids?.length === 1 ? ids[0] : null);
+    const only = ids?.length === 1 ? items.find((f) => f.id === ids[0]) : null;
+    if (only) flyTo(only);
+  }, [items, flyTo]);
 
   const handleRegionChange = useCallback((r: Region, details?: { isGesture?: boolean }) => {
     if (details?.isGesture) {
@@ -91,6 +117,7 @@ export default function FacilityScreenContainer() {
       setCity(null);
     }
     setRegion(r);
+    if (!details?.isGesture && Date.now() < flyingUntil.current) return;
     setCenter((prev) => {
       const radius = radiusOf(r);
       // 탭이나 시트 조작으로 생기는 미세한 변화에는 다시 조회하지 않음
@@ -130,20 +157,24 @@ export default function FacilityScreenContainer() {
       kind={kind}
       city={city}
       items={items}
-      loading={loading}
+      loading={loading || (!kinds && !kindsError)} // 종류를 받는 동안에도 "이 근처에는 없어요"가 먼저 떴음(12-24 웹 확인)
       error={failed}
       selected={selected}
       me={me}
       mapRef={mapRef}
       region={region}
+      center={center}
+      openId={openId}
+      onFocus={handleFocus}
       initialRegion={initialRegion}
       onBack={() => navigation.goBack()}
       onSelectKind={(k) => {
         setPicked(k);
         setSelected(null);
+        setOpenId(null);
       }}
       onSelectCity={(c) => handlePressCity(c)}
-      onSelectPin={setSelected}
+      onSelectPin={handleSelectPin}
       onMapReady={handleMapReady}
       onRegionChange={handleRegionChange}
       onRetry={retryAll}

@@ -11,10 +11,11 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
-import { iconSize, tabular } from "@/styles/foundation";
+import { iconSize, mapFlyMs, ui } from "@/styles/foundation";
+import { CountTitle, InfoCard, InfoLines, Tags, type InfoLine } from "@/components/InfoCard";
 import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { BackButton, Chip, Press, type } from "@/components/kit";
+import { BackButton, Button, Chip, type } from "@/components/kit";
 import EmptyState from "@/components/ui/EmptyState";
 import { colors, spacing, radius } from "@/styles";
 import { useAnimeSpots, AnimeSpot } from "./hooks/useAnimeSpots";
@@ -83,9 +84,21 @@ export default function AnimePilgrimageDetailScreen() {
   const activeCity = (groups.find(([k]) => k === city) ?? groups[0])?.[0];
   const clusters = useMemo(() => clusterPoints(shownSpots, region), [shownSpots, region]);
   const insets = useSafeAreaInsets();
+  // 카드를 누르면 그 자리에서 펼치고(설명·출처·길 찾기) 지도가 그곳으로 날아감. 다시 누르면 접음(웹사이트 성지 지도, 2026-12-24).
+  // 예전엔 목록이 통째로 상세로 바뀌어 "목록"으로 되돌아가야 다음 성지를 볼 수 있었음
+  const listRef = useRef<FlatList<AnimeSpot>>(null);
+  const flyTo = (sp: AnimeSpot) => mapRef.current?.animateToRegion({ latitude: sp.latitude, longitude: sp.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, mapFlyMs);
   const pickSpot = (sp: AnimeSpot) => {
+    if (selectedSpot?.id === sp.id) return setSelectedSpot(null);
     setSelectedSpot(sp);
-    mapRef.current?.animateToRegion({ latitude: sp.latitude, longitude: sp.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 300);
+    flyTo(sp);
+  };
+  // 핀을 누르면 목록도 그 카드로 — 아직 안 그려진 먼 카드면 근처로 먼저 간 뒤 한 번 더(onScrollToIndexFailed)
+  const pickPin = (sp: AnimeSpot) => {
+    setSelectedSpot(sp);
+    flyTo(sp);
+    const index = shownSpots.findIndex((x) => x.id === sp.id);
+    if (index >= 0) listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
   };
   const toFavorite = (s: AnimeSpot): FavoritePlace => ({
     id: s.place_id!,
@@ -154,11 +167,11 @@ export default function AnimePilgrimageDetailScreen() {
                   anchor={{ x: 0.5, y: 0.5 }}
                   onPress={(e) => {
                     e.stopPropagation();
-                    if (single) return setSelectedSpot(c.items[0]);
+                    if (single) return pickPin(c.items[0]);
                     mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: 60, right: 60, bottom: 60, left: 60 }, animated: true });
                   }}
                 >
-                  {c.items.length === 1 ? <View style={[styles.pin, isSelected && styles.pinSelected]} /> : <CountPin count={c.items.length} />}
+                  {c.items.length === 1 ? <View style={[styles.pin, isSelected && styles.pinSelected]} /> : <CountPin count={c.items.length} color={ui.ink} />}
                 </SettledMarker>
               );
             })}
@@ -193,119 +206,81 @@ export default function AnimePilgrimageDetailScreen() {
               <Text style={styles.retryText}>다시 시도</Text>
             </TouchableOpacity>
           </View>
-        ) : !selectedSpot ? (
-          loading ? (
-            <View style={styles.emptyDetail}>
-              <Text style={styles.emptyDetailText}>성지 정보를 불러오는 중...</Text>
-            </View>
-          ) : (
-            // 성지가 많은 작품은 120곳 — 가상 목록(17회차). 줄마다 장면·출처·저장(와이어프레임 ⑱, 출처는 저작권상 숨기지 않음)
-            <FlatList
-              data={shownSpots}
-              keyExtractor={(sp) => String(sp.id)}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 24 }}
-              initialNumToRender={15}
-              ItemSeparatorComponent={() => <View style={styles.spotSep} />}
-              // 성지가 0곳인 작품은 목록 자리가 빈 흰 화면으로만 남았음(2026-12-20 버그 찾기 14차) → 빈 화면 안내
-              ListEmptyComponent={<EmptyState compact icon="film-outline" title="아직 등록된 성지가 없어요" description="성지를 모으는 중이에요" />}
-              renderItem={({ item: sp }) => (
-                <Press onPress={() => pickSpot(sp)} scaleTo={0.985} pressedBg={kit.press} style={styles.spotRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={kitType.t5} numberOfLines={1}>{sp.name}</Text>
-                    {/* 장면 설명이 길면 한 줄 말줄임에 '출처 보기'까지 잘렸음(CI #504 "…출처 보기…") →
-                        장면만 줄이고 출처 링크는 따로 두어 항상 보이게(저작권상 출처를 숨기지 않음) */}
-                    {/* 한 줄 요약: 도심 거리(숫자 먼저) · 장면 · 출처 — 거리는 줄지 않게, 장면만 말줄임 */}
-                    <View style={styles.metaRow}>
-                      {centerKm.has(sp.id) ? (
-                        <Text style={[kitType.t7, tabular, styles.metaKm]}>
-                          {`도심 ${formatKm(centerKm.get(sp.id)!)}`}
-                          {sp.scene_reference || sp.source_url ? " · " : ""}
-                        </Text>
-                      ) : null}
-                      {sp.scene_reference ? (
-                        <Text style={[kitType.t7, styles.metaScene]} numberOfLines={1}>
-                          {sp.scene_reference}
-                          {sp.source_url ? " · " : ""}
-                        </Text>
-                      ) : null}
-                      {sp.source_url ? (
-                        <Text style={[kitType.t7, styles.sourceInline]} onPress={() => openLink(sp.source_url!)} suppressHighlighting>
-                          출처 보기 ↗
-                        </Text>
-                      ) : null}
-                    </View>
-                  </View>
-                  {sp.place_id !== null ? (
-                    <TouchableOpacity onPress={() => handleToggleSpot(sp)} hitSlop={8} accessibilityLabel={isFavorite(sp.place_id) ? `${sp.name} 저장 취소` : `${sp.name} 저장`}>
-                      <Ionicons
-                        name={isFavorite(sp.place_id) ? "heart" : "heart-outline"}
-                        size={iconSize.m}
-                        color={isFavorite(sp.place_id) ? colors.primary : colors.textPrimary}
-                      />
-                    </TouchableOpacity>
-                  ) : null}
-                </Press>
-              )}
-            />
-          )
+        ) : loading ? (
+          <View style={styles.emptyDetail}>
+            <Text style={styles.emptyDetailText}>성지 정보를 불러오는 중...</Text>
+          </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
-            <TouchableOpacity onPress={() => setSelectedSpot(null)} hitSlop={8} style={styles.backToList} accessibilityLabel="성지 목록으로">
-              <Ionicons name="chevron-back" size={iconSize.s} color={kit.text2} />
-              <Text style={[kitType.t7, { color: kit.text2, fontWeight: "600" }]}>목록</Text>
-            </TouchableOpacity>
-            <View style={styles.nameRow}>
-              <Text style={[styles.detailName, { flex: 1 }]} numberOfLines={2}>{selectedSpot.name}</Text>
-              {selectedSpot.place_id !== null ? (
-                <TouchableOpacity onPress={() => handleToggleSpot(selectedSpot)} hitSlop={8} accessibilityLabel="저장">
-                  <Ionicons
-                    name={isFavorite(selectedSpot.place_id) ? "heart" : "heart-outline"}
-                    size={iconSize.l}
-                    color={isFavorite(selectedSpot.place_id) ? colors.primary : colors.textPrimary}
-                  />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {selectedSpot.scene_reference ? (
-              <View style={styles.sceneBadge}>
-                <Ionicons name="film-outline" size={iconSize.s} color={colors.primary} />
-                <Text style={styles.sceneBadgeText}>{selectedSpot.scene_reference}</Text>
-              </View>
-            ) : null}
-
-            {selectedSpot.description ? (
-              <Text style={styles.detailDesc}>{selectedSpot.description}</Text>
-            ) : null}
-
-            {selectedSpot.detail_tags ? (
-              <View style={styles.tagRow}>
-                {selectedSpot.detail_tags
-                  .split("/")
-                  .map((t) => t.trim())
-                  .filter(Boolean)
-                  .map((tag, i) => (
-                    <View key={i} style={styles.tagChip}>
-                      <Text style={styles.tagChipText}>{tag}</Text>
-                    </View>
-                  ))}
-              </View>
-            ) : null}
-
-            <View style={styles.sourceRow}>
-              {selectedSpot.source_url ? (
-                <TouchableOpacity onPress={() => openLink(selectedSpot.source_url!)}>
-                  <Text style={styles.sourceLink}>출처 보기 ↗</Text>
-                </TouchableOpacity>
-              ) : null}
-              {selectedSpot.cross_check_url ? (
-                <TouchableOpacity onPress={() => openLink(selectedSpot.cross_check_url!)}>
-                  <Text style={styles.sourceLink}>교차검증 자료 ↗</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          </ScrollView>
+          // 성지가 많은 작품은 120곳 — 가상 목록(17회차). 출처는 저작권상 숨기지 않음(와이어프레임 ⑱) — 접힌 카드에도 늘 보임
+          <FlatList
+            ref={listRef}
+            data={shownSpots}
+            extraData={selectedSpot?.id}
+            keyExtractor={(sp) => String(sp.id)}
+            showsVerticalScrollIndicator={false}
+            style={styles.list}
+            contentContainerStyle={styles.listPad}
+            initialNumToRender={10}
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
+              setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: true }), 100);
+            }}
+            // 도시가 하나면 위 '성지 N곳'과 같은 말이라 뺌
+            ListHeaderComponent={shownSpots.length && groups.length > 1 ? <CountTitle title={`${activeCity ?? ""} 성지`.trim()} count={shownSpots.length} /> : null}
+            // 성지가 0곳인 작품은 목록 자리가 빈 흰 화면으로만 남았음(2026-12-20 버그 찾기 14차) → 빈 화면 안내
+            ListEmptyComponent={<EmptyState compact icon="film-outline" title="아직 등록된 성지가 없어요" description="성지를 모으는 중이에요" />}
+            renderItem={({ item: sp }) => {
+              const on = selectedSpot?.id === sp.id;
+              const saved = sp.place_id !== null && isFavorite(sp.place_id);
+              const lines: InfoLine[] = [];
+              if (sp.scene_reference) lines.push({ icon: "film-outline", text: sp.scene_reference });
+              const far: InfoLine[] = centerKm.has(sp.id) ? [{ icon: "location-outline", text: `${activeCity ?? "도심"} 중심에서 ${formatKm(centerKm.get(sp.id)!)}` }] : [];
+              return (
+                <InfoCard
+                  selected={on}
+                  onPress={() => pickSpot(sp)}
+                  accessibilityLabel={sp.name}
+                  right={
+                    sp.place_id !== null ? (
+                      <TouchableOpacity onPress={() => handleToggleSpot(sp)} hitSlop={12} accessibilityLabel={saved ? `${sp.name} 저장 취소` : `${sp.name} 저장`}>
+                        <Ionicons name={saved ? "heart" : "heart-outline"} size={iconSize.m} color={saved ? ui.red : ui.sub} />
+                      </TouchableOpacity>
+                    ) : null
+                  }
+                  footer={
+                    on ? (
+                      <>
+                        {sp.description ? <Text style={kitType.t6}>{sp.description}</Text> : null}
+                        <Tags labels={(sp.detail_tags ?? "").split("/").map((t) => t.trim()).filter(Boolean)} />
+                        <View style={styles.actions}>
+                          <Button
+                            label="길 찾기"
+                            icon="navigate-outline"
+                            size="s"
+                            variant="fill"
+                            outerStyle={styles.grow}
+                            onPress={() => openLink(`https://www.google.com/maps/dir/?api=1&destination=${sp.latitude},${sp.longitude}`)}
+                          />
+                          {sp.cross_check_url ? <Button label="교차검증 자료" size="s" variant="line" outerStyle={styles.grow} onPress={() => openLink(sp.cross_check_url!)} /> : null}
+                        </View>
+                      </>
+                    ) : null
+                  }
+                >
+                  <Text style={kitType.t5} numberOfLines={2}>{sp.name}</Text>
+                  <InfoLines lines={lines} numberOfLines={on ? 3 : 1} />
+                  <View style={styles.actions}>
+                    <View style={styles.grow}><InfoLines lines={far} /></View>
+                  {sp.source_url ? (
+                    <Text style={[kitType.t8, styles.source]} onPress={() => openLink(sp.source_url!)} suppressHighlighting>
+                      출처 보기 ↗
+                    </Text>
+                  ) : null}
+                  </View>
+                </InfoCard>
+              );
+            }}
+          />
         )}
       </View>
     </View>
@@ -314,73 +289,22 @@ export default function AnimePilgrimageDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backBtn: { padding: 4 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  headerTitle: { ...type.t5, flex: 1, textAlign: "center", fontWeight: "700", color: colors.textPrimary },
-
   mapArea: { position: "relative" },
   back: { position: "absolute", left: spacing.lg },
-  head: { paddingHorizontal: kit.gutter, paddingTop: 16 },
-  meta: { marginTop: 4 },
-  chips: { gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
-  // 위아래 12 → 8, 이름–요약 4 → 2: 성지 줄 약 62(예전 70) + 얇은 선(사용자 #284 한 화면 정보 적음)
-  spotRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 8 },
-  spotSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle, marginHorizontal: kit.gutter },
-  metaKm: { flexShrink: 0, color: colors.textSecondary },
-  sourceInline: { fontWeight: "600", color: colors.primary, flexShrink: 0 },
-  metaRow: { flexDirection: "row", alignItems: "center" },
-  metaScene: { flexShrink: 1 },
+  head: { paddingHorizontal: kit.gutter, paddingTop: spacing.md },
+  meta: { marginTop: spacing.xxs },
+  chips: { gap: spacing.sm, paddingHorizontal: kit.gutter, paddingTop: spacing.sm },
+  list: { marginTop: spacing.md, backgroundColor: ui.tint },
+  listPad: { paddingHorizontal: kit.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
+  actions: { flexDirection: "row", gap: spacing.sm },
+  grow: { flex: 1 },
+  source: { color: ui.body },
   mapLoading: { flex: 1, justifyContent: "center", alignItems: "center" },
-  pin: {
-    width: 16,
-    height: 16,
-    borderRadius: radius.sm, borderCurve: "continuous",
-    borderWidth: 2,
-    borderColor: colors.surface,
-    backgroundColor: colors.primary,
-  },
-  pinSelected: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.md, borderCurve: "continuous",
-    borderWidth: 3,
-  },
-
-  detailArea: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  backToList: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
-  emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8, padding: spacing.lg },
+  // 핀은 진한 무색, 고른 것만 크게 + 빨강(다른 지도 화면과 같은 규칙)
+  pin: { width: 16, height: 16, borderRadius: radius.sm, borderCurve: "continuous", borderWidth: 2, borderColor: colors.surface, backgroundColor: ui.ink },
+  pinSelected: { width: 24, height: 24, borderRadius: radius.md, borderCurve: "continuous", borderWidth: 3, backgroundColor: ui.red },
+  detailArea: { flex: 1, backgroundColor: colors.surface },
+  emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.sm, padding: spacing.lg },
   emptyDetailText: { ...type.t8, color: colors.textTertiary, textAlign: "center" },
-  retryText: { ...type.t7, fontWeight: "600", color: colors.primary },
-
-  detailContent: { padding: spacing.lg, gap: 12 },
-  detailName: { ...type.t5, fontWeight: "700", color: colors.textPrimary },
-
-  sceneBadge: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
-  sceneBadgeText: { ...type.t8, fontWeight: "600", color: colors.primary },
-
-  detailDesc: { ...type.t6, lineHeight: 20, color: colors.textSecondary },
-
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tagChip: {
-    backgroundColor: colors.neutral100,
-    borderRadius: radius.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  tagChipText: { ...type.t8, color: colors.textTertiary },
-
-  sourceRow: { flexDirection: "row", gap: 16, marginTop: 4 },
-  sourceLink: { ...type.t8, fontWeight: "600", color: colors.primary },
+  retryText: { ...type.t7, fontWeight: type.t5.fontWeight, color: colors.primary },
 });

@@ -5,7 +5,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
-import { BackButton, Chip, IconBtn, PlaceAsset, Press, SubTop } from "@/components/kit";
+import { BackButton, Button, Chip, IconBtn, PlaceAsset, Press, SubTop } from "@/components/kit";
+import { CountTitle, InfoCard, InfoLines, Tags, type InfoLine } from "@/components/InfoCard";
+import { koreanOnly } from "@/utils/korean";
+import { openLink } from "@/utils/openLink";
 import { mix } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { SearchField } from "@/components/mix/SearchField";
@@ -14,6 +17,7 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
+import { CITY_META, nearestCity } from "@/constants/cities";
 import { corner, fine, float, iconSize, tabular, text, ui } from "@/styles/foundation";
 import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
@@ -61,6 +65,21 @@ function Meta({ p, me }: { p: Place; me: Me }) {
   );
 }
 
+// 정보 줄(무색 선 아이콘) — 있는 값만. 종류·저녁 예산·카드 결제는 핫페퍼 가게 정보(맛집·카페 일부), 주소는 일본어면 뺌
+// 거리가 안 나오는 곳(한국에서 보는 중)은 도시 중심에서의 거리로 — 이름만 있는 빈 카드가 되지 않게
+function shopLines(p: Place, me: Me): InfoLine[] {
+  const out: InfoLine[] = [];
+  if (p.shop?.genre) out.push({ icon: "restaurant-outline", text: p.shop.genre });
+  if (p.shop?.budget) out.push({ icon: "wallet-outline", text: `저녁 ${p.shop.budget}` });
+  const address = koreanOnly(p.address);
+  if (address) out.push({ icon: "location-outline", text: address });
+  else if (!reach(me, p) && p.latitude != null && p.longitude != null) {
+    const c = nearestCity(p.latitude, p.longitude);
+    if (c) out.push({ icon: "location-outline", text: `${CITY_META[c].label.ko} 중심에서 ${formatKm(distanceKm({ latitude: p.latitude, longitude: p.longitude }, { latitude: CITY_META[c].center.lat, longitude: CITY_META[c].center.lng }))}` });
+  }
+  return out;
+}
+
 // 딱지(유튜버 PICK·인기) — 서버 badges가 있을 때만. NEW는 목록 응답에 등록일이 없어 안 씀
 function Badges({ p }: { p: Place }) {
   const labels = placeBadgeLabels(p.badges);
@@ -93,6 +112,11 @@ type Props = {
   /** 검색창을 펼친 채로 시작할지(검색으로 들어왔거나 검색어를 들고 옴) */
   openSearch: boolean;
   headline: string;
+  /** 시트 제목 옆 빨간 개수("57곳"). 받는 중이면 '찾는 중' */
+  count?: string;
+  /** 카드 결제 되는 가게만 — 가게 정보가 있을 때만 넘어옴 */
+  cardOnly?: boolean;
+  onToggleCard?: () => void;
   // 들어온 타일 이름("맛집") — 위 SubTop 제목
   title: string;
   showRedo: boolean;
@@ -143,17 +167,19 @@ const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me;
   const onPress = () => onOpen(p);
   const img = photoUrl(p.thumbnail_url); // 더미 주소(dummy.image)는 사진 없음 — 회색 큰 칸이 됐음
   return (
-    <Press onPress={onPress} style={img ? s.card : s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
-      {img ? <Image source={imgSrc(img)} style={s.cardImg} resizeMode="cover" /> : null}
-      <View style={s.cardBody}>
-        <View style={s.cardRow}>
-          <Text style={[text.t5, { flex: 1 }]} numberOfLines={2}>{name}</Text>
-          {img && typeof p.id === "number" ? <SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /> : null}
-        </View>
-        <Meta p={p} me={me} />
-        <Badges p={p} />
-      </View>
-    </Press>
+    <InfoCard
+      onPress={onPress}
+      accessibilityLabel={name}
+      testID="place-card"
+      left={img ? <Image source={imgSrc(img)} style={s.cardImg} resizeMode="cover" /> : null}
+      right={typeof p.id === "number" ? <View style={s.saveAt}><SaveButton place={{ id: p.id, name, address: p.address, thumbnail_url: p.thumbnail_url, latitude: p.latitude ?? null, longitude: p.longitude ?? null, category: p.category }} /></View> : null}
+    >
+      <Text style={text.t5} numberOfLines={2}>{name}</Text>
+      <Meta p={p} me={me} />
+      <InfoLines lines={shopLines(p, me).slice(0, 2)} />
+      <Badges p={p} />
+      <Tags labels={p.shop?.card ? ["카드 결제"] : []} />
+    </InfoCard>
   );
 });
 
@@ -173,7 +199,7 @@ export default function CategoryScreenView(p: Props) {
   const key = useCallback((x: Place) => String(x.id), []);
   const { me, onOpen } = p;
   const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);
-  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: spacing.md }), [h]);
+  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: spacing.sm }), [h]);
   const pts = useMemo(() => p.places.filter((x): x is Pt => x.latitude != null && x.longitude != null), [p.places]);
   const clusters = useMemo(() => clusterPoints(pts, p.region), [pts, p.region]);
   const sel = p.selected ? p.places.find((x) => key(x) === p.selected) ?? null : null;
@@ -237,6 +263,11 @@ export default function CategoryScreenView(p: Props) {
           <View style={s.chipBg}>
             <Chip label={sortLabel(p.sort)} caret on={p.sort !== "recommended"} onPress={() => setSortOpen(true)} a11yLabel={`정렬 ${sortLabel(p.sort)}, 바꾸기`} />
           </View>
+          {p.onToggleCard ? (
+            <View style={s.chipBg}>
+              <Chip size="s" label="카드 결제" on={!!p.cardOnly} onPress={p.onToggleCard} />
+            </View>
+          ) : null}
           {CATS.map((c) => (
             <View key={c.key} style={s.chipBg}>
               <Chip size="s" label={c.label} on={p.cat === c.key} onPress={() => p.onSelectCat(c.key)} />
@@ -252,7 +283,7 @@ export default function CategoryScreenView(p: Props) {
       </View>
 
       {h > 0 && (
-        <SnapSheet h={h} level={sel ? 2 : 1} header={<Text style={[text.t8, tabular, s.headline]} numberOfLines={1}>{p.headline}</Text>}>
+        <SnapSheet h={h} level={sel ? 2 : 1} background={ui.tint} header={<View style={s.headline}><CountTitle title={p.headline} count={p.count} right={<Text style={text.t8}>{sortLabel(p.sort)}</Text>} /></View>}>
           {p.loading && !p.places.length ? (
             <Spinner />
           ) : (
@@ -272,13 +303,26 @@ export default function CategoryScreenView(p: Props) {
       )}
       {/* 핀을 누르면: 시트는 내려가고 지도 위에 미리보기 카드. 시트(elevation 12)보다 뒤에 그려야 안 가려짐 */}
       {sel && h > 0 ? (
-        <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + 12 }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${sel.name_ko || sel.name} 보기`}>
-          {photoUrl(sel.thumbnail_url) ? <Image source={imgSrc(photoUrl(sel.thumbnail_url)!)} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
-          <View style={{ flex: 1, gap: 4, padding: 14 }}>
+        <View style={[s.previewAt, { bottom: Math.round(h * 0.16) + 12 }]}>
+          <InfoCard
+            selected
+            onPress={() => p.onOpen(sel)}
+            accessibilityLabel={`${sel.name_ko || sel.name} 보기`}
+            left={photoUrl(sel.thumbnail_url) ? <Image source={imgSrc(photoUrl(sel.thumbnail_url)!)} style={s.cardImg} resizeMode="cover" /> : <PlaceAsset category={sel.category} size={48} />}
+            footer={
+              <View style={s.actions}>
+                <Button label="길 찾기" icon="navigate-outline" size="s" variant="fill" outerStyle={s.grow} onPress={() => openLink(`https://www.google.com/maps/dir/?api=1&destination=${sel.latitude},${sel.longitude}`)} />
+                <Button label="상세 정보" size="s" variant="line" outerStyle={s.grow} onPress={() => p.onOpen(sel)} />
+              </View>
+            }
+          >
             <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
             <Meta p={sel} me={p.me} />
-          </View>
-        </Press>
+            <InfoLines lines={shopLines(sel, p.me)} />
+            {/* 사진이 핫페퍼 것이면 카드에도 출처(약관) — 목록 끝 표시는 시트가 내려가 안 보임 */}
+            {(sel as { photo_credit?: { text?: string } }).photo_credit?.text ? <Text style={s.credit}>{(sel as { photo_credit?: { text?: string } }).photo_credit!.text}</Text> : null}
+          </InfoCard>
+        </View>
       ) : null}
       <SortSheet
         visible={sortOpen}
@@ -310,24 +354,21 @@ const s = StyleSheet.create({
   headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
   // 숫자(★4.3 (128))는 굵게 — 한눈에 비교하는 값이라(사용자 #284)
   star: { color: ui.ink, fontWeight: text.t1.fontWeight },
-  // 왼쪽 정사각 사진 — 예전 가로 꽉 찬 150 높이에서 줄임(사용자 #284). 모서리는 썸네일 규칙(corner.control)
-  card: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  cardImg: { width: 88, height: 88, borderRadius: corner.control, backgroundColor: ui.tint },
-  cardBody: { flex: 1, gap: spacing.xxs },
-  cardRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
-  rowItem: { paddingVertical: spacing.xxs },
+  // 왼쪽 정사각 사진 — 테두리 카드 안이라 88 → 72(카드 높이는 비슷, 사용자 12-24). 모서리는 썸네일 규칙 중 작은 것
+  cardImg: { width: 72, height: 72, borderRadius: corner.small, backgroundColor: ui.tint },
+  // 하트 터치 칸(44)이 카드 안쪽 여백까지 쓰게 당김 — 이름 자리를 덜 뺏음
+  saveAt: { margin: -spacing.md },
+  actions: { flexDirection: "row", gap: spacing.sm },
+  credit: { ...fine.credit, color: ui.sub },
   badges: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xxs },
   // 딱지는 11 허용(DESIGN.md '11은 배지·딱지만'), 연한 빨강 면 + 빨강 글자 — 채운 빨강은 버튼 강조라 피함(D2)
   badge: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
   badgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
-  previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
-  preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
-  previewImg: { width: 112, height: 112 },
+  previewAt: { position: "absolute", left: 16, right: 16, borderRadius: corner.control, backgroundColor: ui.page, ...float, zIndex: 3, elevation: 16 },
   grow: { flex: 1 },
   sheetBack: { backgroundColor: colors.scrim },
   sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: ui.gutter },
   sheetTitle: { marginBottom: 8 },
   sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
-  previewEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: ui.tint },
 });
