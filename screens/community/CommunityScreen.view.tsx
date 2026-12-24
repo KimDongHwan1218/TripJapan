@@ -15,6 +15,7 @@ import { tones } from "@/styles/tones";
 import { colors } from "@/styles/colors";
 import { BOARDS } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
+import { StripBannerSlot } from "@/components/StripBanner";
 import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
 
 export { Avatar };
@@ -151,7 +152,13 @@ export default function CommunityScreenView(p: Props) {
         ref={p.flatListRef}
         data={photo ? photoBlocks : p.posts}
         keyExtractor={photo ? (b: ExploreItem[]) => b[0].key : (x: Post) => String(x.id)}
-        renderItem={photo ? renderBlock : ({ item }: { item: Post }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} onPressAuthor={p.onPressAuthor} />}
+        renderItem={photo ? renderBlock : ({ item, index }: { item: Post; index: number }) => (
+          <>
+            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} onPressAuthor={p.onPressAuthor} />
+            {/* 띠배너(사용자 #284) — 다섯 번째 글 뒤에 한 번(글이 적으면 마지막 글 뒤) */}
+            {index === Math.min(4, p.posts.length - 1) ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
+          </>
+        )}
         ItemSeparatorComponent={photo ? PhotoGap : null}
         ListHeaderComponent={photo ? photoHeader : null}
         ListEmptyComponent={photo && p.posts.length ? null : empty}
@@ -180,6 +187,7 @@ const s = StyleSheet.create({
   // 칩 줄 위아래 8, 목록까지 8(와이어프레임 v1 ⑦)
   tabs: { gap: spacing.sm, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm },
   list: { paddingTop: spacing.sm, paddingBottom: rhythm.chapter + express.fab },
+  strip: { marginVertical: spacing.md }, // 띠배너 위아래 — 글 줄 사이 간격보다 조금 넓게
   more: { marginVertical: spacing.lg },
   moreRetry: { textAlign: "center", paddingVertical: spacing.lg },
   events: { paddingVertical: spacing.md, gap: spacing.md },

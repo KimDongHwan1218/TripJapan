@@ -10,6 +10,7 @@ import { spacing } from "@/styles/spacing";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
 import { categoryArt } from "@/constants/categoryArt";
 import CityPager, { type PagerCity } from "./components/CityPager";
+import { StripBannerSlot } from "@/components/StripBanner";
 
 export type HubTile = { key: string; label: string };
 
@@ -78,6 +79,9 @@ export default function SearchHubScreenView(p: Props) {
             ))}
           </View>
         </FadeUp>
+
+        {/* 띠배너(사용자 #284) — 종류 칸과 저장한 곳 사이 */}
+        <StripBannerSlot placement="explore" style={{ marginTop: rhythm.block }} />
 
         {/* 3순위: 저장한 곳 — 없으면 구역째 숨김(빈 구역 금지). 오른쪽 "N ›"이 저장 목록으로 */}
         {p.favorites.length > 0 ? (

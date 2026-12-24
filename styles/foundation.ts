@@ -123,6 +123,14 @@ export const express = {
   strip: { size: 104, gap: 4 }, // 홈 사진 가로 한 줄(정사각) // 사진만 격자(인스타 탐색식) — 화면 끝까지, 칸 사이 2
 } as const;
 
+// 띠배너(components/StripBanner) — 국내 앱(토스·배민·여기어때·마이리얼트립)식 얇은 가로 배너. 정책은 docs/research/strip-banner.md
+// 높이 72: 64는 제목+한 줄 설명이 빠듯했고, 80이 넘으면 띠가 아니라 카드로 보임. 4초마다 다음 장(만지는 동안 멈춤)
+export const stripBanner = {
+  height: 72,
+  art: 48, // 오른쪽 사진·아이콘 칸
+  interval: 4000,
+} as const;
+
 // 소셜 로그인 색 — 각 회사 버튼 가이드가 정한 값이라 타비 색 규칙의 예외. 로그인 버튼에만 쓴다
 export const social = {
   kakao: { bg: "#FEE500", fg: "rgba(0,0,0,0.85)", symbol: "#000000" },
