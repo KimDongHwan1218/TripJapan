@@ -160,12 +160,14 @@ appId: com.hwan1218.tripjapan
     timeout: 5000
 # 예전엔 좌표(50%,45%)로 눌렀는데 와이어프레임 ⑦ 뒤 목록이 칩 줄 바로 아래부터라 글이 한두 개면 빈 곳을 눌러 목록이 찍혔음(43회차 ci_d10).
 # 글 줄(PostRow)엔 testID가 없어서 모든 줄에 있는 메타 글자 "… · 댓글 N · ♡ N"으로 첫 줄을 찾음((?s): 줄 글자가 합쳐져 읽혀도 맞게)
+# 2026-12-25: 밀도 작업(#284)으로 메타가 "닉네임 · n분 전 ♡3 💬2"(아이콘 + 숫자, 라벨은 '댓글 n개')로 바뀌어 옛 글자를 못 찾고
+# 글 상세 대신 목록이 ci_d10에 찍혔음(실행 51617299684 WARNED) → 옛 글자·새 라벨·'닉네임 · 시간' 중 하나로 찾음
 - extendedWaitUntil:
-    visible: "(?s).*댓글 [0-9]+ · ♡.*"
+    visible: "(?s).*(댓글 [0-9]+ · ♡|댓글 [0-9]+개| · (방금|어제|[0-9]+분 전|[0-9]+시간 전|[0-9]{2}\\.[0-9]{2}\\.[0-9]{2})).*"
     timeout: 20000
     optional: true
 - tapOn:
-    text: "(?s).*댓글 [0-9]+ · ♡.*"
+    text: "(?s).*(댓글 [0-9]+ · ♡|댓글 [0-9]+개| · (방금|어제|[0-9]+분 전|[0-9]+시간 전|[0-9]{2}\\.[0-9]{2}\\.[0-9]{2})).*"
     index: 0
     optional: true
 - waitForAnimationToEnd:
@@ -330,15 +332,9 @@ appId: com.hwan1218.tripjapan
     id: "tab-settings"
 - tapOn:
     id: "tab-settings"
-# 내 프로필(타비톡 위 아바타) — 프로필 실패 표시·사진 칸 결재(profile-error·profile-photos-error)용
-- tapOn:
-    id: "tab-search"
-- tapOn:
-    id: "tab-search"
-- tapOn:
-    id: "tab-talk" # 시안 B: 타비톡 탭
-- tapOn:
-    id: "tab-talk" # 두 번째는 popToTop — 한 번만 누르면 타비톡 스택에 쌓인 화면('내가 쓴 글' 등)이 그대로 보였음(43회차 ci_d17)
+# 내 프로필 — 프로필 실패 표시·사진 칸 결재(profile-error·profile-photos-error)용
+# 2026-12-25: 니루톡 첫 화면 위 아바타가 없어지고(와이어프레임 v1 ⑦) '내 프로필'은 내 정보 탭 줄로 옮겨짐 → 니루톡에서 찾다
+# 못 찾아(실행 51617299684 WARNED) ci_d18에 니루톡 목록이 찍혔음. 내 정보 탭(위 두 번 눌러 첫 화면)에서 누름
 - tapOn:
     text: "내 프로필"
     optional: true
