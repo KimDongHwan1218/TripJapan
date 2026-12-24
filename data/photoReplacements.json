@@ -1,0 +1,7 @@
+{
+ "_note": "옛 공용 파일명 → 새 공용 파일명. 일본 장소에 홍콩 사진이 붙어 있던 것(2026-12-24). 적용: scripts/apply-place-photos.mjs --replace. 적용 뒤에도 옛 파일 출처는 commonsCredits.json에 남겨 둔다(되돌리기 대비).",
+ "Hong Kong International Airport Terminal 1 Level 5 7-Eleven 16-10-2025(15).jpg": "7-Eleven Itabashi Yotsuba Ni-chome branch 2022-10-23.jpg",
+ "HK TKO 寶琳 Po Lam MCP 新都城中心 Metro City Plaza mall One shop MOS Burger Restaurant March 2026 N13P 02.jpg": "Mos Burger Akita-Hiroomote.jpg",
+ "World of Frozen, Hong Kong Disneyland 2023.jpg": "Fantasy Springs - Frozen Kingdom.jpg",
+ "HK Disneyland 小飛象 Dumbo the Flying Elephant Oct-2013 Kiddie Plane Ride.JPG": "Dumbo the Flying Elephant TDL.JPG"
+}

@@ -27,6 +27,7 @@
 | 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
 | 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |
 | 외부 데이터 출처·약관: 편의점(3사 신상품·저작권) / 장소 한국어 이름 YouTube 추론(#275) | [konbini-data.md](docs/research/konbini-data.md) / [place-names-youtube.md](docs/research/place-names-youtube.md) | 2026-12-23·24 조사, 결정 대기 |
+| 장소 사진(위키미디어 공용 링크 점검·교체·체인/관광지 후보표, 적용 방법) | [docs/research/place-photos.md](docs/research/place-photos.md) | 2026-12-24, 적용은 PC에서 apply-place-photos.mjs |
 | 출시 준비: 개인정보처리방침·Play 데이터 보안(권한·데이터 흐름) | [docs/research/data-flow.md](docs/research/data-flow.md) | 2026-12-21 조사, 사용자 확인 항목 있음 |
 | 예정 기능 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | |
 
