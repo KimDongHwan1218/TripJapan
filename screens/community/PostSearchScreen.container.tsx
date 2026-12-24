@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { ENV } from "@/config/env";
 import type { Post } from "@/contexts/CommunityContext";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import PostSearchView from "./PostSearchScreen.view";
-import { sessionFetch } from "@/utils/sessionFetch";
+import { listPosts } from "@/services/community";
 
 type Nav = NativeStackNavigationProp<CommunityStackParamList>;
 
@@ -53,16 +52,12 @@ export default function PostSearchScreenContainer() {
     setFailed(false); // 앞 검색어 실패 문구가 새 검색어를 받는 동안 스피너 밑에 남지 않게
     const timer = setTimeout(async () => {
       try {
-        const res = await sessionFetch(`${ENV.API_BASE_URL}/community/posts?q=${encodeURIComponent(term)}&limit=${PAGE}`);
-        if (!res.ok) throw new Error(String(res.status));
-        const data = await res.json();
+        const data = await listPosts({ q: term, limit: PAGE });
         if (my !== seq.current) return;
         // 서버는 likes_count/comments_count로 줌 — 목록 줄(FeedRow)은 likesCount를 읽음(useMyPosts와 같은 매핑)
         // 검색어를 아직 모르는 옛 서버는 전체 글을 주므로 제목·본문에 검색어가 있는 것만 한 번 더 거름
         const lower = term.toLowerCase();
-        const list = (Array.isArray(data) ? data : [])
-          .filter((p: any) => `${p.title ?? ""} ${p.content ?? ""}`.toLowerCase().includes(lower))
-          .map((p: any) => ({ ...p, likesCount: p.likes_count ?? 0, commentsCount: p.comments_count ?? 0 }));
+        const list = (data ?? []).filter((p) => `${p.title ?? ""} ${p.content ?? ""}`.toLowerCase().includes(lower));
         setPosts(list);
         shownTerm.current = term;
         setFailed(false);
