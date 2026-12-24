@@ -29,13 +29,13 @@ const sched = (id: number, name: string, time: string) =>
 const fns = () => ({
   onRetryTrip: jest.fn(), onPressMyTrip: jest.fn(), onPressSearch: jest.fn(), onPressReview: jest.fn(), onPressCity: jest.fn(),
   onPressWeather: jest.fn(), onPressExchange: jest.fn(), onPressTranslation: jest.fn(), onPressTravelAlert: jest.fn(),
-  onPressEmergency: jest.fn(), onPressTaviTalk: jest.fn(), onPressTaviTalkPost: jest.fn(),
+  onPressEmergency: jest.fn(), onPressTaviTalk: jest.fn(), onPressTaviTalkPost: jest.fn(), onPressPlace: jest.fn(),
 });
 let cb: ReturnType<typeof fns>;
 const base = (over: Partial<HomeProps> = {}): HomeProps => ({
   nickname: "여행자", city: "Tokyo", activeTrip: null, tripPhase: null, todaySchedules: [], plannedCount: 0, filledDays: 0, dayDate: null,
   tripLoading: false, tripLoadFailed: false, temperature: 12.4, weatherCode: 0, weatherFailed: false, exchangeRateFailed: false,
-  exchangeRate: 912.6, exchangeRateDiff: 1, ...cb, ...over,
+  exchangeRate: 912.6, exchangeRateDiff: 1, youtuberPicks: [], youtuberPicksLoading: false, ...cb, ...over,
 });
 const withTrip = (t: ReturnType<typeof trip>, over: Partial<HomeProps> = {}) => base({ activeTrip: t, tripPhase: getTripPhase(t), city: t.city, ...over });
 const noKana = () => expect(JSON.stringify(screen.toJSON())).not.toMatch(KANA);
