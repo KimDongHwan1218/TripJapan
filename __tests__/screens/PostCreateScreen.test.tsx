@@ -45,7 +45,7 @@ afterEach(() => alertSpy.mockRestore());
 
 const fill = () => {
   fireEvent.changeText(screen.getByPlaceholderText("제목"), "  오사카 라멘  ");
-  fireEvent.changeText(screen.getByPlaceholderText("여행 이야기, 궁금한 것"), "도톤보리 근처 추천해요");
+  fireEvent.changeText(screen.getByPlaceholderText("여행 이야기나 궁금한 것을 적어 주세요"), "도톤보리 근처 추천해요");
 };
 const submitDisabled = () => {
   // Button은 disabled를 접근성 상태로 내보냄
@@ -57,9 +57,12 @@ describe("PostCreateScreen", () => {
   test("제목·본문이 비면 올리기 막힘, 가나 없음, 취소는 goBack", () => {
     render(<PostCreateScreen />);
     expect(screen.getByText("글쓰기")).toBeTruthy();
-    expect(screen.getByText("0 / 10")).toBeTruthy();
+    expect(screen.getByText("0/10")).toBeTruthy();
     expect(submitDisabled()).toBe(true);
+    // 제목 글자 수는 쓰기 시작해야 보임(n/60)
+    expect(screen.queryByText(/\/60$/)).toBeNull();
     fireEvent.changeText(screen.getByPlaceholderText("제목"), "제목만");
+    expect(screen.getByText("3/60")).toBeTruthy();
     expect(submitDisabled()).toBe(true);
     expect(screen.queryAllByText(KANA)).toHaveLength(0);
     fireEvent.press(screen.getByLabelText("취소"));

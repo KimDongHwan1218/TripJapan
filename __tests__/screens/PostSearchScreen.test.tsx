@@ -37,28 +37,40 @@ describe("PostSearchView", () => {
     expect(screen.queryByText("라멘 맛집")).toBeNull();
   });
 
-  test("받는 중이면 로딩 표시, '맞는 글이 없어요'는 숨김", () => {
+  test("받는 중이면 로딩 표시, '결과 없음'은 숨김", () => {
     render(<PostSearchView {...viewBase} query="라멘" loading />);
     expect(screen.getByLabelText("불러오는 중")).toBeTruthy();
-    expect(screen.queryByText("맞는 글이 없어요")).toBeNull();
+    expect(screen.queryByText("'라멘' 검색 결과가 없어요")).toBeNull();
   });
 
   test("실패면 0건과 다른 문구", () => {
     render(<PostSearchView {...viewBase} query="라멘" failed />);
     expect(screen.getByText("검색하지 못했어요. 잠시 뒤 다시 해 주세요")).toBeTruthy();
-    expect(screen.queryByText("맞는 글이 없어요")).toBeNull();
+    expect(screen.queryByText("'라멘' 검색 결과가 없어요")).toBeNull();
   });
 
-  test("0건이면 '맞는 글이 없어요'", () => {
-    render(<PostSearchView {...viewBase} query="라멘" />);
-    expect(screen.getByText("맞는 글이 없어요")).toBeTruthy();
+  test("0건이면 검색어를 넣은 결과 없음 + 다른 검색어 안내, 개수 줄은 없음", () => {
+    render(<PostSearchView {...viewBase} query=" 라멘 " />);
+    expect(screen.getByText("'라멘' 검색 결과가 없어요")).toBeTruthy();
+    expect(screen.getByText("다른 검색어로 찾아 보세요")).toBeTruthy();
+    expect(screen.queryByText(/^글 \d/)).toBeNull();
+  });
+
+  test("결과가 있으면 위에 '글 N개', 30개를 꽉 채워 왔으면 '+'", () => {
+    const { rerender } = render(<PostSearchView {...viewBase} query="라멘" posts={[post(1, "라멘 맛집"), post(2, "라멘 두 번째")]} />);
+    expect(screen.getByText("글 2개")).toBeTruthy();
+    rerender(<PostSearchView {...viewBase} query="라멘" posts={[post(1, "라멘 맛집")]} capped />);
+    expect(screen.getByText("글 1개+")).toBeTruthy();
+    // 받는 중이면 개수 대신 스피너
+    rerender(<PostSearchView {...viewBase} query="라멘" posts={[post(1, "라멘 맛집")]} loading />);
+    expect(screen.queryByText(/^글 \d/)).toBeNull();
   });
 
   test("결과 줄을 누르면 그 글 id로 onPressPost, 입력은 onChangeQuery", () => {
     render(<PostSearchView {...viewBase} query="라멘" posts={[post(5, "라멘 맛집")]} />);
     fireEvent.press(screen.getByText("라멘 맛집"));
     expect(viewBase.onPressPost).toHaveBeenCalledWith(5);
-    fireEvent.changeText(screen.getByPlaceholderText("니루톡 글 찾기"), "스시");
+    fireEvent.changeText(screen.getByPlaceholderText("제목·내용으로 글 찾기"), "스시");
     expect(viewBase.onChangeQuery).toHaveBeenCalledWith("스시");
   });
 });
@@ -71,7 +83,7 @@ describe("PostSearchScreenContainer (fetch 목)", () => {
     fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof fetch;
   });
-  const type = (v: string) => fireEvent.changeText(screen.getByPlaceholderText("니루톡 글 찾기"), v);
+  const type = (v: string) => fireEvent.changeText(screen.getByPlaceholderText("제목·내용으로 글 찾기"), v);
 
   test("두 글자 미만이면 요청하지 않음", async () => {
     render(<PostSearchScreenContainer />);
@@ -105,7 +117,7 @@ describe("PostSearchScreenContainer (fetch 목)", () => {
     render(<PostSearchScreenContainer />);
     type("교토");
     expect(await screen.findByText("검색하지 못했어요. 잠시 뒤 다시 해 주세요")).toBeTruthy();
-    expect(screen.queryByText("맞는 글이 없어요")).toBeNull();
+    expect(screen.queryByText("'교토' 검색 결과가 없어요")).toBeNull();
   });
 
   test("검색어를 모르는 옛 서버가 전체 글을 줘도 제목·본문에 검색어가 있는 것만", async () => {

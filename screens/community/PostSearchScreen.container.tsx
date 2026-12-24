@@ -19,6 +19,7 @@ export default function PostSearchScreenContainer() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [capped, setCapped] = useState(false);
   const seq = useRef(0);
   // 마지막으로 결과를 받은 검색어 — 같은 검색어 다시 받기(포커스)가 실패하면 보던 결과를 비우지 않으려고(27차 검토)
   const shownTerm = useRef<string | null>(null);
@@ -59,6 +60,7 @@ export default function PostSearchScreenContainer() {
         const lower = term.toLowerCase();
         const list = (data ?? []).filter((p) => `${p.title ?? ""} ${p.content ?? ""}`.toLowerCase().includes(lower));
         setPosts(list);
+        setCapped((data ?? []).length >= PAGE);
         shownTerm.current = term;
         setFailed(false);
       } catch {
@@ -85,6 +87,7 @@ export default function PostSearchScreenContainer() {
       loading={loading}
       failed={failed}
       tooShort={query.trim().length < MIN_LEN}
+      capped={capped}
       onBack={() => navigation.goBack()}
       onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
     />
