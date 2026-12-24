@@ -19,6 +19,7 @@ import { BOARDS, getCategoryShort } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
 import { StripBannerSlot } from "@/components/StripBanner";
 import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
+import { formatCount } from "@/utils/format";
 
 export { Avatar };
 
@@ -46,15 +47,6 @@ type Props = {
   onPressSearch: () => void;
   onPressWrite: () => void;
 };
-
-// 좋아요·댓글 수 국내 앱식(사용자 #284, korean-app-feel.md '숫자 표기'): 0~999 그대로, 1,000~9,999 쉼표, 1만 이상 "1.2만"(소수 한 자리, .0 버림).
-// TODO: dense-cards의 utils/format.ts formatCount와 합칠 것(그 브랜치가 결재 대기라 파일이 겹치지 않게 여기 둠)
-export function formatCount(n: number): string {
-  if (!Number.isFinite(n) || n < 0) return "0";
-  if (n < 10000) return Math.floor(n).toLocaleString("en-US");
-  const man = Math.floor(n / 1000) / 10; // 버림 — 12,999가 "1.3만"으로 부풀지 않게
-  return `${man % 1 === 0 ? man.toFixed(0) : man.toFixed(1)}만`;
-}
 
 // '인기' 라벨 기준 — selectHotPosts 점수(좋아요×2 + 댓글)에서 조회수만 뺌. 목록마다 몇 개만 붙을 정도로
 const HOT_SCORE = 20;
