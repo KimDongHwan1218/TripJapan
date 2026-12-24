@@ -161,4 +161,15 @@ describe("TripHistoryContainer (useTrip 목)", () => {
     expect(screen.getByText("날짜 없음 – 날짜 없음")).toBeTruthy();
     expect(screen.queryByText(/NaN/)).toBeNull();
   });
+
+  // 2026-12-24 list-dense(사용자 #284 국내 앱다움): 줄 목록 날짜 옆에 기간을 한 줄로 — 여기어때·NOL 예약 목록식
+  test("다녀온·앞으로 줄은 '연.월.일 – 월.일 · N박 N일', 당일치기는 '당일치기'", () => {
+    mockTrip.trips = [
+      { id: 1, city: "Tokyo", start_date: "2025-03-01", end_date: "2025-03-03" },
+      { id: 2, city: "Osaka", start_date: "2025-05-05", end_date: "2025-05-05" },
+    ];
+    render(<TripHistoryContainer />);
+    expect(screen.getByText("2025.3.1 – 3.3 · 2박 3일")).toBeTruthy();
+    expect(screen.getByText("2025.5.5 – 5.5 · 당일치기")).toBeTruthy();
+  });
 });

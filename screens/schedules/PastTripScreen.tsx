@@ -5,6 +5,8 @@ import Text from "@/components/ui/Text";
 import { useRoute, useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
+import { rhythm, tabular } from "@/styles/foundation";
+import { formatCount } from "@/utils/format";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +25,8 @@ type RouteParams = { tripId: number; city: string; start_date: string; end_date:
 // 예전: 자체 헤더에 ISO 날짜("2026-11-14 · 3박4일"), Day별 글자 목록뿐, 정렬이 서버 순서(메인 일정과 다를 수 있음).
 // 다녀온 여행에서 하고 싶은 건 ① 어디 갔었나 ② 내가 다녀온 곳 리뷰 → 요약 머리(기간·장소 수) + 장소마다 '리뷰 쓰기'.
 // 16회차: 요약 머리 아래 지도(일정 메인과 같은 ScheduleMap) — '전체'는 모든 장소, 일차를 고르면 그날 순서 번호가 목록과 같음.
+// 2026-12-24(사용자 #284 국내 앱다움, list-dense): 손 숫자 글자(14·12·700)를 단계 토큰으로, 장소 줄 위아래 16→12로 촘촘히,
+// 일차 머리 오른쪽에 "N곳", 날짜는 "11.14 (금)"(예전 toLocaleDateString은 "11. 14. (금)"), 일차 사이는 8 회색 띠(rhythm.band).
 // 맨 아래 고정 "이 일정으로 새 여행"(장소가 있을 때) — 같은 도시·일수로 가는 날만 고르면 일정이 그대로 복사됨(서버 /trips/:id/copy).
 export default function PastTripScreen() {
   const navigation = useNavigation<any>();
@@ -88,7 +92,7 @@ export default function PastTripScreen() {
       const diff = Math.round(
         (localDay(end_date).getTime() - localDay(start_date).getTime()) / (1000 * 60 * 60 * 24)
       );
-      return diff > 0 ? `${diff}박${diff + 1}일` : "당일치기";
+      return diff > 0 ? `${diff}박 ${diff + 1}일` : "당일치기";
     } catch { return ""; }
   })();
 
@@ -119,9 +123,9 @@ export default function PastTripScreen() {
       <SubTop onBack={() => navigation.goBack()} background={colors.surface} />
       <View style={styles.head}>
         <Text style={type.t3}>{getCityLabel(city)} 여행</Text>
-        <Text style={[type.t6, { marginTop: 4 }]}>
+        <Text style={[type.t6, tabular, styles.headSub]}>
           {dotDate(start_date, true)} – {dotDate(end_date, false)} · {nights}
-          {!loading && !error ? ` · 장소 ${placeCount}곳` : ""}
+          {!loading && !error ? ` · 장소 ${formatCount(placeCount)}곳` : ""}
         </Text>
       </View>
 
@@ -146,7 +150,7 @@ export default function PastTripScreen() {
                   const on = mapDay === d;
                   return (
                     <Press key={String(d)} onPress={() => setMapDay(d)} style={[styles.pill, on && styles.pillOn]} scaleTo={0.95}>
-                      <Text style={[type.t7, { fontWeight: "600", color: on ? colors.textWhite : kit.text1 }]}>{d === null ? "전체" : `${d + 1}일차`}</Text>
+                      <Text style={[type.t7, styles.pillText, on && styles.pillTextOn]}>{d === null ? "전체" : `${d + 1}일차`}</Text>
                     </Press>
                   );
                 })}
@@ -156,20 +160,23 @@ export default function PastTripScreen() {
           )}
           {schedulesByDay.map((ds, idx) => (
             <View key={ds.day.id} style={styles.daySection}>
-              <Text style={styles.dayTitle}>
-                {idx + 1}일차 · {formatDate(ds.day.date)}
-              </Text>
+              <View style={styles.dayHead}>
+                <Text style={[styles.dayTitle, tabular]}>
+                  {idx + 1}일차 · {formatDate(ds.day.date)}
+                </Text>
+                {ds.schedules.length > 0 ? <Text style={[type.t7, tabular]}>{formatCount(ds.schedules.length)}곳</Text> : null}
+              </View>
               {ds.schedules.length === 0 ? (
                 <Text style={styles.empty}>이날은 일정이 없어요</Text>
               ) : (
                 ds.schedules.map((s, i) => (
                   <View key={s.id} style={styles.item}>
                     <View style={styles.numBadge}>
-                      <Text style={styles.numText}>{i + 1}</Text>
+                      <Text style={[styles.numText, tabular]}>{i + 1}</Text>
                     </View>
                     <View style={styles.info}>
-                      <Text style={styles.activity}>{s.activity}</Text>
-                      {getScheduleSubtitle(s) ? <Text style={styles.place}>{getScheduleSubtitle(s)}</Text> : null}
+                      <Text style={styles.activity} numberOfLines={2}>{s.activity}</Text>
+                      {getScheduleSubtitle(s) ? <Text style={styles.place} numberOfLines={1}>{getScheduleSubtitle(s)}</Text> : null}
                     </View>
                     {s.place_id && reviewedIds.has(Number(s.place_id)) ? (
                       <Text style={[type.t8, styles.reviewed]}>작성 완료</Text>
@@ -183,7 +190,7 @@ export default function PastTripScreen() {
               )}
             </View>
           ))}
-          <View style={{ height: 32 }} />
+          <View style={styles.bottomGap} />
         </ScrollView>
       )}
       {/* 이 화면은 탭바가 보여서 safe(아래 여백)를 안 씀 — 탭바 위에 바로 */}
@@ -210,38 +217,46 @@ function dotDate(v: string, withYear: boolean) {
   return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 }
 
+// "11.14 (금)" — 머리 줄 날짜(dotDate)와 같은 점 표기. toLocaleDateString("ko-KR")은 "11. 14. (금)"으로 점·공백이 섞였음
+const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 function formatDate(dateStr: string) {
-  try {
-    return localDay(dateStr).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
-  } catch { return dateStr; }
+  const d = localDay(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return `${d.getMonth() + 1}.${d.getDate()} (${WEEKDAY[d.getDay()]})`;
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  head: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 20, backgroundColor: colors.surface },
+  head: { paddingHorizontal: kit.gutter, paddingTop: spacing.sm, paddingBottom: spacing.gutter, backgroundColor: colors.surface },
+  headSub: { marginTop: spacing.xs },
   mapWrap: { backgroundColor: colors.surface, paddingBottom: spacing.md },
-  pills: { gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12 },
+  pills: { gap: spacing.sm, paddingHorizontal: kit.gutter, paddingBottom: spacing.md },
   pill: { height: 32, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: kit.weak, justifyContent: "center" },
   pillOn: { backgroundColor: colors.textPrimary },
+  pillText: { fontWeight: type.t5.fontWeight, color: kit.text1 },
+  pillTextOn: { color: colors.textWhite },
   reviewed: { color: kit.text3, alignSelf: "center" },
-  reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
+  reviewBtn: { height: 32, paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
 
+  // 일차 사이 = 8 회색 띠(배민·여기어때식 구역 끊기, korean-app-feel.md '섹션 간격'). 좌우는 머리 줄과 같은 화면 여백(예전 12라 머리와 어긋났음)
   daySection: {
     backgroundColor: colors.surface,
-    marginTop: 8,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
+    marginTop: rhythm.band,
+    paddingHorizontal: kit.gutter,
+    paddingBottom: spacing.xs,
   },
-  dayTitle: {
-    fontSize: 14, fontWeight: "700", color: colors.textPrimary,
-    paddingVertical: 16,
+  dayHead: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingVertical: spacing.md,
     borderBottomWidth: 1, borderBottomColor: colors.borderSubtle,
   },
-  empty: { fontSize: 12, color: colors.textTertiary, paddingVertical: 20, textAlign: "center" },
+  // 14·700 — 단계 t6 크기에 t1 굵기(숫자를 직접 쓰지 않게)
+  dayTitle: { ...type.t6, fontWeight: type.t1.fontWeight, color: kit.text1 },
+  empty: { ...type.t7, paddingVertical: spacing.gutter, textAlign: "center" },
   item: {
     flexDirection: "row", alignItems: "flex-start",
-    gap: 12, paddingVertical: 16,
+    gap: spacing.md, paddingVertical: spacing.md,
     borderBottomWidth: 1, borderBottomColor: colors.borderSubtle,
   },
   numBadge: {
@@ -249,8 +264,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",
     marginTop: 1,
   },
-  numText: { fontSize: 14, fontWeight: "700", color: colors.textWhite },
-  info: { flex: 1 },
-  activity: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
-  place: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
+  numText: { ...type.t6, fontWeight: type.t1.fontWeight, color: colors.textWhite },
+  info: { flex: 1, minWidth: 0 },
+  activity: { ...type.t6, fontWeight: type.t5.fontWeight, color: kit.text1 },
+  place: { ...type.t7, marginTop: spacing.xxs },
+  bottomGap: { height: spacing.xxl },
 });

@@ -98,3 +98,14 @@ test("장소가 하나도 없으면 빈 일차 + '새 여행' 버튼 없음, vis
   expect(screen.queryByText("이 일정으로 새 여행")).toBeNull();
   expect(screen.queryByText(ERR)).toBeNull();
 });
+
+// 2026-12-24 list-dense(사용자 #284 국내 앱다움): 일차 머리 날짜는 점 표기 "11.14 (토)", 오른쪽에 그날 장소 수, 기간은 "2박 3일"
+test("일차 머리는 '1일차 · 11.14 (토)' + 'N곳', 머리 줄 기간은 '2박 3일'", async () => {
+  route(ok(full));
+  render(<PastTripScreen />);
+  expect(await screen.findByText("1일차 · 11.14 (토)")).toBeTruthy();
+  expect(screen.getByText("2일차 · 11.15 (일)")).toBeTruthy();
+  expect(screen.getByText("2곳")).toBeTruthy(); // 1일차만 — 빈 2일차엔 '0곳'을 붙이지 않음
+  expect(screen.queryByText("0곳")).toBeNull();
+  expect(screen.getByText(/2박 3일 · 장소 2곳/)).toBeTruthy();
+});

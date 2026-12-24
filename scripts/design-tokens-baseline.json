@@ -21,7 +21,6 @@
   "screens/schedules/components/ScheduleMap.tsx": 2,
   "screens/schedules/components/SortableScheduleList.tsx": 14,
   "screens/schedules/components/TimeWheelPicker.tsx": 4,
-  "screens/schedules/PastTripScreen.tsx": 9,
   "screens/schedules/TripEditScreen.view.search.tsx": 45,
   "screens/schedules/TripEditScreen.view.tsx": 23,
   "screens/search/AnimePilgrimageDetailScreen.tsx": 7,

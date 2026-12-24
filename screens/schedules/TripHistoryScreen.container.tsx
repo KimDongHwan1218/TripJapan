@@ -20,14 +20,20 @@ const dot = (v: string, withYear: boolean) => {
   return `${withYear ? `${d.getFullYear()}.` : ""}${d.getMonth() + 1}.${d.getDate()}`;
 };
 
-// 여행 중 카드: "12.29 – 1.2 · 4박 5일"(올해·내년 걸친 짧은 기간이라 연도 없이)
-function rangeWithNights(trip: Trip) {
+// "4박 5일" / "당일치기" — 날짜가 깨지면 null(줄에 "NaN박"이 붙지 않게)
+function nights(trip: Trip) {
   const diff = Math.round((localDay(trip.end_date).getTime() - localDay(trip.start_date).getTime()) / 86400000);
-  return `${dot(trip.start_date, false)} – ${dot(trip.end_date, false)} · ${diff > 0 ? `${diff}박 ${diff + 1}일` : "당일치기"}`;
+  if (!Number.isFinite(diff)) return null;
+  return diff > 0 ? `${diff}박 ${diff + 1}일` : "당일치기";
 }
+const withNights = (base: string, trip: Trip) => [base, nights(trip)].filter(Boolean).join(" · ");
 
-// 줄 목록: "2027.2.13 – 2.15" — 해가 섞이는 목록이라 시작일엔 연도를 늘 붙임(예전엔 올해가 아니면만 붙여 줄마다 모양이 달랐음)
-const range = (trip: Trip) => `${dot(trip.start_date, true)} – ${dot(trip.end_date, false)}`;
+// 여행 중 카드: "12.29 – 1.2 · 4박 5일"(올해·내년 걸친 짧은 기간이라 연도 없이)
+const rangeWithNights = (trip: Trip) => withNights(`${dot(trip.start_date, false)} – ${dot(trip.end_date, false)}`, trip);
+
+// 줄 목록: "2027.2.13 – 2.15 · 2박 3일" — 해가 섞이는 목록이라 시작일엔 연도를 늘 붙임(예전엔 올해가 아니면만 붙여 줄마다 모양이 달랐음).
+// 박·일은 2026-12-24(사용자 #284 국내 앱다움, list-dense)에 붙임 — 여기어때·NOL 예약 목록처럼 날짜 옆에 기간을 한 줄로
+const range = (trip: Trip) => withNights(`${dot(trip.start_date, true)} – ${dot(trip.end_date, false)}`, trip);
 
 export default function TripHistoryContainer() {
   const navigation = useNavigation<any>();

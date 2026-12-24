@@ -6,20 +6,22 @@ import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Button, Chip, kit, Press, SubTop, type } from "@/components/kit";
-import { PhotoCard } from "@/components/mix";
+import { Button, Chip, kit, PlaceAsset, Press, SubTop, type } from "@/components/kit";
 import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints } from "@/domain/mapCluster";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { cityRegion, DEFAULT_CITY } from "@/constants/cities";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { colors, spacing } from "@/styles";
-import { corner, float as floatShadow, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { corner, float as floatShadow, iconSize, rhythm, rowThumb, tabular, ui } from "@/styles/foundation";
 import { koreanOnly } from "@/utils/korean";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
+import { formatCount } from "@/utils/format";
 
 // 저장한 곳 배치(와이어프레임 ⑮) — props만 받는다. 데이터·거르기는 FavoritesScreen.container.
-// 순위: 1 도시 선택 줄("오사카 · 바꾸기") + 종류 칩 한 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
+// 순위: 1 도시 선택 줄("오사카 · 바꾸기") + 종류 칩 한 줄(고른 칩은 잉크) · 2 줄 카드(왼쪽 정사각 사진 88 + 이름 t5 2줄 · 종류·지역 t7) · 3 지도에서 보기(보조).
+// 2026-12-24(사용자 #284 국내 앱다움, autopilot/list-dense): 사진 카드 2열(가로 1.45 비율)은 한 화면에 4곳 남짓 — 둘러보기 장소 시트와
+// 같은 줄 카드로 바꿔 6곳 이상 보이게. 사진 없는 곳은 종류 아이콘 칸(PlaceAsset)이라 줄 왼쪽 선이 맞음
 // 빨강은 쓰지 않음(주 행동이 없는 모아보기 화면) — 지도 점·"상세보기"도 잉크로. 안내 문장·큰 제목 없음.
 // 2026-12-19 와이어프레임 메모: "똑같은 디자인의 칩으로 2단(도시+종류) 선택하게 하지 말 것" — 도시는 한 번 정하면 잘 안 바꾸는
 // 큰 범위라 선택 줄로 올리고(누르면 아래 시트에서 고름), 자주 바꾸는 종류만 칩으로 남김.
@@ -86,17 +88,21 @@ function CitySheet({ visible, items, value, onPick, onClose }: { visible: boolea
   );
 }
 
-// 2열 격자에서 홀수 개면 마지막 카드가 줄 전체로 늘어나 혼자 큰 카드가 됐음 → 빈 칸 하나를 채워 반 폭 유지
-function padOdd(cards: FavCard[]): (FavCard | null)[] {
-  return cards.length % 2 === 1 ? [...cards, null] : cards;
+// 줄 카드 — 왼쪽 사진(없거나 깨지면 종류 아이콘 칸) · 이름 t5 2줄 · "관광 · 도쿄" t7 · 오른쪽 저장 표시(잉크 하트, 빨강 아님)
+function FavRow({ item, onPress }: { item: FavCard; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} style={s.row} scaleTo={0.98} accessibilityLabel={item.name}>
+      <PlaceAsset uri={item.uri} category={item.category} size={rowThumb} />
+      <View style={s.rowBody}>
+        <Text style={type.t5} numberOfLines={2}>{item.name}</Text>
+        {item.sub ? <Text style={type.t7} numberOfLines={1}>{item.sub}</Text> : null}
+      </View>
+      <Ionicons name="heart" size={iconSize.s} color={kit.text1} />
+    </Press>
+  );
 }
 
-// 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
-const SavedMark = () => (
-  <View style={s.mark}>
-    <Ionicons name="heart" size={iconSize.s} color={colors.textInverse} />
-  </View>
-);
+const RowGap = () => <View style={s.rowGap} />;
 
 export default function FavoritesView(p: Props) {
   const [picking, setPicking] = useState(false); // 도시 고르기 시트 — 화면 안에서만 쓰는 상태
@@ -115,11 +121,10 @@ export default function FavoritesView(p: Props) {
         <FavoritesMap items={p.mapItems} onPressPlace={p.onPressPlace} />
       ) : (
         <FlatList
-          data={padOdd(p.cards)}
-          keyExtractor={(x, i) => (x ? String(x.id) : `pad-${i}`)}
-          numColumns={2}
-          columnWrapperStyle={s.gridRow}
+          data={p.cards}
+          keyExtractor={(x) => String(x.id)}
           contentContainerStyle={s.list}
+          ItemSeparatorComponent={RowGap}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View>
@@ -129,27 +134,12 @@ export default function FavoritesView(p: Props) {
                   <ChipRow items={p.categories} value={p.category} onChange={p.onCategory} />
                 </View>
               ) : null}
-              <Text style={[type.t7, tabular, s.count]}>{p.cards.length}곳</Text>
+              <Text style={[type.t7, tabular, s.count]}>{formatCount(p.cards.length)}곳</Text>
             </View>
           }
           // 거른 결과가 0곳일 때(칩 조합) — 빈 칸 대신 한 줄 안내
           ListEmptyComponent={<EmptyState icon="filter-outline" title="고른 조건에 맞는 곳이 없어요" description="도시나 종류를 바꿔 보세요" />}
-          renderItem={({ item }) =>
-            item === null ? (
-              <View style={s.cell} />
-            ) : (
-            <PhotoCard
-              uri={item.uri}
-              category={item.category}
-              title={item.name}
-              sub={item.sub}
-              ratio={1.45}
-              overlay={<SavedMark />}
-              onPress={() => p.onPressPlace(item.id)}
-              style={s.cell}
-            />
-            )
-          }
+          renderItem={({ item }) => <FavRow item={item} onPress={() => p.onPressPlace(item.id)} />}
           ListFooterComponent={
             p.mapItems.some((f) => f.latitude != null && f.longitude != null) ? (
               <Button label="지도에서 보기" variant="weak" onPress={p.onOpenMap} outerStyle={s.mapBtn} />
@@ -247,10 +237,11 @@ const s = StyleSheet.create({
   sheetList: { maxHeight: 420 },
   sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
   count: { paddingHorizontal: kit.gutter, marginBottom: spacing.md, color: kit.text2 },
-  gridRow: { paddingHorizontal: kit.gutter, gap: spacing.md, marginBottom: spacing.xl },
-  cell: { flex: 1, minWidth: 0 },
-  mark: { width: 28, height: 28, margin: spacing.sm, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
-  mapBtn: { marginHorizontal: kit.gutter, marginTop: spacing.xs },
+  // 줄 카드: 사진 88 + 줄 사이 12 → 한 줄 100, 화면에 6곳 이상(예전 2열 사진 카드는 4곳 남짓)
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingHorizontal: kit.gutter },
+  rowBody: { flex: 1, minWidth: 0, gap: spacing.xxs, paddingTop: spacing.xxs },
+  rowGap: { height: spacing.md },
+  mapBtn: { marginHorizontal: kit.gutter, marginTop: spacing.xl },
   dot: { width: 14, height: 14, borderRadius: corner.small, borderCurve: "continuous", backgroundColor: ui.ink, borderWidth: 2.5, borderColor: ui.page },
   mapCard: {
     position: "absolute",

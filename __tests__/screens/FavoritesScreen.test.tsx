@@ -72,6 +72,30 @@ describe("FavoritesView", () => {
   });
 });
 
+// 2026-12-24 list-dense(사용자 #284 국내 앱다움): 2열 사진 카드 → 줄 카드(왼쪽 사진 88 + 이름·"종류 · 도시"), 개수는 formatCount
+describe("FavoritesView 줄 카드", () => {
+  test("줄마다 이름과 '종류 · 도시', 사진 없는 곳은 종류 아이콘 칸 — 홀수 개여도 빈 칸 없이 그대로", () => {
+    const cards: FavCard[] = [
+      { id: 1, name: "센소지", sub: "관광 · 도쿄", uri: null, category: "attraction" },
+      { id: 2, name: "이치란 본점", sub: "맛집 · 후쿠오카", uri: "https://img.test/a.jpg", category: "restaurant" },
+      { id: 3, name: "블루보틀", sub: "카페", uri: null, category: "cafe" },
+    ];
+    render(<FavoritesView {...viewBase} cards={cards} />);
+    expect(screen.getByText("3곳")).toBeTruthy();
+    expect(screen.getByText("관광 · 도쿄")).toBeTruthy();
+    expect(screen.getByText("맛집 · 후쿠오카")).toBeTruthy();
+    expect(screen.getAllByText("icon:heart")).toHaveLength(3); // 저장 표시(잉크 하트) — 공통 목은 아이콘을 글자로 그림
+    fireEvent.press(screen.getByLabelText("이치란 본점"));
+    expect(viewBase.onPressPlace).toHaveBeenCalledWith(2);
+  });
+
+  test("개수는 쉼표 표기(1,234곳)", () => {
+    const cards: FavCard[] = Array.from({ length: 1234 }, (_, i) => ({ id: i + 1, name: `곳${i + 1}`, sub: "", uri: null, category: null }));
+    render(<FavoritesView {...viewBase} cards={cards} />);
+    expect(screen.getByText("1,234곳")).toBeTruthy();
+  });
+});
+
 describe("FavoritesContainer + FavoritesProvider (fetch 목)", () => {
   const json = (status: number, body: unknown) =>
     Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) } as Response);

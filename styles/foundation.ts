@@ -80,6 +80,10 @@ export const artSize = {
   grid: 48, // 둘러보기 종류 칸 — 2026-12-24 회색 칸(64) 안 40 → 칸 없이 48(배민·NOL식 아이콘 격자)
 } as const;
 
+// 줄 카드 왼쪽 정사각 사진 — 국내 앱 목록(여기어때·배민)식 "왼쪽 사진 + 오른쪽 이름·메타 줄"(korean-app-feel.md 2절 '카드 밀도').
+// 둘러보기 장소 시트 카드(CategoryScreen cardImg 88)와 같은 크기. 저장한 곳(2026-12-24 list-dense)부터 씀
+export const rowThumb = 88;
+
 // 칩 높이 — m=기본(목록 위 필터), s=지도 위처럼 좁은 곳(당근 SEED small/medium 참고, korean-app-feel.md '칩 필터')
 export const chipSize = {
   m: { height: 32, paddingHorizontal: 12 },

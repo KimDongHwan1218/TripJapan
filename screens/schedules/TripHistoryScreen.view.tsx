@@ -6,11 +6,13 @@ import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Asset, BottomCTA, Button, CTA_HEIGHT, kit, ListRow, Press, SubTop, type } from "@/components/kit";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { spacing } from "@/styles";
+import { formatCount } from "@/utils/format";
 import AddTripModal from "./components/AddTripModal";
 
 // 여행 기록 배치(와이어프레임 ⑭) — props만 받는다. 데이터·이동은 TripHistoryScreen.container.
 // 순위: 1 여행 중 카드(사진 머리 + 도시 t4 + 며칠째, 빨간 테두리 = 지금 위치) · 2 앞으로(D-숫자) · 3 다녀온 여행(줄 목록).
-// 여백: 도시↔날짜 4, 카드 안 12~16, 묶음 사이 24(rhythm.block). 빈 묶음은 라벨째 숨김("아직 다녀온 여행이 없어요" 같은 문장 안 씀).
+// 여백: 도시↔날짜 4, 카드 안 12~16, 묶음 사이 24(rhythm.block). 숫자는 spacing 토큰만(2026-12-24 list-dense), 개수는 formatCount. 빈 묶음은 라벨째 숨김("아직 다녀온 여행이 없어요" 같은 문장 안 씀).
 
 export type HistoryItem = {
   key: string;
@@ -81,7 +83,7 @@ export default function TripHistoryView({ status, ongoing, upcoming, past, creat
   const groups = [
     { key: "ongoing", label: "여행 중", red: true, node: ongoing.map((x) => <OngoingCard key={x.key} item={x} />) },
     { key: "upcoming", label: "앞으로", red: false, node: upcoming.map((x) => <Row key={x.key} item={x} />) },
-    { key: "past", label: `다녀온 여행 ${past.length}`, red: false, node: past.map((x) => <Row key={x.key} item={x} />) },
+    { key: "past", label: `다녀온 여행 ${formatCount(past.length)}`, red: false, node: past.map((x) => <Row key={x.key} item={x} />) },
   ].filter((g) => g.node.length > 0);
 
   return (
@@ -101,7 +103,7 @@ export default function TripHistoryView({ status, ongoing, upcoming, past, creat
           <EmptyState icon="airplane-outline" title="아직 여행이 없어요" />
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: CTA_HEIGHT + 24 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
           {groups.map((g, i) => (
             <View key={g.key} style={i > 0 ? s.block : null}>
               <Text style={[type.t8, s.label, g.red && { color: kit.red }]}>{g.label}</Text>
@@ -124,15 +126,16 @@ export default function TripHistoryView({ status, ongoing, upcoming, past, creat
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: ui.page },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  scroll: { paddingTop: spacing.md, paddingBottom: CTA_HEIGHT + rhythm.block },
   block: { marginTop: rhythm.block },
   label: { paddingHorizontal: kit.gutter, marginBottom: rhythm.inner },
-  cards: { paddingHorizontal: kit.gutter, gap: 12 },
+  cards: { paddingHorizontal: kit.gutter, gap: spacing.md },
   card: { borderRadius: corner.card, borderWidth: 1.5, borderColor: kit.red, overflow: "hidden", backgroundColor: ui.page },
   cardPhoto: { height: 104, backgroundColor: ui.tint },
   fill: { width: "100%", height: "100%" },
-  cardBody: { flexDirection: "row", alignItems: "flex-end", gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 8 },
+  cardBody: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md, paddingVertical: spacing.md, paddingLeft: spacing.lg, paddingRight: spacing.sm },
   grow: { flex: 1 },
-  gap4: { marginTop: 4 },
+  gap4: { marginTop: spacing.xs },
   rowRight: { flexDirection: "row", alignItems: "center" },
   // 와이어프레임 t6·600 — 굵기는 단계 t5에서 빌려 씀(숫자를 직접 쓰지 않게)
   value: { fontWeight: type.t5.fontWeight, color: kit.text1 },
