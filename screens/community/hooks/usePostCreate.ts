@@ -5,7 +5,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
 import { errorText } from "@/utils/korean";
-import { storedPhotoValue } from "@/utils/uploadedPhoto";
+import { uploadPhoto, type SendFn } from "@/utils/uploadPhoto";
 
 const API_BASE = ENV.API_BASE_URL;
 const MAX_IMAGES = 10;
@@ -52,33 +52,16 @@ export function usePostCreate(initialImages: string[] = []) {
     return (url: string, init: RequestInit) => sharedAuthFetch(url, init, auth, refreshAccessToken);
   }
 
-  async function uploadSingleImage(uri: string, send: (url: string, init: RequestInit) => Promise<Response>): Promise<string> {
+  // 업로드 주소 받기 → PUT → 저장 값은 utils/uploadPhoto 하나(글쓰기·리뷰·프로필 공용). PUT 실패 문구만 글쓰기 그대로
+  function uploadSingleImage(uri: string, send: SendFn): Promise<string> {
     const filename = `post_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
-
-    const presigned = await send(`${API_BASE}/community/upload-url`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename, kind: "post" }),
+    return uploadPhoto(uri, {
+      uploadUrlEndpoint: `${API_BASE}/community/upload-url`,
+      body: { filename, kind: "post" },
+      send,
+      legacyBucket: "post-images",
+      messages: { putFailed: () => "이미지 업로드 실패" },
     });
-
-    // 실패(로그인 만료 등)면 "Presigned URL 에러" 같은 개발용 문구가 그대로 보였음
-    const presign = presigned.ok ? await presigned.json() : ({} as { url?: string; path?: string; bucket?: string });
-    const { url } = presign;
-    if (!url) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 해 주세요.");
-
-    const file = await fetch(uri);
-    const blob = await file.blob();
-
-    const uploadRes = await fetch(url, {
-      method: "PUT",
-      headers: { "Content-Type": "image/jpeg" },
-      body: blob,
-    });
-
-    if (!uploadRes.ok) throw new Error("이미지 업로드 실패");
-
-    // 새 서버면 비공개 버킷 경로만, 옛 서버면 예전처럼 공개 주소(utils/uploadedPhoto, 사진 접근 7절 ③)
-    return storedPhotoValue(presign, "post-images");
   }
 
   async function submitPost(params: {

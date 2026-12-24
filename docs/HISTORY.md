@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, upload-photo-one) code-review.md 12-24 제안 2 — 사진 업로드(주소 받기→PUT→storedPhotoValue) 세 벌을 utils/uploadPhoto 하나로. 오류 문구·인증 방식은 인자로 각 화면 그대로, 단위 테스트 6건. 크기 줄이기(expo-image-manipulator)는 앱 빌드가 필요해 미적용
 - 2026-12-24: (오토파일럿 21:34 KST 회차) inbox·와이어프레임 메모 새것 없음. 코드 리뷰 '서버 경로·컨텍스트 최적화 제안' 10건을 code-review.md에(941d443). 그중 바로 고칠 것 구현 → 결재 #385 context-memo(Auth·Trip·Favorites 재렌더)·#386 서버 server-auth-cache(사용자 조회 60초 캐시·여행후기 N+1 → 4번)·#387 서버 place-detail-parallel(상세 조회 동시·시설 종류 캐시 1시간)·#388 schedule-group-one(일정 묶기 domain 하나로). 장소 이름 6차 검색 확인 41개 #384(서버 place-names-common-6, DB 미반영 — 국어원식 vs 츠·카 표기 규칙 질문 포함). 화면 테스트 8·9·10차 #383·#390·#391(76건). 색인 확인 SQL 할 일 #389. hotpepper-memo 에뮬레이터 실패는 사진 업로드 단계 일시 오류라 다시 돌림.
 - 2026-12-24: (오토파일럿 20:34 KST 회차 후반) 코드 리뷰 최적화 제안 → 결재 #376 도시 사진 5장 줄임(1.3→0.96MB, 275~300px 흐린 10장은 새 사진 필요)·#377 도시 카드 앞뒤 2장만 그리기·#378 핫페퍼 사진 객체 재사용+pinSize·#379 서버 서명 주소 재사용(sign-cache)·#381 니루톡 글 목록 services/community. 서버 정렬 인자 #380(places-sort, sort=rating|reviews). 화면 테스트 7차 #382(+24, 로그아웃 상태에도 로그아웃·탈퇴 줄 보임 — 질문). 에뮬레이터 전후 사진 #357·#358·#363·#366~#369·#371·#372·#374에 붙임(baseline 51560051505). ranking.md에 정렬 칩·sort 인자 메모.
 - 2026-12-24: (오토파일럿 하위 작업, autopilot/community-service) 니루톡 글 목록 받기(게시판 첫 쪽·더 보기·인기글·글 검색·내가 쓴 글·프로필 사진) 5곳 6호출의 주소 만들기·toPost를 services/community.ts(listPosts·hotPosts·toPost)로 합침, 동작 그대로 + __tests__/services/community.test.ts(code-review.md 12-24 8번). 설정 화면 프로필 받기는 글 목록이 아니라 그대로. 실기기 미확인.
