@@ -82,8 +82,10 @@ export default function HomeScreenView(p: HomeProps) {
   const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
   const { posts } = useLatestTalk(40);
   const photos = posts.filter((x) => x.image_urls?.length);
+  // 유튜버 추천(source=youtuber)은 맨 아래 '유튜버 PICK' 줄이 따로 보여 줌 — usePlaces가 섞어 주고 photoFirst가 앞으로 당겨서
+  // 가볼 곳·먹을 곳 줄과 유튜버 PICK 줄에 같은 가게가 두 번 떴음(12-24 38개 합친 뒤 리뷰) → 여기선 뺌
   const tiles = places
-    .filter((pl) => !hasJapanese(pl.name_ko || pl.name))
+    .filter((pl) => pl.source !== "youtuber" && !hasJapanese(pl.name_ko || pl.name))
     .sort((a, b) => Number(!!photoUrl(b.thumbnail_url)) - Number(!!photoUrl(a.thumbnail_url))) // 더미 주소(dummy.image)는 사진 없음으로
     .slice(0, 16);
   // 먹을 곳(맛집·카페)과 볼 곳을 두 줄로(사용자 #284 — 한눈에 더 많이). 이미 받은 '전체' 목록을 나누기만 해서 새 요청 없음.

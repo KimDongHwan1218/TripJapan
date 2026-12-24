@@ -3,7 +3,9 @@
 import { formatKm } from "@/domain/geo";
 import type { BadgeType } from "@/screens/search/types";
 
-// 개수: 9,999까지는 쉼표, 1만부터는 "1.2만"(배민·당근처럼 짧게). 소수 한 자리, .0은 뺌
+// 개수: 9,999까지는 쉼표, 1만부터는 "1.2만"(배민·당근처럼 짧게). 소수 한 자리, .0은 뺌.
+// 2026-12-24 화면마다 따로 있던 4벌(상세 detailFormat·니루톡 목록·애니 성지 목록)을 여기 하나로 합침.
+// 옛 애니 성지 목록 것은 반올림(12,999 → "1.3만")이었지만 성지 수는 전체 2,480곳이라 1만에 못 닿아 화면 차이 없음 — 버림으로 통일
 export function formatCount(n: number): string {
   if (!Number.isFinite(n) || n < 0) return "0";
   const v = Math.floor(n);
@@ -26,6 +28,12 @@ export function formatRating(avg: number | null | undefined, count?: number | nu
   if (avg == null || !Number.isFinite(avg)) return null;
   const c = count && count > 0 ? ` (${formatCount(count)})` : "";
   return `★${avg.toFixed(1)}${c}`;
+}
+
+// 점수만 "4.0"(소수 한 자리 고정) — 장소 상세 요약 줄용. 자릿수가 같아야 tabular 숫자가 흔들리지 않음.
+// formatRating과 반올림이 다름(4.35 → 여기 "4.4", toFixed는 부동소수 오차로 "4.3") — 화면 모양을 그대로 두려고 합치지 않음
+export function formatScore(v: number): string {
+  return (Math.round(v * 10) / 10).toFixed(1);
 }
 
 // 장소 배지 → 카드 딱지 글자. 서버 badgeCalculator(HOT·HIGH_REVIEW·TRENDING)는 사용자가 보기엔 다 "인기"라 하나로 묶고,

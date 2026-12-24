@@ -13,7 +13,7 @@ import { colors } from "@/styles/colors";
 import { spacing } from "@/styles/spacing";
 import { corner, fine, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
-import { formatCount, formatRating } from "@/utils/detailFormat";
+import { formatCount, formatScore } from "@/utils/format";
 import { ReviewCard, CATEGORY_LABEL } from "./components/ReviewCard";
 import type { PlaceDetail, Review, YoutuberMeta } from "./hooks/usePlaceDetail";
 import { MAP_STYLE } from "@/config/mapStyle";
@@ -189,9 +189,9 @@ export default function DetailView(p: DetailProps) {
           {avg !== null || metaRest ? (
             <View style={s.metaRow}>
               {avg !== null ? (
-                <View style={s.score} accessibilityLabel={`별점 ${formatRating(avg)}점, 리뷰 ${place.reviews.length}개`}>
+                <View style={s.score} accessibilityLabel={`별점 ${formatScore(avg)}점, 리뷰 ${place.reviews.length}개`}>
                   <Ionicons name="star" size={iconSize.s} color={tones.yellow.fg} />
-                  <Text style={[type.t6, tabular, s.rating]}>{formatRating(avg)}</Text>
+                  <Text style={[type.t6, tabular, s.rating]}>{formatScore(avg)}</Text>
                   <Text style={[type.t7, tabular]}>({formatCount(place.reviews.length)})</Text>
                 </View>
               ) : null}

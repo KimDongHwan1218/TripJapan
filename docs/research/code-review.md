@@ -12,7 +12,7 @@
 ## 국내 앱다움(#284) 브랜치 겹침 — 합치는 순서 (2026-12-24 오토파일럿 19:34 KST 회차)
 
 결재 전 메모만. 브랜치끼리 같은 파일을 고쳐서 승인 순서대로 합칠 때 맞출 곳.
-- **숫자 표기 함수가 두 벌**: dense-cards `utils/format.ts`(formatCount·formatRating·formatDistance·placeBadgeLabels)와 detail-dense `utils/detailFormat.ts`(formatCount·formatRating). 둘 다 승인되면 detailFormat을 지우고 format.ts로 합친다(formatRating 인자 모양이 다름: format.ts는 `(avg, count)` → 문자열|null, detailFormat은 `(v)` → "4.5"). talk-dense도 같은 함수를 화면 안에 두면 같이 합친다. 영향: 작다(중복 정리).
+- ~~**숫자 표기 함수가 두 벌**~~ → 2026-12-24 autopilot/format-one에서 utils/format 하나로 합침(상세 점수는 formatScore): dense-cards `utils/format.ts`(formatCount·formatRating·formatDistance·placeBadgeLabels)와 detail-dense `utils/detailFormat.ts`(formatCount·formatRating). 둘 다 승인되면 detailFormat을 지우고 format.ts로 합친다(formatRating 인자 모양이 다름: format.ts는 `(avg, count)` → 문자열|null, detailFormat은 `(v)` → "4.5"). talk-dense도 같은 함수를 화면 안에 두면 같이 합친다. 영향: 작다(중복 정리).
 - **SearchHubScreen.view.tsx**: strip-banner(띠배너 자리)와 hub-search-sticky(맨 위 검색창·돋보기 제거)가 같이 고침 — import 줄에서 작은 충돌 예상.
 - **styles/foundation.ts**: dense-cards(rhythm 값)·strip-banner(배너 높이)·token-ratchet-fix(fine 글자) 셋이 서로 다른 줄을 고침 — 자동으로 합쳐질 가능성 큼.
 - **DetailScreen.view.tsx**: detail-dense와 token-ratchet-fix(creditText 한 줄). 한 줄 떨어져 있어 자동 병합 예상.

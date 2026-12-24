@@ -7,6 +7,7 @@ import { Asset, Chip, IconBtn, Press, Top } from "@/components/kit";
 import { mix, t } from "@/components/mix";
 import { Avatar, ExploreBlock, chunkExplore, type ExploreItem } from "@/components/express";
 import { imgSrc } from "@/utils/photoUrl";
+import { isDrawableUri } from "@/utils/uploadedPhoto";
 import { getCityLabel } from "@/constants/cities";
 import type { Post } from "@/contexts/CommunityContext";
 import { timeAgo } from "@/screens/home/components/sections/shared";
@@ -19,6 +20,7 @@ import { BOARDS, getCategoryShort } from "./utils/postSelectors";
 import { eventUntil, type EventBoard } from "./hooks/useEventBoards";
 import { StripBannerSlot } from "@/components/StripBanner";
 import { Button } from "@/components/kit"; // 따로·멀리 둔 줄 — 글 검색(#85)이 위 kit import 줄을 고쳐서 붙어 있으면 충돌
+import { formatCount } from "@/utils/format";
 
 export { Avatar };
 
@@ -47,15 +49,6 @@ type Props = {
   onPressWrite: () => void;
 };
 
-// 좋아요·댓글 수 국내 앱식(사용자 #284, korean-app-feel.md '숫자 표기'): 0~999 그대로, 1,000~9,999 쉼표, 1만 이상 "1.2만"(소수 한 자리, .0 버림).
-// TODO: dense-cards의 utils/format.ts formatCount와 합칠 것(그 브랜치가 결재 대기라 파일이 겹치지 않게 여기 둠)
-export function formatCount(n: number): string {
-  if (!Number.isFinite(n) || n < 0) return "0";
-  if (n < 10000) return Math.floor(n).toLocaleString("en-US");
-  const man = Math.floor(n / 1000) / 10; // 버림 — 12,999가 "1.3만"으로 부풀지 않게
-  return `${man % 1 === 0 ? man.toFixed(0) : man.toFixed(1)}만`;
-}
-
 // '인기' 라벨 기준 — selectHotPosts 점수(좋아요×2 + 댓글)에서 조회수만 뺌. 목록마다 몇 개만 붙을 정도로
 const HOT_SCORE = 20;
 
@@ -70,7 +63,7 @@ function Label({ text, hot }: { text: string; hot?: boolean }) {
 
 // 게시판 글 한 줄 — BoardScreen·내 글·글 검색에서도 같이 씀. showBoard: 여러 게시판 글이 섞인 목록(내 글·검색)에서 게시판 라벨
 // 사용자 #284 "한 화면에 정보가 적다": 위아래 12 → 8, 줄 사이 4 → 2, 메타 한 줄에 라벨 + 아이콘 숫자(댓글 3 · ♡ 12 → 💬3 ♡12 식)
-export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () => void; onPressAuthor?: (userId: number) => void; showBoard?: boolean }) {
+export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () => void; showBoard?: boolean }) {
   const reviews = post.place_reviews ?? [];
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const img = post.trip ? reviews.find((r) => r.place_thumbnail_url)?.place_thumbnail_url : post.image_urls?.[0];
@@ -97,7 +90,10 @@ export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () 
           </View>
         </View>
       </View>
-      {img ? <Image source={imgSrc(img)} style={s.thumb} resizeMode="cover" /> : null}
+      {/* "" = 기기 저장본에서 만료되는 서명 주소를 뺀 사진 자리(utils/uploadedPhoto stripSignedPhotos) → 회색 칸만, 새 목록이 오면 채워짐.
+          예전엔 PostRow에만 있고 이 줄엔 없어서 저장본을 보여 주는 동안 썸네일이 사라졌다 나타났음(12-24 38개 합친 뒤 리뷰).
+          방금 올린 path처럼 주소가 아닌 값은 깨진 그림 대신 안 그림 */}
+      {img === "" ? <View style={s.thumb} testID="feed-thumb-empty" /> : isDrawableUri(img) ? <Image source={imgSrc(img)} style={s.thumb} resizeMode="cover" /> : null}
     </Press>
   );
 }
@@ -193,7 +189,7 @@ export default function CommunityScreenView(p: Props) {
         keyExtractor={photo ? (b: ExploreItem[]) => b[0].key : (x: Post) => String(x.id)}
         renderItem={photo ? renderBlock : ({ item, index }: { item: Post; index: number }) => (
           <>
-            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} onPressAuthor={p.onPressAuthor} />
+            <FeedRow post={item} onPress={() => p.onPressPost(item.id)} />
             {/* 띠배너(사용자 #284) — 다섯 번째 글 뒤에 한 번(글이 적으면 마지막 글 뒤) */}
             {index === Math.min(4, p.posts.length - 1) ? <StripBannerSlot placement="talk" style={s.strip} /> : null}
           </>
