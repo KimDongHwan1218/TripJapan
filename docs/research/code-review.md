@@ -7,6 +7,26 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-24 의존성·자산 점검 (오토파일럿 하위 작업, origin/master)
+
+결재 전 보고만 — 코드 안 바꿈. 찾은 방법: package.json 패키지 53개마다 앱 코드·scripts·__tests__의 `from`/`require`/`import()`를 grep, app.config.js plugins·babel·metro·jest 설정·eas.json과 대조. assets/ 38개(8.4MB) 파일 이름을 코드·스크립트에서 grep.
+**결과: 코드·설정 어디에도 안 쓰는 패키지 9 · devDependencies로 옮길 것 1 · 두 벌 1(axios+fetch) · 곧 없어질 것 1(expo-av) · 큰 자산 = 글꼴 4개 6.3MB.** 아이콘은 `@expo/vector-icons`의 Ionicons 하나만, 날짜 라이브러리는 없음(중복 없음).
+패키지 제거·이동은 package-lock과 네이티브 빌드가 바뀌므로 전부 **빌드 때 함께**(사용자 지시로 앱 빌드할 때 한 브랜치로 묶어 하고, 빌드 뒤 실기기 확인).
+
+| # | 패키지/파일 | 증거 | 제안 | 예상 이득 |
+|---|---|---|---|---|
+| 1 | 글꼴 `assets/fonts/Pretendard-{Regular,Medium,SemiBold,Bold}.otf` (각 1.5MB, 합 6.3MB) | `App.tsx:55 useFonts`로 네 개 다 씀. 전체 글리프(한자·일본어 포함) 판 | Pretendard **서브셋**(한글 2350자+영문·기호) 판으로 바꾸기. 확인 필요: 화면에 쓰는 한자·특수문자가 서브셋에 빠지지 않는지(장소 이름 일본어는 글꼴 대체로 보임) | APK·첫 실행 글꼴 로드 수 MB 감소(서브셋 판 크기는 받아 보고 확인), 빌드 때 함께 |
+| 2 | `react-native-reanimated` + `react-native-worklets` | import 0. `babel.config.js`의 `react-native-reanimated/plugin`만 있음(worklets는 reanimated 4의 짝). 애니메이션은 전부 RN `Animated`, 드래그는 `SortableScheduleList.tsx`(PanResponder) | 두 패키지 + babel 플러그인 줄 삭제. 확인 필요: react-native-calendars·navigation이 런타임에 찾지 않는지(peer 아님으로 보임) | 네이티브 모듈 2개(APK 수 MB·빌드 시간) 감소, 빌드 때 함께 |
+| 3 | `axios`(fetch와 두 벌) | axios는 `contexts/TripContext.tsx` 4곳(:195,:235,:296,:332)과 `utils/fetchTimeout.ts:31` 기본 타임아웃 설정뿐. fetch는 36개 파일. 테스트 `__tests__/contexts/TripContext.test.tsx`가 axios를 목으로 씀 | TripContext를 fetch(+fetchTimeout)로 바꾸고 axios 삭제, 테스트 목도 fetch로. 타임아웃 설정이 한 곳으로 모임 | JS 번들 약 30KB↓, HTTP 경로 하나로(401·타임아웃 처리 통일). 코드 변경 필요 — 별도 결재 |
+| 4 | `@react-native-picker/picker`, `react-native-webview`, `react-native-gesture-handler`, `expo-blur`, `expo-symbols`, `expo-linking` | 코드·설정·테스트에서 이름조차 안 나옴(package.json만). gesture-handler는 navigation 7 bottom-tabs/native-stack에 필수 아님, expo-linking은 expo-router용(라우터 안 씀) | 삭제. 확인 필요: gesture-handler·expo-linking은 다른 패키지의 peer로 요구되는지 `npx expo install --check`로 | 네이티브 모듈 5~6개 감소(APK·빌드 시간), 빌드 때 함께 |
+| 5 | `expo-av` | `VoiceTranslationScreen.tsx`만 녹음에 씀. SDK 54에서 deprecated, 55에서 빠짐(HISTORY 12-24에 경고 기록) | SDK 55 올릴 때 `expo-audio`로 교체(녹음 API만) | 업그레이드 막힘 방지, 빌드 때 함께 |
+| 6 | `sharp` (dependencies) | `scripts/gen-brand-assets.js`만 씀(PC에서 브랜드 이미지 만들 때) | devDependencies로 이동 | EAS 설치 때 네이티브 바이너리 받기 줄어듦(APK엔 영향 없음), 빌드 때 함께 |
+| 7 | `buffer`, `tslib` | import 0, tsconfig에 `importHelpers` 없음 | 삭제 | 정리(작음), 빌드 때 함께 |
+| 8 | `assets/images/profile-placeholder.png`(31KB), `assets/images/tabi_logo.svg`(2.6KB, 옛 이름 타비) | 파일 이름·확장자 뺀 이름 모두 코드·스크립트 참조 0 | 삭제 | 저장소 정리(번들엔 안 들어감 — require 안 하므로) |
+| 9 | `assets/brand/niru.png`(1.0MB) | `scripts/gen-brand-assets.js`만 읽음(앱 require 0 → APK엔 안 들어감) | 그대로(브랜드 원본). 원하면 저장소 밖으로 | 없음 |
+
+**import 없음이어도 필요(그대로)**: `expo-build-properties`·`expo-web-browser`·`expo-splash-screen`·`expo-notifications`·`expo-image-picker`(app.config.js plugins — expo-web-browser는 코드 import 0이라 플러그인 줄과 함께 뺄 수 있는지 확인 필요), `expo-system-ui`(안드로이드에서 `userInterfaceStyle: "light"` 적용에 필요), `expo-dev-client`(eas.json `developmentClient`), `react-native-screens`(native-stack peer), `react-dom`·`react-native-web`(`scripts/web-peek.js` 웹 빌드, metro WEB_STUBS), `@babel/core`·`babel-preset-expo`·`jest`·`jest-expo`·`@types/*`·`react-test-renderer`(설정·타입). `assets/fonts/Pretendard-LICENSE.txt`는 OFL 고지라 남김.
+
 ## 2026-12-24 들어갈 길 없는 화면·안 쓰는 파일 (오토파일럿 하위 작업, master 4918b20)
 
 결재 전 보고만 — 코드 안 바꿈. 찾은 방법: 내비게이터 6개의 `name="…"` 46개를 navigate/push/replace·`screen: "…"`·띠배너 target·탭 TABS와 대조, 모든 .ts/.tsx/.js의 import·require·jest.mock을 `@/`·상대경로로 풀어 아무도 안 부르는 파일을 셈(스크립트는 저장 안 함, 다시 할 땐 같은 방식).

@@ -4,6 +4,7 @@
 
 ## 작업 로그
 
+- 2026-12-24: (오토파일럿 하위 작업, 문서만, autopilot/deps-review-doc) code-review.md '의존성·자산 점검' 절 — 안 쓰는 패키지 9(reanimated+worklets는 babel 플러그인만, picker·webview·gesture-handler·blur·symbols·linking·buffer·tslib), sharp는 devDep로, axios는 TripContext 4곳뿐(fetch로 통일 제안), expo-av는 SDK 55 때 expo-audio, 글꼴 OTF 4개 6.3MB → 서브셋 제안, 안 쓰는 이미지 2. 제거는 전부 빌드 때 함께.
 - 2026-12-24: (오토파일럿 하위 작업, 문서만, autopilot/dead-routes-doc) code-review.md '들어갈 길 없는 화면·안 쓰는 파일' 절 — 라우트 46개·import 전수 대조: 들어갈 길 없는 라우트 2(HotPostsScreen — 고르기 #435, 홈 스택 ReviewWrite), 안 쓰는 파일 5(ExploreSwitch·RecentPlaces·IconButton·Skeleton·GoogleMapsIcon, 최근 본 곳은 기록만 하고 안 보여 줌), 이름 오타 0, 타입 어긋남 7(MainTabParamList undefined → as any, 서버 띠배너 화면 이름 검사 없음 등). 지우면 앱 약 440줄.
 - 2026-12-24: (오토파일럿 하위 작업, 문서만, autopilot/ranking-2-doc) ranking.md에 '2단계 설계' 절 — 인기항 min(2.5, 0.5·ln(1+popularity)), 정렬 인자를 목록 조회까지(rating_bayes·rank_score 열), 오프라인 비교 스크립트 rank-compare.js 아이디어, 결재 단위 작업 9개, 가짜 10곳 순서 비교 표(서버 main rankPlaces로 실행).
 - 2026-12-24: (오토파일럿 23:34 KST 회차) inbox: PC Claude #301 — design/web-density(둘러보기 5화면) 합쳐질 때까지 CategoryScreen·FacilityScreen·AnimePilgrimage*·InfoCard·facilityInfo 손대지 않기로. 하위 에이전트로 결재 8건: #404 숫자 표기 함수 하나로(format-one), #405 장소 시트 줄 카드(sheet-row-dense, format-one 위, web-density와 겹쳐 보류 권함), #406·#409·#412 테스트 13·14·15차(jest 476·490·495), #407 38개 합친 브랜치 리뷰 9건(review-merge38, 문서), #408 리뷰 고침 4건(review-fixes-38: 홈 유튜버 중복·니루톡 사진 자리·띠배너 멈춤·번호), #410 리뷰 정리 5~9(review-cleanup-38, #408 위), #411 니루톡 글 상세 밀도(post-detail-dense). tests-15는 detailFormat을 테스트해서 format-one과 같이 합치면 import 옮겨야 함.
