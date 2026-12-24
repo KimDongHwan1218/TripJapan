@@ -34,3 +34,35 @@ export async function fetchWeather(q: Query) {
     return await getJson(`https://api.open-meteo.com/v1/forecast?${d}`, 10000);
   }
 }
+
+// 오늘 탭 날씨 칸과 날씨 상세가 같은 도시를 따로 물어, 잠든 서버면 상세에서 30~60초를 또 기다렸음
+// (code-review.md '오늘·내 정보 최적화 제안' 4). 환율(useExchangeRate)처럼 모듈 캐시 + 받는 중 요청 같이 기다리기.
+// 두 화면이 같은 질의(FULL_QUERY)를 쓰게 해서 칸에서 받은 값을 상세가 그대로 씀. 실패는 캐시하지 않음(다시 시도가 바로 다시 받게).
+export const WEATHER_CURRENT = "temperature_2m,weather_code";
+export const WEATHER_DAILY = "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max";
+export const WEATHER_DAYS = 14; // 서버 /weather 상한
+const CACHE_MS = 10 * 60 * 1000; // 서버 캐시와 같은 10분
+const cache = new Map<string, { at: number; data: any }>();
+const inflight = new Map<string, Promise<any>>();
+
+export function fetchCityWeather(lat: number, lon: number, now = Date.now()) {
+  const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  const hit = cache.get(key);
+  if (hit && now - hit.at < CACHE_MS) return Promise.resolve(hit.data);
+  const pending = inflight.get(key);
+  if (pending) return pending;
+  const p = fetchWeather({ lat, lon, current: WEATHER_CURRENT, daily: WEATHER_DAILY, forecastDays: WEATHER_DAYS })
+    .then((data) => {
+      cache.set(key, { at: Date.now(), data });
+      return data;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+
+/** 테스트용 */
+export function clearWeatherCache() {
+  cache.clear();
+  inflight.clear();
+}

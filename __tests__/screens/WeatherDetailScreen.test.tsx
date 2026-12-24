@@ -5,6 +5,7 @@ import { render, screen, fireEvent } from "@testing-library/react-native";
 import WeatherDetailView from "@/screens/home/WeatherDetailScreen.view";
 import WeatherDetailContainer from "@/screens/home/WeatherDetailScreen.container";
 import type { DayWeather } from "@/domain/weather";
+import { clearWeatherCache } from "@/utils/weatherApi";
 
 // SubTop의 뒤로 버튼이 useNavigation을 씀
 jest.mock("@react-navigation/native", () => ({
@@ -86,6 +87,7 @@ describe("WeatherDetailContainer (fetch 목)", () => {
   };
   let fetchMock: jest.Mock;
   beforeEach(() => {
+    clearWeatherCache(); // 날씨는 모듈 캐시(10분)라 테스트끼리 섞이지 않게
     fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof fetch;
   });
