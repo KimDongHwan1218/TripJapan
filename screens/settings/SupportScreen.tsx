@@ -6,7 +6,8 @@ import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import Text from "@/components/ui/Text";
 import { kit, ListRow, Press, SubTop, type } from "@/components/kit";
-import { colors } from "@/styles";
+import { colors, spacing } from "@/styles";
+import { corner, iconSize, rhythm } from "@/styles/foundation";
 import { useAuth } from "@/contexts/AuthContext";
 
 // 고객센터 — 정보 구조(2026-12-03, docs/research/ia-audit.md 고객센터).
@@ -50,7 +51,7 @@ export default function SupportScreen() {
       <SubTop onBack={() => navigation.goBack()} title="고객센터" background={colors.surface} />
       <ScrollView contentContainerStyle={styles.content}>
         {/* 46회차(design-loop): 구역 제목 t4(굵은 큰 글자) → L2 묶음 라벨 t8 회색(알림 설정·내 정보 '설정'과 같게), 묶음 사이 56 → 32 */}
-        <View style={{ paddingTop: 8 }}>
+        <View style={styles.first}>
           <Text style={[type.t8, styles.label]}>자주 묻는 질문</Text>
           {FAQ.map((f, i) => {
             const on = open === i;
@@ -58,15 +59,20 @@ export default function SupportScreen() {
               <View key={f.q}>
                 <Press onPress={() => setOpen(on ? null : i)} scaleTo={0.985} pressedBg={kit.press} style={styles.q} accessibilityLabel={`${f.q} ${on ? "접기" : "답 보기"}`}>
                   <Text style={[type.t5, { flex: 1 }]}>{f.q}</Text>
-                  <Ionicons name={on ? "chevron-up" : "chevron-down"} size={18} color={kit.text3} />
+                  <Ionicons name={on ? "chevron-up" : "chevron-down"} size={iconSize.s} color={kit.text3} />
                 </Press>
-                {on ? <Text style={[type.t6, styles.a]}>{f.a}</Text> : null}
+                {/* 답은 회색 면 안에 — 예전엔 같은 흰 바탕 회색 글자라 어디까지가 답인지, 다음 질문이 어디서 시작하는지 흐렸음 */}
+                {on ? (
+                  <View style={styles.a}>
+                    <Text style={type.t6}>{f.a}</Text>
+                  </View>
+                ) : null}
               </View>
             );
           })}
         </View>
 
-        <View style={{ marginTop: 32 }}>
+        <View style={{ marginTop: rhythm.block }}>
           <Text style={[type.t8, styles.label]}>해결이 안 되면</Text>
           <ListRow title="이메일로 문의하기" sub={`${SUPPORT_EMAIL} · 앱 버전·기기 정보가 함께 가요`} arrow onPress={mail} />
         </View>
@@ -77,8 +83,9 @@ export default function SupportScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
-  content: { paddingBottom: 48 },
-  q: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
-  label: { color: kit.text3, paddingHorizontal: kit.gutter, marginBottom: 8 },
-  a: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
+  content: { paddingBottom: spacing.xxxl },
+  first: { paddingTop: rhythm.inner },
+  q: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.lg },
+  label: { color: kit.text3, paddingHorizontal: kit.gutter, marginBottom: rhythm.inner },
+  a: { marginHorizontal: kit.gutter, marginBottom: spacing.md, padding: spacing.lg, borderRadius: corner.control, backgroundColor: kit.bg },
 });
