@@ -47,6 +47,18 @@ const viewBase = {
 beforeEach(() => jest.clearAllMocks());
 
 describe("TaviTalkPostDetailView", () => {
+  test("글쓴이 사진이 실패해도 주소가 바뀌면 새 사진을 다시 그림(예전엔 회색 원에 머묾)", () => {
+    const { Image } = require("react-native");
+    const a = { ...post, profile_image_url: "https://img.test/a.jpg" };
+    const view = render(<PostDetailView {...viewBase} post={a} />);
+    const first = view.UNSAFE_getAllByType(Image).find((i: any) => i.props.source?.uri === "https://img.test/a.jpg");
+    expect(first).toBeTruthy();
+    act(() => first!.props.onError());
+    expect(view.UNSAFE_queryAllByType(Image).some((i: any) => i.props.source?.uri === "https://img.test/a.jpg")).toBe(false);
+    view.rerender(<PostDetailView {...viewBase} post={{ ...a, profile_image_url: "https://img.test/b.jpg" }} />);
+    expect(view.UNSAFE_getAllByType(Image).some((i: any) => i.props.source?.uri === "https://img.test/b.jpg")).toBe(true);
+  });
+
   test("받는 중이면 로딩 표시, 실패 문구·더보기 없음", () => {
     render(<PostDetailView {...viewBase} loading />);
     expect(screen.getByLabelText("불러오는 중")).toBeTruthy();

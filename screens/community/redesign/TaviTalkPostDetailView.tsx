@@ -78,10 +78,12 @@ function formatRelativeDate(dateStr?: string | null): string {
 // 44회차 CI 사진(⑪)에서 글쓴이 앞이 빈 칸 — 테스트 계정 사진 주소가 그려지지 않는 주소라 Image가 투명하게 남았음
 // → photoUrl로 걸러 내고, 불러오기 실패(onError)여도 회색 원으로. 사진 위에도 회색 바탕을 깔아 로딩 중 빈 칸이 안 보이게.
 function Avatar({ uri, size }: { uri?: string | null; size: number }) {
-  const [failed, setFailed] = useState(false);
+  // 실패를 '어느 주소가' 실패했는지로 기억 — 예전엔 true/false라 주소가 바뀌어도(프로필 사진 교체·서명 주소 갱신) 회색 원에 머묾(화면 테스트 31차 의심점)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const box = { width: size, height: size, borderRadius: size / 2, backgroundColor: ui.tint };
-  const src = failed ? null : photoUrl(uri);
-  if (src) return <Image source={{ uri: src }} style={box} onError={() => setFailed(true)} />;
+  const url = photoUrl(uri);
+  const src = url && url !== failedSrc ? url : null;
+  if (src) return <Image source={{ uri: src }} style={box} onError={() => setFailedSrc(src)} />;
   return <View style={box} />;
 }
 
