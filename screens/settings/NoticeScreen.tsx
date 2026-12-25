@@ -83,6 +83,11 @@ export default function NoticeScreen() {
 
   useEffect(() => {
     fetchNotices();
+    // 떠날 때 요청 번호를 올려 늦게 온 응답을 버림 — 당겨서 새로고침 후 바로 뒤로 가면
+    // 다른 화면 위에 "새로 불러오지 못했어요" 토스트가 떴음(code-review.md 오늘·내 정보 9)
+    return () => {
+      reqId.current++;
+    };
   }, []);
 
   function handleRefresh() {
