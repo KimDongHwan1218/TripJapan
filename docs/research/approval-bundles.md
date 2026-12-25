@@ -8,6 +8,7 @@
 
 - 서버 `autopilot/release-rest-main`(ac3c3bd) = main + #344 서버 쪽. routes/users.js import 충돌만(main의 invalidateUser·#344의 deleteAccount 둘 다 살림). 섞인 커밋 49ae113 하나, 테스트 201 통과, 가짜 환경에서 /delete-account/ 200. SQL 20261224000000_comment_reports.sql(#345) 실행 전엔 댓글 신고만 500. 앱 짝 release-rest-app은 master와 HISTORY 한 줄만 충돌.
 - 서버 `autopilot/server-fixes-bundle`(76cfc5e) = main + 묶음 6의 14건(#418→#423→#429→#446→#472→#475→#476→#480→#490→#494→#497→#523→#546→#557), 테스트 307 통과, SQL 없음. **전부 승인될 때만** 쓴다(일부면 하나씩). #502는 #499 커밋이 섞여 뺌. 충돌: #480·#494·#497이 #423과 같은 곳 → 양쪽 검사 합침. **결정 1건**: 리뷰 수정 때 title이 글자가 아니면 #423은 400, #480은 작성 때처럼 null 저장·200 → 묶음은 #480 쪽(별도 chore 커밋, 400이 낫다면 그 커밋만 되돌림).
+- 앱 `autopilot/app-fixes-bundle`(5cb34ff) = master + 묶음 5의 11건(#545→#548→#551→#550→#504→#491→#414→#478→#482→#496→#498), tsc 0·test:ci 586 통과, 코드 충돌 없음(HISTORY만 master 쪽). **전부 승인될 때만**. #503은 #500 커밋이 섞여 뺌(#500과 함께 승인하면 따로 합침). 에뮬레이터 CI는 push 때 돌기 시작.
 
 ## 점검 방법
 
