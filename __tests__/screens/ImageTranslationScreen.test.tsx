@@ -160,3 +160,34 @@ test("카메라로 찍은 png는 image/png로 보냄", async () => {
   const parts = (fetchMock.mock.calls[0][1].body as { _parts: [string, { name: string; type: string }][] })._parts;
   expect(parts[0][1]).toMatchObject({ name: "cam.png", type: "image/png" });
 });
+
+// 2026-12-25 design-trim-image-translation: 오류는 '번역 결과' 칸이 아니라 따로(알림 역할), 안내 글에 ⚠️ 없음
+test("오류면 '번역 결과' 칸 없이 알림 역할 안내만, ⚠️ 글자 없음", async () => {
+  fetchMock.mockResolvedValueOnce(fail(500));
+  render(<ImageTranslationScreen />);
+  await pickFromLibrary();
+  fireEvent.press(screen.getByText("번역하기"));
+  await waitFor(() => expect(screen.getByText(/번역하지 못했어요/)).toBeTruthy());
+  expect(screen.queryByText("번역 결과")).toBeNull();
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(JSON.stringify(screen.toJSON())).not.toMatch(/⚠️/);
+});
+
+test("버튼마다 읽기 이름 — 사진 없으면 번역하기가 막힘으로 읽히고, 고른 뒤엔 사진 칸 이름이 바뀜", async () => {
+  render(<ImageTranslationScreen />);
+  expect(screen.getByRole("button", { name: "사진 찍기" })).toBeTruthy();
+  expect(screen.getByLabelText("앨범에서 사진 고르기")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "번역하기" }).props.accessibilityState).toMatchObject({ disabled: true });
+  await pickFromLibrary();
+  expect(screen.getByLabelText("고른 사진, 눌러서 다른 사진 고르기")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "번역하기" }).props.accessibilityState).toMatchObject({ disabled: false });
+});
+
+test("번역 중엔 버튼이 '번역 중'(busy)으로 읽힘", async () => {
+  fetchMock.mockReturnValueOnce(new Promise(() => {}));
+  render(<ImageTranslationScreen />);
+  await pickFromLibrary();
+  fireEvent.press(screen.getByText("번역하기"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "번역 중" })).toBeTruthy());
+  expect(screen.getByRole("button", { name: "번역 중" }).props.accessibilityState).toMatchObject({ busy: true });
+});

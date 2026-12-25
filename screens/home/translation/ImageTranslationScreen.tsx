@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SubTop, type } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
+import { iconSize } from "@/styles/foundation";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -20,12 +21,13 @@ export default function ImageTranslationScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [originalText, setOriginalText] = useState("");
   const [result, setResult] = useState("");
+  // 오류 안내는 결과와 따로 — 예전엔 "⚠️ …" 글을 '번역 결과' 칸에 넣어 성공한 결과처럼 보였음
+  const [error, setError] = useState("");
   // 번역 중에 사진·언어를 바꾸면 늦게 온 이전 사진 결과가 새 사진 아래에 떴음 → 요청 번호가 바뀐 응답은 버림(20회차 버그 찾기)
   const reqNo = useRef(0);
   const [loading, setLoading] = useState(false);
 
   const targetLang: Lang = sourceLang === "ja" ? "ko" : "ja";
-  const titleLine1 = sourceLang === "ja" ? "이미지로" : "이미지를";
 
   // 여행 중엔 메뉴판·간판을 바로 찍는 일이 많아서 카메라도(예전엔 앨범만 — 카메라 아이콘인데 앨범이 열렸음)
   const pickImage = async (from: "camera" | "library" = "library") => {
@@ -58,6 +60,7 @@ export default function ImageTranslationScreen() {
     setImageUri(uri);
     setOriginalText("");
     setResult("");
+    setError("");
   };
 
   const translate = async () => {
@@ -65,6 +68,7 @@ export default function ImageTranslationScreen() {
     const my = ++reqNo.current;
     setLoading(true);
     setResult("");
+    setError("");
     setOriginalText("");
 
     const fileName = imageUri.split("/").pop() ?? "photo.jpg";
@@ -85,21 +89,25 @@ export default function ImageTranslationScreen() {
       if (my !== reqNo.current) return;
       // 예전엔 서버 오류(글자 없음 400, 크기 초과 413, 500)도 전부 "번역 결과가 없어요"로 보여 원인을 몰랐음
       if (!res.ok) {
-        setResult(
+        setError(
           res.status === 401
-            ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요."
+            ? "로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요."
             : res.status === 400
-            ? "⚠️ 사진에서 글자를 찾지 못했어요. 글자가 크고 또렷하게 나온 사진으로 다시 해 보세요."
-            : res.status === 413
-              ? "⚠️ 사진이 너무 커요. 글자 부분만 잘라서 다시 해 보세요."
-              : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.",
+              ? "사진에서 글자를 찾지 못했어요. 글자가 크고 또렷하게 나온 사진으로 다시 해 보세요."
+              : res.status === 413
+                ? "사진이 너무 커요. 글자 부분만 잘라서 다시 해 보세요."
+                : "번역하지 못했어요. 잠시 뒤 다시 해 주세요.",
         );
         return;
       }
+      if (!data.translatedText) {
+        setError("번역 결과가 없어요.");
+        return;
+      }
       setOriginalText(data.originalText ?? "");
-      setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
+      setResult(data.translatedText);
     } catch {
-      if (my === reqNo.current) setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
+      if (my === reqNo.current) setError("번역 요청 중 오류가 생겼어요.");
     } finally {
       if (my === reqNo.current) setLoading(false);
     }
@@ -110,17 +118,16 @@ export default function ImageTranslationScreen() {
       <SubTop title="이미지 번역" background={colors.background} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* 홈_번역 스타일: 두줄 제목 */}
-        {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        <LanguageBar source={sourceLang} onSwap={() => { reqNo.current++; setLoading(false); setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
+        {/* 제목은 헤더로, 방향은 언어 바(진단 G1·T1) */}
+        <LanguageBar source={sourceLang} onSwap={() => { reqNo.current++; setLoading(false); setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); setError(""); }} />
 
         {/* 이미지 선택 영역 — 320×164 맞춤 */}
-        <TouchableOpacity style={styles.imageArea} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="앨범에서 사진 고르기">
+        <TouchableOpacity style={styles.imageArea} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={imageUri ? "고른 사진, 눌러서 다른 사진 고르기" : "앨범에서 사진 고르기"}>
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
           ) : (
             <View style={styles.imagePlaceholder}>
-              <Ionicons name="camera-outline" size={36} color={colors.neutral300} />
+              <Ionicons name="camera-outline" size={iconSize.xl} color={colors.neutral500} />
               <Text style={styles.imagePlaceholderText}>메뉴판·간판 사진을 골라 주세요</Text>
               <Text style={styles.imagePlaceholderSub}>누르면 앨범이 열려요</Text>
             </View>
@@ -129,25 +136,28 @@ export default function ImageTranslationScreen() {
 
         {/* 바로 찍기 / 앨범 */}
         <View style={styles.sourceRow}>
-          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("camera")} activeOpacity={0.7}>
-            <Ionicons name="camera-outline" size={18} color={colors.textPrimary} />
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("camera")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="사진 찍기">
+            <Ionicons name="camera-outline" size={iconSize.m} color={colors.textPrimary} />
             <Text style={styles.sourceText}>사진 찍기</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("library")} activeOpacity={0.7}>
-            <Ionicons name="images-outline" size={18} color={colors.textPrimary} />
+          <TouchableOpacity style={styles.sourceBtn} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="앨범에서 고르기">
+            <Ionicons name="images-outline" size={iconSize.m} color={colors.textPrimary} />
             <Text style={styles.sourceText}>앨범에서 고르기</Text>
           </TouchableOpacity>
         </View>
 
-        {/* 번역하기 버튼 — Figma: 308×50 pill */}
+        {/* 번역하기 버튼 — 알약 50, 좌우는 다른 칸과 같은 화면 여백 */}
         <TouchableOpacity
           style={[styles.button, !imageUri && styles.buttonDisabled]}
           onPress={translate}
           disabled={loading || !imageUri}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={loading ? "번역 중" : "번역하기"}
+          accessibilityState={{ disabled: loading || !imageUri, busy: loading }}
         >
           {loading ? (
-            <ActivityIndicator color={colors.textWhite} />
+            <ActivityIndicator color={colors.textWhite} accessibilityLabel="번역 중" />
           ) : (
             <Text style={styles.buttonText}>번역하기</Text>
           )}
@@ -161,9 +171,17 @@ export default function ImageTranslationScreen() {
           </View>
         )}
 
+        {/* 오류 — 결과 칸과 같은 자리, 아이콘 + 안내 한 덩어리로 읽힘 */}
+        {!!error && (
+          <View style={styles.errorWrap} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <Ionicons name="alert-circle-outline" size={iconSize.m} color={colors.textTertiary} />
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
         {/* 번역 결과 */}
         {!!result && (
-          <View style={[styles.resultWrap, { marginTop: 12 }]}>
+          <View style={[styles.resultWrap, !!originalText && styles.resultWrapNext]}>
             <Text style={styles.resultLabel}>번역 결과</Text>
             <Text style={styles.resultText}>{result}</Text>
           </View>
@@ -174,34 +192,12 @@ export default function ImageTranslationScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 48 },
-
-  titleBlock: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 20,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
-  titleLine1: { ...type.t4, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  titleLine2: { ...type.t4, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  toggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  toggleText: { ...type.t8, fontWeight: "600", color: colors.primary },
+  content: { paddingBottom: spacing.xxxl },
 
   // 이미지 영역: 홈_번역 textarea와 같은 위치/크기
   imageArea: {
     // 폭은 화면에 맞춰 늘어남(예전 width 320 고정 → 360보다 넓은 폰에서 오른쪽이 비어 왼쪽으로 쏠림)
-    marginHorizontal: 20,
+    marginHorizontal: spacing.gutter,
     height: 164,
     borderWidth: 1.5,
     borderColor: colors.border,
@@ -214,27 +210,29 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.xs,
   },
-  imagePlaceholderText: { ...type.t6, fontWeight: "600", color: colors.textTertiary },
-  imagePlaceholderSub: { ...type.t8, color: colors.neutral300 },
+  // 아래 줄이 neutral300(흰 바탕 1.4:1)이라 거의 안 보였음 → 보조 글자색
+  imagePlaceholderText: { ...type.t6, fontWeight: "600", color: colors.textSecondary },
+  imagePlaceholderSub: { ...type.t8, color: colors.textTertiary },
 
-  sourceRow: { flexDirection: "row", gap: 8, marginHorizontal: 20, marginTop: 12 },
+  sourceRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.gutter, marginTop: spacing.md },
   sourceBtn: {
     flex: 1,
     height: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: spacing.xs,
     borderRadius: radius.md,
     backgroundColor: colors.neutral100,
   },
   sourceText: { ...type.t6, fontWeight: "600", color: colors.textPrimary },
 
   button: {
-    marginHorizontal: 26, // Figma x=26·308(360 화면) — 넓은 폰에선 같이 늘어남
-    marginTop: 20,
+    // 예전 26(Figma x=26)이라 위 칸들(20)과 끝선이 어긋났음
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.gutter,
     height: 50,
     backgroundColor: colors.primary,
     borderRadius: radius.pill,
@@ -245,13 +243,26 @@ const styles = StyleSheet.create({
   buttonText: { ...type.t5, fontWeight: "700", color: colors.textWhite },
 
   resultWrap: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    padding: 16,
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.gutter,
+    padding: spacing.lg,
     backgroundColor: colors.neutral100,
     borderRadius: radius.md,
-    gap: 8,
+    gap: spacing.sm,
   },
+  resultWrapNext: { marginTop: spacing.md },
   resultLabel: { ...type.t8, fontWeight: "600", color: colors.textTertiary },
-  resultText: { ...type.t6, color: colors.textPrimary, lineHeight: 20 },
+  resultText: { ...type.t6, color: colors.textPrimary },
+
+  errorWrap: {
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.gutter,
+    padding: spacing.lg,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    backgroundColor: colors.neutral100,
+    borderRadius: radius.md,
+  },
+  errorText: { ...type.t6, flex: 1, color: colors.textSecondary },
 });
