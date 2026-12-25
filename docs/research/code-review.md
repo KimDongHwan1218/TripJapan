@@ -7,6 +7,22 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 33차·서버 15차·장소 이름 23차에서 본 의심점과 고친 것 (2026-12-25 09:34 KST 오토파일럿)
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 서버 places.js `/places/facilities` | kind가 hasOwn 검사가 아니라 `__proto__`·`constructor` 통과, 음수 radius는 빈 결과 | **autopilot/server-15-fixes(#502)로 고침** — Object.hasOwn, 0·음수·글자 radius는 기본 3km | 작다 |
+| 서버 places.js `/places/nearest` | 빈 lat·lng가 0으로 바뀌어 400이 안 남 | **#502 isCoord로 400**(facilities 좌표에도) | 작다 |
+| 서버 community.js 조회수 | 클라이언트 X-Forwarded-For 첫 값을 믿어 10분 중복 막기 우회 | **#502 viewerKey**(cf-connecting-ip → XFF 맨 오른쪽, admin.js와 같은 전제). Render에서 실제 머리글은 확인 못 함 | 작다 |
+| 서버 community.js `likes-count?user_id=` | 로그인 없이 남의 좋아요 여부 노출 | 앱이 토큰 없이 부름(usePostDetail.ts) → 앱 먼저 토큰 붙이기(autopilot/likes-count-token), 깔린 앱이 바뀐 뒤 서버를 토큰 기준으로 | 작다 |
+| 서버 community.js 신고 | 중복 확인 조회가 실패해도 넣음, reason 형식 검사 없음 | DB unique 제약 확인(SQL 할 일 후보), reason 글자·길이 검사 | 작다 |
+| 서버 community.js 임시저장·작성자 프로필 | 옛 임시저장 지우기 실패해도 새로 넣음, 글 수 조회 실패 시 0 | 실패면 500으로 | 작다 |
+| 서버 places.js `GET /places/:id` | DB 장애도 404 'Place not found' → 앱이 재시도 대신 '없는 장소'. 리뷰·사진 오류는 빈 목록 200 | DB 오류는 500 | 작다 |
+| 앱 ReviewCard | created_at을 못 읽으면 영어 'Invalid Date' | **autopilot/review-date-event-join(#503)로 고침** — 날짜 글자 안 그림 | 작다 |
+| 앱 ReviewCard 7일 수정 기간 | 폰 시계(Date.now)로 판단 | 서버가 최종 판단하므로 그대로, 버튼만 어긋날 수 있음 | 작다 |
+| 앱 BoardScreen.view 이벤트 머리 | 마감·오류 상태에도 [참여하기] | **#503** — 마감이면 흐린 '마감됐어요', 오류면 숨김 | 작다 |
+| 앱 BoardScreen.view 이벤트 안내 | 마감 지난 이벤트에 참가작 0개면 '첫 참가작이 되어 보세요' | 문구 정하기(안 고침) | 작다 |
+
 ## 테스트 30차·서버 12차·장소 이름 22차에서 본 의심점과 고친 것 (2026-12-25 08:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
