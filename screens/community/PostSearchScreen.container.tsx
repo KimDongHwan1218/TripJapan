@@ -85,8 +85,10 @@ export default function PostSearchScreenContainer() {
       loading={loading}
       failed={failed}
       tooShort={query.trim().length < MIN_LEN}
+      capped={posts.length >= PAGE}
       onBack={() => navigation.goBack()}
       onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
+      onRetry={() => setReloadKey((k) => k + 1)} // 실패 안내의 '다시 시도' — 포커스 다시 받기와 같은 길
     />
   );
 }
