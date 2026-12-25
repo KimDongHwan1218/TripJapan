@@ -88,6 +88,8 @@ export default function PastTripScreen() {
       const diff = Math.round(
         (localDay(end_date).getTime() - localDay(start_date).getTime()) / (1000 * 60 * 60 * 24)
       );
+      // 끝 날짜가 시작보다 앞(diff<0)이거나 못 읽는 날짜(NaN)도 '당일치기'로 보였음(2026-12-25 테스트 41차) → 박수 글자를 뺌
+      if (!Number.isFinite(diff) || diff < 0) return "";
       return diff > 0 ? `${diff}박${diff + 1}일` : "당일치기";
     } catch { return ""; }
   })();
@@ -120,7 +122,7 @@ export default function PastTripScreen() {
       <View style={styles.head}>
         <Text style={type.t3}>{getCityLabel(city)} 여행</Text>
         <Text style={[type.t6, { marginTop: 4 }]}>
-          {dotDate(start_date, true)} – {dotDate(end_date, false)} · {nights}
+          {dotDate(start_date, true)} – {dotDate(end_date, false)}{nights ? ` · ${nights}` : ""}
           {!loading && !error ? ` · 장소 ${placeCount}곳` : ""}
         </Text>
       </View>
