@@ -17,6 +17,8 @@ import { CITY_META, type TripCity } from "@/constants/cities";
 import { distanceKm } from "@/domain/geo";
 import { corner, float, iconSize, tabular, ui } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
+import { spacing } from "@/styles/spacing";
+import { colors } from "@/styles";
 import type { Facility, FacilityKind } from "./hooks/useFacilities";
 
 // 편의시설 지도(코인락커·충전 등) — 일정 탭과 같은 지도 + 끌어올리는 시트.
@@ -102,6 +104,7 @@ export default function FacilityScreenView({
   // 도시 칩: 가장 가까운 곳이 있으면(내 근처) 목록 맨 아래 '다른 도시'로 내림 — 44회차 CI 사진에서 칩 줄이
   // 가장 가까운 곳과 다음 줄 사이를 끊고 있었음(와이어프레임 ⑯은 가장 가까운 곳 → 다음 줄이 한 덩어리). 근처가 아니면 예전처럼 맨 위.
   const cityChips = (
+    // 48 = 칩(32) 위아래 여유를 둔 칩 줄 높이 — 시트 안 배치 값이라 토큰 아님
     <View style={{ height: 48 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cities}>
         {(kind?.cities ?? []).map((c) => (
@@ -146,7 +149,7 @@ export default function FacilityScreenView({
                   <CountPin count={c.items.length} color={color} />
                 ) : (
                   <View style={[s.pin, { backgroundColor: color }]}>
-                    <Ionicons name={icon} size={iconSize.s} color="#FFFFFF" />
+                    <Ionicons name={icon} size={iconSize.s} color={colors.textWhite} />
                   </View>
                 )}
               </SettledMarker>
@@ -159,8 +162,8 @@ export default function FacilityScreenView({
         {kinds.map((k) => {
           const on = k.key === kind?.key;
           return (
-            <Press key={k.key} onPress={() => onSelectKind(k.key)} style={[s.kind, on && s.kindOn]}>
-              <Text style={[t.name, on && { color: "#FFFFFF" }]}>{k.label}</Text>
+            <Press key={k.key} onPress={() => onSelectKind(k.key)} style={[s.kind, on && s.kindOn]} hitSlop={spacing.xxs}>
+              <Text style={[t.name, on && { color: colors.textWhite }]}>{k.label}</Text>
             </Press>
           );
         })}
@@ -236,7 +239,7 @@ export default function FacilityScreenView({
               ) : null
             }
             // 내려간 시트의 아랫부분은 화면 밖이라 그만큼 더 스크롤되게 함
-            contentContainerStyle={{ paddingBottom: h * 0.4 + 24 }}
+            contentContainerStyle={{ paddingBottom: h * 0.4 + spacing.xl }}
             ListEmptyComponent={
               error ? (
                 <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description="네트워크를 확인하고 다시 시도해주세요." actionLabel="다시 시도" onAction={onRetry} />
@@ -253,19 +256,21 @@ export default function FacilityScreenView({
 }
 
 const s = StyleSheet.create({
-  top: { position: "absolute", top: 12, left: mix.gutter, right: mix.gutter, flexDirection: "row", alignItems: "center", gap: 8 },
-  round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
-  kind: { height: 40, paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
+  top: { position: "absolute", top: spacing.md, left: mix.gutter, right: mix.gutter, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  // 높이 40 알약 → corner.full. 누르는 영역은 hitSlop 2(사방)로 44
+  kind: { height: 40, paddingHorizontal: spacing.lg, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
   kindOn: { backgroundColor: ui.ink },
-  pin: { width: pinSize(26), height: pinSize(26), borderRadius: corner.full, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  // 핀 26·테두리 2는 지도 핀 규격(NumberMarker pinSize와 짝)이라 토큰 아님
+  pin: { width: pinSize(26), height: pinSize(26), borderRadius: corner.full, borderWidth: 2, borderColor: colors.textWhite, alignItems: "center", justifyContent: "center" },
   right: { flexDirection: "row", alignItems: "center" },
+  // 44 = 하트 아이콘의 누르는 영역(최소 44)
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
-  cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
-  nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 4 },
-  nearestRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: spacing.sm },
+  cities: { gap: spacing.sm, paddingHorizontal: mix.gutter, alignItems: "center" },
+  nearest: { paddingHorizontal: mix.gutter, paddingBottom: spacing.md, gap: spacing.xs },
+  nearestRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   grow: { flex: 1, minWidth: 0 },
-  gap4: { marginTop: 4 },
-  footer: { marginTop: 32 },
-  footerLabel: { paddingHorizontal: mix.gutter, marginBottom: 8 },
+  gap4: { marginTop: spacing.xs },
+  footer: { marginTop: spacing.xxl },
+  footerLabel: { paddingHorizontal: mix.gutter, marginBottom: spacing.sm },
 });
