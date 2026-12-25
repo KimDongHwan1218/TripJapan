@@ -26,16 +26,16 @@
 | 서버 imageSources.js 등록 | attach가 글자 "false"면 붙임, sort_order 빈 값은 0 | **#490에서 attach만 고침**(빈 sort_order=기본 0은 그대로 둠) | 작다 |
 | 서버 places.js 지도 별점·리뷰 정렬 모드 | 기본 쿼리 체인을 만들고 안 씀(낭비만) | 정리 | 없음 |
 | 앱 constants/cities getCityLabel | 대소문자까지 같아야 한국어 — "osaka"면 영어 그대로(화면 테스트 31차) | **브랜치 autopilot/city-label-case(#491)로 고침** | 작다 |
-| 앱 글 상세 Avatar | 실패 상태가 주소가 바뀌어도 안 풀림 | uri를 key로 주거나 uri 바뀌면 failed 초기화 | 작다 |
+| 앱 글 상세 Avatar | 실패 상태가 주소가 바뀌어도 안 풀림 | **브랜치 autopilot/avatar-reset(#498)로 고침** | 작다 |
 | 앱 FavoritesMap | mappable·centerRegion 매 렌더 새로, useMemo 의존성 생략 | 정리 | 없음 |
 | 서버 admin.js 관리자 로그인 | 시도 제한이 cf-connecting-ip 헤더를 그대로 믿음, 5000칸 차면 clear로 전부 풀림(서버 테스트 14차) | **브랜치 autopilot/admin-login-ip(#494)로 전체 실패 상한 200/10분**. Render 앞단이 이 헤더를 덮어쓰는지 확인되면 IP 판정도 정리 | 중간 |
 | 서버 admin.js 공지 수정 | 검사 없어 빈 제목으로 덮어씀 | **#494에서 고침**. #492와 합칠 때 '현재 동작' 1건 고침 | 작다 |
-| 서버 admin.js 이벤트 수정·삭제들 | 바꿀 칸 없어도 빈 update, 없는 번호 삭제도 200(공지·이벤트·띠배너) | 404·400으로 | 작다 |
+| 서버 admin.js 이벤트 수정·삭제들 | 바꿀 칸 없어도 빈 update, 없는 번호 삭제도 200(공지·이벤트·띠배너) | **브랜치 autopilot/admin-delete-404(#497)로 고침**. #492와 합칠 때 기대값 4건 고침 | 작다 |
 | 서버 places.js /places/search | 모르는 region이면 전 도시에서 찾음 | 400 또는 무시 명시 | 작다 |
 | 앱 번역 방향 바꾸기 라벨 | 누른 뒤 방향을 읽어 거꾸로 들림(화면 테스트 32차) | **브랜치 autopilot/translate-swap-label(#496)로 고침**. #493이 옛 라벨을 쓰면 합칠 때 고침 | 작다 |
 | 앱 글쓰기 모르는 게시판 key | 칩 선택 없이 올리기 가능 | 지금 들어오는 길은 아는 탭 key뿐이라 보류 | 없음 |
 | 앱 글쓰기 올리기 버튼 | 올리는 중 흐림 없음(loading만) | Button이 loading도 흐리게 할지 디자인 판단 | 작다 |
-| 앱 내 정보 '여행 n번' | tripCount에 지난 여행이 들어가는지 확인 필요 | container 정의 확인 | 작다 |
+| 앱 내 정보 '여행 n번' | tripCount에 지난 여행이 들어가는지 | 확인함: TripContext trips(GET /trips 전체)의 길이라 지난 여행 포함 — 문제 없음 | 없음 |
 | 앱 둘러보기 SaveButton | explore-cache(#495)의 useIsFavorite를 SaveButton에 아직 안 씀(CategoryScreen 테스트 목이 web-density 범위) | web-density 합친 뒤 한 줄 | 작다 |
 | 겹치는 결재 | #485(talk-feed-memo)와 #489(home-render)가 components/sections/shared.tsx를 같이 고침 | 둘 다 승인되면 관리자가 합칠 때 충돌 풀기 | — |
 | 장소 이름 사전 22차 | 식당·면·카페 목록 6,145개 중 3,477~5,476번째를 읽음(#483), 남은 669개는 다음 회차. 애매해 둔 엉터리 약 35개: 用守冷麺(찬 국수)·有馬ラー麺 青龍居(블루 드래곤)·老麺魂(올드 국수 영혼)·花臨蘭州牛肉麺(꽃 녹지)·讃岐うどん直白(똑바른 백색)·金麺と金蕎麦(Fried Noodles)·棋の音カフェ(놀이 카페) 등 | 읽기 근거를 찾으면 다음 차수에 | 작다 |
