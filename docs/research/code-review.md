@@ -7,6 +7,13 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 40차에서 본 의심점 (2026-12-25 오토파일럿, 고치지 않음)
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 앱 SchedulingScreen.container loadVisitedPlaces | 대상 여행이 없어지는 갈래(recentId 없음·토큰 없음)는 요청 번호만 올리고 `visitedPlacesLoading`을 false로 안 돌림 → 받는 중에 여행이 시작되거나 로그아웃되면 옛 요청의 finally가 번호 불일치로 건너뛰어 loading이 true로 남음(여행 시작은 리뷰 목록 자체가 안 보여 괜찮지만, 토큰만 없어지고 여행 목록이 남으면 '어떠셨나요?' 아래 스피너가 계속 돌 수 있음) | 그 갈래에서도 `setVisitedPlacesLoading(false)` | 작다 |
+| 앱 SearchHubScreen.container 검색어 넘기기 | 공백뿐인 query 파라미터는 지우지 않고 남음(해는 없음) | 의도 확인만 | 없음 |
+
 ## 테스트 37차·서버 19차에서 본 의심점 (2026-12-25 12:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
