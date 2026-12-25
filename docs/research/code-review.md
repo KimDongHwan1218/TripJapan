@@ -7,6 +7,60 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 일정·여행·즐겨찾기·프로필 서버와 TripContext 쓰기 제안 (2026-12-25 16:34 KST 오토파일럿 하위 작업 b)
+
+범위: 서버 `routes/schedules.js`·`routes/trips.js`·`routes/favorites.js`·`routes/profiles.js`(+ 이것들이 부르는 `utils/signPhotos.js`), 앱 `contexts/TripContext.tsx`의 여행·일정 쓰기와 그것을 부르는 화면. 기준: 앱 origin/master 25cd744, 서버 origin/main 2a7c0d7. 코드만 읽었고 실기기·실제 DB로는 확인하지 않았다(JS 날짜 넘김만 node로 확인).
+뺀 것(이미 있음): 일정·여행 PATCH 받는 칸 고르기·Day 소유 확인·여행 기간 상한(12-02 서버 절 2~4, 지금 main에 들어가 있음), reorder 중복 id·일부 목록과 추가 때 마지막 순서 조회 오류 무시, 즐겨찾기 count·단건 정수 검사(06:34 표), 즐겨찾기 1000개 자름(26회차), 닉네임 검사·upload-url 인증(55회차·12-18), trips city 검사(10:34 표 — city 칸이 enum `public.city`라 틀린 값은 22P02→400으로 이미 막힘), TripContext value 메모·axios 두 벌(12-24 21:34 절 6·9), deleteTrip 판단 순서(12-02 일정 절 1).
+결재 대기 브랜치 확인: 서버 `origin/autopilot/*`를 `git diff origin/main...브랜치`로 이 네 파일을 고친 것을 찾았다 — owner-field-guard(받는 칸 고르기, 이미 main에 같은 내용), server-tests-3(여행 만들기 날짜 YYYY-MM-DD만), ranking-trip-main·ranking-trip-route(쓰기 뒤 관심사 캐시 비우기만), trip-copy(아래 1). 앱은 card-near-trip·map-cache-clear가 TripContext에 캐시 비우기 줄만 더함. 아래 10건은 어느 브랜치도 고치지 않았다(1은 브랜치가 있으나 결재 대기).
+
+1. **[높음] 지난 여행 '이 일정으로 새 여행'이 지금 항상 실패함** — 앱 `screens/schedules/PastTripScreen.tsx:26,193-200`, `screens/schedules/components/AddTripModal.tsx:139`, `contexts/TripContext.tsx:319-320`, 서버 `routes/trips.js`(main에 `/:id/copy` 없음).
+   문제: 앱 master는 장소가 있는 지난 여행 맨 아래에 버튼을 보이고 `POST /trips/:id/copy`를 부르는데, 서버 main에는 그 경로가 없어 404 → 창 안에서 '생성 실패'(그 토스트도 창에 가려 안 보임, 위 1634 절 1). 12-17 HISTORY에 "서버 trip-copy #137 결재 대기라 404"로 적힌 뒤 그대로다. 서버 `autopilot/trip-copy`(009b169)는 main과 `git merge-tree`로 충돌 없이 합쳐진다(확인).
+   고치는 법: #137 결재·합치기(Render 자동 배포). 미룰 거면 앱에서 버튼을 잠시 숨김(`PastTripScreen.tsx:193`).
+
+2. **[낮음] trip-copy의 시작일 검사가 없는 날짜를 받아 줌** — 서버 `autopilot/trip-copy` `routes/trips.js` `/:id/copy` 첫 줄들.
+   문제: `/^\d{4}-\d{2}-\d{2}$/` + `new Date()`만 봐서 `2026-02-30`이 통과하고 JS가 `2026-03-02`로 넘긴다(node로 확인) → 고른 날과 다른 날로 여행이 생김. 앱 달력은 이런 값을 안 보내므로 실제 영향은 작다. 같은 문제를 server-tests-3(fd445bd)가 `POST /trips`에서 `parseDay`(되돌린 글자 비교)로 고쳤다.
+   고치는 법: 두 브랜치를 합칠 때 copy도 `parseDay`를 쓰게(한 줄). 합치는 순서는 server-tests-3 → trip-copy가 편함.
+
+3. **[중간] 프로필 사진 칸에 남의(또는 아무) 비공개 버킷 경로를 넣으면 서버가 계속 서명해 줌** — 서버 `routes/profiles.js:55-72`, `utils/signPhotos.js:16-23,41-46,128-176`. 같은 구멍이 `routes/community.js:205,269,330`(글 image_urls)·`routes/places.js:649,724`(리뷰 image_urls)에도 있다.
+   문제: PATCH가 `profile_image`를 문자열 검사 없이 저장하고, 읽을 때 `signPhotoRows`는 `isPhotoPath`(아무 상대 경로) 모양이면 누구 폴더인지 보지 않고 `user-photos`에서 서명한다. 서명 주소 안에 경로가 그대로 있으므로 글 사진을 한 번 본 사람은 그 경로(`u5/post/<무작위>.jpg`)를 자기 프로필·글에 넣어 두고, **원래 글이 숨김·차단·삭제돼도(파일이 남아 있는 한) 계속 새 서명 주소를 받을 수 있다** — 비공개 버킷으로 옮긴 이유(사진 접근 계획)를 우회한다. 경로를 만드는 `issuedUserPhotoPath(value, ownerId)`(:50)는 이미 있는데 쓰기 쪽에서 안 쓴다.
+   고치는 법: 쓰기 라우트(`unsignPhotoBody` 뒤)에서 값이 경로면 `issuedUserPhotoPath(v, req.userId)`가 아니면 400, 옛 공개 주소(`https://…/public/…`)는 지금처럼 통과. 한 곳(`utils/signPhotos.js`의 `checkOwnPhotos(req)` 같은 미들웨어)에 두고 네 라우트에 붙인다. 테스트: 남의 `u<번호>/…` 경로로 PATCH → 400.
+
+4. **[낮음] 프로필 소개·사진 칸 형식 검사 없음** — 서버 `routes/profiles.js:57-70`.
+   문제: 닉네임만 `nicknameError`로 보고 `bio`는 길이·형식 검사 없이 저장한다(JSON 본문 기본 한도 100kb까지 → 소개 한 칸에 수만 자). `profile_image`가 숫자·객체여도 그대로 update로 간다. 앱 편집 화면은 짧게 보내지만 서버가 마지막 문이다.
+   고치는 법: `bio`는 `undefined|null|string` 그리고 앱 화면 한도(예: 150자)까지, `profile_image`는 `undefined|null|string(≤512)`만. `utils/nickname.js`처럼 `utils/profileFields.js`에 모아 테스트.
+
+5. **[중간] 일정 순서 저장이 일정마다 따로 update(최대 200번)라 중간 실패 시 순서가 반쯤 섞여 남음** — 서버 `routes/schedules.js:112-116`.
+   문제: `Promise.all(ids.map(update))` — 한 요청에 Supabase 왕복이 일정 수만큼 동시에 나가고(무료 서버에서 연결이 몰림), 하나라도 실패하면 이미 성공한 줄은 새 순서, 나머지는 옛 순서로 남는데 앱은 실패로 보고 화면을 옛 순서로 되돌린다(`TripContext.tsx:378-385`) → 다시 들어오면 서버의 섞인 순서가 보인다. 앱은 같은 날 저장을 줄 세웠지만(28차) 서버 안의 비원자성은 그대로다.
+   고치는 법: RPC 하나로 한 번에: `update schedules s set sort_order = t.ord - 1 from unnest($ids::bigint[]) with ordinality t(id, ord) where s.id = t.id and s.trip_day_id = $day` (함수 하나 = 트랜잭션 하나). 중복 id·일부 목록 검사(06:34 표)도 함수 안에서 같이.
+
+6. **[낮음] 일정 두 개를 거의 동시에 추가하면 같은 순서 번호가 붙음** — 서버 `routes/schedules.js:69-81`.
+   문제: '마지막 sort_order 읽기 → +1 → insert'가 따로라 두 요청이 같은 마지막 값을 읽으면 둘 다 같은 번호가 된다(경쟁 상태). 앱은 일정 쓰기를 줄 세우지 않는다(`TripContext.tsx:330-341` trackWrite는 개수만 셈). 순서가 같으면 `GET /trips/:id/full`이 `time`으로 정렬하고 time도 같으면 순서가 정해지지 않아 새로 고칠 때마다 두 줄이 자리를 바꿀 수 있다.
+   고치는 법: 5의 RPC와 같은 방식으로 insert 안에서 `coalesce(max(sort_order), -1) + 1`을 계산하거나, 최소한 정렬 끝에 `.order('id')`를 붙여(`routes/trips.js:153-154`, `routes/schedules.js:49-50`) 순서를 고정.
+
+7. **[낮음] 일정을 다른 날로 옮기면 옛 순서 번호를 그대로 들고 감 + 앱이 안 쓰는 길** — 서버 `routes/schedules.js:130-137`, `:35-56`.
+   문제: PATCH에서 `trip_day_id`는 받고(새 Day 소유 확인 있음) `sort_order`는 지우므로, 옮긴 일정이 새 날의 같은 번호 일정과 겹친다. 그런데 앱 `updateSchedule` 호출은 `time`·`activity/place_name`뿐이고(`TripEditScreen.container.tsx:333,339`) 날 옮기기는 없다. `GET /schedules?trip_day_id=`도 앱에서 부르는 곳이 없다(`/full`만 씀).
+   고치는 법: 쓰지 않는 기능이니 PATCH 받는 칸에서 `trip_day_id`를 빼고(필요해지면 '새 날 맨 뒤'로 넣는 RPC와 함께 다시), 안 쓰는 GET은 지우거나 주석으로 표시. 공격면만 줄고 앱 동작은 그대로.
+
+8. **[낮음] 여행 만들기 되돌리기가 실패해도 모름 → 빈 여행이 남을 수 있음** — 서버 `routes/trips.js:71-75`.
+   문제: trip_days 넣기가 실패하면 `trips.delete()`로 되돌리는데 그 결과(error)를 보지 않는다. 같은 순간 DB가 불안정하면 삭제도 실패해 날짜 없는 여행이 목록에 남고(일정 화면은 Day 0개), 로그에도 안 남는다. 두 insert가 트랜잭션이 아니어서 생기는 일이다.
+   고치는 법: 삭제 결과를 확인해 실패면 `console.error('[POST /trips] 되돌리기 실패', trip.id)`(나중에 지울 수 있게 id 남김). 근본적으로는 `create_trip(city, start, end, user)` RPC로 두 insert를 한 트랜잭션에(trip-copy도 같은 RPC를 쓰면 되돌리기 코드 3줄이 사라짐).
+
+9. **[낮음] '방문한 장소' API가 질의 5개를 차례로 기다림** — 서버 `routes/trips.js:171-210`.
+   문제: 여행(소유) → trip_days → schedules → places → 내 리뷰를 한 줄로 `await`. 여행·trip_days는 서로 상관없고(같은 파일 `/full`은 2026-10-29에 이미 `Promise.all`로 묶음), places와 내 리뷰도 `placeIds`만 있으면 동시에 된다. 지난 여행·리뷰 쓰기·여행후기 쓰기 화면이 이걸 기다린다(잠든 서버면 왕복마다 더 느림).
+   고치는 법: `[trip, days] = Promise.all(...)`(소유 아니면 days 버리고 404 — `/full`과 같음), `[places, myReviews] = Promise.all(...)` → 왕복 5번이 3번. 응답 모양 그대로.
+
+10. **[낮음] 즐겨찾기 목록이 장소마다 `extra` JSON 통째를 읽음(작품 id 하나 때문에)** — 서버 `routes/favorites.js:19-25,46`.
+    문제: `places(..., extra)`로 받아 `extra.title_id`만 쓴다. `extra`에는 순서 점수용 OSM 태그(`extra.osm`, `routes/places.js:18`)·시설 정보가 들어 있어 즐겨찾기 수백 개면 쓰지 않는 바이트를 DB→Render로 옮긴다. `places.js`는 이미 `osm:extra->osm`처럼 필요한 키만 뽑는다.
+    고치는 법: 선택 열을 `title_id:extra->>title_id`로 바꾸고 `:46`은 `row.places.title_id ?? null`. 응답 모양 그대로(`->>`는 문자열인데 앱 `FavoritesContext.tsx:26`도 `title_id?: string`이라 맞음).
+
+11. **[낮음] 이미 지워진 여행을 지우면 실패로 알리고 목록에 남음** — 앱 `contexts/TripContext.tsx:393-394`, `screens/schedules/TripHistoryScreen.container.tsx:57`.
+    문제: 서버는 남의·없는 여행이면 404(`routes/trips.js:118`). 응답이 끊겨 다시 누르거나 다른 기기에서 지운 경우 `withAuth`가 404를 던져 "지우지 못했어요"가 뜨고 여행이 목록에 그대로 있어 다시 지울 수도 없다(앱을 새로 켜야 사라짐). 같은 파일 `deleteSchedule`(:432-439)은 404를 '이미 지워짐'으로 보고 화면에서도 지우게 이미 고쳤다.
+    고치는 법: `deleteTrip`의 요청을 try로 감싸 `e?.response?.status === 404`면 계속 진행(목록·보던 여행 정리), 그 밖은 던짐.
+
+12. **[낮음, 의심] 일정 추가 응답이 늦게 오는 사이 보던 여행을 바꾸면 그 일정이 새 여행 목록에 섞임** — 앱 `contexts/TripContext.tsx:330-337`.
+    문제: 성공 뒤 `setSchedules(prev => [...prev, res.data])`가 지금 보던 여행인지 보지 않는다. 화면은 Day별로 거르니 보이진 않지만(추정) 기기 저장본(`TRIP_CACHE_PREFIX`)에 다른 여행 일정이 같이 저장되고, `schedules.length`를 쓰는 곳이 있으면 개수가 틀린다. 잠든 서버(30~60초)에서 장소 상세 '일정에 담기' 뒤 여행 기록에서 다른 여행을 누르면 재현될 것으로 본다(실기기 미확인).
+    고치는 법: 요청 전 `activeTripRef.current?.id`를 기억하고, 응답 때 달라졌으면 넣지 않음(서버엔 이미 저장됐으니 그 여행을 다시 열면 `/full`로 보임).
+
 ## 토스트·띠배너·공지·여행 경보·애니 성지 서버 최적화 제안 (2026-12-25 16:34 KST 오토파일럿 하위 작업)
 
 범위: 앱 `contexts/ToastContext.tsx`(리뷰 문서에 두 번뿐)와 그것을 부르는 `AddTripModal`, `components/StripBanner`·`services/stripBanners.ts`, 공지(`screens/settings/Notice*`), 여행 경보 화면, 서버 `routes/travelAlerts.js`·`routes/animePilgrimage.js`(각 한 번뿐). 기준: 앱 origin/master 25cd744, 서버 origin/main 2a7c0d7. 코드만 읽었고 실기기·tsc는 돌리지 않았다.
