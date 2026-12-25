@@ -9,6 +9,8 @@ import { Avatar, StampBadge } from "@/components/express";
 import { CITY_META, getCityLabel } from "@/constants/cities";
 import { express, iconSize, text, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
+import { radius } from "@/styles/radius";
+import { formatCount } from "@/utils/format";
 
 // 프로필(표현 층) — 나와 남 공용. 다녀온 도시 + 도시 스탬프 모음(못 간 곳은 흑백) + 올린 사진.
 // 시안 https://claude.ai/artifact/EpjtDekmEhhVNLuuVuYvmH "프로필". 뱃지 이름은 누를 때만(StampBadge interactive).
@@ -56,6 +58,7 @@ export default function ProfileView(p: Props) {
   const countOf = (city: string) => visited.find((b) => b.city === city)?.count ?? 0;
   // 간 도시 먼저(많이 간 순), 그다음 못 간 도시
   const stamps = [...visited.map((b) => b.city), ...Object.keys(CITY_META).filter((k) => !countOf(k))];
+  const stampTotal = Object.keys(CITY_META).length;
 
   return (
     <View style={s.screen}>
@@ -71,15 +74,28 @@ export default function ProfileView(p: Props) {
       ) : (
         <SubTop onBack={p.onBack} background={ui.page} />
       )}
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxxl }} showsVerticalScrollIndicator={false}>
         <View style={s.head}>
           <Avatar uri={p.profile?.profile_image_url} size={express.avatar.l} />
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flex: 1, gap: spacing.xs }}>
             <Text style={text.t3} numberOfLines={1}>{p.profile?.nickname ?? "여행자"}</Text>
-            <Text style={text.t7}>
-              {visited.length ? `도시 ${visited.length}곳` : "아직 다녀온 도시가 없어요"} · 글 {p.profile?.post_count ?? 0}
-            </Text>
+            {visited.length ? null : <Text style={text.t7}>아직 다녀온 도시가 없어요</Text>}
           </View>
+        </View>
+
+        {/* 숫자 줄 — 국내 앱 프로필(당근·인스타식)은 숫자를 굵게 크게, 이름표는 작게 아래에 둠(korean-app-feel.md '숫자 표기').
+            예전엔 "도시 3곳 · 글 2"를 회색 13 한 줄로 써서 숫자가 눈에 안 띄었음(2026-12-25) */}
+        <View style={s.stats}>
+          {[
+            { label: "다녀온 도시", value: formatCount(visited.length) },
+            { label: "글", value: formatCount(p.profile?.post_count ?? 0) },
+            { label: "뱃지", value: `${formatCount(visited.length)}/${stampTotal}` },
+          ].map((it, i) => (
+            <View key={it.label} style={[s.stat, i > 0 && s.statLine]} accessible accessibilityLabel={`${it.label} ${it.value}`}>
+              <Text style={s.statValue}>{it.value}</Text>
+              <Text style={text.t8}>{it.label}</Text>
+            </View>
+          ))}
         </View>
 
         {visited.length ? (
@@ -88,8 +104,8 @@ export default function ProfileView(p: Props) {
             <View style={s.chips}>
               {visited.map((b) => (
                 <View key={b.city} style={s.chip}>
-                  <Text style={[text.t7, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(b.city)}</Text>
-                  <Text style={text.t7}>{b.count}</Text>
+                  <Text style={[text.t7, { color: ui.ink, fontWeight: text.t5.fontWeight }]}>{getCityLabel(b.city)}</Text>
+                  <Text style={text.t7}>{formatCount(b.count)}</Text>
                 </View>
               ))}
             </View>
@@ -134,9 +150,15 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: ui.page },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: ui.gutter, paddingTop: spacing.sm },
-  section: { ...text.t4, paddingHorizontal: ui.gutter, marginTop: spacing.xxl, marginBottom: spacing.md },
+  // 구역 사이 32 → 24(korean-app-feel.md '섹션 간격' block 24)
+  section: { ...text.t4, paddingHorizontal: ui.gutter, marginTop: spacing.xl, marginBottom: spacing.md },
+  stats: { flexDirection: "row", marginHorizontal: ui.gutter, marginTop: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: ui.tint },
+  stat: { flex: 1, alignItems: "center", gap: spacing.xxs },
+  statLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: ui.line },
+  statValue: { ...text.t4, fontVariant: ["tabular-nums"] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: ui.gutter },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: ui.tint },
+  // 칩 36 → 32(kit Chip과 같은 높이), 좌우 14 → 12
+  chip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 32, paddingHorizontal: spacing.md, borderRadius: radius.full, backgroundColor: ui.tint },
   stamps: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: ui.gutter - 4, rowGap: spacing.lg },
   stampCell: { width: "25%", alignItems: "center" },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 3, paddingHorizontal: ui.gutter },

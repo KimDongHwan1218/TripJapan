@@ -58,6 +58,13 @@ describe("ProfileView", () => {
     render(<ProfileView {...viewBase} profile={profile} />);
     expect(screen.getByText("도쿄러버")).toBeTruthy();
   });
+
+  test("숫자 줄: 다녀온 도시·글·뱃지(간 곳/전체)를 숫자로, 큰 수는 쉼표", () => {
+    render(<ProfileView {...viewBase} profile={{ ...profile, post_count: 1234 }} />);
+    expect(screen.getByLabelText("다녀온 도시 1")).toBeTruthy();
+    expect(screen.getByLabelText("글 1,234")).toBeTruthy();
+    expect(screen.getByLabelText(/^뱃지 1\/\d+$/)).toBeTruthy();
+  });
 });
 
 describe("ProfileScreenContainer (fetch 목)", () => {
