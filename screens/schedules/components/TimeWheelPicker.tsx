@@ -15,7 +15,11 @@ export default function TimeWheelPicker({ value, onChange }: Props) {
   const hourListRef = useRef<FlatList>(null);
   const minuteListRef = useRef<FlatList>(null);
 
-  const [hour, minute] = value.split(":");
+  // 예전엔 value.split(":") 그대로 — 한 자리 시(9:30)는 시 목록("09")에 없어 시 휠이 안 움직이고(화면과 값이 다름),
+  // ':' 없는 값이면 분이 undefined라 시 휠을 돌릴 때 "03:undefined"를 넘겼음(화면 테스트 54차) → 두 자리로 맞추고 깨진 값은 00
+  const parsed = /^(\d{1,2}):(\d{1,2})/.exec(value ?? "");
+  const hour = parsed ? parsed[1].padStart(2, "0") : "00";
+  const minute = parsed ? parsed[2].padStart(2, "0") : "00";
 
   const hours = useMemo(
     () =>

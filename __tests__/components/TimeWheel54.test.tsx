@@ -1,5 +1,5 @@
 // 54차 — 일정 시간 휠(TimeWheelPicker) 세부: 처음 그릴 때 휠 위치(scrollToOffset, 애니메이션 없이), 사이 값(09:15) 위치,
-// 값이 바뀌면 다시 맞춤, 목록에 없는 값이면 그 휠은 안 움직임, 형식이 깨진 값(현재 동작 고정), 고른 칸 굵게, 칸 높이 44.
+// 값이 바뀌면 다시 맞춤, 목록에 없는 값이면 그 휠은 안 움직임, 형식이 깨진 값은 00:00, 고른 칸 굵게, 칸 높이 44.
 // (21차 TimeWheelPicker·47차 TimeSheet와 겹치지 않는 갈래) 2026-12-25 오토파일럿(tests-screens-54)
 import React from "react";
 import { FlatList, StyleSheet } from "react-native";
@@ -43,22 +43,22 @@ describe("TimeWheelPicker 54", () => {
     expect(offsets()).toContainEqual({ offset: 5 * ITEM, animated: false });
   });
 
-  test("한 자리 시(9:30)는 시 목록에 없어 시 휠은 안 움직이고 분 휠만", () => {
+  test("한 자리 시(9:30)도 09로 맞춰 시 휠·분 휠 모두 움직임(예전엔 시 휠 그대로)", () => {
     render(<TimeWheelPicker value="9:30" onChange={() => {}} />);
-    expect(offsets()).toEqual([{ offset: 3 * ITEM, animated: false }]);
+    expect(offsets()).toEqual([{ offset: 9 * ITEM, animated: false }, { offset: 3 * ITEM, animated: false }]);
   });
 
-  test("한 자리 분(10:5)은 끼워 넣지 않음 — 분 목록 그대로, 분 휠 안 움직임", () => {
+  test("한 자리 분(10:5)은 05로 맞춰 사이 값으로 끼워 넣음", () => {
     render(<TimeWheelPicker value="10:5" onChange={() => {}} />);
-    expect(lists()[1].props.data).toEqual(["00", "10", "20", "30", "40", "50"]);
-    expect(offsets()).toEqual([{ offset: 10 * ITEM, animated: false }]);
+    expect(lists()[1].props.data).toEqual(["00", "05", "10", "20", "30", "40", "50"]);
+    expect(offsets()).toEqual([{ offset: 10 * ITEM, animated: false }, { offset: 1 * ITEM, animated: false }]);
   });
 
-  test("현재 동작 고정: ':' 없는 값이면 시 휠을 돌릴 때 '03:undefined'를 넘김", () => {
+  test("':' 없는 깨진 값이면 00:00으로 보고 시 휠을 돌리면 '03:00'(예전엔 '03:undefined')", () => {
     const onChange = jest.fn();
     render(<TimeWheelPicker value="abc" onChange={onChange} />);
     stop(lists()[0], 3 * ITEM);
-    expect(onChange).toHaveBeenCalledWith("03:undefined");
+    expect(onChange).toHaveBeenCalledWith("03:00");
   });
 
   test("사이 값에서 분 휠을 옆 칸으로 돌리면 10분 단위 값", () => {
