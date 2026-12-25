@@ -242,6 +242,7 @@ export default function DetailView(p: DetailProps) {
         {/* 정보 줄: 주소(누르면 복사)·시설 정보 — 32 → 16 띄움, 줄 높이도 좁혀 첫 화면에 정보 줄이 걸치게(사용자 #284) */}
         {infoRows.length ? (
           <View style={[s.section, { marginTop: spacing.lg }]}>
+            {/* key에 순번을 붙임 — 시설 정보에 같은 '라벨 · 값'이 두 번 오면 key가 겹쳤음(테스트 30차 의심점) */}
             {infoRows.map((row, i) => {
               const content = (
                 <View style={[s.infoRow, i < infoRows.length - 1 && s.infoLine]}>
@@ -251,11 +252,11 @@ export default function DetailView(p: DetailProps) {
                 </View>
               );
               return row.onPress ? (
-                <Press key={row.text} onPress={row.onPress} accessibilityLabel={row.label}>
+                <Press key={`${i}-${row.text}`} onPress={row.onPress} accessibilityLabel={row.label}>
                   {content}
                 </Press>
               ) : (
-                <View key={row.text}>{content}</View>
+                <View key={`${i}-${row.text}`}>{content}</View>
               );
             })}
           </View>
@@ -354,7 +355,7 @@ export default function DetailView(p: DetailProps) {
         <View style={[s.pick, { paddingBottom: insets.bottom + spacing.lg }]}>
           <Text style={[type.t4, s.pickTitle]}>며칠차에 담을까요?</Text>
           {(p.planDays ?? []).map((label, i) => (
-            <ListRow key={label} title={label} right={i === p.plannedDay ? <Text style={type.t7}>담겨 있음</Text> : undefined} onPress={i === p.plannedDay ? undefined : () => { setPicking(false); p.onAddToDay?.(i); }} />
+            <ListRow key={`${i}-${label}`} title={label} right={i === p.plannedDay ? <Text style={type.t7}>담겨 있음</Text> : undefined} onPress={i === p.plannedDay ? undefined : () => { setPicking(false); p.onAddToDay?.(i); }} />
           ))}
         </View>
       </Modal>
