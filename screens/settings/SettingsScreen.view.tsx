@@ -8,6 +8,8 @@ import { spacing } from "@/styles/spacing";
 
 // 와이어프레임 v1 규격: 아바타 56 원
 const AVATAR = 56;
+// 손가락 기준 누를 자리 최소 높이(kit 뒤로 버튼·글자 버튼과 같은 44)
+const TOUCH = 44;
 
 type Props = {
   name: string | null; // null = 로그인 정보 없음 → 프로필 줄 숨김
@@ -48,7 +50,7 @@ export default function SettingsScreenView(p: Props) {
               {p.avatarUri ? (
                 <Image source={{ uri: p.avatarUri }} style={s.avatar} resizeMode="cover" />
               ) : (
-                <View style={[s.avatar, { alignItems: "center", justifyContent: "center" }]}>
+                <View style={[s.avatar, s.avatarEmpty]}>
                   <Ionicons name="person" size={iconSize.l} color={kit.text3} />
                 </View>
               )}
@@ -83,13 +85,14 @@ export default function SettingsScreenView(p: Props) {
             <Press onPress={p.onSupport} scaleTo={0.97} style={s.pairItem} accessibilityLabel="고객센터">
               <Text style={[type.t6, s.subText]}>고객센터</Text>
             </Press>
-            <Text style={type.t6}>·</Text>
+            {/* 가운뎃점은 보이기만 — 스크린리더가 "점"을 따로 읽지 않게 */}
+            <Text style={type.t6} accessibilityElementsHidden importantForAccessibility="no">·</Text>
             <Press onPress={p.onPolicy} scaleTo={0.97} style={s.pairItem} accessibilityLabel="약관">
               <Text style={[type.t6, s.subText]}>약관</Text>
             </Press>
             {/* 와이어프레임 ⑧은 이 줄에도 › — 위 세 줄과 오른쪽 끝이 같게(예전엔 이 줄만 화살표가 없어 목록이 끝난 것처럼 보였음) */}
             <View style={s.rowLabel} />
-            <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
+            <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} style={s.pairChevron} />
           </View>
         </FadeUp>
 
@@ -133,14 +136,19 @@ const s = StyleSheet.create({
   block: { marginTop: rhythm.block },
   profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: corner.full, backgroundColor: ui.tint },
+  avatarEmpty: { alignItems: "center", justifyContent: "center" },
   profileText: { flex: 1, gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
   rowLabel: { flex: 1 },
   subLabel: { flex: 1, color: ui.ink },
   subText: { color: ui.ink },
-  // 두 글자 버튼 줄 — 다른 줄과 같은 세로 12(글자 버튼 자체가 위아래 12를 가져 누를 자리 44 이상)
-  pairRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: kit.gutter },
-  pairItem: { paddingVertical: spacing.md },
+  // 두 글자 버튼 줄 — 다른 줄과 같은 세로 12(글자 버튼 자체가 위아래 12를 가져 누를 자리 44 이상).
+  // 예전엔 버튼 폭이 글자 폭뿐이라 "약관"은 가로 28쯤 — 좌우 8을 버튼 안으로 넣어 누를 자리를 넓히고,
+  // 그만큼 줄 여백을 줄여 글자 위치(왼쪽 gutter)·가운뎃점 간격(8)은 그대로
+  pairRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: kit.gutter - spacing.sm },
+  pairItem: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm },
+  pairChevron: { marginRight: spacing.sm }, // 위 줄들의 › 와 오른쪽 끝을 맞춤(줄 여백을 8 줄인 만큼)
   header: { paddingHorizontal: kit.gutter, marginBottom: spacing.sm },
-  quiet: { paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
+  // t7(줄 높이 19) + 위아래 12 = 43이라 44에 1 모자랐음 → 최소 높이 44, 글자는 세로 가운데
+  quiet: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
 });
