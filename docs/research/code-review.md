@@ -7,6 +7,21 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 34·35차·서버 16·17차·추천 2단계 설계에서 본 의심점 (2026-12-25 10:34 KST 오토파일럿)
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 앱 CategoryScreen.container 새 params | 같은 화면에 새 카테고리로 들어와도 정렬(sort)·일본 전체 다시 찾기(triedWide)·검색으로 옮긴 도시 이름(areaLabel)은 그대로 — 거리순이 다음 카테고리에도 남음 | params 바뀔 때 셋도 초기화(의도면 그대로) | 작다 |
+| 앱 usePlacesInBounds.ts `/places` | Authorization 없이 불러 서버 관심사 개인 가산이 둘러보기 지도에서 한 번도 안 켜짐 | 토큰 붙이고 캐시 키를 사용자별로(ranking.md 사절 0번) — 단 photoFirst가 사진 없는 곳을 늘 뒤로 보내 효과가 작음 | 중간 |
+| 서버 trips.js POST·PATCH city | 아는 도시(CITY_META)인지·글자인지 검사 없음 | 문자열·도시 목록 검사로 400 | 작다 |
+| 서버 users.js PATCH | 자체 catch로 22P02도 500, phone 형식 검사 없음, phone 빼면 updated_at만 바뀌고 200 | 입력 검사 + 400 | 작다 |
+| 서버 trips.js 날짜·translation.js `/speech-to-text` | 3차(#418)·5차(#429) 고친 것이 아직 main에 없음 | 해당 결재 승인 시 해결 | 작다 |
+| 서버 routes/bookings.js | 인증 없음(지금은 server.js에 연결 안 됨) | 다시 연결 전 requireAuth·본인 확인, 아니면 파일 삭제 | 연결 시 크다 |
+| 서버 핫페퍼 budgetKo | '1000円～2000円'(앞 숫자에도 円)을 null로 | 정규식에 円? 허용 | 작다 |
+| 서버 핫페퍼 하루 상한 | 날짜를 UTC로 세어 한국 9시에 초기화 | 의도 확인 | 작다 |
+| 서버 eventBoards eventPostError | 사진 필수 검사가 길이만 — [null]·[""] 통과 | 빈 값 거르기 | 작다 |
+| 앱 facility-dense(#510) ↔ sheet-row-dense(#405) | 같은 FacilityScreen.view.tsx에서 merge 충돌 | 둘 다 승인되면 두 번째를 맞춰 합침 | — |
+
 ## 테스트 33차·서버 15차·장소 이름 23차에서 본 의심점과 고친 것 (2026-12-25 09:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
