@@ -263,9 +263,15 @@ export function nearestCity(lat: number, lng: number, maxKm = 80): TripCity | nu
   return best;
 }
 
+// 대소문자가 다른 키("osaka", "TOKYO")도 같은 도시로 — 예전엔 정확히 "Osaka"일 때만 한국어로 바뀌어
+// 서버가 다른 표기로 주면 "osaka 3번 다녀옴"처럼 영어가 그대로 보였음(화면 테스트 31차 의심점)
+const CITY_BY_LOWER: Record<string, TripCity> = Object.fromEntries(
+  (Object.keys(CITY_META) as TripCity[]).map((k) => [k.toLowerCase(), k])
+);
 export function getCityLabel(city?: string | null): string {
   if (!city) return "";
-  return CITY_META[city as TripCity]?.label.ko ?? city;
+  const key = CITY_META[city as TripCity] ? (city as TripCity) : CITY_BY_LOWER[city.trim().toLowerCase()];
+  return key ? CITY_META[key].label.ko : city;
 }
 
 // 지방(권역)별 묶음 — 여행 만들기 도시 선택 시안 C 등에서 "어느 쪽으로 가는지"부터 보이게.
