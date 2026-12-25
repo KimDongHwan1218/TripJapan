@@ -192,6 +192,18 @@ it("일괄 저장: 이미 있는 건 빼고 한 번에 보내고, 실패하면 �
   expect(fetchMock.mock.calls.length).toBe(n);
 });
 
+it("일괄 저장에 같은 장소가 두 번 와도 한 번만 넣고 한 번만 보낸다", async () => {
+  fetchMock.mockResolvedValueOnce(res(200, []));
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loadState).toBe("done"));
+  fetchMock.mockResolvedValueOnce(res(200));
+  await act(async () => {
+    await result.current.addFavorites([place(4), place(4), place(5)]);
+  });
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ placeIds: [4, 5] });
+  expect(ids(result.current.favorites).sort()).toEqual([4, 5]);
+});
+
 it("일괄 해제가 실패하면 뺀 것을 다시 넣는다", async () => {
   fetchMock.mockResolvedValueOnce(res(200, [place(1), place(2)]));
   const { result } = setup();

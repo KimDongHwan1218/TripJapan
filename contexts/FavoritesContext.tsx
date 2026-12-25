@@ -226,8 +226,14 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const addFavorites = useCallback(
     async (places: FavoritePlace[]) => {
+      // 같은 호출 안의 중복 id도 거름 — 예전엔 이미 있는 것만 걸러 [4,4]가 두 번 들어갔음(화면 테스트 78차 의심점)
       const known = new Set(favoritesRef.current.map((f) => f.id));
-      const added = places.filter((p) => !known.has(p.id));
+      const added: FavoritePlace[] = [];
+      for (const p of places) {
+        if (known.has(p.id)) continue;
+        known.add(p.id);
+        added.push(p);
+      }
       if (!added.length) return;
       addLocal(added);
       await syncBulk("bulk", added.map((p) => p.id), () => removeLocal(added.map((p) => p.id)));
