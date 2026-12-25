@@ -5,7 +5,7 @@ import Text from "@/components/ui/Text";
 import { FadeUp, kit, Press, Section, Top, type } from "@/components/kit";
 import { SearchPill } from "@/components/mix";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
-import { artSize, corner, iconSize, rhythm, ui } from "@/styles/foundation";
+import { artSize, corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
@@ -34,6 +34,8 @@ function rows<T>(items: T[]): (T | null)[][] {
 // 와이어프레임 v1 규격: 도시 사진 200(CityPager), 종류 그림 48(artSize.grid), 저장한 곳 카드 120×90
 const FAV_W = 120;
 const FAV_PHOTO_H = 90;
+// 누르는 영역 44 이상: "N ›"은 글자 줄 19 + 위아래 4 = 약 27이라 사방 10씩 넓혀 약 47(kit Press hitSlop은 숫자 하나만 받음)
+const COUNT_HIT_SLOP = spacing.sm + spacing.xxs;
 
 type Props = {
   cities: PagerCity[];
@@ -95,8 +97,8 @@ export default function SearchHubScreenView(p: Props) {
             <Section
               title="저장한 곳"
               right={
-                <Press onPress={p.onFavorites} style={s.count} accessibilityLabel="저장한 곳 더 보기">
-                  <Text style={[type.t7, s.num]}>{p.favorites.length}</Text>
+                <Press onPress={p.onFavorites} style={s.count} hitSlop={COUNT_HIT_SLOP} accessibilityLabel="저장한 곳 더 보기">
+                  <Text style={[type.t7, tabular]}>{p.favorites.length}</Text>
                   <Ionicons name="chevron-forward" size={iconSize.s} color={kit.text3} />
                 </Press>
               }
@@ -138,7 +140,6 @@ const s = StyleSheet.create({
   // 고정되는 줄이라 흰 바탕을 깔아 아래로 지나가는 사진·칸이 비치지 않게. 위 여백은 예전 scroll paddingTop(sm)을 옮긴 것
   searchRow: { backgroundColor: ui.page, paddingHorizontal: kit.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md },
   gutter: { paddingHorizontal: kit.gutter },
-  num: { fontVariant: ["tabular-nums"] },
   tiles: { gap: spacing.md },
   tileRow: { flexDirection: "row", gap: spacing.sm },
   tileCell: { flex: 1, alignItems: "center" },
