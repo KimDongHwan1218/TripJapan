@@ -7,7 +7,7 @@ import Text from "@/components/ui/Text";
 import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
 import { Asset, Button, Chip, ListRow, Press, SubTop, type } from "@/components/kit";
-import { mix, t } from "@/components/mix";
+import { mix } from "@/components/mix";
 import { SnapSheet } from "@/components/mix/SnapSheet";
 import { CountPin, SettledMarker, pinSize } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
@@ -15,7 +15,10 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { koreanOnly } from "@/utils/korean";
 import { CITY_META, type TripCity } from "@/constants/cities";
 import { distanceKm } from "@/domain/geo";
-import { corner, float, iconSize, tabular, ui } from "@/styles/foundation";
+import { chipSize, corner, float, iconSize, medium, rhythm, tabular, text, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
+import { spacing } from "@/styles/spacing";
+import { formatCount } from "@/utils/format";
 import { tones } from "@/styles/tones";
 import type { Facility, FacilityKind } from "./hooks/useFacilities";
 
@@ -146,7 +149,7 @@ export default function FacilityScreenView({
                   <CountPin count={c.items.length} color={color} />
                 ) : (
                   <View style={[s.pin, { backgroundColor: color }]}>
-                    <Ionicons name={icon} size={iconSize.s} color="#FFFFFF" />
+                    <Ionicons name={icon} size={iconSize.s} color={colors.surface} />
                   </View>
                 )}
               </SettledMarker>
@@ -159,8 +162,10 @@ export default function FacilityScreenView({
         {kinds.map((k) => {
           const on = k.key === kind?.key;
           return (
-            <Press key={k.key} onPress={() => onSelectKind(k.key)} style={[s.kind, on && s.kindOn]}>
-              <Text style={[t.name, on && { color: "#FFFFFF" }]}>{k.label}</Text>
+            // 지도 위 종류 칩 — 40·16·글자 16(손 숫자)이라 지도를 가리고 버튼처럼 보였음. 목록 칩과 같은 32·12·t7(korean-app-feel '칩 필터'),
+            // 누르는 범위는 hitSlop으로 40 유지
+            <Press key={k.key} onPress={() => onSelectKind(k.key)} style={[s.kind, on && s.kindOn]} hitSlop={4} selected={on}>
+              <Text style={[type.t7, on ? s.kindTextOn : s.kindText]}>{k.label}</Text>
             </Press>
           );
         })}
@@ -171,7 +176,7 @@ export default function FacilityScreenView({
           h={h}
           header={
             <View style={s.head}>
-              {selected ? <Text style={type.t8}>여기 {list.length}곳</Text> : <View />}
+              {selected ? <Text style={[type.t8, tabular]}>여기 {formatCount(list.length)}곳</Text> : <View />}
               {loading ? <Spinner size="small" color={ui.sub} /> : null}
             </View>
           }
@@ -185,7 +190,7 @@ export default function FacilityScreenView({
               <View style={s.nearestRow}>
                 <Press onPress={() => onPressItem(nearest.id)} outerStyle={s.grow}>
                   <Text style={type.t3} numberOfLines={2}>{nearest.name_ko || nearest.name}</Text>
-                  <Text style={[type.t7, tabular, s.gap4]} numberOfLines={1}>
+                  <Text style={[type.t7, tabular]} numberOfLines={1}>
                     {[`도보 ${walkMin(nearest.distance_m)}분`, distance(nearest.distance_m)].join(" · ")}
                   </Text>
                 </Press>
@@ -199,11 +204,15 @@ export default function FacilityScreenView({
               ) : null}
             </View>
           ) : null}
+          {/* 가장 가까운 곳과 나머지 줄 사이는 끝까지 그은 구분선 하나 — 예전엔 아래 여백 12만 있어 강조 덩어리와 목록이 붙어 보였음 */}
+          {nearest ? <View style={s.nearestLine} /> : null}
           {nearest ? null : cityChips}
           <FlatList
             style={{ flex: 1 }}
             data={list}
             keyExtractor={(f) => String(f.id)}
+            // 줄 사이 얇은 선(아이콘 오른쪽부터) — 흰 바탕에 64 줄이 여백만으로 이어져 어디서 끊기는지 흐렸음(배민·여기어때 목록식)
+            ItemSeparatorComponent={Separator}
             renderItem={({ item }) => (
               <ListRow
                 left={<Asset icon={icon} color={tone.fg} />}
@@ -252,20 +261,28 @@ export default function FacilityScreenView({
   );
 }
 
+// 줄 구분선: 왼쪽은 아이콘 칸(Asset 40) + 간격 14 뒤 글자 시작에 맞춤(ListRow와 같은 값)
+const Separator = () => <View style={s.sep} />;
+
 const s = StyleSheet.create({
-  top: { position: "absolute", top: 12, left: mix.gutter, right: mix.gutter, flexDirection: "row", alignItems: "center", gap: 8 },
+  top: { position: "absolute", top: spacing.md, left: mix.gutter, right: mix.gutter, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   round: { width: 40, height: 40, borderRadius: corner.full, backgroundColor: mix.bg, alignItems: "center", justifyContent: "center", ...float },
-  kind: { height: 40, paddingHorizontal: 16, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
+  kind: { ...chipSize.m, borderRadius: corner.full, backgroundColor: mix.bg, justifyContent: "center", ...float },
   kindOn: { backgroundColor: ui.ink },
-  pin: { width: pinSize(26), height: pinSize(26), borderRadius: corner.full, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  kindText: { ...medium, color: ui.ink },
+  kindTextOn: { fontWeight: text.t1.fontWeight, color: colors.textInverse },
+  pin: { width: pinSize(26), height: pinSize(26), borderRadius: corner.full, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   right: { flexDirection: "row", alignItems: "center" },
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
-  cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
-  nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 4 },
-  nearestRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: spacing.sm },
+  cities: { gap: spacing.sm, paddingHorizontal: mix.gutter, alignItems: "center" },
+  // 라벨·이름·거리 사이 4 하나로(예전 거리 줄은 gap 4 + marginTop 4 = 8이라 이름과 떨어져 보였음)
+  nearest: { paddingHorizontal: mix.gutter, paddingBottom: spacing.lg, gap: spacing.xs },
+  nearestRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  nearestLine: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginLeft: mix.gutter + 40 + 14, marginRight: mix.gutter },
   grow: { flex: 1, minWidth: 0 },
-  gap4: { marginTop: 4 },
-  footer: { marginTop: 32 },
-  footerLabel: { paddingHorizontal: mix.gutter, marginBottom: 8 },
+  // 다른 도시 묶음 위 32 → 구역 간격 block(24, rhythm 토큰 — 12-24 정보 밀도로 줄인 값)
+  footer: { marginTop: rhythm.block },
+  footerLabel: { paddingHorizontal: mix.gutter, marginBottom: rhythm.inner },
 });
