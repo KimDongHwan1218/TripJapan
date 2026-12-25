@@ -1194,3 +1194,11 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 
 명백한 버그 메모(고치지 않음): 없음. (`usePlaces.ts:93` `fetchPlacesPage`가 `res.ok`를 안 봄 — 서버 오류 본문이 배열이 아니라 빈 목록으로 보일 뿐이라 해는 작고, 이제 홈 줄에서만 씀.)
 문제없던 것: 지도 핀은 전부 `SettledMarker`(바뀔 때만 잠깐 `tracksViewChanges`)라 핀 다시 찍기 없음. 지도를 끌어도 장소 목록은 '이 지역 다시 찾기'를 눌러야만 받음(요청 폭주 없음), 코인락커는 0.3초 디바운스 + 떠나면 타이머 취소. 늦은 응답은 모두 `alive`·요청 번호로 버림(언마운트 뒤 setState 없음). 인증이 필요한 요청(하트·일괄 저장·리뷰 삭제·신고)은 authFetch/sessionFetch. keyExtractor는 다섯 목록 모두 id. 편의점은 정적 데이터라 요청 없음.
+
+## 테스트 브랜치 한꺼번에 합치기 점검(2026-12-25 15:34 KST 회차)
+
+- 대상: master f0836d7 위에 `autopilot/tests-screens-15`~`42`(28개, 2~14는 이미 master) 번호 순 merge.
+- 충돌 7건, 전부 문서: `docs/HISTORY.md`(16·17·18·21·22), `docs/research/code-review.md` 끝 절(41·42) — 둘 다 살리면 됨. 테스트·앱 코드 충돌 없음.
+- 합친 사본: `npx tsc --noEmit` 통과, `npm run test:ci` 167 스위트 2011개 통과(3회·`--runInBand`·TZ=UTC도 통과). 브랜치마다 단독으로도 통과.
+- "모아 돌리면 1개 실패"의 원인: `tests-screens-16`은 테스트만이 아니라 `screens/schedules/hooks/useScheduleCategories.ts` 수정(다시 시도 3번을 장소 묶음마다)을 담고 있어서, 테스트 파일만 복사하면 `useScheduleCategories.test.tsx` 하나가 실패. git merge로 합치면 수정이 같이 들어와 통과. → 16 결재 때 앱 코드 변경이 있다는 점 확인. 16을 반려해도 다른 브랜치는 안 깨짐.
+- 참고: TZ=America/Los_Angeles에선 날짜 표시 테스트 11개 실패(Notice 2개는 master에서도). `test:ci`가 TZ=Asia/Seoul 고정이라 CI 영향 없음.
