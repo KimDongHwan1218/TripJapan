@@ -7,6 +7,15 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 여행 맥락 사슬 합치는 순서 (2026-12-25 12:34 KST 오토파일럿)
+
+쌓인 순서대로만 합친다(앞 것이 반려면 뒤도 못 합침):
+- 서버: #521 ranking-trip-context → #526 ranking-trip-days → #528 ranking-trip-route. #527 rank-compare-context는 #521 위 + #441 rank-compare cherry-pick(489890f) — #441도 승인돼야 함. #523 rating-null은 main 기준 독립.
+- 앱: #522 map-auth-header → #525 map-cache-clear. 서버 #528이 배포돼야 순서가 실제로 바뀜(#522만으론 관심사 개인 항이 켜짐).
+- 사슬 브랜치는 main보다 뒤라 `main..브랜치` 2점 diff엔 남의 삭제가 섞여 보임 — 리뷰는 3점 diff(`main...브랜치`)로, 합칠 땐 main을 합친 뒤 테스트.
+- 독립 리뷰(서브에이전트) 5건은 같은 브랜치에 고침: 캐시 비운 뒤 옛 값 재저장 경쟁·한 요청 두 번 읽기·연결 끊김 때 안 비움(서버 9fe8d33), 여행 만들기·복사·일정 수정 뒤 앱 캐시 안 비움·목록 기기 저장본 키에 사용자 없음(앱 91df630).
+- 결정 대기: 고르기 #529(일정에 넣은 곳 감점/하트 포함/표시만), #530(숙소 칸 A/B).
+
 ## 결재 대기 브랜치 합치기 점검 (2026-12-25 11:34 KST 오토파일럿, git merge-tree)
 
 결재 대기 113건(브랜치 있는 것) 중 앱 41·서버 43은 지금 master/main에 그대로 합쳐짐. 나머지 29건:
