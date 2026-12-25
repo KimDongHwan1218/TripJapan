@@ -50,6 +50,7 @@ test("비로그인이면 스위치가 모두 꺼진 채 막히고 로그인 안�
 test("로그인 + 기본값: 푸시·여행·커뮤니티 켜짐, 이벤트 꺼짐, 경고 없음", async () => {
   render(<NotificationSettingsScreen />);
   await waitFor(() => expect(perm).toHaveBeenCalled());
+  await screen.findAllByRole("switch");
   expect(switches().map((s) => s.props.value)).toEqual([true, true, false, true]);
   expect(screen.queryByText("휴대폰 설정에서 알림이 꺼져 있어요")).toBeNull();
 });
@@ -57,6 +58,7 @@ test("로그인 + 기본값: 푸시·여행·커뮤니티 켜짐, 이벤트 꺼�
 test("푸시를 끄면 서버 토큰 지우기 + 종류 스위치가 꺼진 채 막히고 저장됨", async () => {
   render(<NotificationSettingsScreen />);
   await waitFor(() => expect(perm).toHaveBeenCalled());
+  await screen.findAllByRole("switch");
   fireEvent(switches()[0], "valueChange", false);
   expect(await screen.findByText("앱 푸시 알림이 꺼져 있어서 아무 알림도 오지 않아요.")).toBeTruthy();
   expect(unregisterPushToken).toHaveBeenCalledWith("tok", mockAuth.refreshAccessToken);
@@ -100,5 +102,26 @@ test("저장값이 깨져 있어도 기본값으로 그림", async () => {
   await AsyncStorage.setItem("notification_settings", "{깨짐");
   render(<NotificationSettingsScreen />);
   await waitFor(() => expect(AsyncStorage.getItem).toHaveBeenCalled());
+  await screen.findAllByRole("switch");
   expect(switches().map((s) => s.props.value)).toEqual([true, true, false, true]);
+});
+
+// 디자인 다듬기(2026-12-25): 저장값을 읽기 전 기본값(켜짐)으로 그렸다가 뒤집히던 깜빡임, 막힌 줄 이름 색, 스위치 접근성 이름
+test("저장값이 꺼짐이면 처음 그릴 때부터 꺼짐(켜짐으로 깜빡이지 않음)", async () => {
+  await AsyncStorage.setItem("notification_settings", JSON.stringify({ push: false }));
+  render(<NotificationSettingsScreen />);
+  const first = await screen.findAllByRole("switch");
+  expect(first[0].props.value).toBe(false);
+});
+
+test("스위치마다 줄 이름이 접근성 이름, 막힌 줄은 이름이 회색", async () => {
+  await AsyncStorage.setItem("notification_settings", JSON.stringify({ push: false }));
+  render(<NotificationSettingsScreen />);
+  await screen.findAllByRole("switch");
+  expect(screen.getByLabelText("앱 푸시 알림")).toBeTruthy();
+  expect(screen.getByLabelText("커뮤니티 알림").props.disabled).toBe(true);
+  const flat = (st: unknown) => Object.assign({}, ...[st].flat(Infinity).filter(Boolean));
+  const ink = flat(screen.getByText("앱 푸시 알림").props.style).color;
+  const off = flat(screen.getByText("커뮤니티 알림").props.style).color;
+  expect(off).not.toBe(ink);
 });
