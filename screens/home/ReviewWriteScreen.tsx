@@ -98,7 +98,7 @@ export default function ReviewWriteScreen() {
                 <View key={uri} style={s.photo}>
                   <Image source={{ uri }} style={s.photoImg} resizeMode="cover" />
                   <Press onPress={() => removeImage(uri)} style={s.photoRemove} accessibilityLabel="사진 빼기" scaleTo={0.85}>
-                    <Ionicons name="close" size={14} color="#FFFFFF" />
+                    <Ionicons name="close" size={14} color={colors.textInverse} />
                   </Press>
                 </View>
               ))}
@@ -144,5 +144,5 @@ const s = StyleSheet.create({
   photoAdd: { width: PHOTO, height: PHOTO, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center", gap: 2 },
   photo: { width: PHOTO, height: PHOTO, borderRadius: corner.control, overflow: "hidden" },
   photoImg: { width: "100%", height: "100%" },
-  photoRemove: { position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  photoRemove: { position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.onPhotoButton, alignItems: "center", justifyContent: "center" },
 });

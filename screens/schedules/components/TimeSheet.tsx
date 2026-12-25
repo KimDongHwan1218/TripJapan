@@ -46,7 +46,7 @@ export default function TimeSheet({ visible, title, value, onClose, onSave }: Pr
 }
 
 const s = StyleSheet.create({
-  back: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  back: { flex: 1, backgroundColor: colors.backdrop },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.xl, paddingHorizontal: spacing.gutter, gap: spacing.lg },
   wheel: { alignItems: "center" },
   btns: { flexDirection: "row", gap: spacing.sm },

@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 100,
     maxWidth: 300,
-    shadowColor: "#000",
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 6,

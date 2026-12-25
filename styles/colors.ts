@@ -55,6 +55,8 @@ export const colors = {
   scrimHero: "rgba(0,0,0,0.42)", // 홈 주인공 사진 받침 — 큰 D-day·두 줄 글이 올라가 도시 카드보다 진하게
   glass: "rgba(255,255,255,0.2)", // 사진 위 반투명 알약(홈 주인공의 다음 일정·할 일)
   onPhotoMuted: "rgba(255,255,255,0.5)", // 사진 위 꺼진 점(인디케이터) — 켜진 점은 textInverse
+  backdrop: "rgba(0,0,0,0.4)", // 모달·시트 뒤 어둡게(시간 고르기, 일정 메뉴·이름 바꾸기) — 3곳이 같은 값을 손으로 썼음
+  onPhotoButton: "rgba(0,0,0,0.55)", // 사진 위 작은 버튼 바탕(첨부 사진 지우기 X) — 3곳이 같은 값을 손으로 썼음
 
   // ── Interactive ────────────────────────────────────────
   strongbutton: "#E30003",    // 주요 CTA 버튼 (Figma: Brand Primary)

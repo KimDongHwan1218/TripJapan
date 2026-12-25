@@ -396,12 +396,12 @@ export default function TripEditSearchView(p: Props) {
 }
 
 const styles = StyleSheet.create({
-  menuBack: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  menuBack: { flex: 1, backgroundColor: colors.backdrop },
   menuSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.xl, paddingHorizontal: spacing.gutter },
   menuTitle: { fontSize: 18, lineHeight: 25, fontWeight: "700", color: colors.textPrimary, marginBottom: spacing.sm },
   menuRow: { flexDirection: "row", alignItems: "center", gap: 14, height: 56 },
   menuText: { fontSize: 16, lineHeight: 23, fontWeight: "500", color: colors.textPrimary },
-  renameBack: { flex: 1, justifyContent: "center", paddingHorizontal: spacing.gutter, backgroundColor: "rgba(0,0,0,0.4)" },
+  renameBack: { flex: 1, justifyContent: "center", paddingHorizontal: spacing.gutter, backgroundColor: colors.backdrop },
   renameBox: { padding: 20, gap: 12, borderRadius: radius.lg, backgroundColor: colors.surface },
   renameTitle: { fontSize: 16, lineHeight: 23, fontWeight: "700", color: colors.textPrimary },
   renameInput: { height: 48, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, fontSize: 14, color: colors.textPrimary },
