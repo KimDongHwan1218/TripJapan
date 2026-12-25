@@ -7,6 +7,16 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 76·77차·서버 62~65차에서 본 의심점 (2026-12-26 03:34 KST 오토파일럿, 고치지 않음)
+
+- 서버 `data/placeNameKoGarbage.json`(65차, **먼저 볼 것**): 문구 목록에 '스시'·'콜롬비아'가 있어 사전의 寿司·寿し·コロンビア 정상 번역도 `cleanNameKo`에서 null → 앱엔 일본어 원래 이름. 26회차에 '서로 다른 가게 8곳 넘게 붙은 한국어 이름'으로 넣은 것이라 빼면 엉뚱한 가게가 '스시'로 보일 수 있음 → 제안: 목록에서 빼되 사전 값이 정확히 일치하는 키(寿司 등)만 살리는 예외. 영향 작다.
+- 서버 사전 중복 키(65차): 'らんぷ亭\r'(램프테이)·'らんぷ亭'(람프테이) 값이 다름, 'サンスイ 渋谷店 Part 2' NBSP 중복. びっくりドンキー Common 1차↔6차 기록 어긋남. 영향 작다.
+- 서버 `utils/signPhotos.js` `isPhotoPath`(62차): 'hello' 같은 아무 글자도 경로로 봐서 서명 실패 시 칸이 null로 지워짐. 캐시 크기·TTL 환경값 0은 `||` 때문에 무시. 영향 작다.
+- 서버 `utils/hotPosts.js`(63차): days·limit에 0·0.5면 하한 1 대신 기본값, 음수 조회수 검사 없음. `nicknameError` 앞뒤 공백 안 자르고 그대로 저장 가능. 영향 작다.
+- 서버 `middlewares/errorHandler.js`(64차): 413 외 모든 4xx(404 포함)가 '요청 형식이 올바르지 않아요' — 없는 항목과 구별 안 됨. 띠배너 `pickStripBanner` sort에 true→1, image_url 공백 저장. 영향 작다.
+- 앱 `domain/scheduleStatus`(76차): 지난 일정 바로 뒤 시간 없는(00:00) 일정이 '다음 갈 곳'으로 강조. `getTripPhase` 끝 날<시작 날이면 totalDays -1. 환율 `parseAmountInput('.5')`→5. 영향 작다.
+- 앱 `constants/cities.ts`·`styles`(77차): JAPAN_REGION 밖에 삿포로·후쿠오카·오키나와 등 중심, Okinawa ja 라벨 那覇, tones yellow 명암 2.1:1(그래픽 3:1 미달), foundation text.t2=t3. 영향 작다.
+
 ## 테스트 66~73차·서버 52~59차에서 본 의심점 (2026-12-26 00:34 KST 오토파일럿, 고치지 않음)
 
 - 서버 `utils/rankPlaces.js` `smoothedRating`(52차, **가장 중요**): 별점이 null이면 `Number(null)=0`이라 평균 0점으로 계산 → 리뷰는 있는데 평점이 없는 장소(리뷰 전부 숨김·`getAvgRatingMap` 조회 실패 — 오류를 안 봄)가 리뷰 0개 가게보다 뒤로 밀림. 제안: null·undefined는 사전 별점(3.8)으로. 영향 중간(추천순).
