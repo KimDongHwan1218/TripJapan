@@ -4,6 +4,7 @@ import { ENV } from "@/config/env";
 import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/cities";
 import { withPlaceImage } from "@/utils/placeImage";
 import { fetchYoutuberPlaces, type Place } from "./usePlaces";
+import { ANON_VIEWER, usePlaceViewer, viewerHeaders, type PlaceViewer } from "./placeViewer";
 
 // 검색 지도(3차 시안): 지도 화면 영역 안의 장소. 서버 GET /places?minLat…(사진 있는 곳 먼저) + 유튜버 추천(앱이 Supabase로 직접).
 // 영역은 "이 지역 다시 찾기"를 눌렀을 때만 바뀜 — 지도를 끌 때마다 다시 부르면 핀이 계속 깜빡임
@@ -25,8 +26,9 @@ export const categoryStartRegion = (city?: string | null): Region =>
 const inBox = (b: Bounds) => (p: Place) =>
   p.latitude != null && p.longitude != null && p.latitude >= b.minLat && p.latitude <= b.maxLat && p.longitude >= b.minLng && p.longitude <= b.maxLng;
 
-const keyOf = (b: Bounds, category: string, query: string) =>
-  `${b.minLat.toFixed(4)},${b.maxLat.toFixed(4)},${b.minLng.toFixed(4)},${b.maxLng.toFixed(4)}|${category}|${query}`;
+// 사용자 id(비로그인 'anon')도 키에 — 로그인하면 서버가 관심사로 순서를 바꾸므로 사람마다 결과가 다름(placeViewer.ts)
+export const keyOf = (b: Bounds, category: string, query: string, userId = ANON_VIEWER.userId) =>
+  `${userId}|${b.minLat.toFixed(4)},${b.maxLat.toFixed(4)},${b.minLng.toFixed(4)},${b.maxLng.toFixed(4)}|${category}|${query}`;
 
 // 결과 캐시 — 홈이 다 뜬 뒤 미리 받아 두면 검색에서 '관광'을 눌렀을 때 바로 보임(2026-12-02 사용자 #17 반려:
 // "미리 받아야 관광 눌렀을 때 쓸데없이 로딩 안 하지"). 예전 홈 미리 받기는 목록용 /places를 받아서 지도 화면이 못 썼음.
@@ -35,8 +37,8 @@ const TTL_MS = 5 * 60 * 1000;
 const done = new Map<string, { at: number; places: Place[] }>();
 const running = new Map<string, Promise<Place[]>>();
 
-function load(b: Bounds, category: string, query: string): Promise<Place[]> {
-  const key = keyOf(b, category, query);
+function load(b: Bounds, category: string, query: string, viewer: PlaceViewer): Promise<Place[]> {
+  const key = keyOf(b, category, query, viewer.userId);
   const hit = done.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return Promise.resolve(hit.places);
   const r = running.get(key);
@@ -45,7 +47,7 @@ function load(b: Bounds, category: string, query: string): Promise<Place[]> {
   if (category) p.set("category", category);
   if (query) p.set("keyword", query);
   const job = Promise.all([
-    fetch(`${ENV.API_BASE_URL}/places?${p}`).then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status))))),
+    fetch(`${ENV.API_BASE_URL}/places?${p}`, { headers: viewerHeaders(viewer) }).then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status))))),
     fetchYoutuberPlaces(category, query).catch(() => [] as Place[]),
   ])
     .then(([api, yt]: [Place[], Place[]]) => {
@@ -60,11 +62,12 @@ function load(b: Bounds, category: string, query: string): Promise<Place[]> {
 }
 
 // 홈에서 부름: 그 도시 카테고리 지도 첫 화면을 하나씩 차례로 미리 받기(한꺼번에 보내 서버를 붙잡지 않게)
-export async function prefetchCategoryMaps(city: string | null | undefined, categories: string[]) {
+// viewer는 화면(usePlacesInBounds)과 같아야 미리 받은 게 같은 캐시 키로 쓰임
+export async function prefetchCategoryMaps(city: string | null | undefined, categories: string[], viewer: PlaceViewer = ANON_VIEWER) {
   const b = toBounds(categoryStartRegion(city));
   for (const c of categories) {
     try {
-      await load(b, c, "");
+      await load(b, c, "", viewer);
     } catch {
       /* 미리 받기 실패는 조용히 — 화면을 열면 다시 받음 */
     }
@@ -72,7 +75,8 @@ export async function prefetchCategoryMaps(city: string | null | undefined, cate
 }
 
 export function usePlacesInBounds(bounds: Bounds | null, category: string, query: string) {
-  const key = bounds ? keyOf(bounds, category, query) : "";
+  const viewer = usePlaceViewer();
+  const key = bounds ? keyOf(bounds, category, query, viewer.userId) : "";
   const cached = key ? done.get(key) : undefined;
   const [places, setPlaces] = useState<Place[]>(cached?.places ?? []);
   const [loading, setLoading] = useState(false);
@@ -101,7 +105,7 @@ export function usePlacesInBounds(bounds: Bounds | null, category: string, query
     }
     setLoading(!hit);
     setError(false);
-    load(bounds, category, query)
+    load(bounds, category, query, viewer)
       .then((p) => alive && setPlaces(p))
       // 받아 둔 게 없을 때 실패하면 남은 핀(이전 영역)도 지움 — '이 지역 다시 찾기'가 실패하면 옛 영역 핀이 "이 지역 N곳"으로
       // 남고 목록이 비지 않아 실패 안내·다시 시도가 안 보였음(53회차 버그 찾기)

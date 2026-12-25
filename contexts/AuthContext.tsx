@@ -277,3 +277,7 @@ export const useAuth = () => {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 };
+
+// 로그인 없이도 쓰는 곳(둘러보기 장소 목록 훅)용 — Provider 밖(테스트·미리보기)에서도 던지지 않고 null(비로그인)로 봄.
+// useAuth를 쓰면 그 훅을 쓰는 모든 테스트가 AuthContext 목을 새로 둬야 했음
+export const useOptionalAuth = (): AuthContextType | null => useContext(AuthContext) ?? null;

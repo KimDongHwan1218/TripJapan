@@ -7,6 +7,7 @@ import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
 import { usePlaces, type Place } from "@/screens/search/hooks/usePlaces";
 import { prefetchCategoryMaps } from "@/screens/search/hooks/usePlacesInBounds";
+import { usePlaceViewer } from "@/screens/search/hooks/placeViewer";
 import { useCommunity } from "@/contexts/CommunityContext";
 import { selectLatestPosts } from "@/screens/community/utils/postSelectors";
 import { tones, CATEGORY_TONE } from "@/styles/tones";
@@ -45,13 +46,15 @@ export function useTaviPick(region = "") {
   // 예전엔 홈이 열리자마자 목록용 /places 4개를 같이 보내 첫 화면을 늦추면서도, 지도 화면은 그걸 못 썼음.
   // 이제 홈 '전체'가 뜨고(= 서버도 깨어남) 화면 전환·애니메이션이 끝난 뒤, 하나씩 차례로
   const ready = !loading && places.length > 0;
+  // 지도 화면과 같은 사람(캐시 키)으로 받아야 미리 받은 게 쓰임
+  const viewer = usePlaceViewer();
   useEffect(() => {
     if (!ready) return;
     const task = InteractionManager.runAfterInteractions(() => {
-      prefetchCategoryMaps(region || null, PICK_CATEGORIES.filter((c) => c.apiKey).map((c) => c.apiKey));
+      prefetchCategoryMaps(region || null, PICK_CATEGORIES.filter((c) => c.apiKey).map((c) => c.apiKey), viewer);
     });
     return () => task.cancel();
-  }, [ready, region]);
+  }, [ready, region, viewer]);
 
   const openPlace = (place: Place) =>
     navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any);

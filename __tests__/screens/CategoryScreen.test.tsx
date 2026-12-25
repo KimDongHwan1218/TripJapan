@@ -5,7 +5,7 @@ import React, { createRef } from "react";
 import { render, screen, fireEvent, renderHook, waitFor, act } from "@testing-library/react-native";
 import type MapView from "react-native-maps";
 import CategoryScreenView from "@/screens/search/CategoryScreen.view";
-import { usePlacesInBounds, type Bounds } from "@/screens/search/hooks/usePlacesInBounds";
+import { usePlacesInBounds, keyOf, type Bounds } from "@/screens/search/hooks/usePlacesInBounds";
 import type { Place } from "@/screens/search/hooks/usePlaces";
 import { PLACE_SORTS, canSortByDistance, sortPlaces, type PlaceSort } from "@/domain/placeSort";
 
@@ -15,6 +15,9 @@ jest.mock("@/contexts/FavoritesContext", () => ({ useFavorites: () => ({ isFavor
 jest.mock("@/contexts/ToastContext", () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 // 유튜버 추천은 Supabase 직접 조회 — 이 테스트는 우리 서버 /places만 봄
 jest.mock("@/screens/search/hooks/usePlaces", () => ({ fetchYoutuberPlaces: () => Promise.resolve([]) }));
+// 로그인 상태 — 테스트마다 바꿈(null = 비로그인). 둘러보기 장소 요청에 토큰·사용자별 캐시 키(placeViewer.ts)
+let mockAuth: { user: { id: string } | null; accessToken: string | null } | null = null;
+jest.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => mockAuth }));
 
 const region = { latitude: 35.68, longitude: 139.76, latitudeDelta: 0.1, longitudeDelta: 0.1 };
 const viewBase = {
@@ -163,5 +166,49 @@ describe("usePlacesInBounds (fetch 목)", () => {
     await waitFor(() => expect(result.current.places).toHaveLength(1));
     expect(result.current.error).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  // ranking.md 사절 0번 작업 — 토큰이 없어 서버의 관심사 개인 항이 둘러보기 지도에선 늘 꺼져 있었음
+  const headersOf = (call: unknown[]) => ((call[1] ?? {}) as RequestInit).headers as Record<string, string> | undefined;
+  const okPlace = (b: Bounds) => [{ id: 1, name: "A", address: "", category: "attraction", thumbnail_url: "", latitude: b.minLat + 0.05, longitude: 139.05 }];
+
+  test("로그인했으면 /places에 Bearer 토큰을 붙임", async () => {
+    mockAuth = { user: { id: "u1" }, accessToken: "tok-1" };
+    const b = box(10);
+    fetchMock.mockImplementation(() => json(200, okPlace(b)));
+    const { result } = renderHook(() => usePlacesInBounds(b, "attraction", ""));
+    await waitFor(() => expect(result.current.places).toHaveLength(1));
+    expect(headersOf(fetchMock.mock.calls[0])?.Authorization).toBe("Bearer tok-1");
+    mockAuth = null;
+  });
+
+  test("비로그인이면 Authorization 없이 보냄", async () => {
+    mockAuth = null;
+    const b = box(11);
+    fetchMock.mockImplementation(() => json(200, okPlace(b)));
+    const { result } = renderHook(() => usePlacesInBounds(b, "attraction", ""));
+    await waitFor(() => expect(result.current.places).toHaveLength(1));
+    expect(headersOf(fetchMock.mock.calls[0])?.Authorization).toBeUndefined();
+  });
+
+  test("캐시 키가 사용자별 — 같은 영역이라도 다른 사람은 캐시를 안 쓰고 새로 받음", async () => {
+    const b = box(12);
+    expect(keyOf(b, "attraction", "", "u1")).not.toBe(keyOf(b, "attraction", "", "u2"));
+    expect(keyOf(b, "attraction", "")).toBe(keyOf(b, "attraction", "", "anon"));
+    fetchMock.mockImplementation(() => json(200, okPlace(b)));
+    mockAuth = { user: { id: "u1" }, accessToken: "tok-1" };
+    const first = renderHook(() => usePlacesInBounds(b, "attraction", ""));
+    await waitFor(() => expect(first.result.current.places).toHaveLength(1));
+    first.unmount();
+    mockAuth = { user: { id: "u2" }, accessToken: "tok-2" };
+    const second = renderHook(() => usePlacesInBounds(b, "attraction", ""));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(headersOf(fetchMock.mock.calls[1])?.Authorization).toBe("Bearer tok-2");
+    await waitFor(() => expect(second.result.current.places).toHaveLength(1));
+    // 같은 사람(u2)이 다시 열면 캐시를 씀 — 요청이 늘지 않음
+    second.unmount();
+    renderHook(() => usePlacesInBounds(b, "attraction", ""));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    mockAuth = null;
   });
 });
