@@ -32,6 +32,7 @@
 - **HISTORY.md 한 줄만 충돌 20건**(둘 다 남기면 끝): #410 review-cleanup-38, #411 post-detail-dense, #413 settings-dense, #414·#417·#421·#436·#442 tests-screens-16·17·18·21·22, #416 list-dense, #419 tool-dense, #420 talk-write-dense, #427 schedule-dense-2, #434 hot-board-dense, #440 dead-code-clean, #495 explore-cache.
 - **코드 충돌 3건**: #415 a11y-labels-2(code-review.md), 서버 #395 ranking-popularity(utils/rankPlaces.js — ranking-v1과 겹침), 서버 #344 release-rest(routes/users.js).
 - **공통 조상 없는 옛 브랜치 6건**(고르기 #448과 같은 묶음): #127~#135 ia-base, #159 tokens-4screens, #160 font-scale-off, #173 ds-text-one, #179 icon-outline, #181 empty-state-one.
+- **다시 점검(2026-12-25 13:34 KST, 결재 대기 136건)**: 앱 49·서버 46은 그대로 합쳐짐. 앱 충돌 22(위 20건 + #520 weather-search-dense HISTORY 한 줄 + 옛 브랜치), 서버 충돌 6 = #395 + **여행 맥락 사슬 #521·#526·#527·#528·#539 전부 routes/places.js**(사슬 기반이 옛 main — 그 뒤 정렬 인자 #380이 들어옴) → 충돌 푼 묶음 `autopilot/ranking-trip-main`(#540, 5ecfddc, 서버 테스트 241). #344 release-rest는 이제 브랜치 이름이 '(서버)+(앱)' 형식이라 자동 점검에서 빠짐. #349는 이미 master에 있음.
 - 앞으로 하위 작업 브랜치엔 HISTORY.md를 넣지 않고 관리자가 master에만 적는다(충돌 줄이기).
 
 ## 테스트 36차·서버 18차에서 본 의심점 (2026-12-25 11:34 KST 오토파일럿)
