@@ -7,6 +7,20 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 44·45차·서버 28·29차에서 본 의심점 (2026-12-25 17:34 KST 오토파일럿)
+
+테스트는 현재 동작을 기대값으로 둠(코드 안 고침). 고치면 해당 테스트 기대값도 같이.
+- [중간] 서버 `routes/admin.js:402` 리뷰 목록 — 신고 수 읽기 오류를 무시하고 reportCount 0으로 줌 → 신고된 리뷰가 신고 없는 것처럼 보임(28차 #564). 제안: 오류면 500 또는 reportCount null.
+- [중간] 서버 `server.js:86` — 포트가 이미 쓰이면 실제로 안 떴는데 '🚀 API 서버 실행'을 찍고 exit 0(Express 5 listen 콜백이 오류를 안 봄, 29차 #567에서 재현). 제안: 콜백에서 err면 exit 1.
+- [낮음] 서버 `routes/auth.js:226` 카카오 응답을 기다리는 사이 세션이 지워지면 500(사용자 행은 이미 생성). `travelAlerts.js:56` 망가진 item이면 지난 캐시가 있어도 500, `:38` MOFA_SERVICE_KEY를 encodeURIComponent 없이 붙임. `server.js:38` 필수 환경변수 문구는 사실상 JWT_SECRET에만 나옴(29차).
+- [중간] 서버 `routes/auth.js:453` 테스트 로그인 — 계정 조회 오류를 '계정 없음'으로 보고 새로 만들려 함(unique면 500, 아니면 중복 계정). 제안: 조회 오류는 바로 500.
+- [낮음] 서버 `routes/admin.js:446` 리뷰 삭제 — place_id 조회 오류 무시 → 리뷰 수를 다시 세지 않아 어긋날 수 있음. `admin.js:128` 이벤트 글 수 세기 오류도 post_count 0으로 무시.
+- [낮음] 앱 `screens/auth/hooks/useOAuthPolling.ts:94` — onError가 시작 실패에서만 불리고 consume 실패(117)·만료(131)에선 알림만 → 부르는 쪽이 실패를 모름(44차 #563).
+- [중간] 앱 `utils/koreanize.ts:85` — 번역이 실패·지연되면 장소 이름이 일본어 원문 그대로(`korean(p.name) ?? p.name`), 주소는 빈 값 → 일본어 금지 규칙(DESIGN.md)과 어긋남(45차 #566).
+- [낮음] 앱 `screens/community/BoardScreen.container.tsx:40` onRefresh에 finally 없음 → refreshPosts가 던지면 스피너가 안 꺼짐. `useMyPosts.ts:52` 다시 받기 실패 시 보던 목록이 오류 화면으로 바뀜, 비로그인엔 로그인 안내 대신 '아직 쓴 글이 없어요'(45차).
+- [낮음] 앱 `domain/scheduleStatus.ts:41` — 시간 미정(00:00) 일정이 앞에 있으면 '지금'이 되고 14시 일정은 later(45차).
+- [낮음] 앱 `utils/weatherApi.ts:29` — 400 같은 4xx도 Open-Meteo로 대신 받음. `screens/search/utils/placeActions.ts` hasCoords가 0,0도 좌표로 봄(데이터에 0,0이면 엉뚱한 길찾기).
+
 ## 테스트 43차·서버 27차에서 본 의심점 (2026-12-25 16:34 KST 오토파일럿)
 
 테스트는 현재 동작을 기대값으로 둠(코드 안 고침). 고치면 해당 테스트 기대값도 같이.
