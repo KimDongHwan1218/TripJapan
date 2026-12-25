@@ -58,6 +58,7 @@ export default function TextTranslationView(p: Props) {
               onPress={p.onSwap}
               scaleTo={0.92}
               style={s.swap}
+              hitSlop={spacing.xs}
               accessibilityLabel={`${NAME[target]}에서 ${NAME[p.sourceLang]}로 번역 방향 바꾸기`}
             >
               <Ionicons name="swap-horizontal" size={iconSize.m} color={kit.text1} />
@@ -88,7 +89,7 @@ export default function TextTranslationView(p: Props) {
               ) : (
                 <>
                   <Text style={[type.t4, s.flex]} selectable>{p.result}</Text>
-                  <Press onPress={p.onCopy} scaleTo={0.92} style={s.copy} hitSlop={8} accessibilityLabel="결과 복사">
+                  <Press onPress={p.onCopy} scaleTo={0.92} style={s.copy} hitSlop={spacing.md} accessibilityLabel="결과 복사">
                     <Ionicons name="copy-outline" size={iconSize.m} color={kit.text2} />
                   </Press>
                 </>
@@ -97,7 +98,7 @@ export default function TextTranslationView(p: Props) {
           ) : null}
 
           <View style={s.actions}>
-            <Press onPress={p.onPhoto} scaleTo={0.95} style={s.photo} hitSlop={8} accessibilityLabel="사진으로 번역">
+            <Press onPress={p.onPhoto} scaleTo={0.95} style={s.photo} hitSlop={spacing.sm} accessibilityLabel="사진으로 번역">
               <Ionicons name="camera-outline" size={iconSize.m} color={kit.text1} />
               <Text style={[type.t6, s.photoText]}>사진</Text>
             </Press>
@@ -161,7 +162,10 @@ const s = StyleSheet.create({
     borderBottomColor: ui.lineStrong,
   },
   langText: { flex: 1, textAlign: "center" },
+  // 누르는 영역 44 이상: 바꾸기 원 36 + hitSlop 4(사방) = 44, 복사 아이콘 20(+위 4) + hitSlop 12 = 44 이상, 사진 줄 약 28 + hitSlop 8 = 44
+  // 36 = 언어 이름 줄(t5) 높이에 맞춘 작은 원 — 키우면 줄이 두꺼워져 hitSlop으로만 넓힘
   swap: { width: 36, height: 36, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
+  // minHeight 80 = 입력칸 두 줄 남짓(t4 행간 25×2 + 위아래 여백) 배치 값
   input: { ...type.t4, color: kit.text1, minHeight: 80, padding: spacing.lg },
   result: {
     flexDirection: "row",
