@@ -21,7 +21,9 @@ export function useEventBoards() {
   useEffect(() => {
     let alive = true;
     fetch(`${ENV.API_BASE_URL}/community/events`)
-      .then((r) => (r.ok ? r.json() : []))
+      // 실패 응답(500 등)을 빈 배열로 바꾸면 배열 검사를 통과해 받아 둔 열린 이벤트까지 지워졌음(화면 테스트 58차 의심점)
+      // → 실패면 null로 넘겨 캐시·화면을 그대로 둠
+      .then((r) => (r.ok ? r.json() : null))
       .then((list: EventBoard[]) => {
         if (!alive || !Array.isArray(list)) return;
         cache = list;
