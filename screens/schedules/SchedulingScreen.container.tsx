@@ -81,6 +81,8 @@ export default function SchedulingScreenContainer() {
     if (recentId == null || !accessToken) {
       setVisitedPlaces([]);
       setVisitedPlacesError(false);
+      // 받는 중에 토큰이 없어지면 옛 요청의 finally는 번호가 달라 건너뜀 → 여기서 안 끄면 스피너가 계속 돌았음(테스트 40차)
+      setVisitedPlacesLoading(false);
       return;
     }
     setVisitedPlacesLoading(true);
