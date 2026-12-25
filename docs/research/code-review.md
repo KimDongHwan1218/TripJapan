@@ -7,6 +7,52 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 토스트·띠배너·공지·여행 경보·애니 성지 서버 최적화 제안 (2026-12-25 16:34 KST 오토파일럿 하위 작업)
+
+범위: 앱 `contexts/ToastContext.tsx`(리뷰 문서에 두 번뿐)와 그것을 부르는 `AddTripModal`, `components/StripBanner`·`services/stripBanners.ts`, 공지(`screens/settings/Notice*`), 여행 경보 화면, 서버 `routes/travelAlerts.js`·`routes/animePilgrimage.js`(각 한 번뿐). 기준: 앱 origin/master 25cd744, 서버 origin/main 2a7c0d7. 코드만 읽었고 실기기·tsc는 돌리지 않았다.
+뺀 것(이미 있음): ToastContext 안 쓰는 import `Platform`(12-03 tsc 목록에 있고 아직 그대로), 띠배너 서버 `target.tab` 이름 검사(12-24 들어갈 길 없는 화면 절), 애니 상세 places 인덱스·숫자 아닌 id 500(12-02 서버 절, 지금은 errorHandler가 22P02를 400으로), 여행 경보 serviceKey 인코딩(12-02), 공지 목록 언마운트 뒤 토스트(06:34 오늘·내 정보 9 → autopilot/settings-unmount).
+결재 대기 브랜치 확인: 앱 `origin/autopilot/*` 325개와 서버 브랜치에서 아래 파일을 고친 것을 `git diff origin/master...브랜치`로 봤다 — alert-shape·tool-dense-2(여행 경보 화면, 응답 모양 검사·간격), hardcoded-colors(토스트 그림자 색), settings-dense·settings-unmount(공지 목록 간격·언마운트), 서버 push-input-check(imageSources attach 글자 처리). **아래 10건은 그 어느 브랜치도 고치지 않았다.**
+
+1. **[중간] 여행 만들기 창 안에서 띄운 토스트가 창에 가려 안 보임** — `screens/schedules/components/AddTripModal.tsx:110,152`, `contexts/ToastContext.tsx:62-75`.
+   문제: 토스트는 앱 맨 아래 `ToastProvider` 안의 `Animated.View`로 그려지는데, AddTripModal은 react-native `Modal`(`transparent={false}`, 197줄, 화면 전체)이다. Android의 RN Modal은 별도 창(Dialog)이라 루트 뷰 위에 덮인다 → 만드는 중 '취소'를 누를 때의 "여행을 만드는 중이에요"(110줄)와 **여행 생성 실패 메시지**(152줄)가 창 뒤에 떠서 보이지 않는다. 사용자는 버튼 로딩이 끝나고 아무 말 없는 화면만 본다. (코드 구조로 확인, 실기기 재현은 안 함)
+   고치는 법: 창 안에서는 토스트 대신 창 안 오류 줄(DateStep 아래 빨강 한 줄)로 보여 주거나, ToastProvider가 그리는 토스트 뷰를 Modal 안에도 하나 두는 `ToastHost` 부품을 만들어 Modal 자식으로 넣는다. 같은 문제가 다른 Modal에도 있는지 `<Modal` + `showToast` 조합을 함께 본다(지금은 이 파일 하나).
+
+2. **[중간] 토스트를 화면 읽기(TalkBack·VoiceOver)가 읽지 않음** — `contexts/ToastContext.tsx:35-52, 65-74`.
+   문제: 토스트 뷰에 `accessibilityLiveRegion`도 없고 `showToast`가 `AccessibilityInfo.announceForAccessibility`도 부르지 않는다(`contexts/`·`components/` 전체에 둘 다 0건). useToast를 쓰는 화면 16곳의 저장·실패 알림이 시각 장애 사용자에게는 전혀 전달되지 않는다.
+   고치는 법: Animated.View에 `accessibilityLiveRegion="polite"`(Android), `showToast` 안에서 `AccessibilityInfo.announceForAccessibility(msg)`(iOS·Android 공통) 한 줄. 화면 모양은 그대로.
+
+3. **[중간, 의심] 여행 경보를 첫 300줄만 받아서 일본 줄이 뒤에 있으면 '경보 없음'으로 보일 수 있음** — `../TripJapan_Server/routes/travelAlerts.js:38,58`.
+   문제: 나라 필터가 안 되는 API라 전체를 받아 JP만 거르는데 `numOfRows=300&pageNo=1` 한 쪽만 읽고 응답의 `totalCount`를 보지 않는다. 나라마다 '일부 지역' 줄이 따로 있어 전체가 300을 넘으면 일본 줄이 2쪽에 있을 수 있고, 그때는 오류 없이 `[]` → 화면은 "지금 일본엔 여행 경보가 없어요"(안전 정보를 잘못 안심시킴). 실제 totalCount는 키가 없어 확인 못 함 → 의심.
+   고치는 법: `json.response.body.totalCount`가 받은 줄 수보다 크면 다음 쪽을 이어 받거나, 최소한 `console.warn`으로 남긴다. 운영 키로 한 번 totalCount를 찍어 보면 바로 판정된다.
+
+4. **[낮음] 여행 경보 캐시가 비었을 때 동시에 온 요청이 각각 외교부 API를 부름** — `../TripJapan_Server/routes/travelAlerts.js:25-56`.
+   문제: 30분 캐시는 있지만 진행 중인 요청을 나눠 쓰지 않는다. 콜드스타트 직후나 캐시 만료 순간에 홈 퀵액션·상세가 몇 개 겹치면 같은 8초짜리 호출이 여러 번 나가 트래픽 제한을 빨리 쓴다. 같은 서버의 `animePilgrimage.js:11,16`은 이미 `inflight ??=` 패턴을 쓴다.
+   고치는 법: `let inflight = null; inflight ??= loadAlerts().finally(() => (inflight = null));` 로 같은 패턴 적용(응답·캐시 규칙은 그대로).
+
+5. **[낮음] 경보 id가 순번이라 다시 불러온 뒤 엉뚱한 경보가 펼쳐질 수 있음** — `../TripJapan_Server/routes/travelAlerts.js:64`, `screens/home/TravelAlertDetailScreen.tsx:31,55`.
+   문제: 서버 id가 `JP-${idx}`(필터 후 순번)이고, 화면은 펼친 항목 `open`을 id로 기억하며 다시 불러올 때(`load`) 경보가 1건일 때만 `setOpen`을 바꾼다. 다시 시도 후 순서가 바뀌거나 건수가 2건 이상이면 이전 `open`이 다른 경보를 가리킨다. 또 2건→0건이 돼도 `open`이 남는다(보이진 않음).
+   고치는 법: 서버 id를 `alarm_lvl`·`region_ty`·`written_dt`로 만들기(순번 대신), 화면 `load` 시작 때 `setOpen(null)` 후 1건이면 펼치기.
+
+6. **[낮음] 애니 성지 상세 API가 질의 3개를 차례로 기다리고 캐시가 없음** — `../TripJapan_Server/routes/animePilgrimage.js:62-90`.
+   문제: 작품(`anime_titles`)·성지(`anime_pilgrimage_spots`)·즐겨찾기용 장소(`places`) 세 질의가 서로 결과를 쓰지 않는데 `await`로 줄 세워져 Render↔Supabase 왕복이 세 번 그대로 쌓인다. 목록(`/titles`)은 10분 캐시가 있는데 상세는 매번 읽는다(성지 데이터는 CSV로 가끔만 바뀜). 앱은 메모리 캐시(`useAnimeSpots`)가 있지만 앱을 다시 켜면 다시 부른다.
+   고치는 법: 세 질의를 `Promise.all`로 동시에(작품이 없으면 그때 404), 결과를 작품 id별 `Map` 10분 캐시(작품 29개라 크기 문제 없음). 응답 모양 그대로.
+
+7. **[낮음] 띠배너 바깥 주소 열기가 실패해도 아무 반응 없음** — `components/StripBanner/index.tsx:176`.
+   문제: `Linking.openURL(t.url).catch(() => {})` — 열 앱이 없거나 주소가 거절되면 누른 사람에겐 아무 일도 안 일어난다. 앱에는 이 경우 알림을 띄우는 공통 `utils/openLink.ts`가 이미 있다(25회차 리뷰에서 만든 것).
+   고치는 법: `openLink(t.url)`로 바꾸기(한 줄).
+
+8. **[낮음] 띠배너 종류·광고 분류 목록이 앱 안에서 두 벌** — `services/stripBanners.ts:10-11`, `constants/stripBanners.ts:28,38`.
+   문제: `KINDS`·`AD_CATEGORIES` Set을 서비스에 손으로 적고, 같은 값이 `constants/stripBanners.ts`의 타입 유니언(`adCategory?: "restaurant" | ...`)과 `FOOD_AD`에 따로 있다. 하나를 늘리면 다른 쪽이 조용히 걸러 버린다(서버 `utils/stripBanners.js:6-7`와 앱은 저장소가 달라 어쩔 수 없지만 앱 안 중복은 줄일 수 있음).
+   고치는 법: `constants/stripBanners.ts`에 `export const STRIP_KINDS = [...] as const`·`STRIP_AD_CATEGORIES`를 두고 타입은 `(typeof X)[number]`로 만들고 서비스는 그것을 import.
+
+9. **[낮음] 공지 목록 구분선이 렌더마다 새 부품** — `screens/settings/NoticeScreen.tsx:123`.
+   문제: `ItemSeparatorComponent={() => <View .../>}` 화살표 함수를 매 렌더 새로 만들어 React가 다른 부품으로 보고 구분선을 전부 다시 붙인다(당겨서 새로고침으로 `refreshing`이 바뀔 때마다). 공지가 적어 체감은 거의 없음.
+   고치는 법: 파일 맨 아래 `function Divider() { return <View style={styles.divider} />; }`로 빼서 `ItemSeparatorComponent={Divider}`. (autopilot/settings-dense가 같은 파일 style 줄을 고치므로 합칠 때 줄만 다름)
+
+10. **[낮음] 공지 상세가 날짜 함수를 다른 화면 파일에서 가져옴** — `screens/settings/NoticeDetailScreen.tsx:12`, `screens/settings/NoticeScreen.tsx:29-35`.
+    문제: 순수 함수 `noticeDateParts`를 `NoticeScreen.tsx`(화면)에 두고 상세 화면·테스트(`__tests__/screens/NoticeScreen.test.tsx:6`)가 화면 파일을 import한다. 도메인 로직은 `domain/`·공통 유틸에 둔다는 규칙(CLAUDE.md)과 어긋나고, 화면 파일끼리 묶여 한쪽을 옮기면 다른 쪽이 깨진다.
+    고치는 법: 새 `domain/noticeDate.ts`(또는 공통 utils)로 옮기고 두 화면·테스트의 import만 바꾸기. 동작 그대로.
+
 ## 테스트 37차·서버 19차에서 본 의심점 (2026-12-25 12:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
