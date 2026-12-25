@@ -72,7 +72,9 @@
 - **서버 테스트만(가)**: #663 `server-tests-60` · #667 `-61` · #670 `-62` · #671 `-63` · #674 `-64` · #676 `-65`(65차는 장소 이름 사전 개수를 지금 main에 고정 — 장소 이름 차수를 합치면 개수 줄 같이 고칠 것)
 - **장소 이름 데이터만(다, DB 미반영)**: #666 `place-names-49`(48 위) · #673 `-50`(49 위). 다음은 같은 목록 9,568번째부터.
 - **고침(라·마)**: #665 `design-trim-post-search`(니루톡 글 검색 안내·스켈레톤) · #668 서버 `profile-photo-owner`(프로필 사진에 남의 비공개 경로 막기 — 묶음 21 의심점).
-- 권장: 테스트·장소 이름은 묶음째, 고침 2건은 하나씩.
+- **03:34 회차 뒤 추가 — 테스트(가)**: #678 서버 `server-tests-66`(community.js 경계 48) · #679 앱 `tests-screens-78`(공통 컴포넌트·컨텍스트 60 — HotpepperCredit 테스트가 #685와 같은 컴포넌트라 #685를 먼저 합치면 78차 기대값을 맞출 것)
+- **디자인 깎기(마, 각 1커밋 master 위, 에뮬레이터 사진은 다음 회차)**: #677 알림 설정 `design-trim-notification-settings` · #680 약관 `design-trim-policy` · #681 니루톡 이벤트 게시판 `design-trim-board` · #682 이미지 번역 `design-trim-image-translation` · #683 리뷰 쓰기 `design-trim-review-write` · #684 최근 본 곳 `design-trim-recent-places`(안 쓰이는 부품 — 고르기 #438이 '보여 주기'일 때만) · #685 핫페퍼 출처 줄 `design-trim-pick` · #686 니루톡 프로필 `design-trim-community7`(미합침 ba436fb와 같은 줄 — 충돌 정리 필요)
+- 권장: 테스트·장소 이름은 묶음째, 고침·디자인 깎기는 하나씩.
 
 ### 묶음 21. 00:34 회차 새 결재(#646~) — 차례로 합쳐 충돌 0
 

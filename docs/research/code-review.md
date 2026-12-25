@@ -15,6 +15,9 @@
 - 서버 `utils/hotPosts.js`(63차): days·limit에 0·0.5면 하한 1 대신 기본값, 음수 조회수 검사 없음. `nicknameError` 앞뒤 공백 안 자르고 그대로 저장 가능. 영향 작다.
 - 서버 `middlewares/errorHandler.js`(64차): 413 외 모든 4xx(404 포함)가 '요청 형식이 올바르지 않아요' — 없는 항목과 구별 안 됨. 띠배너 `pickStripBanner` sort에 true→1, image_url 공백 저장. 영향 작다.
 - 앱 `domain/scheduleStatus`(76차): 지난 일정 바로 뒤 시간 없는(00:00) 일정이 '다음 갈 곳'으로 강조. `getTripPhase` 끝 날<시작 날이면 totalDays -1. 환율 `parseAmountInput('.5')`→5. 영향 작다.
+- 서버 `routes/community.js`(66차): offset 1e21이면 첫 페이지, 프로필 번호 '1e3'·'0x10'·'-3' 통과, 프로필 글 수 조회 오류 무시해 0, 임시저장 지우기 실패 무시로 여러 개 쌓일 수 있음, 임시저장 조회 '07'≠7로 403. 영향 작다.
+- 앱 `contexts/FavoritesContext` `addFavorites`(78차): 같은 호출 안 겹친 id([4,4])를 두 번 넣음 — 성지 목록에 같은 장소가 두 번이면 저장 중복·key 겹침. 영향 작다.
+- 앱 니루톡 프로필(디자인 깎기 #686에서 봄): 도시 키 'tokyo'가 `getCityLabel`에서 '도쿄'로 안 바뀌고 뱃지가 '도쿄 — 아직' — 서버가 주는 키 확인 필요.
 - 앱 `constants/cities.ts`·`styles`(77차): JAPAN_REGION 밖에 삿포로·후쿠오카·오키나와 등 중심, Okinawa ja 라벨 那覇, tones yellow 명암 2.1:1(그래픽 3:1 미달), foundation text.t2=t3. 영향 작다.
 
 ## 테스트 66~73차·서버 52~59차에서 본 의심점 (2026-12-26 00:34 KST 오토파일럿, 고치지 않음)
