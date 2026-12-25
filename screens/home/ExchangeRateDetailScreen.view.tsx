@@ -78,7 +78,7 @@ export default function ExchangeRateDetailView(p: Props) {
           />
           <View style={s.swapRow}>
             <View style={s.rule} />
-            <Press onPress={p.onSwap} scaleTo={0.92} style={s.swap} accessibilityLabel="엔·원 바꾸기">
+            <Press onPress={p.onSwap} scaleTo={0.92} style={s.swap} accessibilityLabel="엔·원 바꾸기" hitSlop={spacing.xs}>
               <Ionicons name="swap-vertical" size={iconSize.m} color={kit.text1} />
             </Press>
             <View style={s.rule} />
@@ -146,6 +146,7 @@ const s = StyleSheet.create({
   input: { ...type.t2, ...tabular, color: kit.text1, padding: 0, marginTop: spacing.xs },
   swapRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.md },
   rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: ui.lineStrong },
+  // 36 = 가로선 사이에 놓인 작은 원(와이어프레임 ⑩). 누르는 영역은 hitSlop 4로 44
   swap: { width: 36, height: 36, borderRadius: corner.full, backgroundColor: ui.page, alignItems: "center", justifyContent: "center" },
   result: { ...type.t1, ...tabular, marginTop: spacing.xs },
   chips: { gap: spacing.sm, paddingHorizontal: kit.gutter, paddingTop: spacing.md },
@@ -153,6 +154,7 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   right: { textAlign: "right", marginTop: spacing.xs },
   chart: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, height: BAR_AREA, marginTop: rhythm.inner },
+  // 막대 높이는 render에서 20~100% 비율로 줌(배치 값, 토큰 아님)
   bar: { flex: 1, borderRadius: corner.small },
   dates: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.xs },
 });
