@@ -15,8 +15,9 @@
 - [고침 #590] 서버 `routes/push.js` 관리자 푸시 여행 조건 조회가 limit(5000) 한 번 → 1000행에서 잘림, user_ids null·""가 0번 회원 → autopilot/push-trip-paging(#589 위).
 - [고침 #593] 앱 `HotPostsScreen` 날짜 "1225." → autopilot/hot-posts-date(#592 위).
 - [중간] 서버 `routes/profiles.js:29` 토큰 없는 프로필 사진 업로드 주소 갈래(공개 profile-images) — 11월 preview APK 호환용으로 일부러 남김(주석). 새 빌드 배포 뒤 지우기.
-- [낮음] 서버 `push.js:110` 1000명 in() 목록이 주소 길이 한계에 걸릴 수 있음, `:144` 죽은 토큰 삭제 실패 확인 없음. `profiles.js:66` 닉네임 trim 없음·bio 검사 없음. `notices.js:17` data null이면 500. `animePilgrimage.js:21` 캐시 있으면 DB 오류를 로그 없이 지난 값.
-- [낮음] 앱 음성 번역: 결과가 없으면 알림 대신 '⚠️ 번역 결과가 없어요.'를 결과 칸에(이모지). `usePlaceSearch.resolvePlace`가 지도 키 없을 때 key= 빈 값 요청(드묾).
+- [낮음] 서버 `push.js:110` 1000명 in() 목록이 주소 길이 한계에 걸릴 수 있음. (`:144` 죽은 토큰 삭제 실패 로그는 #590에 추가.) `profiles.js:66` 닉네임 trim 없음·bio 검사 없음. `notices.js:17` data null이면 500. `animePilgrimage.js:21` 캐시 있으면 DB 오류를 로그 없이 지난 값.
+- [고침 #612] 앱 음성 번역 빈 결과를 '⚠️ 번역 결과가 없어요.'로 결과 칸에 → 안내 창(autopilot/voice-empty-result, #592 위).
+- [낮음] 앱 `usePlaceSearch.resolvePlace`가 지도 키 없을 때 key= 빈 값 요청(드묾).
 - [고침 #601] 서버 `eventBoards.js` 시작 전 이벤트 '마감' 안내·`badges.js` 대표 뱃지 비교 비대칭 → autopilot/event-badge-fixes(#599 위).
 - [낮음] 서버 39차(#599): `facilityImport.js` 이름 빈 ID가 '본 것'에 안 남음·status 등에 문구 바꾸기 안 걸림·data null TypeError·번역 키 없으면 전체 멈춤. `badges.js:9` 글자 user_id NaN. `badgeCalculator.js:56` 칸 없으면 HOT 점수 NaN. `reviewCount.js:8` 쓰기 오류 확인 없음. `requireAuth.js:19` 토큰 userId 글자 그대로.
 - [고침 #610] 앱 일정 편집 장소 찾기 범위 밖 날 제목 '에 장소 추가' → autopilot/trip-search-title(#609 위).
