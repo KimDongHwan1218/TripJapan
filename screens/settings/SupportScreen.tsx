@@ -57,8 +57,9 @@ export default function SupportScreen() {
             const on = open === i;
             return (
               <View key={f.q}>
-                <Press onPress={() => setOpen(on ? null : i)} scaleTo={0.985} pressedBg={kit.press} style={styles.q} accessibilityLabel={`${f.q} ${on ? "접기" : "답 보기"}`}>
-                  <Text style={[type.t5, { flex: 1 }]}>{f.q}</Text>
+                {/* 펼침 상태는 expanded로 읽힘(스크린리더 "펼쳐짐/접힘") — 예전엔 라벨 끝 "답 보기/접기" 글자로만 알려 줌 */}
+                <Press onPress={() => setOpen(on ? null : i)} scaleTo={0.985} pressedBg={kit.press} style={styles.q} accessibilityLabel={f.q} expanded={on}>
+                  <Text style={[type.t5, styles.qText]}>{f.q}</Text>
                   <Ionicons name={on ? "chevron-up" : "chevron-down"} size={iconSize.s} color={kit.text3} />
                 </Press>
                 {/* 답은 회색 면 안에 — 예전엔 같은 흰 바탕 회색 글자라 어디까지가 답인지, 다음 질문이 어디서 시작하는지 흐렸음 */}
@@ -72,9 +73,11 @@ export default function SupportScreen() {
           })}
         </View>
 
-        <View style={{ marginTop: rhythm.block }}>
+        <View style={styles.block}>
           <Text style={[type.t8, styles.label]}>해결이 안 되면</Text>
-          <ListRow title="이메일로 문의하기" sub={`${SUPPORT_EMAIL} · 앱 버전·기기 정보가 함께 가요`} arrow onPress={mail} />
+          {/* 부제는 한 줄로 잘려서(ListRow sub 1줄) "주소 · 안내"가 좁은 폰에서 말줄임 → 주소만 두고 안내는 아래 한 줄로 */}
+          <ListRow title="이메일로 문의하기" sub={SUPPORT_EMAIL} arrow onPress={mail} />
+          <Text style={[type.t8, styles.note]}>앱 버전과 기기 정보가 함께 보내져서 따로 적지 않아도 돼요.</Text>
         </View>
       </ScrollView>
     </View>
@@ -85,7 +88,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { paddingBottom: spacing.xxxl },
   first: { paddingTop: rhythm.inner },
+  block: { marginTop: rhythm.block },
   q: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.lg },
+  qText: { flex: 1 },
+  note: { color: kit.text3, paddingHorizontal: kit.gutter, marginTop: spacing.xs },
   label: { color: kit.text3, paddingHorizontal: kit.gutter, marginBottom: rhythm.inner },
   a: { marginHorizontal: kit.gutter, marginBottom: spacing.md, padding: spacing.lg, borderRadius: corner.control, backgroundColor: kit.bg },
 });

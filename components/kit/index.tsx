@@ -47,6 +47,7 @@ export function Press({
   hitSlop,
   testID,
   selected,
+  expanded,
 }: {
   onPress?: () => void;
   disabled?: boolean;
@@ -62,6 +63,8 @@ export function Press({
   testID?: string;
   /** 칩·탭처럼 '골라진' 상태가 있는 버튼 — 스크린리더가 "선택됨"을 읽음 */
   selected?: boolean;
+  /** 접고 펴는 줄(자주 묻는 질문 등) — 스크린리더가 "펼쳐짐/접힘"을 읽음. 없으면 읽지 않음 */
+  expanded?: boolean;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   // 배경색 보간은 네이티브 드라이버가 못 해서 pressedBg가 있을 때만 JS에서 계산 — 나머지(대부분)는 축소만이라 네이티브로.
@@ -79,7 +82,7 @@ export function Press({
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
       testID={testID}
-      accessibilityState={{ disabled: !!disabled, selected }}
+      accessibilityState={{ disabled: !!disabled, selected, expanded }}
       style={outerStyle}
     >
       <Animated.View
