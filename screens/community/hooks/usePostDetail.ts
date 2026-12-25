@@ -107,8 +107,11 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
         sessionFetch(`${API_BASE}/community/posts/${postId}`),
         sessionFetch(`${API_BASE}/community/posts/${postId}/comments`),
         // user_id를 넘기면 서버가 내가 눌렀는지(liked)도 알려줌 — 예전엔 liked가 항상 false로 시작해서
-        // 이미 좋아요한 글이 빈 하트로 보이고, 누르면 서버는 취소인데 하트는 채워지는 식으로 뒤집혀 있었음
-        fetch(`${API_BASE}/community/posts/${postId}/likes-count${userId ? `?user_id=${userId}` : ""}`),
+        // 이미 좋아요한 글이 빈 하트로 보이고, 누르면 서버는 취소인데 하트는 채워지는 식으로 뒤집혀 있었음.
+        // 토큰도 붙임(sessionFetch, 비로그인이면 예전처럼 토큰 없이) — 서버가 user_id 쿼리만 믿어서 로그인 없이
+        // 남의 좋아요 여부가 보였음. 서버를 토큰 기준으로 바꾸려면 앱이 먼저 토큰을 보내야 해서(이미 깔린 앱 호환) 앱부터.
+        // user_id 쿼리는 서버가 토큰 기준으로 바뀌기 전까지(서버 결재 #502) 같이 보냄 — 빼면 지금 서버에선 liked가 안 옴
+        sessionFetch(`${API_BASE}/community/posts/${postId}/likes-count${userId ? `?user_id=${userId}` : ""}`),
       ]);
 
       if (!pRes.ok) throw new Error(`post fetch failed: ${pRes.status}`);

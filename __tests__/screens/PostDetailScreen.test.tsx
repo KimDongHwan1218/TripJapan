@@ -5,6 +5,7 @@ import { Alert } from "react-native";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
 import PostDetailView, { type PostType } from "@/screens/community/redesign/TaviTalkPostDetailView";
 import PostDetailContainer from "@/screens/community/redesign/TaviTalkPostDetailContainer";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const mockNav = { goBack: jest.fn(), navigate: jest.fn(), addListener: jest.fn(() => () => {}) };
 jest.mock("@react-navigation/native", () => ({
@@ -110,5 +111,29 @@ describe("TaviTalkPostDetailContainer (fetch 목)", () => {
     expect(await screen.findByText("오사카 3박 후기")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("글을 불러오지 못했어요")).toBeNull());
     expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  // 좋아요 수·내 좋아요 여부(likes-count)에 토큰을 붙임 — 서버가 user_id 쿼리만 믿어 로그인 없이 남의 좋아요 여부가 보였음.
+  // user_id는 서버가 토큰 기준으로 바뀌기 전까지(서버 결재 #502) 같이 보냄
+  const likesCall = () => fetchMock.mock.calls.find(([u]) => String(u).includes("/likes-count"));
+
+  test("로그인했으면 likes-count에 Bearer 토큰과 user_id를 같이 보냄", async () => {
+    await AsyncStorage.setItem("accessToken", "saved-tok");
+    render(<PostDetailContainer />);
+    expect(await screen.findByText("오사카 3박 후기")).toBeTruthy();
+    await waitFor(() => expect(likesCall()).toBeTruthy());
+    const [url, init] = likesCall()!;
+    expect(url).toBe("https://api.test/community/posts/42/likes-count?user_id=1");
+    expect((init as RequestInit).headers).toEqual(expect.objectContaining({ Authorization: "Bearer saved-tok" }));
+    await AsyncStorage.removeItem("accessToken");
+  });
+
+  test("저장된 토큰이 없으면 likes-count에 Authorization을 안 붙임", async () => {
+    await AsyncStorage.removeItem("accessToken");
+    render(<PostDetailContainer />);
+    expect(await screen.findByText("오사카 3박 후기")).toBeTruthy();
+    await waitFor(() => expect(likesCall()).toBeTruthy());
+    const headers = ((likesCall()![1] ?? {}) as RequestInit).headers as Record<string, string> | undefined;
+    expect(headers?.Authorization).toBeUndefined();
   });
 });
