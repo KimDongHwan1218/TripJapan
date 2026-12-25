@@ -83,16 +83,16 @@ test("당겨서 새로고침: 받는 동안 refreshing=true, 끝나면 false", a
   expect(mockProps.refreshing).toBe(false);
 });
 
-// 의심점: refreshPosts가 throw하면 setRefreshing(false)를 못 해 스피너가 남음(try/finally 없음) — 현재 동작
-test("새로고침이 실패(throw)하면 refreshing이 true로 남음(현재 동작)", async () => {
+// 예전엔 refreshPosts가 throw하면 스피너가 남았음(autopilot/board-refresh-finally에서 고침)
+test("새로고침이 실패(throw)해도 refreshing이 false로 돌아오고 onRefresh는 거부하지 않음", async () => {
   mockCommunity.refreshPosts.mockImplementationOnce(async () => {
     throw new Error("HTTP 500");
   });
   render(<BoardScreenContainer />);
   await act(async () => {
-    await mockProps.onRefresh().catch(() => {});
+    await mockProps.onRefresh();
   });
-  expect(mockProps.refreshing).toBe(true);
+  expect(mockProps.refreshing).toBe(false);
 });
 
 test("더 보기는 그냥, 더 보기 실패 뒤 다시 시도는 force=true", () => {

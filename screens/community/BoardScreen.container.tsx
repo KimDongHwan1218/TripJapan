@@ -35,8 +35,14 @@ export default function BoardScreenContainer() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refreshPosts(category);
-    setRefreshing(false);
+    // refreshPosts가 던지면 setRefreshing(false)를 못 해 당겨서 새로고침 스피너가 안 꺼졌음(테스트 45차 #566) — 오류 표시는 Context의 getError가 맡음
+    try {
+      await refreshPosts(category);
+    } catch {
+      // 위 주석대로 삼킴(RefreshControl은 onRefresh의 Promise를 받지 않아 처리 안 된 거부가 됨)
+    } finally {
+      setRefreshing(false);
+    }
   }, [refreshPosts, category]);
 
   const onPressPost = useCallback(
