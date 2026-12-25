@@ -7,6 +7,18 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 36차·서버 18차에서 본 의심점 (2026-12-25 11:34 KST 오토파일럿)
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 앱 CommunityScreen.container.tsx:56-59 onRefresh | try/finally 없음 — refreshPosts가 실패하면 refreshing이 계속 true(지금은 Context가 오류를 삼켜 드묾) | finally에서 setRefreshing(false) | 작다 |
+| 앱 FavoritesScreen.container.tsx:64 종류 칩 | 저장한 곳 전체로 칩을 만들고 고른 도시로 안 거름 — 도시를 고른 뒤 없는 종류를 누르면 카드 0개, 빈 화면 안내도 없음 | 칩을 도시로 거르거나 0개일 때 안내 | 작다(UX) |
+| 서버 admin.js:607·679 `translated?.trim()`·`name_ko?.trim()` | 숫자 값이면 TypeError → 500. 고친 커밋(server-tests-4, 8ab3fe6)은 main에 없음 | 해당 결재 승인 시 해결 | 작다 |
+| 서버 autopilot.js:73 ok() | DB 오류 원문(error.message)을 그대로 응답 — 다른 경로는 errorHandler가 가림 | 원문은 로그만, 응답은 일반 문구(대시보드는 관리자만 보지만) | 작다 |
+| 서버 autopilot.js:398-403 브랜치 수정하기·최종 시안 | 작업을 만든 뒤 메시지·시안 갱신이 실패하면 500인데 작업은 대기열에 남음 | 실패 시 만든 작업 삭제 | 작다 |
+| 서버 autopilot.js:420-422 최종 시안 | 다른 시안 is_final을 끈 뒤 이 시안 켜기가 실패하면 최종 시안 0개 | 켜기 먼저 또는 실패 시 되돌리기(#476 띠배너와 같은 방식) | 작다 |
+| 서버 autopilot.js:466 runs/:id | 숫자 아닌 번호(abc)도 받아 runs/ 바로 아래를 읽음 | /^\d+$/ 아니면 400 | 작다 |
+
 ## 테스트 34·35차·서버 16·17차·추천 2단계 설계에서 본 의심점 (2026-12-25 10:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
