@@ -12,7 +12,15 @@ export function useMyPosts(userId: string | undefined) {
   const seq = useRef(0);
 
   useEffect(() => {
-    if (!userId) return;
+    // 로그아웃(userId 없음)이면 지난 사람 글을 비움 — 전엔 그대로 남아 다음 사람이 남의 '내 글'을 볼 수 있었음(화면 테스트 57차 의심점).
+    // 요청 번호도 올려 받던 중인 지난 사람 응답이 늦게 와도 버림
+    if (!userId) {
+      seq.current++;
+      setPosts([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     fetchMyPosts();
   }, [userId]);
 
