@@ -22,7 +22,9 @@ function formatDate(dateStr: string) {
     const t = parseServerTime(dateStr);
     if (Number.isNaN(t)) return "";
     const d = new Date(t);
-    return d.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" }).replace(". ", ".").replace(".", "");
+    // toLocaleDateString('ko-KR')의 "12. 25."에 replace를 두 번 걸어 "1225."로 보였음(52차 테스트에서 발견) → 직접 "12.25"로 조립
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
   } catch {
     return "";
   }

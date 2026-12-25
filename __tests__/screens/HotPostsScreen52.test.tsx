@@ -67,13 +67,13 @@ test("게시판이 없으면 칩을 그리지 않음", async () => {
   for (const l of ["자유게시판", "여행후기", "질문 Q&A", "맛집 추천", "애니 성지", "쇼핑 성지", "이벤트"]) expect(screen.queryByText(l)).toBeNull();
 });
 
-test("현재 동작 고정: 날짜는 UTC를 한국 날짜로 바꾸지만 글자가 '1225.'처럼 월·일 사이 점이 빠지고 끝에 점이 남음", async () => {
+test("날짜는 UTC를 한국 날짜로 바꿔 '12.25'로(예전엔 replace 두 번으로 '1225.')", async () => {
   // 2026-12-24 15:30 UTC = 한국 12월 25일 00:30. toLocaleDateString 'ko-KR' → "12. 25." → replace 두 번 → "1225."
   serve([post(1, "날짜 글", { created_at: "2026-12-24T15:30:00" })]);
   render(<HotPostsScreen />);
   await screen.findByText("날짜 글");
-  expect(screen.getByText("1225.")).toBeTruthy();
-  expect(screen.queryByText("12.25")).toBeNull();
+  expect(screen.getByText("12.25")).toBeTruthy();
+  expect(screen.queryByText("1225.")).toBeNull();
 });
 
 test("날짜를 못 읽으면 날짜 칸은 빈 글자, 목록은 그대로", async () => {
