@@ -125,13 +125,17 @@ test("번역 401이면 로그인 알림, 인식된 글자는 남고 번역 결�
   expect(screen.queryByText("번역 결과")).toBeNull();
 });
 
-test("현재 동작 고정: 번역 응답에 translatedText가 없으면 결과 칸에 '⚠️ 번역 결과가 없어요.'를 결과처럼 보여 줌", async () => {
-  fetchMock.mockResolvedValueOnce(res(200, { text: "a" })).mockResolvedValueOnce(res(200, {}));
-  render(<VoiceTranslationScreen />);
-  await record();
-  expect(await screen.findByText("⚠️ 번역 결과가 없어요.")).toBeTruthy();
-  expect(screen.getByText("번역 결과")).toBeTruthy();
-  expect(alertSpy).not.toHaveBeenCalled();
+test("번역 응답에 translatedText가 없거나 빈 글자면 결과 칸 없이 '번역하지 못했어요' 안내(예전엔 '⚠️ 번역 결과가 없어요.'를 결과처럼)", async () => {
+  for (const body of [{}, { translatedText: "  " }]) {
+    alertSpy.mockClear();
+    fetchMock.mockResolvedValueOnce(res(200, { text: "a" })).mockResolvedValueOnce(res(200, body));
+    const { unmount } = render(<VoiceTranslationScreen />);
+    await record();
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("번역하지 못했어요", "잠시 후 다시 시도해 주세요."));
+    expect(screen.queryByText("⚠️ 번역 결과가 없어요.")).toBeNull();
+    expect(screen.queryByText("번역 결과")).toBeNull();
+    unmount();
+  }
 });
 
 test("STT가 글자 대신 숫자를 주면 '알아듣지 못했어요'", async () => {

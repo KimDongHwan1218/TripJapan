@@ -177,7 +177,12 @@ export default function VoiceTranslationScreen() {
 
       const { translatedText } = await transRes.json();
       if (my !== reqNo.current) return;
-      setResult(translatedText ?? "⚠️ 번역 결과가 없어요.");
+      // 번역 글이 없으면 "⚠️ 번역 결과가 없어요."를 결과 칸에 번역처럼 보여 줬음(이모지, 화면 테스트 52차) → 안내 창으로
+      if (typeof translatedText !== "string" || !translatedText.trim()) {
+        Alert.alert("번역하지 못했어요", "잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      setResult(translatedText);
     } catch (e) {
       // 인식·번역 중에 뒤로 가면 실패 Alert가 홈 등 다른 화면 위에 떴음(52회차) → 떠난 뒤엔 띄우지 않음
       if (my !== reqNo.current || unmountedRef.current) return;
