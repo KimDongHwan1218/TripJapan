@@ -1,6 +1,6 @@
 import { Component, ReactNode } from "react";
 import { View, StyleSheet } from "react-native";
-import { colors } from "@/styles";
+import { ui } from "@/styles/foundation";
 import EmptyState from "./ui/EmptyState";
 
 type Props = { children: ReactNode };
@@ -29,7 +29,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           <EmptyState
             icon="warning-outline"
             title="문제가 생겼어요"
-            description="일시적인 오류일 수 있어요. 다시 시도해주세요."
+            description="잠시 후 다시 시도해 주세요"
             actionLabel="다시 시도"
             onAction={this.handleRetry}
           />
@@ -43,6 +43,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    // 흰 바탕(ui.page) — 다른 화면의 오류 안내와 같은 바탕·문구(2026-12-25 깎기: 문장 두 개 → 한 줄, 다른 EmptyState 오류 문구와 통일)
+    backgroundColor: ui.page,
   },
 });
