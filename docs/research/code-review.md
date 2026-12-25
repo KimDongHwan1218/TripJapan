@@ -7,7 +7,7 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
-## 테스트 61~64차·서버 47~50차에서 본 의심점 (2026-12-25 23:34 KST 오토파일럿, 고치지 않음)
+## 테스트 61~65차·서버 47~51차에서 본 의심점 (2026-12-25 23:34 KST 오토파일럿, 고치지 않음)
 
 - 서버 `utils/imageSources.js` `validateImageSource`: 포트가 깨진 주소(`https://instagram.com:abc/x.jpg`)는 URL 파싱 실패 → 호스트 빈 값 → 막힌 곳(인스타그램 등) 검사를 건너뜀. `original_url`이 `https://`만이어도 통과해 display_url이 됨. 제안: 파싱 실패면 거절. 영향 중간(이미지 출처 원칙).
 - 서버 `utils/expoPush.js` `sendExpoPush`: Expo 응답 data가 보낸 수보다 길고 넘친 칸이 DeviceNotRegistered면 `part[i].to`에서 TypeError로 묶음 전체 실패. 제안: `part[i]` 없으면 건너뜀. 영향 작음.
@@ -24,6 +24,8 @@
 - `screens/community/hooks/usePostDetail.ts`(63차): 내 좋아요 여부를 못 받은 상태로 하트를 누르면 글만 다시 받고 안내 없음(눌러도 반응 없어 보임). likes-count 재요청은 토큰 없이 나감(숫자만 써서 영향 작음). 제안: 상태 모르면 토스트 '잠시 후 다시'. 영향 작음.
 - `screens/search/DetailScreen.container.tsx`(63차): 일정 담기에서 같은 날 '이름이 같은' 장소면 이미 담긴 걸로 봐서 체인점 다른 지점을 못 담음. 제안: place_id로만 비교. 영향 중간(체인 많음).
 - `screens/community/hooks/useProfile.ts`(64차): userId가 값에서 null로 바뀌어도 이전 프로필이 남을 수 있음(로그아웃 직후). 영향 작음. `useEventBoards` `eventDday`는 폰 날짜 기준(주석상 의도, 해외에선 D-n 하루 차이). `AddTripSteps` 도시 단계: 지역·도시 이름이 둘 다 '오키나와'라 같은 글자 두 줄.
+- `screens/schedules/TripEditScreen.view.tsx`(65차): formatDate가 잘못된 날짜면 'Invalid Date'를 그대로 보여 줌(toLocaleDateString은 예외를 안 던져 try/catch 무용). 검색 핀 색 #FF6B6B 하드코딩, backBtn·numDot 스타일 안 씀. `components/ui/IconButton.tsx`: label 없으면 화면 읽기가 이름 없는 '버튼'. 모두 영향 작음.
+- 서버 `utils/osmImport.js`(51차): buildOsmRow가 좌표 NaN·공백뿐인 이름도 행으로 만들고 id 없으면 osm_id 'node/undefined'. mergeOsmExtra는 태그를 JSON.stringify로 비교해 키 순서만 달라도 갱신. 다음 OSM 반영 전에 막을 것. 영향 중간(데이터 품질). `utils/interestSignals.js`: 캐시 꽉 찼을 때 있는 사용자 갱신에도 하나 더 지움(사소).
 - `components/mix/SnapSheet.tsx`(62차): 사용자가 끌어 단계를 바꾼 뒤 부모가 같은 level을 다시 주면 안 돌아감(effect가 값 변화에만 반응). 의도인지 확인. 영향 작음.
 - `screens/search/utils/placeActions.ts` `copyAddress`: 코어에서 빠질 react-native `Clipboard` 사용 → expo-clipboard로. 영향 작음(SDK 올릴 때).
 - 서버 `utils/photoMigration.js` `legacyObjectOf`: `%2E` 칸 검사는 URL 파서가 먼저 접어 도달하지 않음(피해 없음, 죽은 갈래).
