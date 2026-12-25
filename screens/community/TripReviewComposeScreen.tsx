@@ -8,7 +8,7 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius } from "@/styles";
-import { ui } from "@/styles/foundation";
+import { chipSize, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,7 +39,7 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 // 타비톡 "여행후기" — 프리폼 글쓰기 대신 내 여행을 골라서 그 여행에서 남긴 장소 리뷰를
 // 모아 하나의 여행후기 포스트로 발행하는 흐름 (장소 리뷰와 통일감을 갖기 위함)
 // 디자인 루프: 와이어프레임 L4(흐름 전환) 골격을 글쓰기 ⑫·리뷰 쓰기와 맞춤 — 뒤로 화살표 → '취소' + 가운데 제목,
-// 손으로 만든 아래 버튼 → BottomCTA, 장소 카드 테두리 → 얇은 줄, 구역(여행 선택 → 장소 리뷰) 사이 32
+// 손으로 만든 아래 버튼 → BottomCTA, 장소 카드 테두리 → 얇은 줄, 구역(여행 선택 → 장소 리뷰) 사이 32(→ rhythm.block 24, 12-25)
 function md(v: string) {
   const d = localDay(v);
   return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}.${d.getDate()}`;
@@ -171,7 +171,7 @@ export default function TripReviewComposeScreen() {
           <EmptyState title="여행 목록을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={() => loadTrips()} />
         ) : eligibleTrips.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ionicons name="airplane-outline" size={32} color={colors.neutral300} />
+            <Ionicons name="airplane-outline" size={iconSize.xl} color={colors.neutral300} />
             <Text style={styles.emptyText}>
               여행후기는 여행 종료 후 7일 이내에만{"\n"}작성할 수 있어요
             </Text>
@@ -200,9 +200,16 @@ export default function TripReviewComposeScreen() {
 
         {selectedTrip && (
           <View style={styles.section}>
-            <Text style={[type.t5, styles.sectionLabel]}>
-              방문한 장소 리뷰{visitedPlaces.length > 0 ? ` ${reviewedCount}/${visitedPlaces.length}` : ""}
-            </Text>
+            {/* 개수는 제목 옆에 따로 — 쓴 수만 빨강·숫자 폭 고정(국내 앱 "리뷰 2/5"식, korean-app-feel.md 숫자 표기).
+                예전엔 제목과 같은 검정 글자에 섞여 몇 개 남았는지 눈에 안 띄었음 */}
+            <View style={styles.labelRow}>
+              <Text style={[type.t5, styles.sectionLabel]}>방문한 장소 리뷰</Text>
+              {visitedPlaces.length > 0 ? (
+                <Text style={[type.t7, tabular]}>
+                  <Text style={[type.t7, tabular, styles.countDone]}>{reviewedCount}</Text>/{visitedPlaces.length}
+                </Text>
+              ) : null}
+            </View>
             {placesLoading ? (
               <Spinner />
             ) : placesError ? (
@@ -219,13 +226,13 @@ export default function TripReviewComposeScreen() {
                       <Image source={imgSrc(place.thumbnail_url)} style={styles.placeThumb} />
                     ) : (
                       <View style={[styles.placeThumb, styles.placeThumbPlaceholder]}>
-                        <Ionicons name="location-outline" size={20} color={colors.neutral300} />
+                        <Ionicons name="location-outline" size={iconSize.m} color={colors.neutral300} />
                       </View>
                     )}
                     <Text style={styles.placeName} numberOfLines={1}>{place.name}</Text>
                     {place.reviewed ? (
                       <View style={styles.placeDoneBadge}>
-                        <Ionicons name="checkmark" size={16} color={colors.primary} />
+                        <Ionicons name="checkmark" size={iconSize.s} color={colors.primary} />
                         <Text style={styles.placeDoneText}>완료</Text>
                       </View>
                     ) : (
@@ -270,33 +277,38 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, backgroundColor: ui.page },
   cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  // 구역 사이 32, 구역 안(제목 → 내용) 12 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 140, gap: 32 },
-  section: { gap: 12 },
+  // 구역 사이 32 → rhythm.block 24, 구역 안(제목 → 내용) 12 → rhythm.inner 8(사용자 #284 국내 앱다움) — 카드 테두리 대신 여백으로 나눔.
+  // 아래 여유 140은 BottomCTA가 스크롤 밖(흐름 안)이라 필요 없는 빈칸이었음 → 24
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: rhythm.block },
+  section: { gap: rhythm.inner },
+  labelRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.xs },
   sectionLabel: { color: kit.text1 },
+  countDone: { color: ui.red, fontWeight: type.t5.fontWeight },
 
-  emptyBox: { alignItems: "center", paddingVertical: 24, gap: 8 },
+  emptyBox: { alignItems: "center", paddingVertical: spacing.xl, gap: spacing.sm },
   emptyText: { ...type.t7, color: kit.text3, textAlign: "center" },
 
-  tripList: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // 여행 칩: 위아래 12(높이 약 45)라 버튼처럼 커 보였음 → 앱 공통 칩 높이 chipSize.m(32), 사이 8
+  tripList: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   tripChip: {
-    paddingHorizontal: 16, paddingVertical: 12,
+    ...chipSize.m, justifyContent: "center",
     borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   tripChipSelected: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  tripChipText: { ...type.t6, fontWeight: "600", color: colors.textSecondary },
+  tripChipText: { ...type.t7, ...tabular, fontWeight: type.t5.fontWeight, color: colors.textSecondary },
   tripChipTextSelected: { color: colors.primaryHover },
 
   placeList: {},
   // 장소는 카드 대신 줄 — 줄 사이 얇은 선
-  placeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
   placeRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
   placeThumb: { width: 36, height: 36, borderRadius: radius.sm },
   placeThumbPlaceholder: { backgroundColor: ui.tint, justifyContent: "center", alignItems: "center" },
-  placeName: { ...type.t6, flex: 1, fontWeight: "600", color: kit.text1 },
-  placeDoneBadge: { flexDirection: "row", alignItems: "center", gap: 2 },
+  placeName: { ...type.t6, flex: 1, fontWeight: type.t5.fontWeight, color: kit.text1 },
+  placeDoneBadge: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   placeDoneText: { ...type.t8, color: colors.primary },
-  placeWriteBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
-  placeWriteBtnText: { ...type.t8, fontWeight: "700", color: colors.primaryHover },
+  // 리뷰쓰기: 위아래 8 알약(높이 약 34)이 장소 이름보다 무거워 보였음 → 작은 칩 높이 chipSize.s(28)
+  placeWriteBtn: { ...chipSize.s, justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill },
+  placeWriteBtnText: { ...type.t8, color: colors.primaryHover },
 });

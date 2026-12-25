@@ -82,7 +82,9 @@ describe("TripReviewComposeScreen", () => {
     expect(screen.getAllByText(/–/).length).toBe(1);
     fireEvent.press(screen.getByText(chipText));
     expect(await screen.findByText("오사카성")).toBeTruthy();
-    expect(screen.getByText("방문한 장소 리뷰 1/2")).toBeTruthy();
+    // 개수는 제목 옆 따로(쓴 수만 빨강, 12-25 trip-review-dense)
+    expect(screen.getByText("방문한 장소 리뷰")).toBeTruthy();
+    expect(screen.getByText("1/2")).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.test/trips/11/visited-places");
     expect(init.headers.Authorization).toBe("Bearer old-token");
