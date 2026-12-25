@@ -72,7 +72,7 @@ export default function ReviewWriteScreen() {
             <Text style={type.t3}>어땠나요?</Text>
             <View style={s.stars}>
               {[1, 2, 3, 4, 5].map((star) => (
-                <Press key={star} onPress={() => setRating(star)} scaleTo={0.85} accessibilityLabel={`별 ${star}개`}>
+                <Press key={star} onPress={() => setRating(star)} scaleTo={0.85} accessibilityLabel={`별 ${star}개`} selected={star === rating}>
                   <Ionicons name={star <= rating ? "star" : "star-outline"} size={40} color={star <= rating ? colors.warning : kit.line} />
                 </Press>
               ))}
@@ -89,7 +89,7 @@ export default function ReviewWriteScreen() {
             <Text style={[type.t8, s.photoLabel]}>사진</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photoRow} keyboardShouldPersistTaps="handled">
               {images.length < maxImages && (
-                <Press onPress={pickImages} style={s.photoAdd} accessibilityLabel="사진 추가">
+                <Press onPress={pickImages} style={s.photoAdd} accessibilityLabel={`사진 추가, ${images.length}장 / 최대 ${maxImages}장`}>
                   <Ionicons name="add" size={24} color={kit.text2} />
                   <Text style={[type.t8, { color: kit.text2 }]}>{images.length} / {maxImages}</Text>
                 </Press>
@@ -97,8 +97,8 @@ export default function ReviewWriteScreen() {
               {images.map((uri) => (
                 <View key={uri} style={s.photo}>
                   <Image source={{ uri }} style={s.photoImg} resizeMode="cover" />
-                  <Press onPress={() => removeImage(uri)} style={s.photoRemove} accessibilityLabel="사진 빼기" scaleTo={0.85}>
-                    <Ionicons name="close" size={14} color="#FFFFFF" />
+                  <Press onPress={() => removeImage(uri)} style={s.photoRemove} accessibilityLabel="사진 빼기" scaleTo={0.85} hitSlop={11}>
+                    <Ionicons name="close" size={14} color={colors.textInverse} />
                   </Press>
                 </View>
               ))}
@@ -113,6 +113,7 @@ export default function ReviewWriteScreen() {
             multiline
             textAlignVertical="top"
             placeholderTextColor={kit.text3}
+            accessibilityLabel="리뷰 내용"
           />
 
         </ScrollView>
@@ -133,16 +134,16 @@ const s = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, backgroundColor: ui.page },
   cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  // 구역(장소 → 별점 → 내용 → 사진) 사이 32 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 24, gap: 32 },
-  placeRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rating: { alignItems: "center", gap: 12 },
-  stars: { flexDirection: "row", gap: 6 },
-  textArea: { minHeight: 140, color: kit.text1, padding: 16, borderRadius: corner.control, backgroundColor: ui.tint },
-  photoLabel: { color: kit.text3, marginBottom: 8 },
-  photoRow: { gap: 8 },
-  photoAdd: { width: PHOTO, height: PHOTO, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center", gap: 2 },
+  // 구역(장소 → 별점 → 사진 → 내용) 사이 32(spacing.xxl) — 카드 테두리 대신 여백으로 나눔
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.xxl },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  rating: { alignItems: "center", gap: spacing.md },
+  stars: { flexDirection: "row", gap: spacing.sm },
+  textArea: { minHeight: 140, color: kit.text1, padding: spacing.lg, borderRadius: corner.control, backgroundColor: ui.tint },
+  photoLabel: { color: kit.text3, marginBottom: spacing.sm },
+  photoRow: { gap: spacing.sm },
+  photoAdd: { width: PHOTO, height: PHOTO, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
   photo: { width: PHOTO, height: PHOTO, borderRadius: corner.control, overflow: "hidden" },
   photoImg: { width: "100%", height: "100%" },
-  photoRemove: { position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  photoRemove: { position: "absolute", top: spacing.xs, right: spacing.xs, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.scrimHero, alignItems: "center", justifyContent: "center" },
 });

@@ -133,3 +133,22 @@ test("저장이 401이고 새 토큰을 못 얻으면 로그인 만료 안내", 
   expect(mockRefresh).toHaveBeenCalledTimes(1);
   expect(mockNav.goBack).not.toHaveBeenCalled();
 });
+
+// 디자인 다듬기(2026-12-25): 스크린리더 이름·선택 상태
+test("고른 별만 선택됨으로 읽히고, 내용 칸과 사진 추가 칸에 이름이 있음", async () => {
+  fetchMock.mockImplementation(() => json(200, { reviews: [] }));
+  await renderScreen();
+  fireEvent.press(screen.getByLabelText("별 3개"));
+  expect(screen.getByLabelText("별 3개").props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getByLabelText("별 4개").props.accessibilityState?.selected).toBeFalsy();
+  expect(screen.getByLabelText("리뷰 내용")).toBeTruthy();
+  expect(screen.getByLabelText(/^사진 추가, 0장 \/ 최대 \d+장$/)).toBeTruthy();
+});
+
+test("일본어 장소 이름은 숨기고 '이 장소'로 보여 줌", async () => {
+  mockParams = { placeId: 1, placeName: "マクドナルド", placeCategory: null };
+  fetchMock.mockImplementation(() => json(200, { reviews: [] }));
+  await renderScreen();
+  expect(screen.getByText("이 장소")).toBeTruthy();
+  expect(screen.queryByText("マクドナルド")).toBeNull();
+});
