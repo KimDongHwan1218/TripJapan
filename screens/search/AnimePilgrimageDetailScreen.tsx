@@ -40,7 +40,9 @@ export default function AnimePilgrimageDetailScreen() {
 
   const mapRef = useRef<MapView>(null);
   const { data, loading, error, refresh } = useAnimeSpots(titleId);
-  const spots = useMemo(() => data?.spots ?? [], [data]);
+  // 다시 받다 실패하면 아래 패널은 '불러오지 못했어요'인데 지도는 예전 data의 핀을 그대로 그렸음(2026-12-25 테스트 41차)
+  // → 오류일 땐 성지를 비워 지도·목록이 오류 안내와 어긋나지 않게
+  const spots = useMemo(() => (error ? [] : data?.spots ?? []), [data, error]);
   const cover = data?.cover ?? "";
   const [selectedSpot, setSelectedSpot] = useState<AnimeSpot | null>(null);
   const [mapReady, setMapReady] = useState(false);
