@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomCTA, Button, CTA_HEIGHT, Press, SubTop, kit, type } from "@/components/kit";
 import { Avatar } from "@/components/express";
-import { corner, iconSize, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles";
 import { realProfileImage } from "@/constants/profile";
@@ -70,6 +70,7 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
             maxLength={NICK_MAX}
             autoCapitalize="none"
             returnKeyType="done"
+            accessibilityLabel="닉네임"
           />
           <Text style={[type.t7, s.count, { color: nickname.length > NICK_MAX ? kit.red : kit.text3 }]}>
             {nickname.length}/{NICK_MAX}
@@ -81,6 +82,7 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
         <View style={s.field}>
           <Text style={[type.t8, { color: kit.text3 }]}>니루톡에 이렇게 보여요</Text>
           <View style={s.previewRow}>
+            {/* 28은 express.avatar(s 18 / m 40) 사이 — 니루톡 글 머리 아바타와 맞춘 크기라 토큰으로 바꾸면 미리보기가 실제와 달라 보여서 그대로 */}
             <Avatar uri={profileImage || null} size={28} />
             {/* 니루톡 글 머리와 같은 한 줄(이름 · 시간 · 댓글) — 이름만 있으면 어디에 어떻게 보이는지 감이 안 왔음 */}
             <Text style={[type.t8, { color: kit.text1, flexShrink: 1 }]} numberOfLines={1}>
@@ -107,13 +109,15 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
   );
 }
 
+// 96·30은 맞는 토큰이 없음(express.avatar l 72는 너무 작아 보임). 배지는 사진 칸(96) 안에 있어 누르는 영역은 96
 const AVATAR = 96;
+const BADGE = 30;
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.page },
   // 구역(사진 → 닉네임 → 미리보기 → 계정) 사이 32 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, gap: 32 },
-  photo: { alignItems: "center", gap: 12 },
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, gap: spacing.xxl },
+  photo: { alignItems: "center", gap: spacing.md },
   avatarWrap: { alignSelf: "center", width: AVATAR, height: AVATAR },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: ui.tint },
   avatarEmpty: { alignItems: "center", justifyContent: "center" },
@@ -121,9 +125,9 @@ const s = StyleSheet.create({
     position: "absolute",
     right: 0,
     bottom: 0,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: BADGE,
+    height: BADGE,
+    borderRadius: corner.full,
     backgroundColor: kit.text1,
     borderWidth: 2,
     borderColor: ui.page,
@@ -132,11 +136,11 @@ const s = StyleSheet.create({
   },
   center: { textAlign: "center", color: kit.text3 },
   // 라벨과 칸 사이 8(와이어프레임 ⑲ 머리↔칸 8)
-  field: { gap: 8 },
-  nickBox: { flexDirection: "row", alignItems: "center", borderRadius: corner.control, backgroundColor: ui.tint, paddingRight: 16 },
-  nickInput: { flex: 1, color: kit.text1, paddingVertical: 12, paddingLeft: 16 },
-  count: { fontVariant: ["tabular-nums"] },
-  previewRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
+  field: { gap: rhythm.inner },
+  nickBox: { flexDirection: "row", alignItems: "center", borderRadius: corner.control, backgroundColor: ui.tint, paddingRight: spacing.lg },
+  nickInput: { flex: 1, color: kit.text1, paddingVertical: spacing.md, paddingLeft: spacing.lg },
+  count: tabular,
+  previewRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   // 라벨 왼쪽·이메일 오른쪽 한 줄(전엔 라벨 위 두 줄이라 화면 아래에서 잘림)
-  account: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
+  account: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
 });
