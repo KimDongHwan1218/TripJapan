@@ -174,7 +174,8 @@ export default function TripEditSearchView(p: Props) {
       <View style={styles.header}>
         <BackButton onPress={searchMode ? exitSearch : p.onDone} icon={searchMode ? "close" : "chevron-back"} />
         <Text style={styles.headerTitle} numberOfLines={1}>
-          {searchMode ? `${cur ? `Day ${p.currentDayIndex + 1}` : ""}에 장소 추가` : dayLabel}
+          {/* 보는 날이 범위 밖이면 "에 장소 추가"로 앞말 없이 보였음(화면 테스트 55차) → "장소 추가" */}
+          {searchMode ? (cur ? `Day ${p.currentDayIndex + 1}에 장소 추가` : "장소 추가") : dayLabel}
         </Text>
         <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerDone} hitSlop={8}>
           <Text style={styles.headerDoneText}>완료</Text>

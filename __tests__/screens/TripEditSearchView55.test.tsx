@@ -235,12 +235,13 @@ describe("지도 화면", () => {
     expect(screen.queryByTestId("map")).toBeNull();
   });
 
-  test("보는 날이 범위 밖이면 제목 '일정 편집'·검색 제목 '에 장소 추가'(Day 없음) — 현재 동작", () => {
+  test("보는 날이 범위 밖이면 제목 '일정 편집'·검색 제목 '장소 추가'(예전엔 앞말 없이 '에 장소 추가')", () => {
     render(<TripEditSearchView {...base()} currentDayIndex={3} />);
     expect(screen.getByText("일정 편집")).toBeTruthy();
     expect(screen.getByText("일정 0곳")).toBeTruthy();
     fireEvent(screen.getByPlaceholderText(SEARCH), "focus");
-    expect(screen.getByText("에 장소 추가")).toBeTruthy();
+    expect(screen.getByText("장소 추가")).toBeTruthy();
+    expect(screen.queryByText("에 장소 추가")).toBeNull();
   });
 });
 
