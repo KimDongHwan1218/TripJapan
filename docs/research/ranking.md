@@ -460,6 +460,93 @@ delete from place_views  where created_at < now() - interval '90 days';
 
 1·2는 데이터·화면 변화가 없어 바로 결재 가능. 4는 사용자가 적은 지금 실제 순서 변화가 거의 없음(k=5) — 넣어 두면 사용자가 늘 때 자동으로 켜짐.
 
+#### 사. 여행 맥락 — 일정 근처·시간대·이미 담은 곳·다양화·콜드스타트 (2026-12-25 오토파일럿, 문서만)
+
+> 위 "2단계" 4번 한 줄(`exp(−거리/1.2km)`, 식사 시간 +0.5, 이미 담은 곳 −1.0)을 구체화. 근거: 서버 main 2a7c0d7, `autopilot/ranking-popularity` f4285b6, `autopilot/rank-compare` ff13f2e, 앱 master 940264d.
+
+**먼저 알아 둘 것(코드에서 확인한 구멍 3개)**
+1. **앱 지도 목록은 로그인 정보를 안 보낸다**: `usePlacesInBounds.ts`의 `fetch(…/places?…)`에 `Authorization`이 없다 → 서버의 관심사 B 개인 항(`interestOf(req.userId)`)이 둘러보기 지도 화면에선 **늘 꺼져 있음**. 맥락 항도 같은 길로 받으므로 이게 0번 작업.
+2. **앱이 서버 순서를 다시 자른다**: `CategoryScreen.container.tsx`가 `photoFirst`(사진 있는 곳 전부 → 없는 곳 전부)로 다시 나눔. 그래서 어떤 가산을 줘도 사진 없는 곳은 앱 목록에서 사진 있는 곳 위로 못 온다(유튜버 추천은 맨 앞에 붙음). 서버 점수식의 "상한" 논의는 지금 앱 화면에선 사진 있는 곳끼리, 없는 곳끼리의 순서에만 영향.
+3. **숙소 위치 칸이 없다**: `trips`(city, start/end), `trip_days`(date), `schedules`(time, latitude, longitude, place_id, sort_order)뿐. 일정 장소 검색이 구글 `lodging`을 호텔로 표시하긴 하지만(`usePlaceSearch.ts`) 종류를 저장하지 않는다. DB.schema.md는 11-15 생성이라 이후 열(`schedules.sort_order` 11-26)이 빠져 있음 — 갱신 필요.
+
+**맥락 객체(서버가 만듦, 앱이 새로 보낼 것 거의 없음)** — `utils/interestSignals.js`가 이미 내 trips·trip_days·schedules를 읽으므로 같은 조회(사람별 10분 캐시)에서 함께 만든다.
+
+```
+ctx = {
+  day:     맥락 날짜 — 여행 중이면 오늘(일본 날짜), 여행 전이면 다가오는 여행의 첫날(앱이 day=를 주면 그날), 없으면 null
+  tripDays: 그 여행의 날짜 목록(요일 판단용)
+  anchors: [{lat, lng, w}] — ① 그날 일정 장소(좌표 있는 schedules, w=1.0) ② 숙소(칸이 생기면, w=0.8)
+           여행 전 + day 지정 없음 → 여행 전체 일정 장소(w=0.6, 어느 날 갈지 모르니 약하게)
+  have:    이번 여행 schedules.place_id 집합
+  inTrip:  오늘이 여행 기간 안인가
+}
+ctx = null(로그인 안 함·여행 없음·ctx=0) → 지금과 숫자까지 같음(회귀 기준)
+```
+
+**점수 식**
+
+```
+근처항   = A_NEAR · max_i( w_i · exp(−d_i / D0) )                 d_i = 장소~앵커 i 직선거리(km), 합이 아니라 최댓값
+시간항   = (inTrip 이고 지금이 식사 시간 11–14·17–21시, 맛집·카페)
+             ? (영업 중 확실 +MEAL_OPEN, 닫힘 확실 −MEAL_CLOSED, 모름 0)   ← 기존 OPEN_NOW 0.3 대신
+           : (여행 전·day 있음) ? (여행 날짜 전부에 쉬는 날 확실 −CLOSED_ON_TRIP, 아니면 0)
+           : 기존 OPEN_NOW 그대로
+맥락항   = min(CTX_CAP, 근처항 + max(0, 시간항)) + min(0, 시간항) − HAVE · (place_id ∈ have)
+점수     = [지금 placeScore(인기항 포함)] + min(PC_CAP, 개인항 + 맥락항의 양수 부분) + 맥락항의 음수 부분
+```
+
+| 숫자 | 초안 | 이유 |
+|---|---|---|
+| A_NEAR | 1.0 | 위 2단계 4번 그대로. 브랜드 사진(1.0)과 같은 크기 |
+| D0 | 1.2km | 도보 15분 정도. 300m → 0.78, 1km → 0.43, 3km → 0.08 — 지도 첫 영역(±0.3도 ≈ 33km)에서 '동선 근처'만 올라옴 |
+| 앵커 가중 w | 일정 1.0 / 숙소 0.8 / 여행 전 전체 일정 0.6 | 그날 갈 곳 > 숙소 > 막연한 계획 |
+| MEAL_OPEN / MEAL_CLOSED | +0.5 / −0.5 | 여행 중 밥때 닫힌 가게는 실제 손해가 큼. "모름"은 0(openingHours.js 원칙 유지) |
+| CLOSED_ON_TRIP | −0.8 | 여행 날짜 전부 휴무로 확실한 곳만(예: 일정 3일이 전부 월요일 휴무와 겹치진 않음 — 하루라도 열면 0). `isOpenAt` 옆에 `openDays(spec)`(요일 집합, 모르면 null) 필요 |
+| HAVE | 1.0 | 위 2단계 4번. 즐겨찾기는 감점 안 함(저장 = 아직 안 갔고 다시 볼 곳). 관심사 결정 7과 같은 결정 — 아래 질문 |
+| CTX_CAP | 1.2 | 근처+영업 가산이 자체 사진(2.0)을 혼자 넘지 않게 |
+| PC_CAP(개인+맥락 합 상한) | 2.0 | 개인 1.5 + 맥락 1.2 = 2.7이 사진 2.0을 넘으면 "취향 맞고 가까운 무명 가게"가 1위를 굳힘 → 합쳐도 자체 사진 한 장 값까지. 감점은 상한 밖 |
+
+- **체인 다양화**: 1단계 MMR(앞 10칸 같은 브랜드 1번, 벌점 1.5)을 **맥락항까지 더한 점수 위에서** 그대로 돌린다 — 숙소 근처에 편의점·체인이 몰려 있어도 앞 10칸 반복이 안 생김. 새로 넣을 것은 관광 목록의 **세부 종류 다양화** 하나만: `extra.osm`의 `amenity=place_of_worship`(절·신사)·`tourism=museum`·`leisure=park|garden`·`tourism=viewpoint` 등으로 세부 종류를 정하고, 앞 10칸 안에서 같은 세부 종류 **4번째부터** −0.5(SUBTYPE_PENALTY). 이유: 교토·나라 근처항이 켜지면 절·신사만 10칸이 될 수 있음. 태그 없으면 0.
+- **콜드스타트**: ① 로그인 안 함·여행 없음 → ctx null(지금과 같음). ② 여행은 있고 일정이 비었음 → 앵커 없음, 시간항만(그리고 관심사의 P_CITY). 숙소 칸이 생기면 숙소 하나만으로 근처항이 켜져 첫 화면이 달라짐 — **숙소 칸이 콜드스타트 해결책 1순위**. ③ 새 장소 → 1단계 식, 묻힘 방지는 3단계 탐색. ④ 계절(벚꽃·단풍철 공원·정원 가산)은 도시마다 시기가 달라(삿포로 5월, 오키나와 1~2월) 도시×계절 표가 필요 → 이번 단계에선 안 함(나중 후보).
+- **어디서 계산**: `rankPlaces(rows, { …, interest, context })`의 새 옵션 + 순수 함수 `contextScore(p, ctx, now, R)`. 지도 후보 600곳과 목록 한 페이지 안에서만(사람·시각마다 달라 `rank_score`에 안 넣음 — 라절 원칙). 계산량은 후보 600 × 앵커 ≤ 10개 haversine — 무시할 수준. RANK에 위 숫자 추가(숫자 출처 한 곳).
+
+**필요한 데이터·칸**
+
+| 무엇 | 있나 | 비고 |
+|---|---|---|
+| 일정 날짜·장소 좌표 | **있음** `trip_days.date`, `schedules.latitude/longitude` | 좌표 null인 일정은 앵커에서 빠짐 |
+| 일정 시각 | **있음** `schedules.time`(null 가능) | 이번엔 안 씀. 나중에 "지금 시각에 가장 가까운 일정"으로 앵커 가중을 바꿀 수 있음 |
+| 이미 담은 곳 | **있음** `schedules.place_id`(구글에서 고른 곳은 null → 감점 못 함, 이름·좌표가 같은 DB 장소 매칭은 안 함) | |
+| 영업시간 | **있음(재임포트 뒤)** `places.extra.osm.opening_hours` | 채워진 비율 모름 → rank-compare에 "opening_hours 읽힘 비율" 지표 추가해 먼저 확인 |
+| 숙소 위치 | **없음** | 안 A `trips.lodging_name text, lodging_lat double precision, lodging_lng double precision`(여행당 1곳, 간단) / 안 B `trip_days`에 같은 3칸(날마다, 숙소 옮기는 여행 대응). 입력은 일정 화면 "숙소" 한 칸(구글 검색 재사용, lodging만). 마이그레이션은 사용자가 SQL 편집기에서 |
+| 세부 종류 태그 | **일부만** — `utils/osmImport.js` `OSM_TAG_KEYS`는 brand·brand:wikidata·wikidata·wikipedia·opening_hours·cuisine·amenity만 보존(tourism·historic은 종류 판정에만 쓰고 버림) | `tourism`·`historic`·`leisure`를 키 목록에 더하고 `--update-tags-only` 재임포트. 그 전엔 amenity=place_of_worship만으로 절·신사 묶음만 가능 |
+
+**API 변경안** (응답 모양은 덧붙이기만)
+- 앱: `usePlacesInBounds`·`usePlaces`가 로그인 상태면 `Authorization: Bearer` 첨부(구멍 1). 메모리 캐시 키(`keyOf`)에 사용자 id를 넣고, 일정 추가·삭제 때 그 캐시를 비움(아니면 5분 동안 방금 담은 곳이 그대로 위).
+- 서버 `GET /places`: 새 선택 인자 `day=YYYY-MM-DD`(일정 화면 "이 날 근처 추천"용, 없으면 위 규칙), `ctx=0`(맥락 끄기 — 시험·비교용). 기존 `tripLat/tripLng`(NEAR_MY_TRIP 배지)는 그대로. 응답 장소에 선택 필드 `near_m`(가장 가까운 앵커까지 m)와 `scheduled`(true) — 카드 "숙소에서 400m"·"일정에 있음" 표시는 앱 결정. 맥락이 들어간 응답은 이미 있는 `Cache-Control: private, no-store` 규칙에 포함.
+- 서버: 일정 쓰기(`routes/schedules.js` POST·PATCH·DELETE)와 즐겨찾기 쓰기에서 `clearInterestCache(userId)` 호출(관심사 진행 메모의 남은 일과 같은 작업).
+- 숙소 칸: `PATCH /trips/:id`에 lodging 3칸(안 A) 또는 `trip_days`(안 B). 탈퇴는 trips와 같이 지워지므로 PERSONAL_TABLES 변경 없음(확인 필요).
+
+**단계별 작업과 시험** (각 줄 = 결재 1건, 앞 줄이 먼저)
+
+| # | 무엇 | 어디 | 시험 |
+|---|---|---|---|
+| 0 | 앱 지도·목록 요청에 Authorization + 캐시 키 사용자별 | 앱 | RNTL: 로그인 시 헤더 있음·캐시 키 다름. 실기기에서 관심사 B가 켜지는지(테스트 계정 2개 맛집 앞 10칸 비교 — ⑤ 2번) |
+| 1 | `contextScore`·`openDays`·세부 종류 판정(순수 함수) + `rankPlaces` context 옵션, RANK 숫자 | 서버 | 단위: ctx null → 지금과 **같은 순서·같은 점수**(회귀), 거리 0.3/1/3km 값, CTX_CAP·PC_CAP, 닫힘 '모름'은 0, 여행 날짜 하루라도 열면 CLOSED_ON_TRIP 0, have 감점, 세부 종류 4번째부터만 |
+| 2 | rank-compare에 `--context=파일.json`(anchors·have·tripDays·inTrip) — 지금은 `rankPlaces(rows, {hp, ratings, now})`만 넘김 — 와 지표 2개: **앞 10칸 평균 최근접 앵커 거리**, **opening_hours 읽힘 비율** | 서버 | 변형 A(맥락 없음) / B(근처만) / C(근처+시간) / D(C+세부 종류)를 도쿄·교토·오사카 × 관광·맛집, `--now`를 12:00·15:00 JST 두 번. 보는 것: B·C에서 평균 앵커 거리가 줄고 **앞 10칸 서로 다른 브랜드 수·사진 비율이 A보다 떨어지지 않음**, 교토 관광에서 D가 세부 종류 수를 늘림, 앵커 없는 ctx면 A와 같음(자동 회귀) |
+| 3 | `interestSignals`가 ctx도 만들고 `/places`에 연결, `day`·`ctx` 인자, `near_m`·`scheduled`, 일정 쓰기 때 캐시 비우기 | 서버 | 라우터 시험(가짜 db): 여행 중/전/없음 세 경우 ctx, day 인자 우선. web-peek `--login`으로 여행 날짜를 오늘로 둔 테스트 계정 — 일정 장소 근처가 앞에 오는지, 일정에 넣은 곳이 내려가는지 |
+| 4 | 숙소 칸(안 A 또는 B) SQL + 일정 화면 "숙소" 입력 | 사용자 SQL → 서버·앱 | 숙소만 넣은 빈 일정에서 첫 화면이 숙소 근처로 바뀌는지(실기기), 탈퇴 시 삭제 |
+| 5 | (선택) 앱 카드에 "일정에 있음"·"숙소에서 400m" | 앱 | 디자인 결정 뒤 |
+
+**위험**
+- **동선 근처만 보이는 거품**: 근처항이 강하면 지도를 옮겨도 숙소 옆만 위. 막는 장치 = 최댓값(합 아님)·D0 1.2km·CTX_CAP 1.2·앵커가 지도 영역 밖이면 근처항이 거의 0. rank-compare에서 겹침@20이 너무 낮으면(예: 0.3 아래) A_NEAR를 내림.
+- **닫힌 가게 오판**: 영업시간 잘못 읽으면 열린 가게를 내림 → '확실할 때만' 원칙, 감점은 식사 시간·여행 중에만. OSM 영업시간은 오래됐을 수 있음(바뀐 시간 반영 안 됨).
+- **숙소 위치 = 민감한 개인 정보**(어디서 자는지). 처리방침 수집 항목 추가 필요 → [data-flow.md 8절](data-flow.md#8-추천용-앱-이용-기록2단계-관심사--처리방침-문구-초안play-답변-변화)에 문구를 같이. 서버 로그·관리자 화면에 좌표 안 남기기.
+- **캐시로 늦게 반영**: 서버 10분(관심사 캐시) + 앱 5분 → 방금 일정에 넣은 곳이 계속 위. 0·3번의 캐시 비우기가 필수.
+- **앱 재정렬과 충돌**: `photoFirst`·유튜버 맨 앞 붙이기가 서버 순서를 덮음(구멍 2). 맥락을 켠 뒤 "근처인데 사진 없는 곳이 너무 아래"라는 피드백이 오면 photoFirst를 걷어 낼지 결정 필요(사용자 지시 "사진 있는 곳 위주" 12-23과 부딪힘).
+- **소수 사용자 시험 한계**: 사용자 7명·trips 9개라 실제 효과 측정 불가 → rank-compare 가짜 맥락 + 테스트 계정 스크린샷으로만 판정. A/B는 3단계.
+- 일정 좌표 null·구글 장소(place_id null)는 근처항엔 쓰이지만 have 감점은 못 받음 — 같은 가게가 목록에 위로 뜰 수 있음(이름·좌표 매칭은 오탐 때문에 안 함).
+
 ## 6. 사용자에게 물어볼 것 / 할 일
 
 - [ ] 1단계 서버 브랜치(`autopilot/ranking-v1`)를 main에 합쳐 배포할지(합치면 Render 자동 배포). 합친 뒤 도시×카테고리 스크린샷으로 확인.
@@ -468,6 +555,7 @@ delete from place_views  where created_at < now() - interval '90 days';
 - [ ] 노출·클릭 기록을 남겨도 되는지(개인정보처리방침에 한 줄 추가).
 - [ ] 2단계-관심사 결정 대기 9가지(위 절 끝).
 - [ ] 2단계 설계 바절 작업 1~9 결재, 인기항 상한 2.5·리뷰 이중 계산 유지·rating_n에 숨긴 리뷰 포함 여부.
+- [ ] 2단계 설계 사절(여행 맥락): 작업 0~5 결재, 숙소 칸 안 A(여행당)·B(날마다), 일정에 넣은 곳 −1.0 vs 표시만, 개인+맥락 합 상한 2.0, 앱 `photoFirst` 유지 여부.
 
 ## 7. 출처 모음
 
