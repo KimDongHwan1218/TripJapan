@@ -2,7 +2,7 @@ import React from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { FadeUp, kit, Press, Top, type } from "@/components/kit";
+import { FadeUp, kit, Press, SectionBand, Top, type } from "@/components/kit";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 
@@ -32,7 +32,9 @@ type Props = {
 
 // 내 정보 첫 화면 — 와이어프레임 v1「⑧ 내 정보(L1, 목록형)」. 카드·테두리 없이 흰 바탕 위 줄 목록.
 // 예전엔 회색 바탕에 흰 카드 다섯 + 줄마다 색 아이콘 칸·설명 줄("대사관·경찰·병원")이라 무엇이 먼저인지 안 보였음.
-// 여백은 4(글자 사이)·12(줄 안·줄 세로)·32(구역 사이) 세 층만(설정 머리 아래 8은 와이어프레임 지정), 1 프로필 → 2 내가 남긴 것(개수) → 3 설정(작은 글자) → 계정(조용한 글자).
+// 여백은 4(글자 사이)·12(줄 안·줄 세로)·24(구역 사이) 세 층만(설정 머리 아래 8은 와이어프레임 지정), 1 프로필 → 2 내가 남긴 것(개수) → 3 설정(작은 글자) → 계정(조용한 글자).
+// 성격이 바뀌는 두 곳(내 것 → 앱 설정, 설정 → 계정)은 빈 24 대신 8 회색 띠(kit SectionBand) — 배민·토스 마이 화면처럼
+// 묶음이 눈에 보이게(korean-app-feel.md '섹션 간격'). 예전엔 흰 바탕에 같은 24 공백만 있어 줄 아홉 개가 한 목록처럼 이어져 보였음.
 export default function SettingsScreenView(p: Props) {
   const status = [p.tripCount !== null ? `여행 ${p.tripCount}번` : null, p.savedCount !== null ? `저장 ${p.savedCount}` : null].filter(Boolean).join(" · ");
   return (
@@ -73,7 +75,8 @@ export default function SettingsScreenView(p: Props) {
         </FadeUp>
 
         {/* 3순위: 설정 — 작은 머리글 + 14 글자 줄, 아이콘·설명 줄 없음 */}
-        <FadeUp index={2} style={s.block}>
+        <FadeUp index={2}>
+          <SectionBand />
           <Text style={[type.t8, s.header]}>설정</Text>
           <SubRow label="알림" onPress={p.onNotification} />
           <SubRow label="긴급 연락처" onPress={p.onEmergency} />
@@ -94,7 +97,8 @@ export default function SettingsScreenView(p: Props) {
         </FadeUp>
 
         {/* 계정: 드물게, 실수로 누르면 안 되는 것 — 화살표 없는 조용한 글자(확인창은 container) */}
-        <FadeUp index={3} style={s.block}>
+        <FadeUp index={3}>
+          <SectionBand />
           <Press onPress={p.onLogout} style={s.quiet} accessibilityLabel="로그아웃">
             <Text style={type.t7}>로그아웃</Text>
           </Press>
