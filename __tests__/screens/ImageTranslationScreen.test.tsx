@@ -141,7 +141,7 @@ test("언어를 바꾸면 결과를 지우고 다음 요청은 ko→ja, 비로�
   await pickFromLibrary();
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(screen.getByText("첫 결과")).toBeTruthy());
-  fireEvent.press(screen.getByLabelText("한국어에서 일본어로 번역 방향 바꾸기"));
+  fireEvent.press(screen.getByLabelText("번역 방향 바꾸기, 지금 일본어에서 한국어로"));
   expect(screen.queryByText("첫 결과")).toBeNull();
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
