@@ -155,12 +155,12 @@ describe("ImageLightbox", () => {
     expect(screen.getByText("3 / 3")).toBeTruthy();
   });
 
-  // 의심점: initialIndex가 장 수를 넘어도 잘라내지 않아 "6 / 3"처럼 보임(현재 동작 기록)
-  it("initialIndex가 범위를 넘으면 그대로 표시(현재 동작)", () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    render(<ImageLightbox images={imgs} visible initialIndex={5} onClose={() => {}} />);
-    expect(screen.getByText("6 / 3")).toBeTruthy();
-    warn.mockRestore();
+  // 예전엔 범위를 넘는 initialIndex를 그대로 써서 "6 / 3"이 보였음(autopilot/lightbox-index-clamp에서 고침)
+  it("initialIndex가 범위를 넘으면 마지막 장으로, 음수면 첫 장으로", () => {
+    const { rerender } = render(<ImageLightbox images={imgs} visible initialIndex={5} onClose={() => {}} />);
+    expect(screen.getByText("3 / 3")).toBeTruthy();
+    rerender(<ImageLightbox images={imgs} visible initialIndex={-2} onClose={() => {}} />);
+    expect(screen.getByText("1 / 3")).toBeTruthy();
   });
 });
 

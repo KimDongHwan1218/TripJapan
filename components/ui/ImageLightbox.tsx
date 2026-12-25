@@ -15,11 +15,13 @@ type Props = {
 export default function ImageLightbox({ images, visible, initialIndex, onClose }: Props) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [index, setIndex] = React.useState(initialIndex);
+  // 장 수를 넘는 initialIndex면 '6 / 3'·FlatList initialScrollIndex 경고가 났음(테스트 43차 #560) → 범위 안으로
+  const start = Math.min(Math.max(0, initialIndex), Math.max(0, images.length - 1));
+  const [index, setIndex] = React.useState(start);
 
   React.useEffect(() => {
-    if (visible) setIndex(initialIndex);
-  }, [visible, initialIndex]);
+    if (visible) setIndex(start);
+  }, [visible, start]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -30,7 +32,7 @@ export default function ImageLightbox({ images, visible, initialIndex, onClose }
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          initialScrollIndex={initialIndex}
+          initialScrollIndex={start}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
           renderItem={({ item }) => (
