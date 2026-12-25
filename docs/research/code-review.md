@@ -1193,3 +1193,7 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 
 명백한 버그 메모(고치지 않음): 없음. (`usePlaces.ts:93` `fetchPlacesPage`가 `res.ok`를 안 봄 — 서버 오류 본문이 배열이 아니라 빈 목록으로 보일 뿐이라 해는 작고, 이제 홈 줄에서만 씀.)
 문제없던 것: 지도 핀은 전부 `SettledMarker`(바뀔 때만 잠깐 `tracksViewChanges`)라 핀 다시 찍기 없음. 지도를 끌어도 장소 목록은 '이 지역 다시 찾기'를 눌러야만 받음(요청 폭주 없음), 코인락커는 0.3초 디바운스 + 떠나면 타이머 취소. 늦은 응답은 모두 `alive`·요청 번호로 버림(언마운트 뒤 setState 없음). 인증이 필요한 요청(하트·일괄 저장·리뷰 삭제·신고)은 authFetch/sessionFetch. keyExtractor는 다섯 목록 모두 id. 편의점은 정적 데이터라 요청 없음.
+
+## 화면 테스트 38차에서 본 것 (2026-12-25 오토파일럿)
+
+- `screens/settings/SettingsScreen.container.tsx:41` — 로그아웃(userId null)이면 `postCount`만 지우고 `freshAvatar`(프로필 API가 준 서명 사진 주소)는 남김. 프로필 줄이 숨어서 지금은 안 보이지만, 같은 앱에서 다른 계정으로 로그인하면 새 프로필 응답 전까지 앞 계정 사진이 잠깐 보일 수 있음. — 같은 자리에서 `setFreshAvatar(null)`. 효과 작다 / 위험 없음. (고치지 않음)
