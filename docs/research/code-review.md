@@ -7,6 +7,45 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 81차·서버 69차에서 본 의심점 (2026-12-26 08:34 KST 오토파일럿, 고치지 않음)
+
+- [앱] 일정 편집 목록의 '바로 추가'(quickAdd)는 좌표 없는 DB 장소의 좌표 보충(`/places/:id`)이 401·500·연결 실패여도 좌표 없이 일정에 넣음 → 지도·경로에 안 나옴. 미리 보기(onSelectPlace)는 같은 경우 Alert로 막음. (결재 #713)
+- [서버] `POST /trips`: end_date에 `+09:00` 시각을 붙이면 UTC로 읽혀 마지막 Day가 빠짐(앱은 날짜만 보내 지금은 영향 없음). 날짜 자리에 숫자(밀리초)도 통과해 그대로 저장. `GET /trips`: DB 결과가 null이면 200 + 본문 null. (결재 #716)
+
+## 2026-12-26 08:34 회차 — 홈 탭
+
+범위: master 27f73d4의 `screens/home/HomeScreen.*`·`homeShared.ts`·`hooks/useWeather|useExchangeRate|useYoutuberPicks`·`components/sections/*`. 코드만 읽음(tsc·실기기 확인 없음).
+뺀 것(위 '오늘·내 정보 최적화 제안(12-25 06:34)'·'홈(12-02)'에 이미 있음): view가 `useTaviPick`·`useLatestTalk`를 직접 부름·장소 열기 두 벌(1), 일본어 빼기·사진 먼저 정렬 두 벌·렌더마다 다시 계산(2), container `filledDays`·인라인 핸들러(3), 날씨 캐시 없음·상세 재요청(4), `hhmm`/`scheduleTime` 두 벌(8), `outerStyle={{ flex: 1 }}`·`width: 48/200`(11), `getTripPhase` 두 번, `PlaceThumb`·`PLACE_CATEGORY_ICON`·`timeAgo` 위치, `useTaviPick` 카테고리 상태(12-02 1·3), 홈 스택 `ReviewWrite` 등록. 위에서부터 우선순위.
+
+1. **[확실] 앱을 켜면 여행을 읽기 전에 기본값으로 날씨·가볼 곳을 먼저 요청하고 버림** — `HomeScreen.container.tsx:26-27, 37` · `HomeScreen.view.tsx:82` · `contexts/TripContext.tsx:119`(activeTrip 처음엔 null, `:456-463`에서 기기 저장본을 비동기로 채움).
+   첫 렌더에 `city = "Tokyo"`로 `useWeather`가 `/weather`(40초 제한)를, `useTaviPick("")`이 지역 없는 `/places` 첫 페이지(+핫페퍼 사진 `/places/photos`)를 보냄. 몇 ms 뒤 저장본으로 오사카 여행이 들어오면 둘 다 다시 요청하고 앞의 응답은 `alive`/`requestId`로 버림(요청 자체는 취소 안 됨). 잠든 서버엔 첫 진입 요청이 2배.
+   제안: container의 `tripLoading`을 넘겨 기다림 — `usePlaces`엔 이미 `skip` 인자가 있음(`usePlaces.ts:146`) → `useTaviPick(region, skip)`로 전달, `useWeather(city, { skip })`도 같은 방식. 여행이 없다고 확정되면(`tripLoading=false`) 그때 도쿄/전체로 받음. 효과 중간(콜드스타트 첫 화면 요청 수) / 위험 작음(여행 없는 사용자는 저장본 읽기 몇 ms 늦게 시작).
+
+2. **[의심] 백그라운드에서 돌아오면 오늘 화면이 그대로** — `HomeScreen.container.tsx:30-35, 39, 49` · `homeShared.ts:58-61`(`daysUntil`).
+   날씨·환율 새로고침은 `useFocusEffect`뿐인데, 앱을 백그라운드에 뒀다가 다음 날 오늘 탭으로 돌아오면 탭 포커스 이벤트가 안 남. `todayStr`·`getTripPhase`·`daysUntil`도 렌더 때만 계산하고, TripContext의 AppState 처리(`TripContext.tsx:511`)는 실패했을 때만 다시 받아 재렌더가 보장되지 않음 → D-day·'N일차'·오늘 일정·기온·환율이 전날 값으로 남을 수 있음(여행 중 밤새 켜 둔 경우가 전형).
+   제안: container에 `AppState` 'active' 구독 하나 — `refreshWeather()`·`refreshRate()` 호출 + 날짜가 바뀌었으면 `setToday(ymd(new Date()))`로 재렌더(그 값을 `todayStr`로 씀). 실기기에서 하루 넘겨 확인 필요. 효과 중간 / 위험 작음.
+
+3. **[확실] view가 안 쓰는 props 2개 + 그 때문에 Auth 구독** — `HomeScreen.container.tsx:24, 46, 63` · `homeShared.ts:8, 27`.
+   `nickname`·`exchangeRateDiff`는 `HomeProps`에 있고 container가 넘기지만 `HomeScreen.view.tsx`에서 한 번도 안 읽음(주인공 카드에서 인사 문구를 뺀 뒤 남은 것). `useAuth()`는 nickname 하나 때문에 불려서 토큰 갱신 등 AuthContext 값이 바뀔 때마다 오늘 화면 전체가 다시 그려짐.
+   제안: 두 props와 `useAuth` 줄 삭제(테스트 `__tests__/screens/HomeScreen.view.test.tsx` props도 정리). 효과 작음~중간(위 12-25 1번 memo와 같이 하면 효과) / 위험 없음.
+
+4. **[확실·충돌은 의심] 도시 사진 고르기에 가드 없음 + 소문자 fallback 키** — `HomeScreen.view.tsx:138`.
+   `CITY_META[trip.city].image`는 옵셔널 체이닝이 없어 서버가 CITY_META에 없는 키를 주면(code-review 위쪽 '니루톡 프로필 도시 키 tokyo' 메모처럼 소문자·옛 키) 홈이 TypeError로 죽음. 같은 화면의 `getCityLabel`·`onPressWeather`(`container:78`)는 `?.`로 막고 있음. 그리고 fallback `"tokyo"`는 실제 키(`"Tokyo"`, `constants/cities.ts:44`)와 달라 쓰이면 역시 undefined(지금은 `season[0]`이 늘 있어 안 탐).
+   제안: `(CITY_META[trip?.city as TripCity] ?? CITY_META[season[0]?.city ?? "Tokyo"]).image` 한 줄로. 효과 작음(드문 충돌 예방) / 위험 없음.
+
+5. **[확실] 도시 바뀜 때 앞 요청을 취소하지 않음** — `hooks/useWeather.ts:28-56` · `utils/weatherApi.ts:9-19`.
+   `getJson`은 AbortController를 갖고 있지만 바깥에서 signal을 못 넘겨, 1번처럼 도시가 바뀌거나 탭을 오가며 `attempt`가 올라가도 앞 요청(서버 40초 + Open-Meteo 10초 재시도)이 끝까지 돌고 결과만 버림. 서버 실패 시 Open-Meteo 재시도까지 이어져 외부 호출이 하나 더 생김.
+   제안: `fetchWeather(q, signal?)`로 signal을 받아 `getJson`의 컨트롤러와 묶고, effect cleanup에서 `abort()`. 12-25 4번(날씨 모듈 캐시·inflight)과 같이 하면 한 번에. 효과 작음 / 위험 작음.
+
+6. **[확실] 인라인 객체 스타일 몇 개가 렌더마다 새로 생김(11번에 빠진 것)** — `HomeScreen.view.tsx:191` 루트 `{ flex: 1, backgroundColor: mix.bg }`, `:193` `contentContainerStyle={{ paddingBottom: rhythm.block }}`, `:264` `StripBannerSlot style={{ marginTop: rhythm.block }}`. 값은 토큰이라 하드코딩은 아니지만 `s`에 넣는 게 규칙에 맞음(`StripBannerSlot`가 memo면 매 렌더 새로 그려짐).
+   제안: `s.root`·`s.scroll`·`s.banner`로 옮김. 11번 `outerStyle={{ flex: 1 }}`(`s.cellOuter`)와 한 커밋. 효과 작음 / 위험 없음.
+
+7. **[확실] 같은 PhotoTile 줄 그리기가 두 벌** — `HomeScreen.view.tsx:96-111`(`tileRow`) · `components/sections/YoutuberPickRow.tsx:14-23`.
+   둘 다 `PhotoTileRow` 안에 `uri/category/title(name_ko||name)/sub(PLACE_CATEGORY_LABEL)`를 똑같이 채움(가볼 곳만 rating·badge 추가). 유튜버 줄은 `PLACE_CATEGORY_LABEL[pl.category ?? ""] ?? undefined`까지 같은 식.
+   제안: `components/sections/PlaceTileRow.tsx`(places, onPressPlace, showRating) 하나로 두 곳이 씀 — 12-25 1·2번으로 container에서 장소 열기를 하나로 합칠 때 같이. 효과 작음(모양 규칙 한 곳) / 위험 없음.
+
+문제없던 것: `useYoutuberPicks`는 `alive`로 늦은 응답 버림 + 표 읽기는 모듈 캐시(`loadYoutuberRows`)라 지역이 ""→도시로 바뀌어도 네트워크 재요청 없음. 환율은 모듈 캐시·inflight·실패 시 포커스 재요청. `usePlaces`·핫페퍼 사진은 첫 페이지 캐시·`asking` Map으로 홈과 일정 탭이 같은 지역을 동시에 불러도 요청 하나. 홈 목록은 최대 8~16칸 가로 줄이라 FlatList 불필요. 홈 쪽에 인증 필요한 요청 없음(Authorization 누락 해당 없음).
+
 ## 테스트 76·77차·서버 62~65차에서 본 의심점 (2026-12-26 03:34 KST 오토파일럿, 고치지 않음)
 
 - 서버 `data/placeNameKoGarbage.json`(65차, **먼저 볼 것**): 문구 목록에 '스시'·'콜롬비아'가 있어 사전의 寿司·寿し·コロンビア 정상 번역도 `cleanNameKo`에서 null → 앱엔 일본어 원래 이름. 26회차에 '서로 다른 가게 8곳 넘게 붙은 한국어 이름'으로 넣은 것이라 빼면 엉뚱한 가게가 '스시'로 보일 수 있음 → 제안: 목록에서 빼되 사전 값이 정확히 일치하는 키(寿司 등)만 살리는 예외. 영향 작다.
