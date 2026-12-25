@@ -7,6 +7,29 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 52~55차·서버 37~41차에서 본 의심점 (2026-12-25 20:34 KST 오토파일럿)
+
+- [고침 #596] 서버 `routes/travelAlerts.js` 봉투 없는 응답을 '경보 0건'으로 30분 캐시·숫자 0 실패·'undefined단계' → autopilot/travel-alerts-guard(#594 위).
+- [고침 #597] 서버 `routes/translation.js:59` `/speech-to-text` 공개 경로가 입력 검사 없이 유료 구글 STT 호출(앱·관리자 사이트 안 씀) → autopilot/remove-speech-to-text(#594 위)에서 삭제.
+- [낮음] 서버 `translation.js:12` 구글 키 없으면 key=undefined, `:26` source ""면 언어 검사 건너뜀, `:133` 이미지 번역이 자기 서버 /translate를 HTTP로 다시 부름. `weather.js:119` forecast_days=0이 7일. `imageSources.js:188` attach "false"(글자)가 참, `:194` 사진 저장 실패 뒤 출처 행 지우기 오류 확인 없음. travelAlerts serviceKey URL 인코딩 없음.
+- [고침 #590] 서버 `routes/push.js` 관리자 푸시 여행 조건 조회가 limit(5000) 한 번 → 1000행에서 잘림, user_ids null·""가 0번 회원 → autopilot/push-trip-paging(#589 위).
+- [고침 #593] 앱 `HotPostsScreen` 날짜 "1225." → autopilot/hot-posts-date(#592 위).
+- [중간] 서버 `routes/profiles.js:29` 토큰 없는 프로필 사진 업로드 주소 갈래(공개 profile-images) — 11월 preview APK 호환용으로 일부러 남김(주석). 새 빌드 배포 뒤 지우기.
+- [낮음] 서버 `push.js:110` 1000명 in() 목록이 주소 길이 한계에 걸릴 수 있음, `:144` 죽은 토큰 삭제 실패 확인 없음. `profiles.js:66` 닉네임 trim 없음·bio 검사 없음. `notices.js:17` data null이면 500. `animePilgrimage.js:21` 캐시 있으면 DB 오류를 로그 없이 지난 값.
+- [낮음] 앱 음성 번역: 결과가 없으면 알림 대신 '⚠️ 번역 결과가 없어요.'를 결과 칸에(이모지). `usePlaceSearch.resolvePlace`가 지도 키 없을 때 key= 빈 값 요청(드묾).
+- [고침 #601] 서버 `eventBoards.js` 시작 전 이벤트 '마감' 안내·`badges.js` 대표 뱃지 비교 비대칭 → autopilot/event-badge-fixes(#599 위).
+- [낮음] 서버 39차(#599): `facilityImport.js` 이름 빈 ID가 '본 것'에 안 남음·status 등에 문구 바꾸기 안 걸림·data null TypeError·번역 키 없으면 전체 멈춤. `badges.js:9` 글자 user_id NaN. `badgeCalculator.js:56` 칸 없으면 HOT 점수 NaN. `reviewCount.js:8` 쓰기 오류 확인 없음. `requireAuth.js:19` 토큰 userId 글자 그대로.
+- [고침 #610] 앱 일정 편집 장소 찾기 범위 밖 날 제목 '에 장소 추가' → autopilot/trip-search-title(#609 위).
+- [낮음] 앱 55차(#609): 홈에서 여행은 있는데 tripPhase null이면 카드 '아직 만든 여행이 없어요'·아래 '○○에서 가볼 곳'으로 어긋남. 여행 중 지난 dayDate면 카드는 '오늘 남은 일정 없음'인데 '오늘 일정' 줄은 보임. 막힌 [추가] 누름이 줄 전체로 번짐(테스트 환경 — 실기기 확인 필요). scheduleTime '9:30' 그대로.
+- [고침 #611] 서버 `translationCache.js` 중간 실패 때 과금된 번역 저장 안 됨·있는 원문 다시 넣을 때 eviction → autopilot/translation-save-partial(#608 위).
+- [낮음] 서버 41차(#608): 반각 가나 번역 안 함·'・'만 있어도 구글, data null TypeError. `routes/bookings.js`·`images.js`는 server.js에 연결 안 된 죽은 파일인데 인증·소유 확인 없음 → 지우기 제안.
+- [고침 #607] 서버 띠배너 부분 수정 ad_category:null로 광고 분류 지워짐·kind:'ad'만 400 → autopilot/strip-ad-category(#606 위).
+- [중간] 서버 `utils/facilityImport.js:12` 일본 범위가 직사각형(위도 24~46·경도 122~146)이라 서울 좌표도 통과 — 다각형/한국 영역 빼기 제안(40차 #606).
+- [낮음] 서버 40차: 띠배너 순서 바꾸기 ""·null을 0으로·트랜잭션 없음, 추가 때 순서 조회 실패 무시, 없는 번호 삭제 200, 시설 CSV를 JSON으로 보내면 400, 만료 없는 admin 토큰 통과, 사진 줄이기 실패 경고에 경로 없음.
+- [고침 #604] 앱 둘러보기 허브 FAV_ICON에 locker·charging 없음 → autopilot/hub-fav-icons(#603 위).
+- [낮음] 앱 54차(#603): TimeWheelPicker ':' 없는 값이면 '03:undefined'·한 자리 시(9:30)면 시 휠이 안 움직임. kit Button loading 때 안 흐려짐. 사진 주소 거르기가 부품마다 다름(kit PlaceAsset은 안 거름). FlowHeader '3 / 2'.
+- [고침 #602] 앱 이미지 번역 대문자 .PNG → image/jpeg(autopilot/image-png-case, #598 위). 여행후기 쓰기는 여행 목록 오류여도 남은 목록을 안내 없이 보여 줌(의도일 수 있음)(53차 #598).
+
 ## 테스트 49~51차·서버 33~36차에서 본 의심점 (2026-12-25 19:34 KST 오토파일럿)
 
 테스트는 현재 동작을 기대값으로 둠(코드 안 고침). 고치면 해당 테스트 기대값도 같이. 화면 테스트는 51차로 import 0번 소스가 1줄 re-export·types만 남음 — 다음 화면 테스트는 갈래 많은 1~2번 소스나 안 탄 갈래 위주로.
