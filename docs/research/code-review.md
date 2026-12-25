@@ -7,6 +7,14 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 41차에서 본 의심점 (2026-12-25 오토파일럿, 고치지 않음)
+
+| 위치 | 문제 | 제안 | 영향 |
+|---|---|---|---|
+| 앱 TravelAlertDetailScreen load | 200인데 배열이 아닌 응답(`{items:[]}` 등)을 그대로 `setAlerts` → 내 여행이 있으면 `cityInAlerts`의 `alerts.some`에서 TypeError로 화면이 깨지고(임시 테스트로 확인), 여행이 없으면 '지금 일본엔 여행 경보가 없어요'로 안심시킴 | `Array.isArray(data) ? data : []` 대신 오류 갈래로(경보 화면은 '없다'고 잘못 말하는 쪽이 더 나쁨) | 작다(서버가 늘 배열이면 안 생김) |
+| 앱 AnimePilgrimageDetailScreen 오류 갈래 | 다시 받다 실패하면 아래 패널은 '불러오지 못했어요'인데 위 지도는 예전 데이터 핀을 그대로 그림(지도는 `loading`만 봄) | 의도 확인만(옛 핀을 남겨도 해는 작음) | 없음 |
+| 앱 PastTripScreen 박수 | 끝 날짜가 시작보다 앞이거나 못 읽는 날짜면 diff가 0 이하·NaN이라 '당일치기'로 보임 | 그 경우엔 박수 글자를 빼기 | 없음(서버가 막음) |
+
 ## 테스트 37차·서버 19차에서 본 의심점 (2026-12-25 12:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
