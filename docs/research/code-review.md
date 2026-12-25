@@ -7,6 +7,45 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 66~73차·서버 52~59차에서 본 의심점 (2026-12-26 00:34 KST 오토파일럿, 고치지 않음)
+
+- 서버 `utils/rankPlaces.js` `smoothedRating`(52차, **가장 중요**): 별점이 null이면 `Number(null)=0`이라 평균 0점으로 계산 → 리뷰는 있는데 평점이 없는 장소(리뷰 전부 숨김·`getAvgRatingMap` 조회 실패 — 오류를 안 봄)가 리뷰 0개 가게보다 뒤로 밀림. 제안: null·undefined는 사전 별점(3.8)으로. 영향 중간(추천순).
+- 서버 `utils/rankPlaces.js`(52차): `interestScore` 좌표 null → (0,0)(일본 상자엔 무관), `sortPlaces` 음수 limit이면 끝에서 n개 뺀 나머지, `brandKey`가 'Apple Store'의 store를 지점 꼬리로 뗌. 영향 작음.
+- 서버 `routes/places.js`(52차): `/nearest` radius=0이 하한 1m가 아니라 기본 50m(`0 || 50`), `/photos` 중복 id를 안 걸러 60개 상한 칸을 차지. 영향 작음.
+- 서버 `routes/weather.js`(53차): `lat=&lon=` 빈 값이 Number('')=0으로 400 대신 (0,0) 날씨 200. 영향 작음.
+- 서버 `utils/hotpepper.js`(53차): shopInfo 카드 글자 앞뒤 공백을 안 잘라 ' 利用可 '가 null, budgetKo가 뒤집힌 범위(5000~1000)를 그대로. 영향 작음.
+- 서버 `utils/osmImport.js`(53차, 51차 줄 보탬): planOsmWrites가 들어온 행 안 같은 osm_id 두 번이면 둘 다 insert. jsonb 열쇠 순서(길이·바이트순)와 pickOsmTags 순서가 달라 재임포트 때 매번 update일 수 있음(실DB 미확인).
+- `screens/schedules/TripHistoryScreen.container.tsx`(66차): 정렬만 `Date.parse`(표시·분류는 localDay) → 날짜 빈 여행이 섞이면 NaN 비교로 순서 불안정. '앞으로' 묶음의 D-DAY 분기는 실행될 일 없음. 영향 작음.
+- `screens/home/WeatherDetailScreen.container.tsx`(66차): `failed={failed || days.length===0}`라 첫 로딩 중에도 failed=true(view가 loading을 먼저 봐야 함), 진행 중 여행 end_date가 null이면 `.slice`에서 죽음(타입은 string). 영향 작음~중간.
+- `screens/settings/SettingsScreen.container.tsx`(67차): 닉네임·이름 둘 다 비면 name이 null이 아니라 '' → 프로필 줄 빈칸. 프로필 요청 네트워크 실패 때 freshAvatar가 이전 사용자 값으로 남을 수 있음. 영향 작음.
+- `screens/schedules/SchedulingScreen.container.tsx`(67차): 방문 장소를 다시 받는 동안 옛 여행 장소가 남음, 여행 바꾸기 실패 알림은 직전 상태가 loading일 때만. 영향 작음.
+- `screens/schedules/components/TimeWheelPicker.tsx`(68차): 휠이 마지막 칸을 넘어 멈추면 `Math.round(y/44)`에 범위 제한이 없어 `onChange("undefined:30")`, value가 ''면 시 없이 ':00'. 제안: 인덱스 clamp·빈 값 기본 시각. 영향 중간(일정 시간 칸에 깨진 값 저장 가능).
+- `components/ui/ImageGrid.tsx`(68차): 3장 이상일 때 작은 두 칸에 accessibilityRole·Label 없음(큰 칸만 '사진 1장째 크게 보기'). 영향 작음(접근성).
+- `screens/auth/hooks/useOAuthPolling.ts`(68차): 5분 시간 초과로 포기할 때 안내 없이 버튼만 풀림. 의도인지 확인. 영향 작음.
+- 서버 `utils/interestSignals.js` `interestFor`(54차): 캐시 1000명이 꽉 찬 상태에서 이미 있는 회원을 갱신해도 가장 오래된 다른 회원을 밀어냄(가득 참 검사가 `cache.delete(userId)`보다 먼저). userId 0은 없는 값 취급. 영향 작음.
+- 서버 `utils/openingHours.js`(54차): '10:00-10:00'(여닫는 시각 같음)을 24시간 영업으로 읽어 영업 중 가산(+0.3). '24/7; Mo off'는 통째로 모름(안전한 쪽). 영향 작음.
+- 서버 `utils/photoMigration.js`(54차): URL 파서가 '..'·%2e·%2F를 먼저 풀어 매핑의 원주소와 실제 복사 경로가 다를 수 있음(버킷 밖은 null이라 안전). `buildMappingSql`은 역슬래시를 그대로(standard_conforming_strings 기본값에선 정상).
+- `screens/search/CategoryScreen.container.tsx` `cityIn`(69차): 검색어에서 도시 이름을 낱말 경계 없이 찾아 '우리나라 라멘' → 지도가 나라(Nara)로, 검색어는 '우리 라멘'. 영어 이름(nara·kobe)도 같은 위험. 제안: 앞뒤 공백·문자열 끝 경계. 영향 중간.
+- `screens/search/DetailScreen.container.tsx`(69차, 63차 줄과 같은 점): 장소 이름이 비면 이름 빈 일정이 있는 날을 담긴 날로 볼 수 있음(추정).
+- `screens/community/hooks/usePostDetail.ts`(70차, 63차 줄 보탬): 비로그인이면 `likeKnown = … || !userId`로 하트가 열리고 like-toggle이 토큰 없이 `{}`로 나가 401 뒤 되돌리기만 → 비로그인은 하트를 막거나 로그인 안내. 영향 작음~중간.
+- `screens/home/hooks/useReviewWrite.ts`(70차): 한 번에 고른 사진 묶음 안 중복 uri는 안 거름, 딱 7일 된 리뷰는 수정 불가(`>=`) — 서버 7일 판정과 등호 방향 확인 필요. 영향 작음.
+- `screens/home/hooks/useExchangeRate.ts`(71차): 최신 날짜에 KRW 칸이 없으면 예외 없이 exchangeRate=NaN·failed=false → 화면에 'NaN' 가능. 1시간 뒤 재요청 실패면 옛 환율+실패 안내가 함께. 시작일을 기기 시간으로 잡고 toISOString(UTC)으로 날짜를 만들어 한국 새벽엔 하루 어긋남. 영향 작음~중간.
+- `screens/community/hooks/usePostCreate.ts`(71차): editPostId 0이면 새 글(POST)로, 뺀 사진도 올린 기록엔 남음. 영향 작음.
+- `screens/home/HomeScreen.container.tsx`(72차): 여행 목록 받는 중 활성 여행 받기 실패면 tripLoading·tripLoadFailed 둘 다 true. 활성 여행이 없어도 tripDays에 오늘 일차가 남으면 옛 여행 일정을 오늘 일정으로. 영향 작음.
+- `screens/settings/ProfileEditScreen.container.tsx`(72차): 겹쳐 누르기 막기가 uploading 뒤에만 걸려 권한 확인·고르기 창 중 다시 누르면 창이 두 번, 그동안 저장도 안 막힘. 영향 작음.
+- `screens/home/translation/hooks/useRecentTranslations.ts`(73차): 저장소를 한 번 못 읽으면 `cache = []`로 굳어, 새 번역 하나 기록할 때 저장돼 있던 최근 기록을 덮어 지움. 제안: 읽기 실패면 쓰기도 건너뜀. 영향 작음~중간.
+- `utils/koreanize.ts`(73차): 주소 번역 실패면 주소가 ''(이름은 원문으로) — 잠든 서버에선 일정 주소가 비어 들어갈 수 있음. 3000개 잘라내기가 처음 넣은 순서 기준(다시 쓴 번역도 앞으로 안 옴). 영향 작음.
+- 서버 `utils/expoPush.js`(55차, 위 61~65차 줄 보탬): `chunk(arr, n)` n이 0·음수면 무한 루프(호출은 기본 100뿐), 200인데 JSON 깨짐·data 없음이면 sent 0·errors []로 조용히 끝남, 넘친 칸 TypeError 때 앞 묶음은 이미 보내 다시 보내면 중복 발송. `buildMessages` data 0·''이 객체 대신 그대로.
+- 서버 `utils/eventBoards.js`(55차): `isEventOpen` 못 읽는 날짜면 비교가 늘 false라 계속 열림, is_open 'yes'·1도 열림. `eventPostError` 사진 필수가 `[null]`도 통과. 영향 작음.
+- 서버 `routes/notices.js`(55차): DB가 data null이면 `data.map`에서 500(빈 목록이 맞음). 영향 작음.
+- 서버 `routes/profiles.js` PATCH(57차, **개인정보**): profile_image로 남의 폴더(user-photos/u8/…) 서명 주소를 보내도 `unsignPhotoBody`가 경로로 되돌려 저장하고 응답·프로필 조회 때 새 서명 주소를 내줌 — 소유자 확인이 없어, 서명 주소를 한 번 본 다른 회원 사진을 내 프로필에 걸어 계속 공개할 수 있음. 제안: 경로가 `u<내 id>/`로 시작할 때만 받기. 형식 검사도 없음(숫자 저장). 영향 중간.
+- 서버 `routes/images.js`(57차): POST는 인증·입력 검사가 없지만 2026-12-02부터 index.js에 연결 안 됨 → 파일 삭제 후보. `utils/translationCache.js` 메모리 2만 개 꽉 찼을 때 덮어쓰기도 다른 값 하나를 뺌(작음).
+- 서버 `utils/tripReviews.js`(58차): place_id만 `Set.has` 엄격 비교 — 한쪽이 글자('3')면 리뷰 빠짐(user_id·trip_id는 String 비교). `utils/tieredPage.js` offset NaN이 그대로 범위로, `utils/badges.js` cityBadges 글자 id가 NaN으로 in 조건에·정렬 비교가 0을 안 돌림. `routes/bookings.js`는 인증이 전혀 없지만 연결 끊김 → images.js와 같이 삭제 후보. 영향 작음.
+- 서버 `utils/reviewCount.js`(59차): places update의 error를 안 봐 리뷰 수 쓰기 실패가 조용히 지나감, placeId undefined도 그대로 eq로. (badgeCalculator HOT NaN·pushTarget 'toString'은 위 61~65차 줄과 같음 — 59차가 테스트로 고정.) 영향 작음.
+- 서버 `routes/animePilgrimage.js`(56차): `/titles/:id/spots`에서 spot_id null 성지가 osm_id null 장소 행과 짝지어짐(Map 키 null·undefined끼리 같음) → 즐겨찾기가 엉뚱한 장소에 붙을 수 있음(영향 중간). `/titles` 만료 뒤 재조회 실패 때 캐시 시각을 안 바꿔 DB 장애 중 요청마다 다시 읽음(travelAlerts는 20회차에 1분 쉼으로 고침), data null이면 500, 빈 목록도 10분 캐시.
+- 서버 `routes/travelAlerts.js`(56차): item에 null 섞이면 500, remark ''이면 기본 문구 대신 빈칸(`??`), resultCode null이면 502, 만료 뒤 키 없으면 지난 값이 있어도 500(키 확인이 대체보다 먼저). 영향 작음.
+- 서버 `utils/facilityImport.js`(56차): CSV 좌표 빈 칸이 Number('')=0으로 '좌표 이상 ,' 건너뜀(문구만 어색), mergeFacility 기존 값 {}면 기본값 안 붙음. 영향 작음.
+
 ## 테스트 61~65차·서버 47~51차에서 본 의심점 (2026-12-25 23:34 KST 오토파일럿, 고치지 않음)
 
 - 서버 `utils/imageSources.js` `validateImageSource`: 포트가 깨진 주소(`https://instagram.com:abc/x.jpg`)는 URL 파싱 실패 → 호스트 빈 값 → 막힌 곳(인스타그램 등) 검사를 건너뜀. `original_url`이 `https://`만이어도 통과해 display_url이 됨. 제안: 파싱 실패면 거절. 영향 중간(이미지 출처 원칙).
