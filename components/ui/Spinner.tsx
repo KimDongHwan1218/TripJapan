@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
-import { colors } from "@/styles";
+import { colors, radius, spacing } from "@/styles";
+import { iconSize, text } from "@/styles/foundation";
 
 // 로딩 표시: 옅은 점 세 개가 차례로 통통 튐(타비 로고의 빨간 점). 튀어 오를 때만 진해져서 화면을 누르지 않음.
 // 예전 기본 스피너는 새로고침 아이콘처럼 보여 눌러야 할 것 같았음(2026-11-07 사용자).
@@ -80,8 +81,10 @@ export default function Spinner({ size = "large", color = colors.primary, fullsc
             onRetry();
           }}
         >
-          <Ionicons name="refresh" size={18} color={colors.textPrimary} />
-          <Text style={styles.retryText}>다시 불러오기</Text>
+          <Ionicons name="refresh" size={iconSize.s} color={colors.textPrimary} />
+          <Text style={styles.retryText} numberOfLines={1}>
+            다시 불러오기
+          </Text>
         </Pressable>
       ) : null}
     </View>
@@ -98,18 +101,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.background,
   },
-  wrap: { alignItems: "center", gap: 16 },
-  dots: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // 간격·모서리·글자는 토큰으로(예전엔 16·6·14·100·13px를 직접 적어 다른 버튼과 어긋날 수 있었음)
+  wrap: { alignItems: "center", gap: spacing.lg },
+  dots: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   retry: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    height: 40,
-    paddingHorizontal: 14,
-    borderRadius: 100,
+    gap: spacing.xs,
+    height: 40, // 보이는 높이 40 + hitSlop 8 = 누르는 범위 56(44 이상)
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  retryText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.textPrimary },
+  retryText: { ...text.t7, fontWeight: "600", color: colors.textPrimary },
 });
