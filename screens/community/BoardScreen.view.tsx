@@ -3,11 +3,14 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
-import { BottomCTA, Button, SubTop } from "@/components/kit";
+import { BottomCTA, Button, SectionBand, SubTop } from "@/components/kit";
 import { ExploreGrid } from "@/components/express";
 import { mix, t } from "@/components/mix";
 import type { Post } from "@/contexts/CommunityContext";
-import { ui } from "@/styles/foundation";
+import { corner, fine, rhythm, tabular, text, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
+import { spacing } from "@/styles/spacing";
+import { formatCount } from "@/utils/format";
 import { FeedRow, WriteButton } from "./CommunityScreen.view";
 import { eventDday, eventUntil } from "./hooks/useEventBoards";
 
@@ -42,17 +45,34 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
   const dday = ev ? eventDday(ev.endsAt) : null;
   const until = ev ? eventUntil({ ends_at: ev.endsAt }) : null;
 
+  // 국내 앱다움(korean-app-feel.md, 사용자 #284): 회색 상자 안에 D-day·설명·참가작 수를 다 넣던 것 →
+  // 머리(빨강 D-day 딱지 + 마감일 / 설명)는 흰 바탕 그대로, 아래 8 회색 띠로 끊고 목록 머리 "참가작 1,234개"(배민·여기어때 이벤트식).
+  // 참가작 수는 formatCount(쉼표·만) — 숫자만 굵게 보이게 한 줄 안에서 나눔
+  const count = entries.length ? (
+    <Text style={s.countRow}>
+      참가작 <Text style={[s.countNum, tabular]}>{formatCount(entries.length)}{loadingMore ? "+" : ""}</Text>개
+    </Text>
+  ) : (
+    <Text style={[t.sub, s.countRow]}>아직 참가작이 없어요. 첫 참가작이 되어 보세요</Text>
+  );
   const header = ev ? (
-    <View style={s.eventHead}>
-      {dday ? (
-        <View style={s.ddayRow}>
-          <Text style={[t.name, { color: ui.red }]}>{dday}</Text>
-          {until ? <Text style={t.sub}>{until} 참여할 수 있어요</Text> : null}
+    <>
+      {dday || ev.description ? (
+        <View style={s.eventHead}>
+          {dday ? (
+            <View style={s.ddayRow}>
+              <View style={s.dday}>
+                <Text style={[s.ddayText, tabular]}>{dday}</Text>
+              </View>
+              {until ? <Text style={t.sub}>{until} 참여할 수 있어요</Text> : null}
+            </View>
+          ) : null}
+          {ev.description ? <Text style={[t.body, { color: ui.body }]}>{ev.description}</Text> : null}
         </View>
       ) : null}
-      {ev.description ? <Text style={[t.body, { color: ui.body }]}>{ev.description}</Text> : null}
-      <Text style={[t.sub, { marginTop: 4 }]}>{entries.length ? `참가작 ${entries.length}${loadingMore ? "+" : ""}개` : "아직 참가작이 없어요. 첫 참가작이 되어 보세요"}</Text>
-    </View>
+      {dday || ev.description ? <SectionBand /> : null}
+      {count}
+    </>
   ) : board.notice ? (
     <Text style={s.notice}>{board.notice}</Text>
   ) : null;
@@ -81,7 +101,7 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
           onEndReachedThreshold={0.3}
           ListFooterComponent={
             loadingMore ? (
-              <Spinner size="small" style={{ marginVertical: 16 }} />
+              <Spinner size="small" style={{ marginVertical: spacing.lg }} />
             ) : loadMoreFailed ? (
               // 다음 쪽 실패를 말없이 끝내면 글이 더 없는 것처럼 보였음 → 한 줄 + 누르면 다시
               <Text style={[t.sub, s.moreRetry]} onPress={onRetryMore} accessibilityRole="button">
@@ -117,8 +137,14 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  notice: { ...t.body, color: ui.body, marginHorizontal: mix.gutter, marginBottom: 8, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, overflow: "hidden" },
-  eventHead: { marginHorizontal: mix.gutter, marginBottom: 12, padding: 16, borderRadius: mix.radius, backgroundColor: ui.tint, gap: 6 },
-  ddayRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  moreRetry: { textAlign: "center", paddingVertical: 16 },
+  // 안내 상자: 안쪽 16 → 위아래 12·좌우 16, 글자 t7 — 목록 위 한 줄 안내가 글 한 줄보다 크게 보였음
+  notice: { ...t.sub, color: ui.body, marginHorizontal: mix.gutter, marginBottom: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderRadius: corner.control, backgroundColor: ui.tint, overflow: "hidden" },
+  eventHead: { paddingHorizontal: mix.gutter, paddingTop: spacing.xs, paddingBottom: rhythm.bandGap, gap: spacing.sm },
+  ddayRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  // D-day 딱지 — 화면에 solid 하나(korean-app-feel.md 배지 규칙). 글자 11은 딱지만(DESIGN.md)
+  dday: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: spacing.xxs, borderRadius: corner.small, backgroundColor: ui.red },
+  ddayText: { ...fine.note, fontWeight: text.t1.fontWeight, color: colors.textInverse },
+  countRow: { ...t.sub, color: ui.sub, paddingHorizontal: mix.gutter, paddingTop: spacing.md, paddingBottom: spacing.xs },
+  countNum: { fontWeight: text.t1.fontWeight, color: ui.ink },
+  moreRetry: { textAlign: "center", paddingVertical: spacing.lg },
 });
