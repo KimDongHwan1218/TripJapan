@@ -22,7 +22,7 @@
 | 화면별 정보 구조(IA) 점검·세 방향 시안 | [docs/research/ia-audit.md](docs/research/ia-audit.md) | 사용자 #50, 브랜치 ia-a/b/c. 화면마다 고를 선택지·의심 목록은 [ia-pages.md](docs/research/ia-pages.md)(#53~55) |
 | UX 전체 진단(사용자 #130~133) | [docs/research/ux-diagnosis.md](docs/research/ux-diagnosis.md) | 코드 수정 전 보고서 |
 | 사용자 사진 공개 주소 → 비공개 버킷 이전·EXIF | [docs/research/photo-access.md](docs/research/photo-access.md) | 2026-12-21 계획, 결정 대기 |
-| 코드 리뷰·최적화 제안(결재 대기 목록) | [docs/research/code-review.md](docs/research/code-review.md) | 오토파일럿이 화면별로 적음 |
+| 코드 리뷰·최적화 제안(결재 대기 목록) / 결재 대기 묶음 승인 안내 | [code-review.md](docs/research/code-review.md) / [approval-bundles.md](docs/research/approval-bundles.md) | 오토파일럿이 화면별로 적음 / 2026-12-25 오토파일럿 |
 | 장소 목록 순서(추천·정렬 알고리즘: 베이즈 별점·체인 중복·여행 맥락) | [docs/research/ranking.md](docs/research/ranking.md) | 2026-12-23 조사, 1단계는 서버 autopilot/ranking-v1 |
 | 왜 이렇게 됐는지 찾기 / 이 문제 전에 있었나·고쳤나 | [docs/HISTORY.md](docs/HISTORY.md) / [../TripJapan_Server/docs/BUGS.md](../TripJapan_Server/docs/BUGS.md) | 필요할 때만. 대장은 자동 생성(bugs-ledger.js), 비공개 |
 | 점검표(QA 체크리스트: 앱 전체·화면별 로딩·빈 화면·오류·CI 사진) | [docs/CHECKLIST.md](docs/CHECKLIST.md) | 칸 바꿀 땐 근거와 함께, 모르면 ? |
