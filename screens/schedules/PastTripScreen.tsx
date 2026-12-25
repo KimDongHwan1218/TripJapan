@@ -5,6 +5,7 @@ import Text from "@/components/ui/Text";
 import { useRoute, useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
+import { rhythm, tabular } from "@/styles/foundation";
 import { getCityLabel } from "@/constants/cities";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
@@ -119,7 +120,7 @@ export default function PastTripScreen() {
       <SubTop onBack={() => navigation.goBack()} background={colors.surface} />
       <View style={styles.head}>
         <Text style={type.t3}>{getCityLabel(city)} 여행</Text>
-        <Text style={[type.t6, { marginTop: 4 }]}>
+        <Text style={[type.t6, tabular, styles.headSub]}>
           {dotDate(start_date, true)} – {dotDate(end_date, false)} · {nights}
           {!loading && !error ? ` · 장소 ${placeCount}곳` : ""}
         </Text>
@@ -145,8 +146,17 @@ export default function PastTripScreen() {
                 {[null, ...schedulesByDay.map((_, i) => i)].map((d) => {
                   const on = mapDay === d;
                   return (
-                    <Press key={String(d)} onPress={() => setMapDay(d)} style={[styles.pill, on && styles.pillOn]} scaleTo={0.95}>
-                      <Text style={[type.t7, { fontWeight: "600", color: on ? colors.textWhite : kit.text1 }]}>{d === null ? "전체" : `${d + 1}일차`}</Text>
+                    // 보이는 높이 32는 그대로, 누르는 범위만 44로(hitSlop 6) — 지도 위 일차 칩이 좁아 손가락에 잘 안 걸렸음
+                    <Press
+                      key={String(d)}
+                      onPress={() => setMapDay(d)}
+                      style={[styles.pill, on && styles.pillOn]}
+                      scaleTo={0.95}
+                      hitSlop={6}
+                      selected={on}
+                      accessibilityLabel={d === null ? "지도에 전체 일정 보기" : `지도에 ${d + 1}일차 보기`}
+                    >
+                      <Text style={[styles.pillText, on && styles.pillTextOn]}>{d === null ? "전체" : `${d + 1}일차`}</Text>
                     </Press>
                   );
                 })}
@@ -172,10 +182,10 @@ export default function PastTripScreen() {
                       {getScheduleSubtitle(s) ? <Text style={styles.place}>{getScheduleSubtitle(s)}</Text> : null}
                     </View>
                     {s.place_id && reviewedIds.has(Number(s.place_id)) ? (
-                      <Text style={[type.t8, styles.reviewed]}>작성 완료</Text>
+                      <Text style={styles.reviewed}>작성 완료</Text>
                     ) : s.place_id && Number.isFinite(Number(s.place_id)) ? (
-                      <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
-                        <Text style={[type.t8, { color: kit.text1 }]}>리뷰 쓰기</Text>
+                      <Press onPress={() => writeReview(s)} style={styles.reviewBtn} scaleTo={0.95} hitSlop={6} accessibilityLabel={`${s.activity} 리뷰 쓰기`}>
+                        <Text style={styles.reviewBtnText}>리뷰 쓰기</Text>
                       </Press>
                     ) : null}
                   </View>
@@ -183,13 +193,13 @@ export default function PastTripScreen() {
               )}
             </View>
           ))}
-          <View style={{ height: 32 }} />
+          <View style={styles.bottomSpace} />
         </ScrollView>
       )}
       {/* 이 화면은 탭바가 보여서 safe(아래 여백)를 안 씀 — 탭바 위에 바로 */}
       {!loading && !error && placeCount > 0 && (
         <BottomCTA background={colors.surface}>
-          <View style={{ flex: 1 }}>
+          <View style={styles.fill}>
             <Button label="이 일정으로 새 여행" onPress={() => setCopying(true)} />
           </View>
         </BottomCTA>
@@ -216,41 +226,50 @@ function formatDate(dateStr: string) {
   } catch { return dateStr; }
 }
 
+// 디자인 깎기(2026-12-25): 손 숫자(글자 크기·굵기·여백) → 글자 단계·spacing 토큰.
+// 일차 제목(14)과 장소 이름(14)이 같은 크기라 구역이 안 나뉘어 보였음 → 일차 제목 t5(16), 장소 이름 t6 굵게(제목–본문 2px 차이 규칙)
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  head: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 20, backgroundColor: colors.surface },
+  head: { paddingHorizontal: kit.gutter, paddingTop: rhythm.inner, paddingBottom: spacing.gutter, backgroundColor: colors.surface },
+  headSub: { marginTop: spacing.xs },
   mapWrap: { backgroundColor: colors.surface, paddingBottom: spacing.md },
-  pills: { gap: 8, paddingHorizontal: kit.gutter, paddingBottom: 12 },
+  pills: { gap: spacing.sm, paddingHorizontal: kit.gutter, paddingBottom: spacing.md },
   pill: { height: 32, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: kit.weak, justifyContent: "center" },
   pillOn: { backgroundColor: colors.textPrimary },
-  reviewed: { color: kit.text3, alignSelf: "center" },
-  reviewBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
+  pillText: { ...type.t7, fontWeight: type.t8.fontWeight, color: kit.text1 },
+  pillTextOn: { color: colors.textWhite },
+  reviewed: { ...type.t8, color: kit.text3, alignSelf: "center" },
+  reviewBtn: { height: 32, paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: kit.weak, justifyContent: "center", alignSelf: "center" },
+  reviewBtnText: { ...type.t8, color: kit.text1 },
+  bottomSpace: { height: spacing.xxl },
+  fill: { flex: 1 },
 
   daySection: {
     backgroundColor: colors.surface,
-    marginTop: 8,
+    marginTop: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
   },
   dayTitle: {
-    fontSize: 14, fontWeight: "700", color: colors.textPrimary,
-    paddingVertical: 16,
+    ...type.t5,
+    color: colors.textPrimary,
+    paddingVertical: spacing.lg,
     borderBottomWidth: 1, borderBottomColor: colors.borderSubtle,
   },
-  empty: { fontSize: 12, color: colors.textTertiary, paddingVertical: 20, textAlign: "center" },
+  empty: { ...type.t7, color: colors.textTertiary, paddingVertical: spacing.gutter, textAlign: "center" },
   item: {
     flexDirection: "row", alignItems: "flex-start",
-    gap: 12, paddingVertical: 16,
+    gap: spacing.md, paddingVertical: spacing.lg,
     borderBottomWidth: 1, borderBottomColor: colors.borderSubtle,
   },
   numBadge: {
     width: 26, height: 26, borderRadius: radius.md, borderCurve: "continuous",
     backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",
-    marginTop: 1,
   },
-  numText: { fontSize: 14, fontWeight: "700", color: colors.textWhite },
-  info: { flex: 1 },
-  activity: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
-  place: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
+  // 번호는 지도 핀 번호와 같음 — 자릿수 폭 고정(10번 넘어가도 칸 안에서 안 흔들리게)
+  numText: { ...type.t7, ...tabular, fontWeight: type.t3.fontWeight, color: colors.textWhite },
+  info: { flex: 1, justifyContent: "center", minHeight: 26 },
+  activity: { ...type.t6, fontWeight: type.t5.fontWeight, color: colors.textPrimary },
+  place: { ...type.t7, color: colors.textTertiary, marginTop: spacing.xxs },
 });
