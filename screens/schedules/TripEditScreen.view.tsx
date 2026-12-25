@@ -8,6 +8,7 @@ import MapView, { Marker } from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 
 import { colors, spacing, radius } from "@/styles";
+import { corner, iconSize, text } from "@/styles/foundation";
 import type { Schedule, TripDay } from "@/contexts/TripContext";
 import type { Place } from "./hooks/usePlaceSearch";
 import type { RouteSegment } from "@/hooks/useRouteInfo";
@@ -96,8 +97,8 @@ export default function TripEditScreenView({
           />
         </View>
 
-        <TouchableOpacity style={styles.searchIcon} onPress={onSearch} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="장소 검색">
-          <Ionicons name="search-outline" size={20} color={colors.primary} />
+        <TouchableOpacity style={styles.searchIcon} onPress={onSearch} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="장소 검색" hitSlop={HIT_SLOP}>
+          <Ionicons name="search-outline" size={iconSize.m} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
@@ -118,7 +119,7 @@ export default function TripEditScreenView({
                   <Image source={imgSrc(item.thumbnail_url)} style={styles.resultThumb} />
                 ) : (
                   <View style={[styles.resultThumb, styles.resultThumbPlaceholder]}>
-                    <Ionicons name="location-outline" size={20} color={colors.neutral300} />
+                    <Ionicons name="location-outline" size={iconSize.m} color={colors.neutral300} />
                   </View>
                 )}
                 <View style={styles.resultInfo}>
@@ -126,7 +127,7 @@ export default function TripEditScreenView({
                     <Text style={styles.resultName} numberOfLines={1}>{item.name}</Text>
                     {item.avg_rating != null && (
                       <View style={styles.resultRatingRow}>
-                        <Ionicons name="star" size={16} color={colors.warning} />
+                        <Ionicons name="star" size={iconSize.s} color={colors.warning} />
                         <Text style={styles.resultRatingText}>{item.avg_rating.toFixed(1)}</Text>
                       </View>
                     )}
@@ -173,13 +174,13 @@ export default function TripEditScreenView({
         {selectedPlace && (
           <View style={styles.selectedPlaceBanner}>
             <View style={styles.selectedPlaceInfo}>
-              <Ionicons name="location" size={16} color={colors.primary} />
+              <Ionicons name="location" size={iconSize.s} color={colors.primary} />
               <Text style={styles.selectedPlaceName} numberOfLines={1}>
                 {selectedPlace.name}
               </Text>
             </View>
             <View style={styles.selectedPlaceActions}>
-              <TouchableOpacity onPress={onClearSearch} style={styles.cancelBtn} activeOpacity={0.7}>
+              <TouchableOpacity onPress={onClearSearch} style={styles.cancelBtn} activeOpacity={0.7} hitSlop={HIT_SLOP_V}>
                 <Text style={styles.cancelBtnText}>취소</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -187,6 +188,7 @@ export default function TripEditScreenView({
                 disabled={addingPlace}
                 style={styles.addPlaceBtn}
                 activeOpacity={0.7}
+                hitSlop={HIT_SLOP_V}
               >
                 {addingPlace ? (
                   <ActivityIndicator size="small" color={colors.textWhite} />
@@ -222,7 +224,7 @@ export default function TripEditScreenView({
           <Text style={styles.doneText}>편집 완료</Text>
         </TouchableOpacity>
 
-        <View style={{ height: insets.bottom + 16 }} />
+        <View style={{ height: insets.bottom + spacing.lg }} />
       </ScrollView>
     </View>
   );
@@ -242,6 +244,10 @@ function formatDate(dateStr: string): string {
   }
 }
 
+// 누르는 영역 44 이상: 검색 아이콘은 20 + 패딩 4×2 = 28이라 사방 8씩, 취소·일정 추가 알약은 높이 약 37이라 위아래 4씩 넓힘
+const HIT_SLOP = { top: spacing.sm, bottom: spacing.sm, left: spacing.sm, right: spacing.sm };
+const HIT_SLOP_V = { top: spacing.xs, bottom: spacing.xs };
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
 
@@ -251,32 +257,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
-    gap: 8,
-  },
-  backBtn: {
-    padding: 4,
+    gap: spacing.sm,
   },
   searchInputWrap: {
     flex: 1,
     backgroundColor: colors.neutral100,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: corner.control,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
+  // TextInput에 lineHeight를 주면 안드로이드에서 글자가 위로 쏠려 크기만 단계에서 가져온다
   searchInput: {
-    fontSize: 14,
+    fontSize: text.t6.fontSize,
     color: colors.textPrimary,
     padding: 0,
     margin: 0,
   },
   searchIcon: {
-    padding: 4,
+    padding: spacing.xs,
   },
 
   // 검색 드롭다운
+  // top 60(검색 바 아래에 붙이는 자리)·maxHeight 220(결과 약 3줄 반)은 간격이 아니라 배치 값이라 토큰으로 바꾸지 않음
   searchDropdown: {
     position: "absolute",
     top: 60,
@@ -288,6 +293,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
     maxHeight: 220,
+    // foundation.float(0.15·8)보다 옅게: 지도 위 떠 있는 버튼이 아니라 바에 붙은 목록이라 그림자가 진하면 무거워 보임
     shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 6,
@@ -299,12 +305,13 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
-    gap: 12,
+    gap: spacing.md,
   },
+  // 44 = 결과 한 줄(이름 + 주소) 높이에 맞춘 작은 썸네일. express.thumb(64)는 글 목록용이라 쓰면 줄이 너무 높아짐
   resultThumb: {
     width: 44,
     height: 44,
-    borderRadius: radius.sm,
+    borderRadius: corner.small,
     backgroundColor: colors.neutral100,
   },
   resultThumbPlaceholder: {
@@ -312,13 +319,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   resultInfo: { flex: 1 },
-  resultNameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  resultName: { fontSize: 14, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 },
-  resultRatingRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  resultRatingText: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
-  resultAddress: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
+  resultNameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  resultName: { fontSize: text.t6.fontSize, lineHeight: text.t6.lineHeight, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 },
+  resultRatingRow: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  resultRatingText: { fontSize: text.t8.fontSize, lineHeight: text.t8.lineHeight, fontWeight: "700", color: colors.textSecondary },
+  resultAddress: { fontSize: text.t8.fontSize, lineHeight: text.t8.lineHeight, color: colors.textTertiary, marginTop: spacing.xxs },
 
-  // 지도
+  // 지도 — 높이 280은 위 검색 바·아래 목록과 나누는 화면 배치 값(토큰 아님)
   mapContainer: {
     height: 280,
     backgroundColor: colors.neutral100,
@@ -332,64 +339,68 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
-    gap: 8,
+    gap: spacing.sm,
   },
   selectedPlaceInfo: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   selectedPlaceName: {
     flex: 1,
-    fontSize: 14,
+    fontSize: text.t6.fontSize,
+    lineHeight: text.t6.lineHeight,
     fontWeight: "600",
     color: colors.textPrimary,
   },
   selectedPlaceActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
+  // 높이 약 37 알약 — radius 규칙(40 이하 = sm 또는 full)에 맞춰 lg(20) → full. 높이의 절반을 넘으면 같은 모양이라 화면은 그대로
   cancelBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.lg, borderCurve: "continuous",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: corner.full,
     borderWidth: 1,
     borderColor: colors.border,
   },
   cancelBtnText: {
-    fontSize: 14,
+    fontSize: text.t6.fontSize,
+    lineHeight: text.t6.lineHeight,
     color: colors.textSecondary,
     fontWeight: "500",
   },
   addPlaceBtn: {
     backgroundColor: colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: radius.lg, borderCurve: "continuous",
-    minWidth: 72,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: corner.full,
+    minWidth: 72, // 로딩 표시로 바뀔 때 버튼 폭이 줄어 옆 "취소"가 움직이지 않게
     alignItems: "center",
   },
   addPlaceBtnText: {
-    fontSize: 14,
+    fontSize: text.t6.fontSize,
+    lineHeight: text.t6.lineHeight,
     fontWeight: "700",
     color: colors.textWhite,
   },
 
-  // 이동수단 토글
   // 날짜 헤더
   dateSectionHeader: {
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
   dateSectionTitle: {
-    fontSize: 14,
+    fontSize: text.t6.fontSize,
+    lineHeight: text.t6.lineHeight,
     fontWeight: "700",
     color: colors.textPrimary,
   },
@@ -397,20 +408,14 @@ const styles = StyleSheet.create({
   // 일정 목록
   listArea: {
     paddingHorizontal: spacing.md,
-    paddingTop: 8,
+    paddingTop: spacing.sm,
     backgroundColor: colors.background,
   },
 
-  // 지도 마커
-  numDot: {
-    width: 24, height: 24, borderRadius: radius.md, borderCurve: "continuous",
-    backgroundColor: colors.primary,
-    borderWidth: 2, borderColor: colors.surface,
-    justifyContent: "center", alignItems: "center",
-  },
-  numDotText: { fontSize: 11, fontWeight: "700", color: colors.textWhite },
+  // 지도 마커 — 검색으로 고른 장소. 번호 핀(NumberMarker, primary 빨강)과 구분하려고 옅은 빨강을 씀.
+  // 맞는 색 토큰이 없고(primary·danger는 번호 핀과 같아 보임) 지도 위 점 하나라 그대로 둠
   searchDot: {
-    width: 14, height: 14, borderRadius: radius.sm, borderCurve: "continuous",
+    width: 14, height: 14, borderRadius: corner.full,
     backgroundColor: "#FF6B6B",
     borderWidth: 2, borderColor: colors.surface,
   },
@@ -418,10 +423,11 @@ const styles = StyleSheet.create({
   // 편집 완료
   doneRow: {
     alignItems: "center",
-    paddingVertical: 20,
+    paddingVertical: spacing.gutter,
   },
   doneText: {
-    fontSize: 16,
+    fontSize: text.t5.fontSize,
+    lineHeight: text.t5.lineHeight,
     fontWeight: "700",
     color: colors.textTertiary,
   },
