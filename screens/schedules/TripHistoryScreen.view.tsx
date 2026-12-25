@@ -5,6 +5,7 @@ import Text from "@/components/ui/Text";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Asset, BottomCTA, Button, CTA_HEIGHT, kit, ListRow, Press, SubTop, type } from "@/components/kit";
+import { spacing } from "@/styles";
 import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import AddTripModal from "./components/AddTripModal";
 
@@ -37,7 +38,7 @@ type Props = {
 // 이름 "여행 지우기"는 CI(maestro ci_trip)가 찾는 글자 — 바꾸면 흐름도 같이
 function More({ onPress }: { onPress: () => void }) {
   return (
-    <Press onPress={onPress} style={s.more} scaleTo={0.9} accessibilityLabel="여행 지우기">
+    <Press onPress={onPress} style={s.more} scaleTo={0.9} accessibilityLabel="여행 지우기" hitSlop={spacing.xxs}>
       <Ionicons name="ellipsis-horizontal" size={iconSize.s} color={kit.text3} />
     </Press>
   );
@@ -62,6 +63,7 @@ function OngoingCard({ item }: { item: HistoryItem }) {
 function Row({ item }: { item: HistoryItem }) {
   return (
     <ListRow
+      // 48 = 줄 목록 썸네일(제목 + 날짜 두 줄 높이에 맞춘 배치 값)
       left={<Asset image={item.image} icon="airplane" size={48} />}
       title={item.title}
       sub={item.sub}
@@ -101,7 +103,7 @@ export default function TripHistoryView({ status, ongoing, upcoming, past, creat
           <EmptyState icon="airplane-outline" title="아직 여행이 없어요" />
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 12, paddingBottom: CTA_HEIGHT + 24 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: spacing.md, paddingBottom: CTA_HEIGHT + rhythm.block }}>
           {groups.map((g, i) => (
             <View key={g.key} style={i > 0 ? s.block : null}>
               <Text style={[type.t8, s.label, g.red && { color: kit.red }]}>{g.label}</Text>
@@ -126,15 +128,18 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   block: { marginTop: rhythm.block },
   label: { paddingHorizontal: kit.gutter, marginBottom: rhythm.inner },
-  cards: { paddingHorizontal: kit.gutter, gap: 12 },
+  cards: { paddingHorizontal: kit.gutter, gap: spacing.md },
   card: { borderRadius: corner.card, borderWidth: 1.5, borderColor: kit.red, overflow: "hidden", backgroundColor: ui.page },
+  // 104 = 여행 중 카드 사진 머리 높이(와이어프레임 ⑭ 배치 값, 토큰 아님)
   cardPhoto: { height: 104, backgroundColor: ui.tint },
   fill: { width: "100%", height: "100%" },
-  cardBody: { flexDirection: "row", alignItems: "flex-end", gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 8 },
+  // 오른쪽 여백만 sm: 더보기 버튼(40)이 자기 안쪽 여백을 가져서 lg를 주면 끝이 안으로 밀려 보임
+  cardBody: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md, paddingVertical: spacing.md, paddingLeft: spacing.lg, paddingRight: spacing.sm },
   grow: { flex: 1 },
-  gap4: { marginTop: 4 },
+  gap4: { marginTop: spacing.xs },
   rowRight: { flexDirection: "row", alignItems: "center" },
   // 와이어프레임 t6·600 — 굵기는 단계 t5에서 빌려 씀(숫자를 직접 쓰지 않게)
   value: { fontWeight: type.t5.fontWeight, color: kit.text1 },
+  // 더보기 40×40 + hitSlop 2(사방) = 누르는 영역 44. 크기를 키우면 카드·줄 높이가 늘어나 hitSlop으로만 넓힘
   more: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
 });
