@@ -35,6 +35,7 @@ const weekday = (date: string) => WEEK[new Date(`${date}T00:00:00`).getDay()];
 // 여백은 기간↔라벨·숫자↔설명 4 / 라벨↔줄 12 / 구역 사이 32 세 층만.
 // 뺀 것: 요약 문장("여행 N일 중 비 소식"), "앞으로 7일" 제목(여행 없을 땐 같은 목록이 오늘부터), 줄마다 붙던 날씨 이름(아이콘이 대신).
 // 빨강은 쓰지 않음(현재 위치 전용) — 비 확률이 높은 날만 파랑 굵게.
+// 2026-12-25 국내 앱다움(#284): 예보 ↔ 지금 사이 8 회색 띠, 줄 높이 44, 강수는 물방울 + 숫자, 최저·최고 같은 크기.
 export default function WeatherDetailView(p: Props) {
   const title = `${p.city} 날씨`;
   if (p.loading || p.failed) {
@@ -89,8 +90,9 @@ export default function WeatherDetailView(p: Props) {
         </View>
         {note ? <Text style={[type.t7, s.note]}>{note}</Text> : null}
 
-        {/* 2순위: 지금 — 큰 기온 + 상태 한 줄 */}
-        <Section space="block">
+        {/* 2순위: 지금 — 큰 기온 + 상태 한 줄. 예보 목록과 성격이 달라 빈 공간 24 대신 8 회색 띠로 끊음
+            (국내 앱다움 사용자 #284, korean-app-feel.md 구역 간격 — 화면당 한 번) */}
+        <Section space="chapter">
           <View style={s.gutter}>
             <Text style={type.t8}>지금</Text>
             {p.now ? (
@@ -131,16 +133,23 @@ function DayRow({ d, isToday, isLast }: { d: DayWeather; isToday: boolean; isLas
     // 마지막 줄 아래 선은 빼서 목록 끝을 여백(32)이 맡게 — 와이어프레임 ⑨
     <View style={[s.row, isLast && s.rowLast]}>
       <Text style={[type.t6, tabular, s.rowDate, isToday ? s.strong : medium]}>{md(d.date)}</Text>
-      <Text style={[type.t7, s.rowDay]}>{isToday ? "오늘" : weekday(d.date)}</Text>
+      <Text style={[type.t7, s.rowDay, isToday ? s.strong : null]}>{isToday ? "오늘" : weekday(d.date)}</Text>
       <Ionicons name={info.icon} size={iconSize.m} color={weatherIconColor(info.icon)} accessibilityLabel={info.label} />
-      {/* 강수 확률이 없으면(서버가 안 넘김) 칸을 비움 — 지어내지 않음 */}
-      <Text style={[type.t7, tabular, s.flex, wet ? s.wet : null]} numberOfLines={1}>
-        {d.rainProb !== null ? `강수 ${d.rainProb}%` : ""}
-      </Text>
-      <Text style={[type.t6, tabular]}>
-        <Text style={type.t7}>{tempText(d.minTemp)}</Text>
-        {" / "}
-        <Text style={[type.t6, s.strong]}>{tempText(d.maxTemp)}</Text>
+      {/* 강수 확률이 없으면(서버가 안 넘김) 칸을 비움 — 지어내지 않음.
+          줄마다 '강수' 글자가 반복돼 숫자보다 글자가 먼저 읽혔음 → 국내 날씨 앱처럼 물방울 + "60%"(낭독은 '강수 확률 60%') */}
+      <View style={s.rain}>
+        {d.rainProb !== null ? (
+          <View style={s.rainInner} accessible accessibilityLabel={`강수 확률 ${d.rainProb}%`}>
+            <Ionicons name="water-outline" size={iconSize.s} color={wet ? kit.blue : kit.text3} />
+            <Text style={[type.t7, tabular, wet ? s.wet : null]} numberOfLines={1}>{`${d.rainProb}%`}</Text>
+          </View>
+        ) : null}
+      </View>
+      {/* 최저·최고를 같은 크기(t6)로 — 13·14가 섞여 숫자 아래선이 어긋났음. 최저는 회색, 최고만 잉크 굵게 */}
+      <Text style={[type.t6, tabular, s.temps]}>
+        <Text style={[type.t6, tabular, s.min]}>{tempText(d.minTemp)}</Text>
+        <Text style={[type.t6, s.min]}>{" / "}</Text>
+        <Text style={[type.t6, tabular, s.strong]}>{tempText(d.maxTemp)}</Text>
       </Text>
     </View>
   );
@@ -156,11 +165,15 @@ const s = StyleSheet.create({
   list: { marginTop: spacing.md },
   note: { paddingHorizontal: kit.gutter, paddingTop: rhythm.inner },
   // 구분선이 화면 끝까지 가면 글자 여백(20)과 어긋나 보여서 marginHorizontal로 선도 여백 안에 둠(48회차 CI 사진)
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: kit.gutter, height: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  // 줄 높이 48 → 44(국내 앱다움 #284): 누르는 줄이 아니라 터치 높이가 필요 없고, 14일 예보가 한 화면에 더 들어옴
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: kit.gutter, height: 44, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   rowLast: { borderBottomWidth: 0 },
   rowDate: { width: 44, color: kit.text1 },
   rowDay: { width: 28 },
-  flex: { flex: 1 },
+  rain: { flex: 1 },
+  rainInner: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  temps: { textAlign: "right" },
+  min: { color: kit.text3 },
   strong: { color: kit.text1, fontWeight: type.t5.fontWeight },
   wet: { color: kit.blue, fontWeight: type.t1.fontWeight },
   nowRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md, marginTop: spacing.xs },
