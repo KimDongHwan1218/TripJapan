@@ -1,10 +1,13 @@
 import React, { useCallback, useRef } from "react";
 import { View, ScrollView, StyleSheet } from "react-native";
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Text from "@/components/ui/Text";
 import { ListRow, SubTop, kit, type } from "@/components/kit";
 import type { SettingsStackParamList } from "@/navigation/SettingsStackNavigator";
+import { spacing } from "@/styles";
+import { rhythm } from "@/styles/foundation";
 
 // 정보 구조(ia-audit 약관, 2026-12-03 오토파일럿 15회차): 탭 2개 + 한 덩어리 글 → 문서 목록 → 문서마다 한 화면.
 // 목록은 문서가 늘어도(위치기반서비스 약관·오픈소스 라이선스) 줄만 더하면 됨. 본문은 '제 n조'·'n.' 줄을 조항 제목으로 굵게 나눔.
@@ -98,6 +101,8 @@ export default function PolicyScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SettingsStackParamList, "PolicyScreen">>();
   const doc = DOCS.find((d) => d.key === route.params?.doc);
+  // 맨 아래 여백에 시스템 내비게이션 바 높이를 더함 — 제스처 바 기기에서 마지막 조항(문의처)이 바 밑에 붙어 보였음
+  const insets = useSafeAreaInsets();
   // push는 navigate와 달리 누를 때마다 화면을 하나 더 쌓음 → 줄을 빨리 두 번 누르면 같은 약관이 두 겹 열려
   // 뒤로를 두 번 눌러야 목록으로 돌아왔음. 한 번 열면 이 화면에 다시 돌아올 때까지 무시
   const opening = useRef(false);
@@ -114,9 +119,9 @@ export default function PolicyScreen() {
 
   if (!doc) {
     return (
-      <View style={[styles.screen, { backgroundColor: kit.card }]}>
+      <View style={styles.screen}>
         <SubTop onBack={() => navigation.goBack()} title="약관·정책" background={kit.card} />
-        <ScrollView contentContainerStyle={styles.listContent}>
+        <ScrollView contentContainerStyle={[styles.listContent, { paddingBottom: spacing.xxxl + insets.bottom }]}>
           <View>
             {DOCS.map((d) => (
               <ListRow
@@ -137,13 +142,23 @@ export default function PolicyScreen() {
   // 개인정보 처리방침 본문 첫 줄이 제목을 한 번 더 적고 있어서 화면 제목과 겹침 → 같은 줄은 뺌
   const sections = splitSections(doc.text).filter((sec) => !(sec.heading === null && sec.body.trim() === doc.title));
   return (
-    <View style={[styles.screen, { backgroundColor: kit.card }]}>
+    <View style={styles.screen}>
       <SubTop onBack={() => navigation.goBack()} background={kit.card} />
-      <ScrollView contentContainerStyle={styles.docContent} showsVerticalScrollIndicator={false}>
-        <Text style={type.t2}>{doc.title}</Text>
+      <ScrollView
+        contentContainerStyle={[styles.docContent, { paddingBottom: spacing.xxxl + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 문서 제목·조항 제목을 header로 — 스크린리더에서 제목 단위로 건너뛰며 읽을 수 있게(긴 약관을 처음부터 다 듣지 않도록) */}
+        <Text style={type.t2} accessibilityRole="header">
+          {doc.title}
+        </Text>
         {sections.map((sec, i) => (
           <View key={i} style={styles.section}>
-            {sec.heading ? <Text style={[type.t5, styles.heading]}>{sec.heading}</Text> : null}
+            {sec.heading ? (
+              <Text style={[type.t5, styles.heading]} accessibilityRole="header">
+                {sec.heading}
+              </Text>
+            ) : null}
             {sec.body.trim() ? <Text style={[type.t6, styles.body]}>{sec.body.replace(/^[ \t]+/gm, "")}</Text> : null}
           </View>
         ))}
@@ -152,11 +167,13 @@ export default function PolicyScreen() {
   );
 }
 
+// 디자인 깎기(2026-12-25): 손 숫자 8·48·64·24·6 → 토큰. 바탕은 두 갈래 모두 흰색이라 kit.bg를 덮어쓰던 것을 한 곳으로.
+// 조항 제목↔본문 6 → 4(xs): 제목 줄높이 23이 이미 숨을 줘서 본문이 제목에 붙어 한 덩어리로 읽히게(국내 앱 약관 화면 밀도)
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: kit.bg },
-  listContent: { paddingTop: 8, paddingBottom: 48 }, // 좌우 여백은 ListRow 안에(gutter)
-  docContent: { paddingHorizontal: kit.gutter, paddingTop: 8, paddingBottom: 64 },
-  section: { marginTop: 24 },
+  screen: { flex: 1, backgroundColor: kit.card },
+  listContent: { paddingTop: spacing.sm }, // 좌우 여백은 ListRow 안에(gutter), 아래 여백은 insets와 함께 인라인
+  docContent: { paddingHorizontal: kit.gutter, paddingTop: spacing.sm },
+  section: { marginTop: rhythm.block },
   heading: { color: kit.text1 },
-  body: { marginTop: 6, color: kit.text2 },
+  body: { marginTop: spacing.xs, color: kit.text2 },
 });

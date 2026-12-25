@@ -66,4 +66,28 @@ describe("PolicyScreen", () => {
     expect(screen.getByText("약관·정책")).toBeTruthy();
     expect(screen.getByText("이용약관")).toBeTruthy();
   });
+
+  test("문서 제목·조항 제목은 header 역할(스크린리더 제목 건너뛰기)", () => {
+    mockRoute = { name: "PolicyScreen", params: { doc: "terms" } };
+    render(<PolicyScreen />);
+    const headers = screen.getAllByRole("header");
+    // 제목 1 + 조항 7
+    expect(headers).toHaveLength(8);
+    expect(screen.getByRole("header", { name: "이용약관" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "제 5조 (커뮤니티 이용)" })).toBeTruthy();
+  });
+
+  test("본문 줄은 header가 아니고, 들여쓴 목록 줄은 앞 공백을 뺌", () => {
+    mockRoute = { name: "PolicyScreen", params: { doc: "terms" } };
+    render(<PolicyScreen />);
+    expect(screen.queryByRole("header", { name: /서비스는 연중무휴/ })).toBeNull();
+    // 기본 normalizer는 공백을 접으므로 원문 그대로 비교
+    expect(screen.getByText(/\n- 욕설, 비방, 혐오 표현/, { normalizer: (t) => t })).toBeTruthy();
+    expect(screen.queryByText(/\n[ \t]+- 욕설/, { normalizer: (t) => t })).toBeNull();
+  });
+
+  test("목록 화면엔 header 역할 조항이 없음(줄 두 개만)", () => {
+    render(<PolicyScreen />);
+    expect(screen.queryAllByRole("header", { name: /제 \d+조/ })).toHaveLength(0);
+  });
 });
