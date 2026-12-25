@@ -7,11 +7,14 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
-## 테스트 37차에서 본 의심점 (2026-12-25 12:34 KST 오토파일럿)
+## 테스트 37차·서버 19차에서 본 의심점 (2026-12-25 12:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
 |---|---|---|---|
 | 앱 FacilityScreen.container.tsx 종류 받는 중 | 종류가 정해지기 전엔 시설 훅이 '받는 중 아님'이라 로딩 대신 '이 근처에는 없어요' — 서버가 깨는 30~60초 동안 보일 수 있음 | 종류 로딩 중이면 시설도 로딩으로 | 중간 |
+| 서버 utils/interestSignals.js fetchInterest | 서로 다른 장소 500개 넘으면 501번째부터 신호가 말없이 빠짐(서버 19차) | 상한을 넘으면 최근 것 우선으로 자르고 로그 | 작다 |
+| 서버 utils/tripReviews.js attachTripReviewData | trips·trip_days·schedules·place_reviews 조회 오류를 로그 없이 삼킴 — 장애 때 리뷰만 비어 안 드러남 | console.warn 한 줄 | 작다 |
+| 서버 지금 여행 판정 | end_date 없는 여행은 여행 중으로 안 봄(당일치기·날짜 미정) | end_date 없으면 start_date 당일로 | 작다 |
 | 앱 TaviTalkPostDetailContainer.tsx 신고 | 보내는 중 다시 누르기 막는 장치 없음(삭제엔 있음) — 두 번 보내고 두 번째에 '이미 신고한 글' 토스트 | 삭제처럼 진행 중 플래그 | 작다 |
 
 ## 여행 맥락 사슬 합치는 순서 (2026-12-25 12:34 KST 오토파일럿)
