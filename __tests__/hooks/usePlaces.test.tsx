@@ -2,6 +2,7 @@
 // 왜: 토큰이 없어 서버의 관심사 개인 항(interestOf(req.userId))이 늘 꺼져 있었음(docs/research/ranking.md 사절 0번 작업).
 // 2026-12-25 오토파일럿
 import { renderHook, waitFor } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { usePlaces, cacheKey } from "@/screens/search/hooks/usePlaces";
 
 let mockAuth: { user: { id: string } | null; accessToken: string | null } | null = null;
@@ -47,4 +48,14 @@ test("캐시 키가 사용자별 — 다른 사람으로 바뀌면 캐시를 안
   rerender({});
   await waitFor(() => expect(placesCalls(fetchMock)).toHaveLength(2));
   expect(headersOf(placesCalls(fetchMock)[1])?.Authorization).toBe("Bearer tok-2");
+});
+
+// 기기 저장본도 사람별 — 응답에 개인화 순서·일정 표시(scheduled·near_m)가 담길 수 있어 계정을 바꾸면 앞사람 것이 잠깐 보였음(리뷰)
+test("기기 저장본을 사용자 id가 든 키로 저장 — 다른 사람 키엔 없음", async () => {
+  mockAuth = { user: { id: "u1" }, accessToken: "tok-1" };
+  const { result, unmount } = renderHook(() => usePlaces("cafe", "", "Sapporo"));
+  await waitFor(() => expect(result.current.places).toHaveLength(1));
+  unmount();
+  await waitFor(async () => expect(await AsyncStorage.getItem(`@places_first_v2:${cacheKey("cafe", "", "Sapporo", "u1")}`)).not.toBeNull());
+  expect(await AsyncStorage.getItem(`@places_first_v2:${cacheKey("cafe", "", "Sapporo", "u2")}`)).toBeNull();
 });

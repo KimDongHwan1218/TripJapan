@@ -171,6 +171,29 @@ describe("createTrip", () => {
     expect(result.current.schedules).toEqual([]);
   });
 
+  it("만들기·복사가 성공하면 둘러보기 캐시를 비우고, 실패하면 안 비움", async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.activeTripState.status).toBe("success"));
+    mockClearCaches.mockClear();
+    ax.post.mockRejectedValueOnce(httpError(500));
+    await act(async () => {
+      await expect(result.current.createTrip({ city: newTrip.city, start_date: "2099-01-01", end_date: "2099-01-02" })).rejects.toThrow();
+    });
+    expect(mockClearCaches).not.toHaveBeenCalled();
+    ax.post.mockResolvedValueOnce({ data: { trip: newTrip, trip_days: [] } });
+    await act(async () => {
+      await result.current.createTrip({ city: newTrip.city, start_date: "2099-01-01", end_date: "2099-01-02" });
+    });
+    expect(mockClearCaches).toHaveBeenCalledWith("u1");
+    mockClearCaches.mockClear();
+    routes["/trips/9/full"] = () => full(newTrip);
+    ax.post.mockResolvedValueOnce({ data: { trip: newTrip } });
+    await act(async () => {
+      await result.current.copyTrip(3, "2099-01-01");
+    });
+    expect(mockClearCaches).toHaveBeenCalledWith("u1");
+  });
+
   it("401이면 토큰을 갱신해 새 토큰으로 한 번 더", async () => {
     mockAuth.refreshAccessToken = jest.fn(async () => "fresh");
     const { result } = setup();
@@ -325,6 +348,7 @@ describe("일정", () => {
     const s = result.current.schedules.find((x) => x.id === 101)!;
     expect(s.activity).toBe("바뀜");
     expect(s.sort_order).toBe(1);
+    expect(mockClearCaches).toHaveBeenCalledWith("u1"); // 장소·좌표를 바꿨을 수 있어 둘러보기 캐시를 비움
   });
 
   it("일정 삭제가 404면 서버엔 이미 없음 — 화면에서도 빼고 성공", async () => {

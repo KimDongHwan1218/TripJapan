@@ -317,6 +317,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     setTripDays(newTripDays);
     setSchedules([]);
     setActiveTripState({ status: "success", data: newTrip });
+    // 서버는 다가오는 여행(도시·날짜)·일정 좌표로 순서를 바꾸므로 여행·일정 쓰기마다 비움(서버도 모든 쓰기 뒤 맥락 캐시를 비움)
+    placesChanged();
     return newTrip;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -326,6 +328,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     const newTrip: Trip = res.data.trip;
     tripsEditSeq.current++;
     setTrips((prev) => [...prev, newTrip]);
+    placesChanged(); // 복사된 일정 장소가 새로 생김 — 상세 받기가 실패해도 서버엔 이미 있으니 먼저 비움
     // 복사된 일정까지 받아야 해서 full로 다시 읽음
     await loadTripFull(newTrip.id);
     return newTrip;
@@ -355,6 +358,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       // 순서(sort_order)는 기기 값을 유지 — 이 PATCH는 순서를 바꾸지 않는데(서버가 지움), 끌어서 옮긴 직후 시간·이름을 바꾸면
       // 순서 저장(/reorder, 요청이 더 많아 늦게 끝남)보다 먼저 끝난 응답이 옛 순서를 들고 와 그 일정이 원래 자리로 튀었음(16차 버그 찾기)
       setSchedules((prev) => prev.map((sch) => sch.id === scheduleid ? { ...res.data.schedule, sort_order: sch.sort_order } : sch));
+      placesChanged(); // 장소·좌표를 바꿨을 수 있음
     }
     catch (e) {
       console.error("스케줄 수정 실패", e);

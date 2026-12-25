@@ -109,14 +109,15 @@ const firstPage = new Map<string, { places: Place[]; apiCount: number; at: numbe
 const pending = new Map<string, Promise<void>>();
 const placesKey = (category: string, query: string, region: string) => `${category}|${query}|${region}`;
 // 메모리 캐시 키엔 사용자 id(비로그인 'anon')도 — 로그인하면 서버가 관심사로 순서를 바꿈(placeViewer.ts).
-// 기기 저장본(아래 SAVED_PREFIX)은 사용자 id 없이 둠: 잠든 서버 동안 잠깐 보이고 바로 새로 받는 자리 채우기라 순서가 남의 것이어도 됨
+// 기기 저장본(아래 SAVED_PREFIX)도 같은 키 — 응답에 개인화 순서·일정 표시(scheduled·near_m)까지 담길 수 있어
+// 사용자 id가 없으면 계정을 바꾼 뒤 잠깐 앞사람 일정 표시가 보였음(리뷰)
 export const cacheKey = (category: string, query: string, region: string, userId = ANON_VIEWER.userId) =>
   `${userId}|${placesKey(category, query, region)}`;
 
 // 비운 횟수 — 비우기 전에 나간 첫 페이지 요청이 늦게 와서 옛 순서를 '새것'으로 저장하지 않게
 let generation = 0;
 // 일정·즐겨찾기가 바뀌면 그 사람 키를 비움(hooks/placeCacheBus.ts) — 안 비우면 1분 동안 방금 담은 곳이 그대로 위.
-// 기기 저장본은 사람 구분 없는 자리 채우기라 그대로 둠(읽으면 바로 새로 받음)
+// 기기 저장본은 그대로 둠(읽으면 오래됨(at 0)으로 보고 바로 새로 받음)
 export function clearPlacesCache(userId?: string) {
   generation++;
   for (const m of [firstPage, pending] as Map<string, unknown>[]) {
@@ -127,8 +128,9 @@ onPlaceListCacheClear(clearPlacesCache);
 
 // 기기 저장본 — 앱을 새로 켜면 메모리 캐시가 비어 잠든 서버(30~60초) 동안 홈 타비PICK이 빈 줄이었음
 // (코드 리뷰 11회차 '앱 용량·시작 속도' 5번). 검색어 없는 첫 페이지만 저장하고, 읽은 값은 오래된 것으로 표시(at 0)해 바로 새로 받음.
-// 장소는 사용자 정보가 아니라 로그아웃 때 지울 필요 없음
-const SAVED_PREFIX = "@places_first_v1:";
+// 사용자별 키라 로그아웃 때 지우지 않아도 다른 계정엔 안 보임
+// v2: 키에 사용자 id를 넣으며 올림 — v1(사람 구분 없음) 저장본은 안 읽음
+const SAVED_PREFIX = "@places_first_v2:";
 async function readSaved(key: string): Promise<{ places: Place[]; apiCount: number; at: number } | null> {
   try {
     const raw = await AsyncStorage.getItem(SAVED_PREFIX + key);
@@ -141,7 +143,6 @@ async function readSaved(key: string): Promise<{ places: Place[]; apiCount: numb
 
 async function loadFirstPage(category: string, query: string, region: string, viewer: PlaceViewer) {
   const key = cacheKey(category, query, region, viewer.userId);
-  const savedKey = placesKey(category, query, region);
   const running = pending.get(key);
   if (running) return running; // 같은 키 요청이 겹치면 한 번만
   const gen = generation;
@@ -156,7 +157,7 @@ async function loadFirstPage(category: string, query: string, region: string, vi
       // 그새 캐시를 비웠으면 옛 순서라 '오래됨'(at 0)으로 넣음 — 버리면 기다리던 화면이 빈 목록이 되고, 오래됨이면 다음에 바로 새로 받음
       const hit = { places: [...apiPlaces, ...youtuberPlaces], apiCount: apiPlaces.length, at: gen === generation ? Date.now() : 0 };
       firstPage.set(key, hit);
-      if (!query) AsyncStorage.setItem(SAVED_PREFIX + savedKey, JSON.stringify(hit)).catch(() => {});
+      if (!query) AsyncStorage.setItem(SAVED_PREFIX + key, JSON.stringify(hit)).catch(() => {});
     }
   })().finally(() => {
     if (pending.get(key) === job) pending.delete(key);
@@ -203,7 +204,7 @@ export function usePlaces(selectedCategory: string, query: string, region = "", 
           setPlaces([]); // 카테고리 화면은 빈 목록일 때 스켈레톤을 보여줌
           setHasMore(true);
           if (!query) {
-            const saved = await readSaved(placesKey(selectedCategory, query, region));
+            const saved = await readSaved(key);
             if (requestId !== requestIdRef.current) return;
             // 저장본을 읽는 사이 서버 응답이 먼저 왔으면 그걸 씀
             if (saved && !firstPage.has(key)) {
