@@ -69,10 +69,20 @@ test("오류면 안내 + '다시 시도'가 onRefresh를 부름", () => {
   expect(base.onRefresh).toHaveBeenCalledTimes(1);
 });
 
-test("글이 없으면 빈 안내", () => {
-  render(<MyPostsView {...base} />);
+test("글이 없으면 빈 안내, onWrite가 있으면 '글 쓰기'가 부름", () => {
+  const onWrite = jest.fn();
+  render(<MyPostsView {...base} onWrite={onWrite} />);
   expect(screen.getByText(/아직 쓴 글이 없어요/)).toBeTruthy();
   expect(screen.queryByText("최신순")).toBeNull(); // 글이 1개 이하면 정렬 칸 없음
+  expect(screen.queryByLabelText(/전체 글/)).toBeNull(); // 빈 목록엔 개수 줄 없음
+  fireEvent.press(screen.getByText("글 쓰기"));
+  expect(onWrite).toHaveBeenCalledTimes(1);
+});
+
+test("글이 하나면 개수만, 정렬 칩 없음", () => {
+  render(<MyPostsView {...base} posts={[post(1)]} />);
+  expect(screen.getByLabelText("전체 글 1개")).toBeTruthy();
+  expect(screen.queryByText("최신순")).toBeNull();
 });
 
 test("글을 누르면 그 id로 onPressPost, '반응 많은 순'이면 반응 많은 글이 위로", () => {

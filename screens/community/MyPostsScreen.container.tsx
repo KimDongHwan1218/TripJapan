@@ -38,6 +38,8 @@ export default function MyPostsScreenContainer() {
       onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
       onGoBack={backToTab ?? (() => navigation.goBack())}
       onRefresh={refresh}
+      // 빈 목록 '글 쓰기' — 게시판을 고르기 전이라 니루톡 탭의 사진 피드와 같은 기본 게시판으로(글쓰기 화면에서 바꿀 수 있음)
+      onWrite={() => navigation.navigate("PostCreateScreen", { boardType: "question" })}
     />
   );
 }
