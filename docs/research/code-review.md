@@ -7,6 +7,14 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 결재 대기 브랜치 합치기 점검 (2026-12-25 11:34 KST 오토파일럿, git merge-tree)
+
+결재 대기 113건(브랜치 있는 것) 중 앱 41·서버 43은 지금 master/main에 그대로 합쳐짐. 나머지 29건:
+- **HISTORY.md 한 줄만 충돌 20건**(둘 다 남기면 끝): #410 review-cleanup-38, #411 post-detail-dense, #413 settings-dense, #414·#417·#421·#436·#442 tests-screens-16·17·18·21·22, #416 list-dense, #419 tool-dense, #420 talk-write-dense, #427 schedule-dense-2, #434 hot-board-dense, #440 dead-code-clean, #495 explore-cache.
+- **코드 충돌 3건**: #415 a11y-labels-2(code-review.md), 서버 #395 ranking-popularity(utils/rankPlaces.js — ranking-v1과 겹침), 서버 #344 release-rest(routes/users.js).
+- **공통 조상 없는 옛 브랜치 6건**(고르기 #448과 같은 묶음): #127~#135 ia-base, #159 tokens-4screens, #160 font-scale-off, #173 ds-text-one, #179 icon-outline, #181 empty-state-one.
+- 앞으로 하위 작업 브랜치엔 HISTORY.md를 넣지 않고 관리자가 master에만 적는다(충돌 줄이기).
+
 ## 테스트 36차·서버 18차에서 본 의심점 (2026-12-25 11:34 KST 오토파일럿)
 
 | 위치 | 문제 | 제안 | 영향 |
