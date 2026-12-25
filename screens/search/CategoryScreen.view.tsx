@@ -14,7 +14,7 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
-import { corner, fine, float, iconSize, tabular, text, ui } from "@/styles/foundation";
+import { corner, fine, float, iconSize, medium, rhythm, tabular, text, ui } from "@/styles/foundation";
 import { radius } from "@/styles/radius";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
@@ -24,6 +24,7 @@ import { formatCount, formatRating, placeBadgeLabels } from "@/utils/format";
 import { spacing } from "@/styles/spacing";
 import EmptyState from "@/components/ui/EmptyState";
 import { sortLabel, type PlaceSort } from "@/domain/placeSort";
+import { koreanOnly } from "@/utils/korean";
 
 // 검색 지도 화면 — 지도가 화면 전체, 위에 검색·카테고리, 아래 사진 시트(SnapSheet). 핀을 누르면 시트가 내려가고 미리보기 카드.
 // 시안: 아티팩트 3차 "검색 — 지도 + 사진 시트", "검색 — 핀 누름"
@@ -34,9 +35,14 @@ export const CATS = [
   { key: "shopping", label: "쇼핑" },
 ];
 const ANCHOR = { x: 0.5, y: 0.5 };
+// "이 지역 다시 찾기" 알약은 높이 36(지도 위 좁은 자리) — 누르는 영역만 사방 4씩 늘려 44
+const REDO_SLOP = spacing.xs;
 type Pt = Place & { latitude: number; longitude: number };
 
 type Me = { latitude: number; longitude: number } | null;
+// 보이는 이름 — name_ko가 깨져 일본어가 섞인 곳(1,215건, DESIGN.md '일본어 금지')은 원래 이름이 한국어면 그쪽을 씀.
+// 둘 다 일본어면 이름을 숨길 수는 없어 그대로 둠(DB 원인, 미처리)
+const shownName = (x: Place) => koreanOnly(x.name_ko) ?? koreanOnly(x.name) ?? (x.name_ko || x.name);
 // 거리 "350m" / "54km"(300km 넘으면 생략) — 와이어프레임 ③ 메타 끝자리
 function reach(me: Me, p: Place) {
   if (!me || p.latitude == null || p.longitude == null) return null;
@@ -119,11 +125,11 @@ function SortSheet({ visible, items, value, onPick, onClose }: { visible: boolea
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityLabel="닫기" />
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[s.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Text style={[text.t4, s.sheetTitle]}>정렬</Text>
         {items.map((x) => (
           <Press key={x.key} onPress={() => onPick(x.key)} style={s.sheetRow} selected={x.key === value} accessibilityLabel={x.label}>
-            <Text style={[text.t5, { fontWeight: x.key === value ? "700" : "500" }]}>{x.label}</Text>
+            <Text style={[text.t5, { fontWeight: x.key === value ? text.t1.fontWeight : medium.fontWeight }]}>{x.label}</Text>
             {x.key === value ? <Ionicons name="checkmark" size={iconSize.m} color={ui.ink} /> : null}
           </Press>
         ))}
@@ -139,7 +145,7 @@ function SortSheet({ visible, items, value, onPick, onClose }: { visible: boolea
 // → 배민·여기어때처럼 왼쪽 작은 정사각 사진 + 오른쪽 이름·숫자·딱지 한 줄 카드. 한 화면에 4~5곳.
 // 사진 없는 곳(13만 곳 대부분)은 회색 네모 자리표시 없이 글자만(같은 순서)
 const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
-  const name = p.name_ko || p.name;
+  const name = shownName(p);
   const onPress = () => onOpen(p);
   const img = photoUrl(p.thumbnail_url); // 더미 주소(dummy.image)는 사진 없음 — 회색 큰 칸이 됐음
   return (
@@ -173,7 +179,7 @@ export default function CategoryScreenView(p: Props) {
   const key = useCallback((x: Place) => String(x.id), []);
   const { me, onOpen } = p;
   const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);
-  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: spacing.md }), [h]);
+  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + rhythm.chapter, gap: spacing.md }), [h]);
   const pts = useMemo(() => p.places.filter((x): x is Pt => x.latitude != null && x.longitude != null), [p.places]);
   const clusters = useMemo(() => clusterPoints(pts, p.region), [pts, p.region]);
   const sel = p.selected ? p.places.find((x) => key(x) === p.selected) ?? null : null;
@@ -244,7 +250,7 @@ export default function CategoryScreenView(p: Props) {
           ))}
         </ScrollView>
         {p.showRedo ? (
-          <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} accessibilityLabel="이 지역 다시 찾기">
+          <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} hitSlop={REDO_SLOP} accessibilityLabel="이 지역 다시 찾기">
             <Ionicons name="refresh" size={iconSize.s} color={colors.textWhite} />
             <Text style={[text.t7, { color: colors.textWhite, fontWeight: text.t5.fontWeight }]}>이 지역 다시 찾기</Text>
           </Press>
@@ -272,10 +278,10 @@ export default function CategoryScreenView(p: Props) {
       )}
       {/* 핀을 누르면: 시트는 내려가고 지도 위에 미리보기 카드. 시트(elevation 12)보다 뒤에 그려야 안 가려짐 */}
       {sel && h > 0 ? (
-        <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + 12 }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${sel.name_ko || sel.name} 보기`}>
+        <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + spacing.md }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${shownName(sel)} 보기`}>
           {photoUrl(sel.thumbnail_url) ? <Image source={imgSrc(photoUrl(sel.thumbnail_url)!)} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
-          <View style={{ flex: 1, gap: 4, padding: 14 }}>
-            <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
+          <View style={s.previewBody}>
+            <Text style={text.t5} numberOfLines={2}>{shownName(sel)}</Text>
             <Meta p={sel} me={p.me} />
           </View>
         </Press>
@@ -297,21 +303,23 @@ export default function CategoryScreenView(p: Props) {
 const s = StyleSheet.create({
   top: { position: "absolute", top: 0, left: 0, right: 0, gap: spacing.sm },
   // 검색을 펼쳤을 때도 SubTop과 같은 높이·색(제목 자리에 검색창만 들어옴)
-  searchBar: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 16, backgroundColor: ui.page },
+  searchBar: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingLeft: spacing.sm, paddingRight: spacing.lg, backgroundColor: ui.page },
   search: { flex: 1 },
   chips: { gap: spacing.xs, paddingHorizontal: spacing.lg },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
-  redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
-  plan: { paddingHorizontal: 3, minWidth: 28, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 36, paddingHorizontal: spacing.md, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
+  // 일정 딱지·핀 지름(20·16·22)은 지도 표시 크기라 토큰 없이 둠(모서리만 full로 동그랗게)
+  plan: { paddingHorizontal: spacing.xxs, minWidth: 28, height: 20, borderRadius: corner.full, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   planText: { ...fine.note, fontWeight: text.t1.fontWeight, color: colors.textWhite },
   // 핀은 기본 회색, 고른 것만 빨강(와이어프레임 ③ — 빨강은 선택된 핀·현재 위치에만)
-  pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
-  pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.red },
-  headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
+  pin: { width: 16, height: 16, borderRadius: corner.full, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
+  pinOn: { width: 22, height: 22, borderRadius: corner.full, backgroundColor: ui.red },
+  headline: { paddingHorizontal: ui.gutter, paddingBottom: spacing.sm },
   // 숫자(★4.3 (128))는 굵게 — 한눈에 비교하는 값이라(사용자 #284)
   star: { color: ui.ink, fontWeight: text.t1.fontWeight },
   // 왼쪽 정사각 사진 — 예전 가로 꽉 찬 150 높이에서 줄임(사용자 #284). 모서리는 썸네일 규칙(corner.control)
   card: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  // 사진 88은 줄 두세 개(이름 2줄+숫자+딱지) 높이에 맞춘 값 — express.thumb(64)로 줄이면 카드 모양이 달라져 그대로
   cardImg: { width: 88, height: 88, borderRadius: corner.control, backgroundColor: ui.tint },
   cardBody: { flex: 1, gap: spacing.xxs },
   cardRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
@@ -321,13 +329,15 @@ const s = StyleSheet.create({
   badge: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
   badgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
-  previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
+  previewAt: { position: "absolute", left: spacing.lg, right: spacing.lg, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
   previewImg: { width: 112, height: 112 },
+  // 안쪽 여백 14 → 12(spacing.md, ±2)
+  previewBody: { flex: 1, gap: spacing.xs, padding: spacing.md },
   grow: { flex: 1 },
   sheetBack: { backgroundColor: colors.scrim },
-  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: ui.gutter },
-  sheetTitle: { marginBottom: 8 },
+  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: spacing.xl, paddingHorizontal: ui.gutter },
+  sheetTitle: { marginBottom: spacing.sm },
   sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
   previewEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: ui.tint },
 });
