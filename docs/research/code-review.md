@@ -1194,3 +1194,12 @@ assets 11MB를 파일별로 보고 코드에서 부르는지 검색(ts/tsx/js/js
 
 명백한 버그 메모(고치지 않음): 없음. (`usePlaces.ts:93` `fetchPlacesPage`가 `res.ok`를 안 봄 — 서버 오류 본문이 배열이 아니라 빈 목록으로 보일 뿐이라 해는 작고, 이제 홈 줄에서만 씀.)
 문제없던 것: 지도 핀은 전부 `SettledMarker`(바뀔 때만 잠깐 `tracksViewChanges`)라 핀 다시 찍기 없음. 지도를 끌어도 장소 목록은 '이 지역 다시 찾기'를 눌러야만 받음(요청 폭주 없음), 코인락커는 0.3초 디바운스 + 떠나면 타이머 취소. 늦은 응답은 모두 `alive`·요청 번호로 버림(언마운트 뒤 setState 없음). 인증이 필요한 요청(하트·일괄 저장·리뷰 삭제·신고)은 authFetch/sessionFetch. keyExtractor는 다섯 목록 모두 id. 편의점은 정적 데이터라 요청 없음.
+
+## 테스트 42차에서 본 의심점 (2026-12-25 오토파일럿, 코드 고치지 않음)
+
+대상: 홈 공용 훅 `useTaviPick`·`useLatestTalk`(screens/home/components/sections/shared.tsx), 카테고리 지도 핀·미리보기(CategoryScreen.view), 애니 성지 목록 찾기·하트(AnimePilgrimageListScreen), 긴급 연락처 일본어 문장·번호(EmergencyContactsScreen). 테스트 46개, 모두 현재 동작대로 통과.
+
+1. `screens/search/AnimePilgrimageListScreen.tsx:52-57` — **'모두 저장' 판단에 쓰는 저장 가능 수(`saveable`)가 화면 state라 다시 들어오면 사라진다**. place_id 없는 성지가 섞인 작품(spot_count 3, 저장 가능 1)을 다 저장해도, 화면을 나갔다 오면 다시 spot_count(3) 기준이라 배지는 '저장 1곳', 하트는 빈 하트로 보인다. 눌러야 성지를 받아 보고 "이미 모두 저장돼 있어요" 토스트 뒤에야 '모두 저장'으로 바뀐다(한 번 더 눌러야 뺄 수 있음). 테스트 `AnimeListSave.test.tsx` '이미 다 저장돼 있으면'이 이 흐름을 그대로 고정함. — 서버 titles 응답에 저장 가능 수(place_id 있는 스팟 수)를 같이 내려 주거나, saveable을 모듈 캐시/AsyncStorage에 둠. — 효과 작다 / 위험 작다.
+2. `screens/search/CategoryScreen.view.tsx:184-188` — 여러 곳 묶음 핀을 누르면 `onSelect(null)` 후 `mapRef.current?.fitToCoordinates`만 부른다. 지도가 아직 ref를 못 잡았으면(첫 그리기 직후) 선택만 지워지고 아무 반응이 없음 — 실제로 일어날 일은 드묾. 의심만.
+
+명백한 버그: 없음. 문제없던 것: 홈 지도 미리 받기는 '전체'가 뜬 뒤 한 번만, 도시가 바뀌거나 화면을 떠나면 앞 예약을 취소. 핀 누름과 같이 오는 안드로이드 지도 press(`marker-press`)는 무시. 같은 건물 묶음은 확대 대신 첫 곳 선택. 하트 연타는 처리 중 무시(성지 한 번만 받음). 긴급 번호는 하이픈을 뺀 tel: 링크.
