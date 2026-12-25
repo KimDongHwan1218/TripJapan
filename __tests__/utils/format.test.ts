@@ -1,4 +1,4 @@
-import { formatCount, formatDistance, formatRating, formatScore, placeBadgeLabels } from "@/utils/format";
+import { formatCount, formatDistance, formatRating, formatScore, placeBadgeLabels, placeTripLabel } from "@/utils/format";
 
 describe("formatCount", () => {
   it("1만 미만은 쉼표", () => {
@@ -64,5 +64,27 @@ describe("placeBadgeLabels", () => {
     expect(placeBadgeLabels(["HOT", "TRENDING"])).toEqual(["인기"]);
     expect(placeBadgeLabels(["NEAR_MY_TRIP"])).toEqual([]);
     expect(placeBadgeLabels(undefined)).toEqual([]);
+  });
+});
+
+describe("placeTripLabel", () => {
+  it("칸이 없으면 null(지금 카드 그대로)", () => {
+    expect(placeTripLabel({})).toBeNull();
+    expect(placeTripLabel({ near_m: null, scheduled: null })).toBeNull();
+    expect(placeTripLabel({ scheduled: false })).toBeNull();
+  });
+  it("near_m이 있으면 내 일정 거리", () => {
+    expect(placeTripLabel({ near_m: 350 })).toBe("내 일정 350m");
+    expect(placeTripLabel({ near_m: 1200 })).toBe("내 일정 1.2km");
+    expect(placeTripLabel({ near_m: 0 })).toBe("내 일정 0m");
+  });
+  it("scheduled면 거리보다 일정에 있음", () => {
+    expect(placeTripLabel({ scheduled: true, near_m: 0 })).toBe("일정에 있음");
+    expect(placeTripLabel({ scheduled: true })).toBe("일정에 있음");
+  });
+  it("5km 넘거나 이상한 값은 생략", () => {
+    expect(placeTripLabel({ near_m: 5001 })).toBeNull();
+    expect(placeTripLabel({ near_m: -1 })).toBeNull();
+    expect(placeTripLabel({ near_m: NaN })).toBeNull();
   });
 });

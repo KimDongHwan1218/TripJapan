@@ -26,6 +26,9 @@ export type Place = {
   longitude?: number | null;
   badges?: BadgeType[];
   source?: "youtuber";
+  // 서버 여행 맥락(#528): 로그인 + 여행 일정이 있을 때만 옴. near_m = 가장 가까운 내 일정 장소까지 m, scheduled = 이미 일정에 담은 곳
+  near_m?: number | null;
+  scheduled?: boolean | null;
 };
 
 // 유튜버 추천은 우리 서버를 거치지 않아 지역 필터가 없었음 → 후쿠오카 목록에 오사카 맛집이 섞였음(2026-11-16 실기기).

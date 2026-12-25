@@ -45,3 +45,15 @@ export function placeBadgeLabels(badges?: BadgeType[] | null): string[] {
   if (badges.some((b) => b === "HOT" || b === "HIGH_REVIEW" || b === "TRENDING")) out.push("인기");
   return out;
 }
+
+// 여행 맥락 표시(ranking.md 작업 5) — 서버 /places가 붙이는 scheduled·near_m을 카드 메타 줄 한 조각으로.
+// 칸이 없으면(비로그인·일정 없음·옛 서버) null → 카드는 지금과 똑같음.
+// 일정에 담은 곳은 거리(0m)보다 "일정에 있음"이 뜻이 분명해 그것을 먼저.
+// 너무 먼 곳("내 일정 48km")은 근처라는 뜻이 없어 생략 — 도보·짧은 이동권(5km)까지만
+export const TRIP_NEAR_MAX_M = 5000;
+export function placeTripLabel(p: { near_m?: number | null; scheduled?: boolean | null }): string | null {
+  if (p.scheduled === true) return "일정에 있음";
+  const m = p.near_m;
+  if (typeof m !== "number" || !Number.isFinite(m) || m < 0 || m > TRIP_NEAR_MAX_M) return null;
+  return `내 일정 ${formatDistance(m)}`;
+}
