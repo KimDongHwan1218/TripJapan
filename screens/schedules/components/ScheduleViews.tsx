@@ -157,7 +157,7 @@ export function TripMap(p: TripMapProps) {
           })}
         </View>
         {cur && (
-          <Press onPress={edit} style={[s.addDashed, !list.length && s.addAlone]}>
+          <Press onPress={edit} style={[s.addDashed, !list.length && s.addAlone]} hitSlop={spacing.xxs}>
             <Text style={[type.t6, s.addLabel]}>+ 장소 추가</Text>
           </Press>
         )}
@@ -217,10 +217,10 @@ export function EmptyTrip({
           <FadeUp index={0} style={{ paddingBottom: spacing.xl }}>
             <Text style={[type.t4, { paddingHorizontal: kit.gutter }]}>{getCityLabel(recentlyEndedTrip.city)} 여행은 어떠셨나요?</Text>
             {visitedPlaces.length > 0 && (
-              <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: 4 }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
+              <Text style={[t.sub, { paddingHorizontal: kit.gutter, paddingTop: spacing.xs }]}>리뷰 {reviewed}/{visitedPlaces.length}곳</Text>
             )}
             {visitedPlacesLoading && visitedPlaces.length === 0 ? (
-              <Spinner size="small" style={{ paddingVertical: 16 }} />
+              <Spinner size="small" style={{ paddingVertical: spacing.lg }} />
             ) : visitedPlacesError ? (
               <ListRow title="다녀온 곳을 불러오지 못했어요" right={<TextLink label="다시 시도" onPress={onRetryVisitedPlaces} />} />
             ) : (
@@ -287,9 +287,12 @@ const s = StyleSheet.create({
   timeDone: { color: ui.sub },
   // 번호 원 — 시간 열(48) 안 왼쪽에 지도 핀과 같은 먹색 원, 장소명 첫 줄 높이에 맞춤
   numCol: { width: TIME_W, height: type.t5.lineHeight, justifyContent: "center" },
-  num: { width: 20, height: 20, borderRadius: 10, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
+  // 지름 20 = 줄 안 아이콘(iconSize.m)과 같은 크기
+  num: { width: iconSize.m, height: iconSize.m, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
   numDone: { backgroundColor: ui.sub },
+  // 행간 14: 원(20) 안에 숫자를 가운데 앉히려 t8(17)보다 줄임 — 배치 값
   numText: { color: ui.page, lineHeight: 14 },
+  // 높이 약 41(위아래 10 + t6 21 + 테두리) — 누르는 영역은 hitSlop 2로 45
   // 줄이 없는 날만 Day 머리와 띄움(줄이 있으면 마지막 줄의 아래 여백이 간격)
   addDashed: { marginHorizontal: mix.gutter, paddingVertical: spacing.md - spacing.xxs, borderRadius: corner.control, borderCurve: "continuous", borderWidth: 1, borderStyle: "dashed", borderColor: ui.lineStrong, alignItems: "center" },
   addAlone: { marginTop: spacing.sm },
