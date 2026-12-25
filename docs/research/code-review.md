@@ -7,6 +7,15 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 43차·서버 27차에서 본 의심점 (2026-12-25 16:34 KST 오토파일럿)
+
+테스트는 현재 동작을 기대값으로 둠(코드 안 고침). 고치면 해당 테스트 기대값도 같이.
+- [중간] 서버 `/delete-account`가 main에서 404 — server.js는 `public/delete-account`를 연결하지만 폴더는 결재 대기 `autopilot/release-rest`(49ae113)에만 있음. Play 외부 계정 삭제 URL이라 출시 전 필요(서버 27차 #562).
+- [중간, 지금은 영향 없음] 서버 routes/bookings.js — 인증·소유 확인 없음(수정·삭제가 아무 번호나), 없는 번호(PGRST116) 500. 연결이 끊겨 있으니 다시 연결 전에만 막으면 됨.
+- [낮음] 모르는 경로 404가 Express 기본 HTML, `X-Powered-By` 노출.
+- [낮음] 앱 ImageLightbox — initialIndex가 장 수 이상이면 잘라내지 않아 '6 / 3'·FlatList initialScrollIndex 경고(43차 #560).
+- [낮음] 앱 useProfile — userId가 null로 바뀌어도 이전 사람 profile·photos가 남음(43차 #560).
+
 ## 일정·여행·즐겨찾기·프로필 서버와 TripContext 쓰기 제안 (2026-12-25 16:34 KST 오토파일럿 하위 작업 b)
 
 범위: 서버 `routes/schedules.js`·`routes/trips.js`·`routes/favorites.js`·`routes/profiles.js`(+ 이것들이 부르는 `utils/signPhotos.js`), 앱 `contexts/TripContext.tsx`의 여행·일정 쓰기와 그것을 부르는 화면. 기준: 앱 origin/master 25cd744, 서버 origin/main 2a7c0d7. 코드만 읽었고 실기기·실제 DB로는 확인하지 않았다(JS 날짜 넘김만 node로 확인).
