@@ -13,7 +13,6 @@
   "screens/community/HotPostsScreen.tsx": 14,
   "screens/community/ProfileScreen.view.tsx": 1,
   "screens/community/TripReviewComposeScreen.tsx": 6,
-  "screens/home/ReviewWriteScreen.tsx": 4,
   "screens/home/translation/components/LanguageBar.tsx": 3,
   "screens/home/translation/ImageTranslationScreen.tsx": 10,
   "screens/home/translation/VoiceTranslationScreen.tsx": 12,

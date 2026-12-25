@@ -6,7 +6,7 @@ import { useReviewWrite } from "./hooks/useReviewWrite";
 import { koreanOnly } from "@/utils/korean";
 import { BottomCTA, Button, PlaceAsset, Press, kit, type } from "@/components/kit";
 import { CATEGORY_LABEL } from "@/screens/search/components/ReviewCard";
-import { corner, ui } from "@/styles/foundation";
+import { corner, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/styles";
@@ -21,12 +21,14 @@ type ReviewWriteParams = {
 
 const RATING_WORD = ["", "별로예요", "그저 그래요", "괜찮아요", "좋아요", "최고예요"];
 const PHOTO = 88;
+// 별 40 → 36: 배민·여기어때 리뷰 쓰기의 별(약 32~36, korean-app-feel.md 추정)보다 커서 별점 구역만 붕 떠 보였음
+const STAR = 36;
 
 // 정보 구조(ia-audit 리뷰 쓰기, 2026-12-03 오토파일럿 15회차):
 // 1순위 '어느 장소인지' — 이름이 일본어면 숨겨서 화면에 아무 단서가 없었음 → 사진·카테고리 카드(이름 없으면 '이 장소')
 // 2순위 별점 — 크게, 고른 점수를 말로('좋아요'). 3 내용 4 사진(가로 줄). 등록은 스크롤 끝 → 아래 고정(키보드 위에서도 보이게)
 // 디자인 루프 45회차: 와이어프레임 L4(흐름 전환) 골격을 글쓰기 ⑫와 맞춤 — 회색 바탕 + 흰 카드 4장이던 것을
-// 흰 바탕 · 뒤로 자리에 '취소' · 가운데 제목 · 구역 사이 32로. 카드 테두리 대신 여백이 묶음을 나눔
+// 흰 바탕 · 뒤로 자리에 '취소' · 가운데 제목 · 구역 사이 32(→ 24, 12-25)로. 카드 테두리 대신 여백이 묶음을 나눔
 export default function ReviewWriteScreen() {
   // 탭바 숨김은 MainTabNavigator HIDE_TABBAR
   const route = useRoute();
@@ -73,11 +75,11 @@ export default function ReviewWriteScreen() {
             <View style={s.stars}>
               {[1, 2, 3, 4, 5].map((star) => (
                 <Press key={star} onPress={() => setRating(star)} scaleTo={0.85} accessibilityLabel={`별 ${star}개`}>
-                  <Ionicons name={star <= rating ? "star" : "star-outline"} size={40} color={star <= rating ? colors.warning : kit.line} />
+                  <Ionicons name={star <= rating ? "star" : "star-outline"} size={STAR} color={star <= rating ? colors.warning : kit.line} />
                 </Press>
               ))}
             </View>
-            <Text style={[type.t6, { color: rating ? kit.text1 : kit.text3, fontWeight: rating ? "600" : "400" }]}>
+            <Text style={[type.t6, rating ? { color: kit.text1, fontWeight: type.t5.fontWeight } : { color: kit.text3 }]}>
               {rating ? RATING_WORD[rating] : "별을 눌러 골라 주세요"}
             </Text>
           </View>
@@ -90,15 +92,15 @@ export default function ReviewWriteScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photoRow} keyboardShouldPersistTaps="handled">
               {images.length < maxImages && (
                 <Press onPress={pickImages} style={s.photoAdd} accessibilityLabel="사진 추가">
-                  <Ionicons name="add" size={24} color={kit.text2} />
-                  <Text style={[type.t8, { color: kit.text2 }]}>{images.length} / {maxImages}</Text>
+                  <Ionicons name="add" size={iconSize.l} color={kit.text2} />
+                  <Text style={[type.t8, tabular, { color: kit.text2 }]}>{images.length}/{maxImages}</Text>
                 </Press>
               )}
               {images.map((uri) => (
                 <View key={uri} style={s.photo}>
                   <Image source={{ uri }} style={s.photoImg} resizeMode="cover" />
                   <Press onPress={() => removeImage(uri)} style={s.photoRemove} accessibilityLabel="사진 빼기" scaleTo={0.85}>
-                    <Ionicons name="close" size={14} color="#FFFFFF" />
+                    <Ionicons name="close" size={iconSize.s} color={colors.textInverse} />
                   </Press>
                 </View>
               ))}
@@ -133,16 +135,18 @@ const s = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, backgroundColor: ui.page },
   cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  // 구역(장소 → 별점 → 내용 → 사진) 사이 32 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 24, gap: 32 },
-  placeRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rating: { alignItems: "center", gap: 12 },
-  stars: { flexDirection: "row", gap: 6 },
-  textArea: { minHeight: 140, color: kit.text1, padding: 16, borderRadius: corner.control, backgroundColor: ui.tint },
-  photoLabel: { color: kit.text3, marginBottom: 8 },
-  photoRow: { gap: 8 },
-  photoAdd: { width: PHOTO, height: PHOTO, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center", gap: 2 },
+  // 구역(장소 → 별점 → 사진 → 내용) 사이 32 → rhythm.block 24(사용자 #284 국내 앱다움): 32일 땐 S23에서 글 칸이
+  // 첫 화면 아래로 밀려 스크롤해야 보였음. 위 여백도 16 → 12(상단 바 바로 아래 장소 줄이 떠 보였음)
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: rhythm.block },
+  // 장소 줄 아래 얇은 구분선 — 배민·여기어때 리뷰 쓰기처럼 '어느 곳' 머리와 입력 구역을 선으로 끊음(여백만으론 장소 줄이 별점과 붙어 보였음)
+  placeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingBottom: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
+  rating: { alignItems: "center", gap: spacing.sm },
+  stars: { flexDirection: "row", gap: spacing.xs },
+  textArea: { minHeight: 140, color: kit.text1, padding: spacing.lg, borderRadius: corner.control, backgroundColor: ui.tint },
+  photoLabel: { color: kit.text3, marginBottom: rhythm.inner },
+  photoRow: { gap: spacing.sm },
+  photoAdd: { width: PHOTO, height: PHOTO, borderRadius: corner.control, backgroundColor: ui.tint, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
   photo: { width: PHOTO, height: PHOTO, borderRadius: corner.control, overflow: "hidden" },
   photoImg: { width: "100%", height: "100%" },
-  photoRemove: { position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  photoRemove: { position: "absolute", top: spacing.xs, right: spacing.xs, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
 });
