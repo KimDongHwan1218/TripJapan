@@ -538,6 +538,8 @@ ctx = null(로그인 안 함·여행 없음·ctx=0) → 지금과 숫자까지 �
 | 4 | 숙소 칸(안 A 또는 B) SQL + 일정 화면 "숙소" 입력 | 사용자 SQL → 서버·앱 | 숙소만 넣은 빈 일정에서 첫 화면이 숙소 근처로 바뀌는지(실기기), 탈퇴 시 삭제 |
 | 5 | (선택) 앱 카드에 "일정에 있음"·"숙소에서 400m" | 앱 | 디자인 결정 뒤 |
 
+**진행(2026-12-25 12:34 KST 회차, 전부 결재 대기)**: 0번 → 앱 `autopilot/map-auth-header`(#522, 첫 페이지 기기 저장본 키는 사용자 id 없이 그대로), 캐시 비우기는 그 위 `autopilot/map-cache-clear`. 1번 → 서버 `autopilot/ranking-trip-context`(#521: 근처·식사 시간 영업/닫힘·have 감점·CTX_CAP·PC_CAP, `day`·`ctx` 인자 검증) + 그 위 `autopilot/ranking-trip-days`(#526: `openDays` 여행 날짜 휴무 −0.8, 관광 세부 종류 4번째부터 −0.5 — 지금 데이터론 절·신사만 잡힘). 2번 → 그 위 `autopilot/rank-compare-context`, 3번 → 그 위 `autopilot/ranking-trip-route`(진행 중이면 다음 회차에 결재 카드). 함께 찾은 것: `smoothedRating`이 평균 별점 null을 0점으로 계산하던 것 → `autopilot/rating-null`(#523).
+
 **위험**
 - **동선 근처만 보이는 거품**: 근처항이 강하면 지도를 옮겨도 숙소 옆만 위. 막는 장치 = 최댓값(합 아님)·D0 1.2km·CTX_CAP 1.2·앵커가 지도 영역 밖이면 근처항이 거의 0. rank-compare에서 겹침@20이 너무 낮으면(예: 0.3 아래) A_NEAR를 내림.
 - **닫힌 가게 오판**: 영업시간 잘못 읽으면 열린 가게를 내림 → '확실할 때만' 원칙, 감점은 식사 시간·여행 중에만. OSM 영업시간은 오래됐을 수 있음(바뀐 시간 반영 안 됨).
