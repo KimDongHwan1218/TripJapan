@@ -56,6 +56,10 @@ const HERO_H = 184;
 const STRIP = { w: 96, h: 80 };
 // 머리 사진이 있을 때 아래쪽에 두는 작은 위치 지도 높이
 const MINI_MAP_H = 136;
+// 경로 맞춤 때 지도 가장자리 여백 — 핀·내 위치 점이 테두리에 붙지 않게(배치 값)
+const FIT_PAD = { top: 40, right: 40, bottom: 40, left: 40 };
+// 사진 출처 띠는 높이 약 20이라 위아래 12씩 넓혀 누르는 영역 44
+const CREDIT_HIT = { top: spacing.md, bottom: spacing.md };
 
 // 와이어프레임 ④에 맞춤(2026-12-17 디자인 루프): 사진 머리 + 떠 있는 뒤로 → 이름·★·거리 → [저장][길찾기][공유] → 사진 줄
 // → 32 띄우고 주소·정보 줄 → 아래 고정 "일정에 담기" 하나(탭 바 자리).
@@ -76,7 +80,7 @@ export default function DetailView(p: DetailProps) {
     if (!p.me || !place) return;
     const pts = p.walk ? [p.walk.me, ...p.walk.points] : p.distanceKm !== null && hasCoords(place) ? [p.me, { latitude: place.latitude!, longitude: place.longitude! }] : null;
     // 지도가 처음 위치(initialRegion)를 잡는 것보다 늦게 맞춰야 덮이지 않음
-    if (pts) setTimeout(() => mapRef.current?.fitToCoordinates(pts, { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: true }), 350);
+    if (pts) setTimeout(() => mapRef.current?.fitToCoordinates(pts, { edgePadding: FIT_PAD, animated: true }), 350);
   };
   useEffect(fit, [p.walk, p.me, p.distanceKm, place]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -176,7 +180,7 @@ export default function DetailView(p: DetailProps) {
           )}
           {/* 위키미디어 공용 사진이면 작가·라이선스 표시(CC BY·BY-SA 의무). 누르면 원본 파일 페이지 */}
           {hero && place.photo_credit && hero === place.thumbnail_url ? (
-            <Pressable style={s.credit} onPress={() => Linking.openURL(place.photo_credit!.pageUrl)} accessibilityRole="link" accessibilityLabel="사진 출처 보기">
+            <Pressable style={s.credit} hitSlop={CREDIT_HIT} onPress={() => Linking.openURL(place.photo_credit!.pageUrl)} accessibilityRole="link" accessibilityLabel="사진 출처 보기">
               <Text style={s.creditText} numberOfLines={1}>
                 {place.photo_credit.text ?? `사진 ${place.photo_credit.author} · ${place.photo_credit.license} · Wikimedia Commons`}
               </Text>
@@ -369,7 +373,8 @@ const s = StyleSheet.create({
   hero: { width: "100%", backgroundColor: ui.tint, overflow: "hidden" },
   heroEmpty: { alignItems: "center", justifyContent: "center" },
   // 사진 출처 — 사진 오른쪽 아래 반투명 띠(사진을 가리지 않게 작게)
-  credit: { position: "absolute", right: 8, bottom: 8, maxWidth: "80%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: corner.full, backgroundColor: colors.scrim },
+  // 위아래 3: 작은 글자(fine.credit 14) 띠를 얇게 두려는 배치 값
+  credit: { position: "absolute", right: spacing.sm, bottom: spacing.sm, maxWidth: "80%", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: corner.full, backgroundColor: colors.scrim },
   creditText: { ...fine.credit, color: colors.textWhite },
   back: { position: "absolute", left: spacing.lg },
   body: { paddingHorizontal: ui.gutter, paddingTop: spacing.md },
@@ -391,6 +396,7 @@ const s = StyleSheet.create({
   thumbOn: { borderWidth: 2, borderColor: ui.ink },
   section: { paddingHorizontal: ui.gutter },
   block: { marginTop: rhythm.block },
+  // minHeight 44 = 누르는 영역 최소(주소 줄은 눌러서 복사)
   infoRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 44 },
   infoLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   miniMap: { height: MINI_MAP_H, borderRadius: corner.card, overflow: "hidden", backgroundColor: ui.tint },
