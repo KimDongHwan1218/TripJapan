@@ -11,7 +11,7 @@ import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { corner, iconSize, tabular, ui } from "@/styles/foundation";
-import { radius } from "@/styles";
+import { radius, spacing } from "@/styles";
 import { useAnimeTitles } from "./hooks/useAnimeTitles";
 import { SearchField } from "@/components/mix/SearchField";
 import { fetchAnimeSpots } from "./hooks/useAnimeSpots";
@@ -118,7 +118,7 @@ export default function AnimePilgrimageListScreen() {
             </>
           }
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
+          contentContainerStyle={s.list}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             error ? (
@@ -137,12 +137,13 @@ export default function AnimePilgrimageListScreen() {
                 scaleTo={0.985}
                 pressedBg={kit.press}
                 style={s.row}
+                accessibilityLabel={`${item.title}, 성지 ${formatCount(item.spot_count)}곳`}
               >
                 {/* 국내 앱 순위 목록처럼 앞에 순위 숫자(사용자 #284 "한 화면 정보가 적다") — 찾는 중엔 순위가 아니라 뺌 */}
                 {q.trim() ? null : <Text style={[type.t5, tabular, s.rank, index < 3 && { color: ui.red }]}>{index + 1}</Text>}
                 {/* 포스터가 없는 작품은 빈 회색 칸 대신 자리 자체를 뺌 */}
                 {item.cover_image_url ? <Image source={{ uri: item.cover_image_url }} style={s.poster} resizeMode="cover" /> : null}
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={s.info}>
                   <Text style={type.t5} numberOfLines={1}>{item.title}</Text>
                   {/* 숫자를 줄의 중심으로: "성지 120곳"의 숫자만 굵게 + 저장한 성지가 있으면 연한 빨강 라벨(korean-app-feel 배지·숫자) */}
                   <View style={s.metaRow}>
@@ -159,6 +160,7 @@ export default function AnimePilgrimageListScreen() {
                 <Press
                   onPress={() => toggleTitle(item.id, item.title, item.spot_count, item.cover_image_url)}
                   style={s.save}
+                  hitSlop={SAVE_SLOP}
                   scaleTo={0.85}
                   accessibilityLabel={saved ? `${item.title} 저장 취소` : `${item.title} 성지 전체 저장`}
                 >
@@ -177,17 +179,25 @@ export default function AnimePilgrimageListScreen() {
   );
 }
 
+// 하트 칸은 36으로 보이되 누르는 범위는 44(36 + 4×2) — 칸을 키우면 줄 오른쪽 여백이 넓어져 모양이 달라짐
+const SAVE_SLOP = spacing.xs;
+
 const s = StyleSheet.create({
+  list: { paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  search: { paddingHorizontal: kit.gutter, paddingBottom: 12 },
-  head: { paddingHorizontal: kit.gutter, paddingBottom: 8 },
-  // 줄 높이 약 76(포스터 48×64 + 위아래 6) — 예전 84에서 줄여 한 화면 8~9편 + 줄 사이 얇은 선(국내 앱 목록)
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 6 },
+  search: { paddingHorizontal: kit.gutter, paddingBottom: spacing.md },
+  head: { paddingHorizontal: kit.gutter, paddingBottom: spacing.sm },
+  // 줄 높이 약 72(포스터 48×64 + 위아래 4) — 예전 84에서 줄여 한 화면 8~9편 + 줄 사이 얇은 선(국내 앱 목록).
+  // 위아래 6 손 숫자 → spacing.xs(4)로(토큰 맞춤, 2026-12-25 디자인 깎기 — 정보 밀도 방향이라 8 대신 4)
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.xs },
+  // 순위 칸 폭 22는 간격이 아니라 두 자리 숫자(t5) 폭 — 토큰 없음, 그대로
   rank: { width: 22, textAlign: "center" },
+  info: { flex: 1, gap: spacing.xxs },
+  // 포스터 48×64는 세로 3:4 표지 크기라 간격 토큰과 무관 — 그대로
   poster: { width: 48, height: 64, borderRadius: corner.small, backgroundColor: ui.line },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   num: { color: ui.ink, fontWeight: type.t5.fontWeight },
-  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: ui.redWeak },
+  badge: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, borderRadius: radius.xs, backgroundColor: ui.redWeak },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: ui.line, marginLeft: kit.gutter, marginRight: kit.gutter },
   save: { width: 36, height: 36, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
 });
