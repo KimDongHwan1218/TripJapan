@@ -5,6 +5,7 @@ import { cityRegion, DEFAULT_CITY, CITY_META, type TripCity } from "@/constants/
 import { withPlaceImage } from "@/utils/placeImage";
 import { fetchYoutuberPlaces, type Place } from "./usePlaces";
 import { ANON_VIEWER, usePlaceViewer, viewerHeaders, type PlaceViewer } from "./placeViewer";
+import { onPlaceListCacheClear } from "@/hooks/placeCacheBus";
 
 // 검색 지도(3차 시안): 지도 화면 영역 안의 장소. 서버 GET /places?minLat…(사진 있는 곳 먼저) + 유튜버 추천(앱이 Supabase로 직접).
 // 영역은 "이 지역 다시 찾기"를 눌렀을 때만 바뀜 — 지도를 끌 때마다 다시 부르면 핀이 계속 깜빡임
@@ -36,6 +37,17 @@ export const keyOf = (b: Bounds, category: string, query: string, userId = ANON_
 const TTL_MS = 5 * 60 * 1000;
 const done = new Map<string, { at: number; places: Place[] }>();
 const running = new Map<string, Promise<Place[]>>();
+// 비운 횟수 — 비우기 전에 나간 요청(일정에 담기 직전 받던 응답)이 늦게 와서 옛 순서를 '새것'으로 저장하지 않게
+let generation = 0;
+
+// 일정·즐겨찾기가 바뀌면 그 사람 키를 비움(hooks/placeCacheBus.ts) — 안 비우면 5분 동안 방금 담은 곳이 그대로 위
+export function clearPlacesInBoundsCache(userId?: string) {
+  generation++;
+  for (const m of [done, running] as Map<string, unknown>[]) {
+    for (const k of [...m.keys()]) if (userId == null || k.startsWith(`${userId}|`)) m.delete(k);
+  }
+}
+onPlaceListCacheClear(clearPlacesInBoundsCache);
 
 function load(b: Bounds, category: string, query: string, viewer: PlaceViewer): Promise<Place[]> {
   const key = keyOf(b, category, query, viewer.userId);
@@ -46,6 +58,7 @@ function load(b: Bounds, category: string, query: string, viewer: PlaceViewer): 
   const p = new URLSearchParams({ limit: String(LIMIT), minLat: String(b.minLat), maxLat: String(b.maxLat), minLng: String(b.minLng), maxLng: String(b.maxLng) });
   if (category) p.set("category", category);
   if (query) p.set("keyword", query);
+  const gen = generation;
   const job = Promise.all([
     fetch(`${ENV.API_BASE_URL}/places?${p}`, { headers: viewerHeaders(viewer) }).then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status))))),
     fetchYoutuberPlaces(category, query).catch(() => [] as Place[]),
@@ -53,10 +66,13 @@ function load(b: Bounds, category: string, query: string, viewer: PlaceViewer): 
     .then(([api, yt]: [Place[], Place[]]) => {
       // 유튜버 추천(사진 있음)을 앞에
       const places = [...yt.filter(inBox(b)), ...(Array.isArray(api) ? api.map(withPlaceImage) : [])];
-      if (places.length) done.set(key, { at: Date.now(), places });
+      // 그새 캐시를 비웠으면 옛 순서라 '오래됨'(at 0)으로 — 핀은 보이되 다음에 열 때 새로 받음
+      if (places.length) done.set(key, { at: gen === generation ? Date.now() : 0, places });
       return places;
     })
-    .finally(() => running.delete(key));
+    .finally(() => {
+      if (running.get(key) === job) running.delete(key);
+    });
   running.set(key, job);
   return job;
 }

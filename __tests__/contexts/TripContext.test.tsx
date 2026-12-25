@@ -13,6 +13,9 @@ const ax = axios as jest.Mocked<typeof axios>;
 type AuthMock = { user: { id: string } | null; accessToken: string | null; refreshAccessToken: jest.Mock };
 let mockAuth: AuthMock;
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => mockAuth }));
+// 일정 장소가 바뀌면 둘러보기 지도·목록 캐시를 비우는지(서버가 담은 곳을 내린 순서가 바로 보이게)
+const mockClearCaches = jest.fn();
+jest.mock("@/hooks/placeCacheBus", () => ({ clearPlaceListCaches: (id?: string) => mockClearCaches(id) }));
 
 const API = "https://api.test";
 const CACHE_KEY = "@trip_cache_v1:u1";
@@ -290,6 +293,27 @@ describe("일정", () => {
       headers: { Authorization: "Bearer tok" },
     });
     expect(result.current.schedules.map((s) => s.id)).toEqual([100, 101, 102]);
+    expect(mockClearCaches).toHaveBeenCalledWith("u1");
+  });
+
+  it("일정 추가가 실패하면 둘러보기 캐시를 비우지 않음", async () => {
+    const { result } = await ready();
+    mockClearCaches.mockClear();
+    ax.post.mockRejectedValueOnce(httpError(500));
+    await act(async () => {
+      await expect(result.current.addSchedule(10, { activity: "라멘" })).rejects.toThrow("HTTP 500");
+    });
+    expect(mockClearCaches).not.toHaveBeenCalled();
+  });
+
+  it("일정 삭제가 성공하면 둘러보기 캐시를 비움", async () => {
+    const { result } = await ready();
+    mockClearCaches.mockClear();
+    ax.delete.mockResolvedValueOnce({ data: {} });
+    await act(async () => {
+      await result.current.deleteSchedule(100);
+    });
+    expect(mockClearCaches).toHaveBeenCalledWith("u1");
   });
 
   it("일정 수정은 응답의 schedule로 바꾸되 순서(sort_order)는 기기 값 유지", async () => {
@@ -314,11 +338,13 @@ describe("일정", () => {
 
   it("일정 삭제가 500이면 throw하고 목록 그대로", async () => {
     const { result } = await ready();
+    mockClearCaches.mockClear();
     ax.delete.mockRejectedValueOnce(httpError(500));
     await act(async () => {
       await expect(result.current.deleteSchedule(100)).rejects.toThrow("HTTP 500");
     });
     expect(result.current.schedules.map((s) => s.id)).toEqual([100, 101]);
+    expect(mockClearCaches).not.toHaveBeenCalled();
   });
 });
 

@@ -7,6 +7,7 @@ import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { restoreSortOrder } from "@/domain/schedule";
 import { pickClosestUpcomingTrip } from "@/domain/tripPhase";
+import { clearPlaceListCaches } from "@/hooks/placeCacheBus";
 
 export type Trip = {
   id: number;
@@ -105,6 +106,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     }
   };
   const userId = user?.id != null ? String(user.id) : null;
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+  // 일정 장소가 바뀌면 둘러보기 지도·목록 캐시를 비움 — 서버가 '이미 담은 곳'을 내린 새 순서가 바로 보이게(hooks/placeCacheBus.ts)
+  const placesChanged = () => clearPlaceListCaches(userIdRef.current);
   // 마지막으로 본 여행·일정을 기기에 저장해 두고 앱을 켜자마자 보여줌(그 뒤 서버에서 새로 받아 덮어씀).
   // 무료 서버 슬립·순차 요청 때문에 "앱 껐다 켜면 일정이 한참 안 뜸"(사용자) — 사용자별 key
   const cacheKey = userId ? `${TRIP_CACHE_PREFIX}${userId}` : null;
@@ -334,6 +339,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         ...payload
       }, { headers: h }))
       setSchedules((prev) => [...prev, res.data]);
+      placesChanged();
     }
     catch (e: any) {
       console.error("스케줄 추가 실패", e?.response?.data ?? e?.message);
@@ -392,6 +398,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTrip = useCallback(async (tripId: number) => {
     await withAuth((h) => axios.delete(`${API_BASE}/trips/${tripId}`, { headers: h }));
+    placesChanged(); // 여행을 지우면 그 일정 장소도 같이 빠짐
 
     // 지운 여행이 보던 여행인지는 setState 전에 판단 — updater 안에서 정하면 늦게 실행돼 늘 false였고,
     // 보던 여행을 지워도 다음 여행을 안 불렀음. 다른 여행(지난 여행)을 지울 때 보던 일정까지 비우던 것도 고침
@@ -431,12 +438,14 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     try {
       await withAuth((h) => axios.delete(`${API_BASE}/schedules/${scheduleid}`, { headers: h }));
       setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
+      placesChanged();
     }
     catch (e: any) {
       // 404 = 서버엔 이미 없음(앞 요청은 성공했는데 응답만 늦었거나 끊김) — 실패로 알리면 지워진 일정이 목록에 남아
       // 다시 지울 수도 없었음 → 화면에서도 지우고 성공으로 봄
       if (e?.response?.status === 404) {
         setSchedules((prev) => prev.filter((sch) => sch.id !== scheduleid));
+        placesChanged();
         return;
       }
       console.error("스케줄 삭제 실패", e);

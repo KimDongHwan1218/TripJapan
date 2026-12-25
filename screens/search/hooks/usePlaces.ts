@@ -8,6 +8,7 @@ import { CITY_META, type TripCity } from "@/constants/cities";
 import { withPlaceImage } from "@/utils/placeImage";
 import { distanceKm } from "@/domain/geo";
 import { ANON_VIEWER, usePlaceViewer, viewerHeaders, type PlaceViewer } from "./placeViewer";
+import { onPlaceListCacheClear } from "@/hooks/placeCacheBus";
 
 const API_BASE = ENV.API_BASE_URL;
 const PAGE_SIZE = 30;
@@ -112,6 +113,18 @@ const placesKey = (category: string, query: string, region: string) => `${catego
 export const cacheKey = (category: string, query: string, region: string, userId = ANON_VIEWER.userId) =>
   `${userId}|${placesKey(category, query, region)}`;
 
+// 비운 횟수 — 비우기 전에 나간 첫 페이지 요청이 늦게 와서 옛 순서를 '새것'으로 저장하지 않게
+let generation = 0;
+// 일정·즐겨찾기가 바뀌면 그 사람 키를 비움(hooks/placeCacheBus.ts) — 안 비우면 1분 동안 방금 담은 곳이 그대로 위.
+// 기기 저장본은 사람 구분 없는 자리 채우기라 그대로 둠(읽으면 바로 새로 받음)
+export function clearPlacesCache(userId?: string) {
+  generation++;
+  for (const m of [firstPage, pending] as Map<string, unknown>[]) {
+    for (const k of [...m.keys()]) if (userId == null || k.startsWith(`${userId}|`)) m.delete(k);
+  }
+}
+onPlaceListCacheClear(clearPlacesCache);
+
 // 기기 저장본 — 앱을 새로 켜면 메모리 캐시가 비어 잠든 서버(30~60초) 동안 홈 타비PICK이 빈 줄이었음
 // (코드 리뷰 11회차 '앱 용량·시작 속도' 5번). 검색어 없는 첫 페이지만 저장하고, 읽은 값은 오래된 것으로 표시(at 0)해 바로 새로 받음.
 // 장소는 사용자 정보가 아니라 로그아웃 때 지울 필요 없음
@@ -131,6 +144,7 @@ async function loadFirstPage(category: string, query: string, region: string, vi
   const savedKey = placesKey(category, query, region);
   const running = pending.get(key);
   if (running) return running; // 같은 키 요청이 겹치면 한 번만
+  const gen = generation;
   const job = (async () => {
     const [apiPlaces, youtuberPlaces] = await Promise.all([
       fetchPlacesPage(category, query, 0, region, viewer),
@@ -139,11 +153,14 @@ async function loadFirstPage(category: string, query: string, region: string, vi
     // 서버가 깨어나는 중이라 빈 결과가 온 걸 캐시하면 1분간 빈 화면이 됨 — 결과가 있을 때만 저장.
     // 빈 결과(실패 포함)면 예전 값을 지우지 않고 둠 — 지우면 보이던 목록이 실패 한 번에 빈 화면이 됐음(22회차)
     if (apiPlaces.length || youtuberPlaces.length) {
-      const hit = { places: [...apiPlaces, ...youtuberPlaces], apiCount: apiPlaces.length, at: Date.now() };
+      // 그새 캐시를 비웠으면 옛 순서라 '오래됨'(at 0)으로 넣음 — 버리면 기다리던 화면이 빈 목록이 되고, 오래됨이면 다음에 바로 새로 받음
+      const hit = { places: [...apiPlaces, ...youtuberPlaces], apiCount: apiPlaces.length, at: gen === generation ? Date.now() : 0 };
       firstPage.set(key, hit);
       if (!query) AsyncStorage.setItem(SAVED_PREFIX + savedKey, JSON.stringify(hit)).catch(() => {});
     }
-  })().finally(() => pending.delete(key));
+  })().finally(() => {
+    if (pending.get(key) === job) pending.delete(key);
+  });
   pending.set(key, job);
   return job;
 }

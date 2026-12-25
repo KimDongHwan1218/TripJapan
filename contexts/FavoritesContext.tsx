@@ -11,6 +11,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/contexts/AuthContext";
 import { ENV } from "@/config/env";
 import { authFetch as sharedAuthFetch } from "@/utils/authFetch";
+import { clearPlaceListCaches } from "@/hooks/placeCacheBus";
 
 const STORAGE_KEY = "@tabi_favorites";
 const API_BASE = ENV.API_BASE_URL;
@@ -191,6 +192,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
                 accessToken
               );
           if (!res.ok) throw new Error(`즐겨찾기 동기화 실패: ${res.status}`);
+          // 서버가 즐겨찾기로 둘러보기 순서를 바꾸므로 그 캐시를 비움(hooks/placeCacheBus.ts) — 안 비우면 캐시 끝날 때까지 옛 순서
+          clearPlaceListCaches(user.id);
         } catch (err) {
           console.error("즐겨찾기 서버 동기화 실패, 이 항목만 되돌림", err);
           if (exists) addLocal([place]);
@@ -215,6 +218,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
           accessToken
         );
         if (!res.ok) throw new Error(`즐겨찾기 일괄 동기화 실패: ${res.status}`);
+        clearPlaceListCaches(user.id);
       } catch (err) {
         console.error("즐겨찾기 일괄 동기화 실패, 이번 변경만 되돌림", err);
         undo();

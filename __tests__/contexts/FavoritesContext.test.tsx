@@ -11,6 +11,9 @@ import { FavoritesProvider, useFavorites, type FavoritePlace } from "@/contexts/
 type AuthMock = { user: { id: number } | null; accessToken: string | null; refreshAccessToken: jest.Mock };
 let mockAuth: AuthMock;
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => mockAuth }));
+// 저장·해제가 성공하면 둘러보기 지도·목록 캐시를 비우는지(서버가 즐겨찾기로 순서를 바꿈)
+const mockClearCaches = jest.fn();
+jest.mock("@/hooks/placeCacheBus", () => ({ clearPlaceListCaches: (id?: number) => mockClearCaches(id) }));
 
 const KEY = "@tabi_favorites";
 const place = (id: number): FavoritePlace => ({
@@ -111,6 +114,30 @@ it("하트: 없으면 POST로 저장, 있으면 DELETE로 해제", async () => {
   expect(result.current.isFavorite(5)).toBe(false);
   expect(calls().slice(1)).toEqual(["POST /favorites", "DELETE /favorites/5"]);
   expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ placeId: 5 });
+});
+
+it("하트 저장·해제·일괄 저장이 성공하면 둘러보기 캐시를 비우고, 실패하면 안 비움", async () => {
+  fetchMock.mockResolvedValueOnce(res(200, []));
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loadState).toBe("done"));
+  mockClearCaches.mockClear();
+  fetchMock.mockResolvedValueOnce(res(500));
+  await act(async () => {
+    await expect(result.current.toggleFavorite(place(5))).rejects.toThrow("500");
+  });
+  expect(mockClearCaches).not.toHaveBeenCalled();
+  fetchMock.mockResolvedValue(res(200));
+  await act(async () => {
+    await result.current.toggleFavorite(place(5));
+  });
+  expect(mockClearCaches).toHaveBeenLastCalledWith(1);
+  await act(async () => {
+    await result.current.addFavorites([place(6)]);
+  });
+  await act(async () => {
+    await result.current.removeFavorites([6]);
+  });
+  expect(mockClearCaches).toHaveBeenCalledTimes(3);
 });
 
 it("하트 저장이 500이면 그 항목만 되돌리고 오류를 던진다(다른 하트는 그대로)", async () => {
