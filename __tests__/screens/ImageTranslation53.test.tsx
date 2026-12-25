@@ -1,7 +1,7 @@
 // 이미지 번역(ImageTranslationScreen) 세부 갈래 — 13차 기본 테스트에 이어서:
 // 고르기 취소면 그대로, 사진 칸을 눌러도 앨범, 권한 거부 알림의 '설정 열기'는 설정 앱·카메라 문구, 번역 중 새 사진·방향 바꾸기면
 // 늦은 결과 버림(로딩 풀림), 새 사진 고르면 결과 지움, 원문 없으면 원문 칸 없이 결과만, 200인데 JSON 아니면 '번역 결과가 없어요',
-// 대문자 .PNG는 image/jpeg(현재 동작 고정), 보낸 칸(image uri·이름)·multipart 헤더.
+// 대문자 .PNG도 image/png, 보낸 칸(image uri·이름)·multipart 헤더.
 // 2026-12-25 오토파일럿(tests-screens-53). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
 import { Alert, Linking } from "react-native";
@@ -111,14 +111,14 @@ test("보낸 칸: image(uri·파일 이름·jpeg)·source·target, multipart 헤
   expect(fetchMock.mock.calls[0][1].headers).toEqual({ "Content-Type": "multipart/form-data", Authorization: "Bearer tok" });
 });
 
-test("현재 동작 고정: 대문자 .PNG는 png로 못 알아보고 image/jpeg로 보냄", async () => {
+test("대문자 .PNG도 image/png로 보냄(예전엔 image/jpeg)", async () => {
   fetchMock.mockResolvedValueOnce(ok({ originalText: "a", translatedText: "b" }));
   render(<ImageTranslationScreen />);
   fireEvent.press(screen.getByText("사진 찍기"));
   await waitFor(() => expect(screen.queryByText(PLACEHOLDER)).toBeNull());
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(parts()[0][1]).toMatchObject({ name: "sign.PNG", type: "image/jpeg" });
+  expect(parts()[0][1]).toMatchObject({ name: "sign.PNG", type: "image/png" });
 });
 
 test("번역 중 새 사진을 고르면 늦게 온 이전 결과는 버리고 로딩이 풀림", async () => {

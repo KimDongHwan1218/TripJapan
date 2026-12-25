@@ -68,7 +68,8 @@ export default function ImageTranslationScreen() {
     setOriginalText("");
 
     const fileName = imageUri.split("/").pop() ?? "photo.jpg";
-    const type = fileName.endsWith(".png") ? "image/png" : "image/jpeg";
+    // 대문자 .PNG(일부 카메라·앨범)를 image/jpeg로 보내던 것 — 확장자는 소문자로 비교(화면 테스트 53차)
+    const type = fileName.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
     const formData = new FormData();
     formData.append("image", { uri: imageUri, name: fileName, type } as any);
     formData.append("source", sourceLang);
