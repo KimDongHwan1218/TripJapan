@@ -7,6 +7,19 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 49~51차·서버 33~36차에서 본 의심점 (2026-12-25 19:34 KST 오토파일럿)
+
+테스트는 현재 동작을 기대값으로 둠(코드 안 고침). 고치면 해당 테스트 기대값도 같이. 화면 테스트는 51차로 import 0번 소스가 1줄 re-export·types만 남음 — 다음 화면 테스트는 갈래 많은 1~2번 소스나 안 탄 갈래 위주로.
+- [중간] 서버 `routes/users.js:115` 회원 탈퇴 — auth_providers 조회 오류를 무시하고 카카오·구글 연결 해제 없이 연결 행을 지운 뒤 'completed'(34차 #582). apple 등 다른 연결도 해제 없이 completed. 제안: 조회 오류면 500, 모르는 연결은 결과에 표시.
+- [중간] 서버 `routes/community.js:550` likes-count `?user_id=`로 인증 없이 남의 좋아요 여부 노출(35차 #586). 앱 #504가 토큰을 붙이는 1단계, **서버를 토큰(optionalAuth의 req.userId) 기준으로 바꾸는 2단계는 아직 어느 브랜치에도 없음** — #504가 들어간 앱이 깔린 뒤에 할 것(옛 앱은 liked를 못 받게 됨).
+- [낮~중] 서버 `community.js:205·269` 글쓰기·수정 제목·본문·category 검사 없음. `:222` 여행후기 7일 창이 종료 후만 봐서 종료일이 미래인 여행도 후기 가능(정책 확인). `:402` 댓글 목록만 is_draft 확인 안 함. `:581` 신고 reason 타입·길이 검사 없음.
+- [낮음] 서버 `routes/users.js:65·96` 전화번호 형식 검사 없음·잘못된 입력도 500. `favorites.js:78` 일괄 저장 500 넘으면 앞 500만(표시 없음)·중복/0/음수 count 포함.
+- [고침 #579] 서버 `schedules.js` PATCH trip_day_id:null이 소유 확인을 건너뜀·reorder 같은 id 반복 → autopilot/schedule-patch-guard(#578 위). 남은 것: reorder 건마다 update(중간 실패 시 일부만), POST 맨 뒤 순서 조회 오류 무시(33차).
+- [낮음] 앱 `TripEditScreen.view` formatDate가 이상한 날짜에 'Day 1 | Invalid Date'(49차 #580, #503과 같은 유형). 검색 결과·PhotoCard가 photoUrl로 안 걸러 dummy 주소도 그림.
+- [낮음] 앱 고객센터·개인정보 처리방침 문의 주소가 옛 이름 support@tavi.app(50차 #584) — 새 주소는 사용자 확인 필요.
+- [중간] 서버 `routes/admin.js:28` 관리자 로그인 제한이 cf-connecting-ip 헤더 칸 — 헤더만 바꾸면 무력화, 5000칸 넘으면 clear()(36차 #588). 이미 결재 대기 #494(admin-login-ip)가 막음 — **#494와 #588을 둘 다 합치면 36차의 '5000칸 clear'·'PATCH 공지 빈 제목' 고정 테스트 기대값을 고칠 것**. 그 밖에 GET /reviews 신고 전체 limit 없이 읽기(1000행 상한), hide 'false'도 숨김, 글 삭제 트랜잭션 없음, translated·name_ko 글자 아니면 500, 사진 10장 상한 경쟁(36차).
+- [낮음] 앱 둘러보기 카테고리 검색어 속 도시 이름을 부분 일치로 찾아 '우리나라 음식'→나라(奈良)로 이동(51차 #587). 장소 상세 '일정에 담기'가 이름 같은 다른 장소를 담긴 것으로 봄. 여행 기록 묶음이 다 비면 문구 없음.
+
 ## 테스트 44·45차·서버 28·29차에서 본 의심점 (2026-12-25 17:34 KST 오토파일럿)
 
 테스트는 현재 동작을 기대값으로 둠(코드 안 고침). 고치면 해당 테스트 기대값도 같이.
