@@ -17,7 +17,16 @@ export type HubTile = { key: string; label: string };
 
 // 종류 칸 그림은 constants/categoryArt(Fluent Emoji 3D, MIT) — 2026-12-23 Ionicons 글리프에서 교체
 // 저장한 곳 사진이 없을 때 글리프(사진 대신 종류 그림은 사용자가 싫다고 함, 2026-12-23)
-const FAV_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { attraction: "location", restaurant: "restaurant", cafe: "cafe", shopping: "bag-handle", anime: "film" };
+// 저장한 코인락커·충전 장소가 위치 아이콘으로 보이던 것 — kit 아이콘 표와 같은 이름으로(화면 테스트 54차)
+const FAV_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  attraction: "location",
+  restaurant: "restaurant",
+  cafe: "cafe",
+  shopping: "bag-handle",
+  anime: "film",
+  locker: "lock-closed",
+  charging: "battery-charging",
+};
 // 한 줄 4칸 — 8개가 4×2, 7개면 4+3. 마지막 줄은 빈 칸(null)으로 채워 위 줄과 칸 너비를 맞춤
 // (flexWrap+% 너비는 칸 사이 간격(px)과 섞이면 오차가 나서 줄 단위 flex:1로)
 const COLS = 4;

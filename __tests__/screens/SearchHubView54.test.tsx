@@ -69,7 +69,7 @@ describe("SearchHubScreenView 54", () => {
     expect(screen.getByText("icon:restaurant")).toBeTruthy();
   });
 
-  test("종류 아이콘: 관광 location·애니 film·쇼핑 bag-handle, 코인락커·null은 location(현재 동작 고정: FAV_ICON에 locker 없음)", () => {
+  test("종류 아이콘: 관광 location·애니 film·쇼핑 bag-handle·코인락커 lock-closed·충전 battery-charging, null은 location", () => {
     make({
       favorites: [
         fav(1, { category: "anime" }),
@@ -77,12 +77,14 @@ describe("SearchHubScreenView 54", () => {
         fav(3, { category: "locker" }),
         fav(4, { category: null }),
         fav(5, { category: "attraction" }),
+        fav(6, { category: "charging" }),
       ],
     });
     expect(screen.getAllByText("icon:film")).toHaveLength(1);
     expect(screen.getAllByText("icon:bag-handle")).toHaveLength(1);
-    expect(screen.getAllByText("icon:location")).toHaveLength(3);
-    expect(screen.queryByText("icon:lock-closed")).toBeNull();
+    expect(screen.getAllByText("icon:location")).toHaveLength(2);
+    expect(screen.getAllByText("icon:lock-closed")).toHaveLength(1);
+    expect(screen.getAllByText("icon:battery-charging")).toHaveLength(1);
   });
 
   test("딱 10개면 카드 10개 전부, 개수 '10'", () => {
