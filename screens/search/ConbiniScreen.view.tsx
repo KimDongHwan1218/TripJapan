@@ -5,7 +5,7 @@ import { View, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { SubTop, Segment, Chip, kit, type } from "@/components/kit";
-import { colors, radius } from "@/styles";
+import { colors, radius, spacing } from "@/styles";
 import { rhythm, iconSize, corner, tabular } from "@/styles/foundation";
 import { tones } from "@/styles/tones";
 import {
@@ -139,20 +139,23 @@ export default function ConbiniScreenView(p: ConbiniViewProps) {
   );
 }
 
+// 40 = 종류 아이콘 칸(iconSize.m 20 + 안쪽 여백). 상품 두 줄(이름 + 설명) 높이에 맞춘 배치 값이라 토큰 아님
 const ASSET = 40;
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.surface },
   body: { paddingBottom: rhythm.chapter },
   chains: { paddingHorizontal: kit.gutter, paddingTop: rhythm.inner, paddingBottom: rhythm.inner, gap: rhythm.inner },
-  chainRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  chainRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   sticky: { backgroundColor: colors.surface, paddingHorizontal: kit.gutter, paddingTop: rhythm.inner, paddingBottom: rhythm.inner, gap: rhythm.inner },
   chips: { gap: rhythm.inner },
   count: { paddingHorizontal: kit.gutter, paddingVertical: rhythm.inner },
   empty: { paddingHorizontal: kit.gutter, paddingVertical: rhythm.block },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 12 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
   asset: { width: ASSET, height: ASSET, borderRadius: corner.thumb, alignItems: "center", justifyContent: "center" },
-  rowBody: { flex: 1, gap: 2 },
-  meta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 },
+  rowBody: { flex: 1, gap: spacing.xxs },
+  // gap 6: 체인 이름과 작은 태그 사이 — xs(4)는 붙어 보이고 sm(8)은 한 줄에 태그가 덜 들어가 사이 값 유지
+  meta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: spacing.xs },
+  // 태그 안쪽 6·1: t8 글자에 딱 붙는 작은 배지(높이 약 19). spacing 단계로 바꾸면 배지가 커져 줄이 늘어남
   tag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: kit.iconBg },
   tagHot: { backgroundColor: kit.redWeak },
 });
