@@ -100,4 +100,37 @@ describe("BoardScreen", () => {
     // 사진 격자 모드라 글 줄은 그리지 않음
     expect(screen.queryByText("사진 없음")).toBeNull();
   });
+
+  // 2026-12-25 디자인 깎기(design-trim-board)
+  test("첫 불러오기는 글 줄 모양 스켈레톤(점 세 개 아님), 받으면 사라짐", async () => {
+    let resolve!: (v: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    renderBoard();
+    expect(await screen.findByTestId("board-skeleton")).toBeTruthy();
+    expect(screen.getByLabelText("불러오는 중")).toBeTruthy();
+    expect(screen.queryByText("아직 글이 없어요")).toBeNull();
+    resolve(ok([post(3, "교토 단풍")]));
+    expect(await screen.findByText("교토 단풍")).toBeTruthy();
+    expect(screen.queryByTestId("board-skeleton")).toBeNull();
+  });
+
+  test("이벤트 첫 불러오기 중엔 설명만, '아직 참가작이 없어요'를 미리 띄우지 않음", async () => {
+    let resolve!: (v: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    mockParams = { board: { key: "event_snow", label: "눈 사진 이벤트", event: { description: "눈 내린 거리를 찍어 주세요", endsAt: null, requireImage: false } } };
+    renderBoard();
+    expect(await screen.findByText("눈 내린 거리를 찍어 주세요")).toBeTruthy();
+    expect(screen.getByTestId("board-skeleton")).toBeTruthy();
+    expect(screen.queryByText("아직 참가작이 없어요. 첫 참가작이 되어 보세요")).toBeNull();
+    resolve(ok([post(1, "삿포로 눈")]));
+    expect(await screen.findByText("참가작 1개")).toBeTruthy();
+  });
+
+  test("D-day 줄은 스크린리더가 '마감까지 N일'로 읽음", async () => {
+    const ends = new Date(Date.now() + 3 * 86400000).toISOString();
+    mockParams = { board: { key: "event_snow", label: "눈 사진 이벤트", event: { description: null, endsAt: ends, requireImage: false } } };
+    fetchMock.mockResolvedValueOnce(ok([post(1, "삿포로 눈")]));
+    renderBoard();
+    expect(await screen.findByLabelText(/^마감까지 \d+일, .+ 참여할 수 있어요$/)).toBeTruthy();
+  });
 });
