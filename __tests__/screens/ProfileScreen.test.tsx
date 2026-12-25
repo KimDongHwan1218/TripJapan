@@ -54,6 +54,37 @@ describe("ProfileView", () => {
     expect(viewBase.onRetry).toHaveBeenCalledTimes(1);
   });
 
+  test("오래 걸리면(8초) 로딩 중에도 '다시 불러오기'가 onRetry", () => {
+    jest.useFakeTimers();
+    try {
+      render(<ProfileView {...viewBase} loading />);
+      const { act } = require("@testing-library/react-native");
+      act(() => {
+        jest.advanceTimersByTime(9000);
+      });
+      fireEvent.press(screen.getByLabelText("다시 불러오기"));
+      expect(viewBase.onRetry).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("구역 제목은 머리글, 도시 칩은 '도시 n번'으로 읽힘", () => {
+    render(<ProfileView {...viewBase} profile={profile} />);
+    expect(screen.getByRole("header", { name: "다녀온 도시" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "뱃지" })).toBeTruthy();
+    expect(screen.getByLabelText(/ 2번$/)).toBeTruthy();
+  });
+
+  test("사진은 몇 번째인지 읽히고, 사진 실패 줄은 버튼으로 다시 시도", () => {
+    const { rerender } = render(<ProfileView {...viewBase} profile={profile} photos={[{ id: 11, uri: "a" }, { id: 12, uri: "b" }]} />);
+    fireEvent.press(screen.getByLabelText("사진 2 글 보기"));
+    expect(viewBase.onPressPhoto).toHaveBeenCalledWith(12);
+    rerender(<ProfileView {...viewBase} profile={profile} photosFailed />);
+    fireEvent.press(screen.getByRole("button", { name: "사진 다시 불러오기" }));
+    expect(viewBase.onRetry).toHaveBeenCalledTimes(1);
+  });
+
   test("프로필이 있으면 닉네임을 그림", () => {
     render(<ProfileView {...viewBase} profile={profile} />);
     expect(screen.getByText("도쿄러버")).toBeTruthy();
