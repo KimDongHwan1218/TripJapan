@@ -49,7 +49,10 @@ export default function TravelAlertDetailScreen() {
     try {
       const res = await fetch(`${ENV.API_BASE_URL}/travel-alerts/japan`);
       if (!res.ok) throw new Error(`여행경보 조회 실패: ${res.status}`);
-      const data: AlertItem[] = await res.json();
+      const data: unknown = await res.json();
+      // 200인데 배열이 아니면({items:[]}·null 등) 예전엔 내 여행이 있을 때 alerts.some TypeError로 화면이 깨지고,
+      // 없으면 length가 없어 '경보가 없어요'로 잘못 안심시켰음 → 모양이 틀리면 오류(다시 시도)로(테스트 41차)
+      if (!Array.isArray(data)) throw new Error("여행경보 응답 형식 오류");
       if (id !== reqId.current) return;
       setAlerts(data);
       if (data.length === 1) setOpen(data[0].id); // 하나뿐이면 바로 펼침
