@@ -64,10 +64,12 @@ describe("오류·로딩", () => {
     expect(screen.queryByLabelText("불러오는 중")).toBeNull();
   });
 
-  test("의심점: 이벤트 게시판에서 오류가 나도 아래 [참여하기]는 그대로 보임", () => {
+  test("이벤트 게시판에서 오류가 나면 아래 [참여하기]를 숨김(다시 시도만)", () => {
     renderView({ error: "x", board: { key: "event_a", label: "이벤트", event: { description: null, endsAt: null, requireImage: false } } });
-    // 현재 동작: 목록을 못 받았는데도 참여 버튼이 살아 있음(마감 여부를 모르는 상태에서 글쓰기로 갈 수 있음)
-    expect(screen.getByText("참여하기")).toBeTruthy();
+    // 33차 의심점을 고침: 전엔 목록을 못 받았는데도 참여 버튼이 살아 있었음
+    expect(screen.queryByText("참여하기")).toBeNull();
+    expect(screen.queryByText("마감됐어요")).toBeNull();
+    expect(screen.getByText("다시 시도")).toBeTruthy();
   });
 
   test("첫 로딩(글 0개)은 점 3개, 8초 지나면 '다시 불러오기' → onRefresh", () => {
@@ -173,13 +175,15 @@ describe("이벤트 게시판", () => {
     expect(screen.getByText("오늘 마감")).toBeTruthy();
   });
 
-  test("마감이 지났으면 D-day·'까지' 줄을 숨김(참여하기 버튼은 남음)", () => {
-    renderView({ board: event({ endsAt: new Date(Date.now() - 2 * 86400000).toISOString() }), posts: [post(1, "a")] });
+  test("마감이 지났으면 D-day·'까지' 줄을 숨기고 [참여하기] 대신 꺼진 '마감됐어요'", () => {
+    const { p } = renderView({ board: event({ endsAt: new Date(Date.now() - 2 * 86400000).toISOString() }), posts: [post(1, "a")] });
     expect(screen.queryByText(/^D-\d+$/)).toBeNull();
     expect(screen.queryByText("오늘 마감")).toBeNull();
     expect(screen.queryByText(/참여할 수 있어요$/)).toBeNull();
-    // 현재 동작: 마감 지난 이벤트도 [참여하기]가 그대로 보임(의심점)
-    expect(screen.getByText("참여하기")).toBeTruthy();
+    // 33차 의심점을 고침: 전엔 마감 지난 이벤트도 [참여하기]가 그대로 보였음
+    expect(screen.queryByText("참여하기")).toBeNull();
+    fireEvent.press(screen.getByText("마감됐어요"));
+    expect(p.onPressCreate).not.toHaveBeenCalled();
   });
 
   test("마감·설명이 없으면 참가작 줄만", () => {

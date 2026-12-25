@@ -71,10 +71,12 @@ describe("글쓴이 줄", () => {
     expect(screen.getByText("icon:person")).toBeTruthy();
   });
 
-  test("의심점: 못 읽는 날짜면 'Invalid Date'가 그대로 보이고 내 리뷰여도 수정·삭제가 숨음", () => {
+  test("못 읽는 날짜면 날짜 글자를 숨기고(영어 'Invalid Date' 없음) 내 리뷰여도 수정·삭제는 숨김", () => {
     render(<ReviewCard review={review({ created_at: "어제" })} isMine onEdit={jest.fn()} onDelete={jest.fn()} />);
-    // 현재 동작: 날짜 검사 없이 toLocaleDateString → 영어 'Invalid Date'(화면에 영어·깨진 날짜). NaN 비교라 수정 창도 닫힌 것으로 봄
-    expect(screen.getByText("Invalid Date")).toBeTruthy();
+    // 33차 의심점을 고침: 전엔 'Invalid Date'가 그대로 보였음. 수정 창은 날짜를 모르면 닫힌 것으로 봄(서버가 7일 규칙 최종 판단)
+    expect(screen.queryByText(/Invalid/)).toBeNull();
+    expect(screen.queryByText(/\d{4}년/)).toBeNull();
+    expect(screen.getByText("라멘러버")).toBeTruthy();
     expect(screen.queryByText("수정")).toBeNull();
     expect(screen.queryByText("삭제")).toBeNull();
   });

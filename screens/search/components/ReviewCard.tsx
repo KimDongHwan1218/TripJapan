@@ -29,7 +29,13 @@ export function ReviewCard({
   const isLong = review.content.length > REVIEW_MAX_LENGTH;
   const displayContent =
     !isLong || expanded ? review.content : `${review.content.slice(0, REVIEW_MAX_LENGTH)}…`;
-  const withinEditWindow = Date.now() - new Date(review.created_at).getTime() < REVIEW_EDIT_WINDOW_MS;
+  // created_at을 못 읽으면(NaN) toLocaleDateString이 영어 'Invalid Date'를 그대로 그렸음(테스트 33차 의심점) → 날짜 글자를 아예 숨김
+  const createdMs = new Date(review.created_at).getTime();
+  const hasDate = Number.isFinite(createdMs);
+  // 날짜를 모르면 수정·삭제도 숨김(일부러 유지). 7일 규칙은 서버가 최종 판단하므로 버튼을 보여도 막히긴 하지만,
+  // 누른 뒤에야 "기간이 지났어요" 오류를 보는 것보다 처음부터 안 보이는 편이 덜 헷갈림. 깨진 날짜는 서버 응답 이상이라 드물고,
+  // 보여 줬다가 잘못 열어 주는 쪽(지난 리뷰 수정 시도)보다 닫아 두는 쪽이 안전
+  const withinEditWindow = hasDate && Date.now() - createdMs < REVIEW_EDIT_WINDOW_MS;
 
   return (
     <View style={styles.reviewCard}>
@@ -42,9 +48,11 @@ export function ReviewCard({
           </View>
         )}
         <Text style={styles.reviewerName} numberOfLines={1}>{review.nickname ?? "익명"}</Text>
-        <Text style={styles.reviewDate}>
-          {new Date(review.created_at).toLocaleDateString("ko-KR", { year: "numeric", month: "short", day: "numeric" })}
-        </Text>
+        {hasDate ? (
+          <Text style={styles.reviewDate}>
+            {new Date(createdMs).toLocaleDateString("ko-KR", { year: "numeric", month: "short", day: "numeric" })}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.reviewCardTop}>

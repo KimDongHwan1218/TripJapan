@@ -41,6 +41,9 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
   const entries = photoGrid ? posts.filter((post) => post.image_urls?.length) : posts;
   const dday = ev ? eventDday(ev.endsAt) : null;
   const until = ev ? eventUntil({ ends_at: ev.endsAt }) : null;
+  // 마감이 지난 이벤트에도 [참여하기]가 살아 있었음(테스트 33차 의심점) → 같은 자리에 꺼진 '마감됐어요' 버튼.
+  // 버튼을 아예 없애면 아래가 비어 이벤트가 끝났다는 걸 알 수 없어서 자리를 남김. 못 읽는 날짜(NaN)는 마감으로 보지 않음(eventDday와 같은 기준)
+  const ended = !!ev?.endsAt && new Date(ev.endsAt).getTime() < Date.now();
 
   const header = ev ? (
     <View style={s.eventHead}>
@@ -103,11 +106,18 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
         />
       )}
       {ev ? (
-        <BottomCTA background={mix.bg}>
-          <View style={{ flex: 1 }}>
-            <Button label={photoGrid ? "사진 올리고 참여하기" : "참여하기"} onPress={onPressCreate} />
-          </View>
-        </BottomCTA>
+        // 목록 오류면 참여 버튼을 숨김 — 마감 여부·참가작을 모르는 채로 글쓰기로 보내지 않고, 화면 가운데 '다시 시도' 하나만 남김
+        error ? null : (
+          <BottomCTA background={mix.bg}>
+            <View style={{ flex: 1 }}>
+              {ended ? (
+                <Button label="마감됐어요" disabled />
+              ) : (
+                <Button label={photoGrid ? "사진 올리고 참여하기" : "참여하기"} onPress={onPressCreate} />
+              )}
+            </View>
+          </BottomCTA>
+        )
       ) : (
         <WriteButton onPress={onPressCreate} />
       )}
