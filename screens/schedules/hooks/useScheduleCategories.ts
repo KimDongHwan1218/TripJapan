@@ -13,12 +13,17 @@ export function useScheduleCategories(schedules: Schedule[] | undefined) {
   // (주석의 "다음에 다시 그릴 때 또 시도"와 달리) 화면을 다시 열 때까지 종류 줄이 비었음(2026-12-20 버그 찾기)
   const [retry, setRetry] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 다시 시도 횟수는 '받을 장소 묶음(key)'마다 센다. 예전엔 훅 하나에 3번뿐이라, 한 장소가 계속 실패해 3번을 다 쓰면
+  // 그 뒤 새로 추가한 장소는 일시 실패(5xx·네트워크) 한 번에 화면을 다시 열 때까지 종류 줄이 비었음(2026-12-24 tests-screens-16).
+  // key는 무언가 받아질 때만 줄어드니 다시 세는 일도 장소 수만큼으로 끝남
+  const tries = useRef({ key: "", n: 0 });
   const ids = [...new Set((schedules ?? []).map((s) => s.place_id).filter((x): x is string => x != null).map(String))];
   const missing = ids.filter((id) => !cache.has(id));
   const key = missing.join(",");
 
   useEffect(() => {
     if (!key) return;
+    if (tries.current.key !== key) tries.current = { key, n: 0 };
     let alive = true;
     Promise.all(
       key.split(",").map(async (id) => {
@@ -40,7 +45,12 @@ export function useScheduleCategories(schedules: Schedule[] | undefined) {
       if (!alive) return;
       bump((n) => n + 1);
       const left = key.split(",").some((id) => !cache.has(id));
-      if (left && retry < 3) timer.current = setTimeout(() => setRetry((n) => n + 1), 5000);
+      if (left && tries.current.n < 3) {
+        timer.current = setTimeout(() => {
+          tries.current.n++;
+          setRetry((n) => n + 1);
+        }, 5000);
+      }
     });
     return () => {
       alive = false;
