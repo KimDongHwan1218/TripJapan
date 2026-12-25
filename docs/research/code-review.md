@@ -7,6 +7,27 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 61~64차·서버 47~50차에서 본 의심점 (2026-12-25 23:34 KST 오토파일럿, 고치지 않음)
+
+- 서버 `utils/imageSources.js` `validateImageSource`: 포트가 깨진 주소(`https://instagram.com:abc/x.jpg`)는 URL 파싱 실패 → 호스트 빈 값 → 막힌 곳(인스타그램 등) 검사를 건너뜀. `original_url`이 `https://`만이어도 통과해 display_url이 됨. 제안: 파싱 실패면 거절. 영향 중간(이미지 출처 원칙).
+- 서버 `utils/expoPush.js` `sendExpoPush`: Expo 응답 data가 보낸 수보다 길고 넘친 칸이 DeviceNotRegistered면 `part[i].to`에서 TypeError로 묶음 전체 실패. 제안: `part[i]` 없으면 건너뜀. 영향 작음.
+- 서버 `utils/pushTarget.js` `parseTripTarget`(49차): city에 'toString' 같은 이름을 주면 `PUSH_CITIES[city]`가 프로토타입 메서드를 찾아 통과 → 관리자 푸시 대상 검증 구멍(관리자만 부르므로 피해 작음). 제안: `Object.hasOwn`. 영향 작음.
+- 서버 `utils/hotPosts.js` `hotParams`(49차): days·limit 0이면 하한 1이 아니라 기본값(`|| d`). `utils/tieredPage.js`: count()가 실패값이면 skip이 안 줄어 다음 묶음 앞부분이 빠짐. `utils/placeNameKo.js` `cleanNameKo`: 문자열 아닌 값이 그대로 나감. 모두 영향 작음.
+- 서버 `utils/badgeCalculator.js` `calculateBadges`(50차): view_count가 없으면 HOT 점수가 NaN → 예약·리뷰가 많아도 HOT 뱃지 안 붙음. 제안: `(view_count ?? 0)`. latitude 0을 값 없음으로 봄(일본엔 무관). 영향 중간(뱃지).
+- 서버 `utils/translationCache.js` `translateJa`(50차): 구글 번역 두 번째 100개 묶음이 실패하면 첫 묶음 결과가 메모리에만 남고 translations 표에 안 저장 → 재시작 뒤 다시 과금. 제안: 묶음마다 저장. 영향 작음~중간(비용). `utils/reviewCount.js`: places 업데이트 오류는 조용히 넘어감.
+- 서버 `utils/nickname.js`: 길이를 앞뒤 공백 자르기 전에 셈(공백까지 20자). 영향 작음.
+
+- 서버 `utils/hotpepper.js` `nameMatches`: 지점명 정규식 `/([^\s]{1,8}店)$/`이 공백 없이 붙은 이름(すずや新宿店·松屋新宿店)에선 이름 맨 앞부터 잡아 이름 전체를 지움 → 같은 가게와도 짝이 안 됨. OSM 이름은 공백 없는 게 많아 핫페퍼 사진을 놓치고 있을 수 있음. 제안: 지점명은 마지막 공백 뒤 또는 '店' 앞 2~6자만 떼고, 뗀 뒤 비면 원래 이름으로 비교. 영향 중간(사진 수).
+- `screens/schedules/hooks/useScheduleCategories.ts`: 재시도 횟수(3번)가 장소별이 아니라 훅 전체에 쌓여, 앞 장소가 다 쓰면 나중에 생긴 장소는 일시 실패 뒤 다시 안 받음. 제안: 횟수를 장소 id별 Map으로. 영향 작음.
+- `screens/search/components/ReviewCard.tsx`: `created_at`을 `new Date()`로 그대로 읽음 — 리뷰 칸이 시간대 없는 시각이면 7일 수정 기한·날짜가 9시간 어긋남(domain/serverTime.ts 참고), 못 읽으면 'Invalid Date'. 리뷰 칸 실제 형식 확인 필요. 영향 작음.
+- `screens/home/hooks/useReviewWrite.ts`(62차): 같은 created_at 시간대 문제. 7일 지난 리뷰 안내 때 `onAlreadyWritten`을 안 넘긴 화면은 그대로 남아, 새로 쓰면 409. 제안: 안내 뒤 기본으로 뒤로 가기. 영향 작음.
+- `screens/community/hooks/usePostDetail.ts`(63차): 내 좋아요 여부를 못 받은 상태로 하트를 누르면 글만 다시 받고 안내 없음(눌러도 반응 없어 보임). likes-count 재요청은 토큰 없이 나감(숫자만 써서 영향 작음). 제안: 상태 모르면 토스트 '잠시 후 다시'. 영향 작음.
+- `screens/search/DetailScreen.container.tsx`(63차): 일정 담기에서 같은 날 '이름이 같은' 장소면 이미 담긴 걸로 봐서 체인점 다른 지점을 못 담음. 제안: place_id로만 비교. 영향 중간(체인 많음).
+- `screens/community/hooks/useProfile.ts`(64차): userId가 값에서 null로 바뀌어도 이전 프로필이 남을 수 있음(로그아웃 직후). 영향 작음. `useEventBoards` `eventDday`는 폰 날짜 기준(주석상 의도, 해외에선 D-n 하루 차이). `AddTripSteps` 도시 단계: 지역·도시 이름이 둘 다 '오키나와'라 같은 글자 두 줄.
+- `components/mix/SnapSheet.tsx`(62차): 사용자가 끌어 단계를 바꾼 뒤 부모가 같은 level을 다시 주면 안 돌아감(effect가 값 변화에만 반응). 의도인지 확인. 영향 작음.
+- `screens/search/utils/placeActions.ts` `copyAddress`: 코어에서 빠질 react-native `Clipboard` 사용 → expo-clipboard로. 영향 작음(SDK 올릴 때).
+- 서버 `utils/photoMigration.js` `legacyObjectOf`: `%2E` 칸 검사는 URL 파서가 먼저 접어 도달하지 않음(피해 없음, 죽은 갈래).
+
 ## 테스트 52~55차·서버 37~41차에서 본 의심점 (2026-12-25 20:34 KST 오토파일럿)
 
 - [고침 #596] 서버 `routes/travelAlerts.js` 봉투 없는 응답을 '경보 0건'으로 30분 캐시·숫자 0 실패·'undefined단계' → autopilot/travel-alerts-guard(#594 위).
