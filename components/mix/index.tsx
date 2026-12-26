@@ -3,7 +3,8 @@ import { Image, ImageSourcePropType, StyleSheet, View, ViewStyle, StyleProp } fr
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { Asset, Press } from "@/components/kit";
-import { corner, iconSize, text, ui } from "@/styles/foundation";
+import { corner, iconSize, medium, text, ui } from "@/styles/foundation";
+import { spacing } from "@/styles/spacing";
 import { tones, CATEGORY_TONE, type ToneKey } from "@/styles/tones";
 
 // "믹스형" 구경하기 화면 부품(에어비앤비 참고) — docs/reference-apps-analysis.md.
@@ -56,8 +57,8 @@ export function CategoryBar({
       {items.map((it) => {
         const on = it.key === value;
         return (
-          <Press key={it.key} onPress={() => onChange(it.key)} outerStyle={{ flex: 1 }} style={[s.barItem, on && s.barOn]} accessibilityLabel={it.label}>
-            <Text style={[t.name, { color: on ? mix.ink : mix.sub, fontWeight: on ? "700" : "500" }]}>{it.label}</Text>
+          <Press key={it.key} onPress={() => onChange(it.key)} outerStyle={{ flex: 1 }} style={[s.barItem, on && s.barOn]} accessibilityLabel={it.label} selected={on}>
+            <Text style={[t.name, { color: on ? mix.ink : mix.sub }, on ? s.barLabelOn : medium]}>{it.label}</Text>
           </Press>
         );
       })}
@@ -100,7 +101,7 @@ export function PhotoCard({
   const [broken, setBroken] = useState(false);
   const hasPhoto = !!image || (!!uri && !broken);
   return (
-    <Press onPress={onPress} outerStyle={style} scaleTo={0.98} accessibilityLabel={title}>
+    <Press onPress={onPress} outerStyle={style} scaleTo={0.98} accessibilityLabel={sub ? `${title}, ${sub}` : title}>
       <View style={[s.photo, { aspectRatio: ratio }, !hasPhoto && s.photoEmpty]}>
         {hasPhoto ? (
           <Image source={image ?? { uri: uri! }} style={s.fill} resizeMode="cover" onError={() => setBroken(true)} />
@@ -109,7 +110,7 @@ export function PhotoCard({
         )}
         {overlay ? <View style={s.overlay}>{overlay}</View> : null}
       </View>
-      <Text style={[t.name, { marginTop: 8 }]} numberOfLines={1}>{title}</Text>
+      <Text style={[t.name, s.cardTitle]} numberOfLines={1}>{title}</Text>
       {sub ? <Text style={t.sub} numberOfLines={1}>{sub}</Text> : null}
     </Press>
   );
@@ -120,8 +121,8 @@ export function PhotoCardSkeleton({ style, ratio = 1 }: { style?: StyleProp<View
   return (
     <View style={style}>
       <View style={[s.photo, s.photoEmpty, { aspectRatio: ratio }]} />
-      <View style={[s.skel, { width: "70%", marginTop: 10 }]} />
-      <View style={[s.skel, { width: "40%", marginTop: 8 }]} />
+      <View style={[s.skel, { width: "70%", marginTop: spacing.sm }]} />
+      <View style={[s.skel, { width: "40%", marginTop: spacing.sm }]} />
     </View>
   );
 }
@@ -155,20 +156,22 @@ const s = StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    height: 44,
+    gap: spacing.sm,
+    height: 44, // 누르는 자리 최소 44 = 보이는 높이
     borderRadius: corner.full,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     backgroundColor: ui.tint,
   },
-  bar: { flexDirection: "row", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: mix.line },
-  barItem: { alignItems: "center", paddingTop: 12, paddingBottom: 12, borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
+  bar: { flexDirection: "row", paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: mix.line },
+  barItem: { alignItems: "center", paddingVertical: spacing.md, borderBottomWidth: 2, borderBottomColor: "transparent", marginBottom: -1 },
   barOn: { borderBottomColor: mix.ink },
+  barLabelOn: { fontWeight: text.t4.fontWeight },
+  cardTitle: { marginTop: spacing.sm },
   photo: { width: "100%", borderRadius: mix.radius, borderCurve: "continuous", overflow: "hidden", alignItems: "center", justifyContent: "center" },
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
-  overlay: { position: "absolute", top: 4, right: 4 },
+  overlay: { position: "absolute", top: spacing.xs, right: spacing.xs },
   skel: { height: 12, borderRadius: corner.small, backgroundColor: ui.line },
-  tool: { alignItems: "center", gap: 8, paddingVertical: 4 },
+  tool: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
   photoEmpty: { borderWidth: 1, borderColor: ui.line },
-  toolLabel: { color: ui.ink, fontWeight: "600" },
+  toolLabel: { color: ui.ink, fontWeight: text.t5.fontWeight },
 });
