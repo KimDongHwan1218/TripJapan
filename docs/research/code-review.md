@@ -7,10 +7,33 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 서버 테스트 71차에서 본 의심점 (2026-12-26 11:34 KST 오토파일럿, 결재 #751)
+
+- [서버] `/translate/stt`·`/image`: 필드 이름 틀림·파일 두 개면 multer 오류가 500 "서버 오류" → 고침 결재 #752(400, 10MB 초과는 원래 413).
+- [서버] `/translate/speech-to-text`: 입력 검사가 없어 빈 본문도 유료 구글 STT까지 감(공개 경로라 비용 남용 여지). 앱이 아직 이 경로를 쓰는지 먼저 볼 것 — 안 쓰면 지우기. **먼저 볼 것**.
+- [서버] `/translate`: 구글 응답에 translations가 없으면 200 + `{}`(앱은 빈 번역을 성공으로), source가 `""`·`null`·`0`이면 그대로 구글 요청에 실림. `/translate/batch`: 구글이 일부만 돌려주면 나머지는 일본어 원문인 채로 200.
+- [서버] `/translate/image`: 비전 응답에 responses가 없으면 TypeError 500. `/translate/stt`: 빈 결과 조각 때문에 공백이 여러 개. `GET /notices`: data null이면 TypeError 500, created_at null이면 1970년.
+- [테스트] #751의 'stt 성공 뒤 업로드 파일은 지움'은 `uploads/` 파일 수를 세서, 다른 업로드 테스트 파일과 동시에 돌면 흔들림(#752와 합쳤을 때 확인).
+
+## 2026-12-26 11:34 회차 — 홈 하위 화면(번역·날씨·환율·여행 경보)
+
+범위: 앱 origin/master 17a3947의 `screens/home/translation/**`(글자 container·view, 사진·음성 화면, LanguageBar, useRecentTranslations), `WeatherDetailScreen.*`, `ExchangeRateDetailScreen.*`, `hooks/useExchangeRate|useWeather`, `TravelAlertDetailScreen.tsx`. 서버 origin/main 2a7c0d7의 `routes/translation.js`·`weather.js`·`travelAlerts.js`와 맞춰 봄. 코드만 읽음, 실기기 미확인.
+뺀 것(이미 적혀 있음): 08:34 홈 탭 회차, 29차 C(환율·날씨), 66차 날씨 상세, 번역 51회차 1~3, 여행 경보 id 순번·josa·영사콜센터 번호 두 벌·container/view 분리 없음, 안 쓰는 import.
+1·5번(#750 image-translate-error)·2번(#749 exchange-stale-cache)·3번(#748 text-translate-limit)은 같은 회차에 브랜치로 고침(결재 대기).
+
+1. **[중간]** 사진 번역 오류 문구가 '번역 결과' 칸에 번역처럼 나옴 — `ImageTranslationScreen.tsx:88-96, 100, 102, 165-169`. 401·400·413·500·네트워크 오류와 '결과 없음'을 모두 `setResult`에. 글자 번역은 이미 `error`를 따로 둠. 제안: `error` 상태 분리, 글자 번역 view와 같은 회색 안내 줄.
+2. **[중간]** 환율 상세에 들어가면 1시간 지난 환율은 버리고 스피너부터, 오프라인이면 '불러오지 못했어요' — `hooks/useExchangeRate.ts:20-21, 51-54, 69-71`·`ExchangeRateDetailScreen.view.tsx:39-55`. 홈 칸엔 숫자가 있는데 눌러 들어가면 계산기가 안 열림. 제안: 초기값·실패 때 오래된 `cached?.value`, 값이 없을 때만 실패 화면. 'M.D 기준' 문구는 29차 C 제안과 같이 결정.
+3. **[중간]** 글자 번역에 길이 제한이 없어 긴 글을 붙여 넣으면 '잠시 뒤 다시'만 나오고 다시 해도 안 됨 — `TextTranslationScreen.view.tsx:68-77`(maxLength 없음)·`.container.tsx:65`·서버 `translation.js:20, 25`(2000자 넘으면 413). 제안: `maxLength={2000}`, 413이면 "2000자까지 번역할 수 있어요".
+4. **[낮음]** 번역 세 화면이 401일 때 토큰을 갱신해 다시 보내지 않음 — `TextTranslationScreen.container.tsx:19-20, 55-65`·`ImageTranslationScreen.tsx:17-18, 79-90`·`VoiceTranslationScreen.tsx:42-43, 148-154, 169-175`. 지금 서버 `/translate`엔 로그인 검사가 없어 해는 없지만 autopilot/translate-login이 들어가면 7일 토큰 만료 뒤 번역이 막힘. 제안: 셋 다 `authFetch`, translate-login 병합과 같이.
+5. **[낮음]** 사진 번역 결과가 나온 뒤에도 '번역하기'가 눌려 같은 사진을 다시 올리고 Vision(유료)을 다시 부름 — `ImageTranslationScreen.tsx:143-147, 63-68`. 제안: `!!result`면 버튼 끔.
+6. **[낮음]** 번역 화면끼리 같은 코드 여러 벌 — 글자 번역 view `:55-66`이 `components/LanguageBar.tsx`를 다른 스타일로 다시 만들어 언어 바 모양이 다름, `authHeader` 3벌, 오류 문구 3벌. 제안: 글자 view도 `LanguageBar`, `translation/translateApi.ts`에 요청 함수·상태 코드별 문구.
+
+문제없던 것: 번역 세 화면 모두 요청 번호로 늦은 응답을 버림, 음성 녹음 정리·연타 막음. 날씨 상세·여행 경보는 `alive`·`reqId`, 로딩·실패·다시 시도·0건 문구 있음. 환율·날씨·경보는 인증 없는 길. 화면 일본어는 번역 결과·사용자 입력뿐.
+
 ## 2026-12-26 10:34 회차 — 내 정보 탭
 
 범위: origin/master f2a4bb5의 `screens/settings/**`, `screens/auth/hooks/useOAuthPolling.ts`, `contexts/AuthContext.tsx`, `services/notifications.ts`, 서버 `routes/profiles.js`·`users.js`(GET)·`notices.js`·`push.js`. 코드만 읽음, 실기기 미확인.
-2·5번은 같은 회차에 브랜치로 고침(결재 대기): 2 → #739 profile-getid(#735 위), 5 → #740 oauth-grace-clear.
+2·5번은 같은 회차에 브랜치로 고침(결재 대기): 2 → #739 profile-getid(#735 위), 5 → #740 oauth-grace-clear. 1 → #741, 4 → #742, 3 → #745 profileedit-fresh-avatar(11:34, 편집 화면만 — AuthContext는 #742와 겹쳐 그대로).
 
 1. **[중간]** 탈퇴 기다리는 동안 표시도 다시 누르기 막기도 없음 — `SettingsScreen.container.tsx:66-80`·`AuthContext.tsx:193-205`. 잠든 서버 30~60초 동안 다시 확인하면 DELETE 두 번 → 첫 요청 성공으로 로그인 화면이 뜬 뒤 둘째 실패(401·404)로 "탈퇴하지 못했어요"가 그 위에 뜸. 제안: `deletingRef` + 전체 덮개 Spinner.
 2. **[중간, #739]** 니루톡에서 X 프로필을 보던 중 '내 공개 프로필'을 누르면 같은 ProfileScreen의 params만 바뀌어 X 프로필이 사라지고 새 응답 전까지 X 정보가 보임. → ProfileScreen `getId`. MyPostsScreen은 params가 사람별이 아니라 해당 없음.
@@ -23,7 +46,7 @@
 ## 2026-12-26 10:34 회차 — 니루톡 탭
 
 범위: origin/master b158b43의 `screens/community/**`, `contexts/CommunityContext.tsx`, `services/community.ts`, 서버 `routes/community.js`. 코드만 읽음(라우터 동작은 `@react-navigation/routers` 7 StackRouter 코드로 확인), 실기기 미확인.
-1~5번은 같은 회차에 브랜치로 고침(결재 대기): 1 → #734 post-create-popto, 2 → #735 post-detail-getid, 3·4 → #737 community-fetch-dedupe, 5 → #738 trip-review-token-ref.
+1~5번은 같은 회차에 브랜치로 고침(결재 대기): 1 → #734 post-create-popto, 2 → #735 post-detail-getid, 3·4 → #737 community-fetch-dedupe, 5 → #738 trip-review-token-ref. 6·7 → #744 post-detail-reload(11:34).
 
 1. **[높음, #734]** 글·여행후기를 올린 뒤 `navigate("CommunityScreen")`가 첫 화면을 하나 더 쌓아서(RN7 navigate는 맨 위가 아니면 쌓음), 뒤로 가면 내용이 찬 글쓰기 화면이 나와 같은 글을 또 올릴 수 있음 — `PostCreateScreen.container.tsx:45`·`TripReviewComposeScreen.tsx:143`. → `popTo`. 게시판에서 썼을 때 게시판으로 돌아갈지는 따로 정할 일.
 2. **[중간, #735]** 글 A 상세가 맨 위일 때 오늘 탭 미리보기에서 글 B로 가면 같은 화면의 params만 바뀌고 `usePostDetail`이 seed·본문·좋아요·댓글·방금 쓴 댓글을 초기화하지 않음 → A 본문이 보이고 목록의 B 숫자를 A 값으로 덮음. → PostDetailScreen `getId`.
