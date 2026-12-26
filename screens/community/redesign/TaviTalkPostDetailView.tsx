@@ -81,8 +81,9 @@ function Avatar({ uri, size }: { uri?: string | null; size: number }) {
   const [failed, setFailed] = useState(false);
   const box = { width: size, height: size, borderRadius: size / 2, backgroundColor: ui.tint };
   const src = failed ? null : photoUrl(uri);
-  if (src) return <Image source={{ uri: src }} style={box} onError={() => setFailed(true)} />;
-  return <View style={box} />;
+  // 꾸밈 그림 — 스크린리더는 옆 이름을 읽으니 건너뜀
+  if (src) return <Image source={{ uri: src }} style={box} onError={() => setFailed(true)} accessible={false} />;
+  return <View style={box} accessible={false} />;
 }
 
 // 여행에 묶인 "여행후기" 포스트 본문 — 프리폼 텍스트 대신 그 여행에서 남긴
@@ -104,8 +105,11 @@ function TripReviewBody({ post }: { post: PostType }) {
       {reviews.map((r) => (
         <View key={r.id} style={styles.tripPlaceCard}>
           <View style={styles.tripPlaceHeader}>
-            <Text style={[type.t6, styles.strong]} numberOfLines={1}>{r.place_name}</Text>
-            <Stars value={r.rating} size={iconSize.s} />
+            <Text style={[type.t6, styles.strong, styles.shrink]} numberOfLines={1}>{r.place_name}</Text>
+            {/* 별 그림만 있어 스크린리더가 아무것도 못 읽었음 → 별점 숫자로 */}
+            <View accessible accessibilityLabel={`별점 ${r.rating}점`}>
+              <Stars value={r.rating} size={iconSize.s} />
+            </View>
           </View>
           {r.title ? <Text style={[type.t6, styles.strong]}>{r.title}</Text> : null}
           <Text style={type.t6}>{r.content}</Text>
@@ -286,7 +290,15 @@ export default function TaviTalkPostDetailView({
               </>
             )}
             <View style={styles.countRow}>
-              <Press onPress={onToggleLike} style={styles.likeBtn} scaleTo={0.92} hitSlop={8} accessibilityLabel={liked ? "좋아요 취소" : "좋아요"}>
+              {/* 하트+숫자 높이가 19라 누를 자리가 35였음 → hitSlop 13으로 45. 줄 높이는 그대로. 라벨에 개수까지 */}
+              <Press
+                onPress={onToggleLike}
+                style={styles.likeBtn}
+                scaleTo={0.92}
+                hitSlop={LIKE_HIT}
+                selected={liked}
+                accessibilityLabel={`좋아요 ${likesCount ?? 0}개${liked ? ", 누르면 취소" : ""}`}
+              >
                 <Ionicons name={liked ? "heart" : "heart-outline"} size={iconSize.s} color={liked ? kit.red : kit.text3} />
                 <Text style={type.t7}>{likesCount ?? 0}</Text>
               </Press>
@@ -307,7 +319,8 @@ export default function TaviTalkPostDetailView({
                       {` · ${formatRelativeDate(comment.created_at)}`}
                     </Text>
                     {isMyComment && (
-                      <Press onPress={() => confirmDeleteComment(comment.id)} hitSlop={10} accessibilityLabel="댓글 삭제">
+                      // '삭제' 글자(12)에 hitSlop 10이라 누를 자리가 37×44 → 칸 너비 44 + 위아래 hitSlop 14로 44 넘게
+                      <Press onPress={() => confirmDeleteComment(comment.id)} style={styles.commentDelete} hitSlop={DELETE_HIT} accessibilityLabel="댓글 삭제">
                         <Text style={type.t8}>삭제</Text>
                       </Press>
                     )}
@@ -328,13 +341,14 @@ export default function TaviTalkPostDetailView({
             <TextInput
               style={[type.t6, styles.input]}
               placeholder="댓글 달기"
+              accessibilityLabel="댓글 입력"
               placeholderTextColor={kit.text3}
               value={input}
               onChangeText={onInputChange}
               onSubmitEditing={onSubmitComment}
               returnKeyType="send"
             />
-            <Press onPress={onSubmitComment} disabled={!canSend} style={styles.sendBtn} hitSlop={8} accessibilityLabel="댓글 등록">
+            <Press onPress={onSubmitComment} disabled={!canSend} style={styles.sendBtn} hitSlop={spacing.xs} accessibilityLabel={submittingComment ? "댓글 등록 중" : "댓글 등록"}>
               {submittingComment ? (
                 <ActivityIndicator size="small" color={kit.red} />
               ) : (
@@ -349,6 +363,14 @@ export default function TaviTalkPostDetailView({
 }
 
 // ── Styles ────────────────────────────────────────────────────
+
+// 누를 자리 44 맞춤 — 줄 높이를 늘리지 않으려고 칸 대신 hitSlop으로 넓힘
+// (kit Press의 hitSlop은 숫자 하나만 받음)
+const LIKE_HIT = 13;
+const DELETE_HIT = 14;
+// 누를 자리 최소(44) — 아래 입력칸·등록 버튼 높이도 이것. 40이면 기준보다 낮았음
+const TOUCH = 44;
+const FIELD_H = TOUCH;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: ui.page },
@@ -375,6 +397,7 @@ const styles = StyleSheet.create({
   // 댓글 줄 12 + 선, 이름↔내용 4
   commentRow: { paddingVertical: spacing.md, gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.line },
   commentHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  commentDelete: { minWidth: TOUCH, alignItems: "flex-end" },
 
   inputBar: {
     flexDirection: "row",
@@ -388,8 +411,9 @@ const styles = StyleSheet.create({
   },
   // 입력칸이 바탕과 같은 색이라 '댓글 달기' 글자만 떠 보였음(49회차 CI 사진) → 글쓰기 입력칸과 같은 연회색 칸.
   // 연회색 칸(field) 안에 입력 + '등록'을 함께 둠(와이어프레임 메모 2026-12-19)
-  field: { flex: 1, flexDirection: "row", alignItems: "center", minHeight: 40, paddingLeft: 14, paddingRight: 4, borderRadius: corner.control, backgroundColor: ui.tint },
-  input: { flex: 1, minHeight: 40, paddingVertical: 8, color: kit.text1 },
-  sendBtn: { minWidth: 44, height: 40, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+  // 손 숫자 14·4·8 → spacing 토큰(왼쪽 14 → 12)
+  field: { flex: 1, flexDirection: "row", alignItems: "center", minHeight: FIELD_H, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: corner.control, backgroundColor: ui.tint },
+  input: { flex: 1, minHeight: FIELD_H, paddingVertical: spacing.sm, color: kit.text1 },
+  sendBtn: { minWidth: FIELD_H, height: FIELD_H, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
   send: { fontWeight: type.t5.fontWeight },
 });

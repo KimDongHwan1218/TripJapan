@@ -71,15 +71,20 @@ export function FeedRow({ post, onPress, showBoard }: { post: Post; onPress: () 
   const body = post.trip ? `장소 ${reviews.length}곳${avg !== null ? ` · ★ ${avg.toFixed(1)}` : ""}` : post.content;
   const hot = post.likesCount * 2 + post.commentsCount >= HOT_SCORE;
   const board = showBoard && post.category ? getCategoryShort(post.category) : "";
+  const author = `${post.nickname ?? "사용자"} · ${timeAgo(post.created_at)}`;
+  // 줄 전체가 버튼 하나라 스크린리더가 안쪽 글자를 이어 읽었는데, 숫자 칸 라벨(View)은 안 읽혀 "12" "3"만 들렸음 → 한 문장으로
+  const a11y = [title, board ? `${board} 게시판` : "", hot ? "인기" : "", author.replace(" · ", ", "), `좋아요 ${post.likesCount}개`, `댓글 ${post.commentsCount}개`]
+    .filter(Boolean)
+    .join(", ");
   return (
-    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row}>
+    <Press onPress={onPress} scaleTo={0.99} pressedBg={ui.press} style={s.row} accessibilityLabel={a11y}>
       <View style={s.rowText}>
         {title ? <Text style={[text.t6, s.rowTitle]} numberOfLines={2}>{title}</Text> : null}
         {body ? <Text style={text.t7} numberOfLines={1}>{body}</Text> : null}
         <View style={s.meta}>
           {board ? <Label text={board} /> : null}
           {hot ? <Label text="인기" hot /> : null}
-          <Text style={[text.t8, s.metaText]} numberOfLines={1}>{`${post.nickname ?? "사용자"} · ${timeAgo(post.created_at)}`}</Text>
+          <Text style={[text.t8, s.metaText]} numberOfLines={1}>{author}</Text>
           <View style={s.count} accessibilityLabel={`좋아요 ${post.likesCount}개`}>
             <Ionicons name="heart-outline" size={iconSize.s} color={ui.sub} />
             <Text style={[text.t8, tabular]}>{formatCount(post.likesCount)}</Text>
@@ -152,7 +157,7 @@ export default function CommunityScreenView(p: Props) {
             accessibilityLabel={`${ev.title} 참여하기`}
           >
             <Asset icon="camera" color={tones.orange.fg} />
-            <Text style={[t.name, { flex: 1 }]} numberOfLines={1}>{until ? `${ev.title} · ${until}` : ev.title}</Text>
+            <Text style={[t.name, s.flex]} numberOfLines={1}>{until ? `${ev.title} · ${until}` : ev.title}</Text>
             <Ionicons name="chevron-forward" size={iconSize.s} color={ui.sub} />
           </Press>
         );
@@ -170,7 +175,7 @@ export default function CommunityScreenView(p: Props) {
   // 서버 실패(잠든 서버·5xx)도 예전엔 "첫 글을 남겨보세요"로 보였음(2026-12-02 8회차) → 실패 문구 + 다시 시도
   const empty =
     p.error && !p.loading ? (
-      <View style={{ alignItems: "center" }}>
+      <View style={s.center}>
         <Text style={s.empty}>글을 불러오지 못했어요</Text>
         <Button variant="line" label="다시 시도" onPress={p.onRefresh} />
       </View>
@@ -179,7 +184,7 @@ export default function CommunityScreenView(p: Props) {
     );
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+    <View style={s.screen}>
       {/* 와이어프레임 v1 ⑦: 다른 탭 첫 화면과 같은 Top(로고 + 오른쪽 아이콘 하나). 내 프로필은 내 정보 탭에서 들어감 */}
       <Top background={mix.bg} right={<IconBtn icon="search-outline" label="글 검색" onPress={p.onPressSearch} />} />
       <Tabs tab={p.tab} onChange={p.onChangeTab} />
@@ -202,7 +207,7 @@ export default function CommunityScreenView(p: Props) {
             <Spinner size="small" style={s.more} />
           ) : p.loadMoreFailed ? (
             // 다음 쪽 실패를 말없이 끝내면 글이 더 없는 것처럼 보였음(게시판과 같은 처리, 55회차)
-            <Text style={[t.sub, s.moreRetry]} onPress={p.onRetryMore} accessibilityRole="button">
+            <Text style={[t.sub, s.moreRetry]} onPress={p.onRetryMore} accessibilityRole="button" accessibilityLabel="글 더 불러오기 다시 시도">
               더 불러오지 못했어요. 눌러서 다시 시도
             </Text>
           ) : null
@@ -219,6 +224,9 @@ export default function CommunityScreenView(p: Props) {
 }
 
 const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: mix.bg },
+  flex: { flex: 1 },
+  center: { alignItems: "center" },
   // 칩 줄 위아래 8, 목록까지 8(와이어프레임 v1 ⑦)
   tabs: { gap: spacing.sm, paddingHorizontal: mix.gutter, paddingVertical: spacing.sm },
   list: { paddingTop: spacing.sm, paddingBottom: rhythm.chapter + express.fab },
@@ -241,10 +249,11 @@ const s = StyleSheet.create({
   event: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: mix.gutter, paddingVertical: spacing.xs },
   empty: { ...t.body, textAlign: "center", paddingVertical: rhythm.block, color: ui.sub },
   fabWrap: { position: "absolute", right: mix.gutter, bottom: spacing.lg },
+  photoGap: { height: express.explore.gap },
   fab: { width: express.fab, height: express.fab, borderRadius: corner.full, backgroundColor: ui.red, alignItems: "center", justifyContent: "center", ...float },
 });
 
 // 사진 덩어리 사이 간격(덩어리 안 간격과 같게)
 function PhotoGap() {
-  return <View style={{ height: express.explore.gap }} />;
+  return <View style={s.photoGap} />;
 }
