@@ -1,12 +1,14 @@
 import React from "react";
 import { SubTop, Press, kit, type } from "@/components/kit";
-import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { View, FlatList, StyleSheet } from "react-native";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
 import { layout, colors, spacing, radius } from "@/styles";
+import { iconSize } from "@/styles/foundation";
+import Spinner from "@/components/ui/Spinner";
 import { useCachedQuery } from "@/hooks/useCachedQuery";
 import { getCategoryLabel } from "./utils/postSelectors";
 import type { Post } from "@/contexts/CommunityContext";
@@ -53,16 +55,16 @@ function HotPostItem({ post, rank, onPress }: { post: Post; rank: number; onPres
         <Text style={styles.title} numberOfLines={2}>{post.title}</Text>
 
         <View style={styles.metaRow}>
-          <Ionicons name="heart" size={16} color={colors.primary} />
+          <Ionicons name="heart" size={iconSize.s} color={colors.primary} />
           <Text style={styles.metaNum}>{post.likesCount}</Text>
-          <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.neutral500} />
+          <Ionicons name="chatbubble-ellipses-outline" size={iconSize.s} color={colors.neutral500} />
           <Text style={styles.metaNum}>{post.commentsCount}</Text>
-          <Ionicons name="eye-outline" size={16} color={colors.neutral500} />
+          <Ionicons name="eye-outline" size={iconSize.s} color={colors.neutral500} />
           <Text style={styles.metaNum}>{post.views ?? 0}</Text>
         </View>
       </View>
 
-      <Ionicons name="chevron-forward" size={16} color={colors.neutral300} />
+      <Ionicons name="chevron-forward" size={iconSize.s} color={colors.neutral300} />
     </Press>
   );
 }
@@ -83,13 +85,13 @@ export default function HotPostsScreen() {
       <SubTop title="실시간 인기글" background={colors.surface} />
 
       <View style={styles.banner}>
-        <Ionicons name="flame" size={20} color={colors.warning} />
+        <Ionicons name="flame" size={iconSize.m} color={colors.warning} />
         <Text style={styles.bannerText}>최근 7일 글을 좋아요 · 댓글 · 조회수로 매겼어요</Text>
       </View>
 
       {loading && !data ? (
         <View style={styles.loading}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         </View>
       ) : error && !data ? (
         <EmptyState icon="cloud-offline-outline" title="인기글을 불러오지 못했어요" description="네트워크를 확인하고 다시 시도해 주세요" actionLabel="다시 시도" onAction={refresh} />
@@ -116,7 +118,7 @@ export default function HotPostsScreen() {
 }
 
 const styles = StyleSheet.create({
-  loading: { alignItems: "center", marginTop: 80 },
+  loading: { alignItems: "center", marginTop: 80 }, // 배너 아래 첫 화면 가운데쯤(배치 값, 토큰 없음)
   container: { ...layout.screen },
 
   // 배너
@@ -130,7 +132,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderSubtle,
   },
-  bannerText: { fontSize: 12, color: colors.textTertiary, flex: 1 },
+  bannerText: { ...type.t8, fontWeight: type.t6.fontWeight, flex: 1 }, // 12 보통 굵기 그대로(t8 굵기 600만 덮음)
 
   listContent: { paddingBottom: spacing.xl },
 
@@ -146,6 +148,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
 
+  // 순위 칸 28 — 숫자 한두 자리가 들어가는 고정 칸(배치 값)
   rankBadge: {
     width: 28,
     height: 28,
@@ -156,10 +159,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   rankBadgeTop: { backgroundColor: colors.primarySoft },
-  rankText: { fontSize: 14, fontWeight: "700", color: colors.textTertiary },
+  rankText: { ...type.t6, fontWeight: type.t4.fontWeight, color: colors.textTertiary },
   rankTextTop: { color: colors.primary },
 
-  itemBody: { flex: 1, gap: 8 },
+  itemBody: { flex: 1, gap: spacing.sm },
 
   itemTopRow: {
     flexDirection: "row",
@@ -170,25 +173,21 @@ const styles = StyleSheet.create({
   categoryChip: {
     backgroundColor: colors.neutral100,
     paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
+    paddingVertical: spacing.xxs,
     borderRadius: radius.xs,
   },
-  categoryChipText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
+  categoryChipText: { ...type.t8 },
 
-  date: { ...type.t7, color: colors.neutral300 },
+  // 날짜는 읽는 글자라 t7 기본색(textTertiary, 4.5:1) — neutral300은 흰 바탕에서 너무 연했음(DESIGN 글자색 기준)
+  date: { ...type.t7 },
 
-  title: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.textPrimary,
-    lineHeight: 20,
-  },
+  title: { ...type.t6, fontWeight: type.t5.fontWeight, color: colors.textPrimary },
 
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
   },
-  metaNum: { fontSize: 12, fontWeight: "600", color: colors.textTertiary, marginRight: spacing.xs },
+  metaNum: { ...type.t8, marginRight: spacing.xs },
 
 });
