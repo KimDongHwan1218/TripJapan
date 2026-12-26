@@ -29,6 +29,9 @@ import { kit, type as kitType } from "@/components/kit";
 const JAPAN_FALLBACK_REGION = JAPAN_REGION;
 // 지도 머리 높이(와이어프레임 ⑱) — 예전엔 지도와 목록이 화면을 반씩 나눠 목록이 늘 좁았음
 const MAP_H = 240;
+// 작은 글자 버튼(목록·다시 시도·출처) 누르는 영역: t7·t8 글자 높이 17~19 + 위아래 14 → 44 이상. 보이는 크기는 그대로
+// 하트는 hitSlop spacing.md(사방 12): 목록 하트 20 → 44, 상세 하트 24 → 48
+const TEXT_HIT = { top: spacing.md + spacing.xxs, bottom: spacing.md + spacing.xxs, left: spacing.sm, right: spacing.sm };
 
 type RouteProps = RouteProp<SearchStackParamList, "AnimePilgrimageDetail">;
 type NavProp = NativeStackNavigationProp<SearchStackParamList>;
@@ -137,7 +140,7 @@ export default function AnimePilgrimageDetailScreen() {
           <MapView
             ref={mapRef}
             customMapStyle={MAP_STYLE}
-            style={{ flex: 1 }}
+            style={styles.flex}
             initialRegion={JAPAN_FALLBACK_REGION}
             onMapReady={() => setMapReady(true)}
             onRegionChangeComplete={setRegion}
@@ -179,7 +182,7 @@ export default function AnimePilgrimageDetailScreen() {
           ) : null}
         </View>
         {!loading && !error && groups.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ flexGrow: 0 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipBar}>
             {groups.map(([k, list]) => (
               <Chip key={k} label={`${k} ${list.length}`} on={k === activeCity} onPress={() => { setCity(k); setSelectedSpot(null); }} />
             ))}
@@ -189,7 +192,7 @@ export default function AnimePilgrimageDetailScreen() {
           <View style={styles.emptyDetail}>
             <Ionicons name="cloud-offline-outline" size={iconSize.xl} color={colors.neutral300} />
             <Text style={styles.emptyDetailText}>성지 정보를 불러오지 못했어요</Text>
-            <TouchableOpacity onPress={refresh} hitSlop={8} accessibilityRole="button">
+            <TouchableOpacity onPress={refresh} hitSlop={TEXT_HIT} accessibilityRole="button">
               <Text style={styles.retryText}>다시 시도</Text>
             </TouchableOpacity>
           </View>
@@ -204,14 +207,14 @@ export default function AnimePilgrimageDetailScreen() {
               data={shownSpots}
               keyExtractor={(sp) => String(sp.id)}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 24 }}
+              contentContainerStyle={styles.listContent}
               initialNumToRender={15}
               ItemSeparatorComponent={() => <View style={styles.spotSep} />}
               // 성지가 0곳인 작품은 목록 자리가 빈 흰 화면으로만 남았음(2026-12-20 버그 찾기 14차) → 빈 화면 안내
               ListEmptyComponent={<EmptyState compact icon="film-outline" title="아직 등록된 성지가 없어요" description="성지를 모으는 중이에요" />}
               renderItem={({ item: sp }) => (
                 <Press onPress={() => pickSpot(sp)} scaleTo={0.985} pressedBg={kit.press} style={styles.spotRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <View style={styles.spotText}>
                     <Text style={kitType.t5} numberOfLines={1}>{sp.name}</Text>
                     {/* 장면 설명이 길면 한 줄 말줄임에 '출처 보기'까지 잘렸음(CI #504 "…출처 보기…") →
                         장면만 줄이고 출처 링크는 따로 두어 항상 보이게(저작권상 출처를 숨기지 않음) */}
@@ -237,7 +240,7 @@ export default function AnimePilgrimageDetailScreen() {
                     </View>
                   </View>
                   {sp.place_id !== null ? (
-                    <TouchableOpacity onPress={() => handleToggleSpot(sp)} hitSlop={8} accessibilityLabel={isFavorite(sp.place_id) ? `${sp.name} 저장 취소` : `${sp.name} 저장`}>
+                    <TouchableOpacity onPress={() => handleToggleSpot(sp)} hitSlop={spacing.md} accessibilityLabel={isFavorite(sp.place_id) ? `${sp.name} 저장 취소` : `${sp.name} 저장`}>
                       <Ionicons
                         name={isFavorite(sp.place_id) ? "heart" : "heart-outline"}
                         size={iconSize.m}
@@ -251,14 +254,14 @@ export default function AnimePilgrimageDetailScreen() {
           )
         ) : (
           <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
-            <TouchableOpacity onPress={() => setSelectedSpot(null)} hitSlop={8} style={styles.backToList} accessibilityLabel="성지 목록으로">
+            <TouchableOpacity onPress={() => setSelectedSpot(null)} hitSlop={TEXT_HIT} style={styles.backToList} accessibilityLabel="성지 목록으로">
               <Ionicons name="chevron-back" size={iconSize.s} color={kit.text2} />
-              <Text style={[kitType.t7, { color: kit.text2, fontWeight: "600" }]}>목록</Text>
+              <Text style={[kitType.t7, styles.backToListText]}>목록</Text>
             </TouchableOpacity>
             <View style={styles.nameRow}>
-              <Text style={[styles.detailName, { flex: 1 }]} numberOfLines={2}>{selectedSpot.name}</Text>
+              <Text style={[styles.detailName, styles.flex]} numberOfLines={2}>{selectedSpot.name}</Text>
               {selectedSpot.place_id !== null ? (
-                <TouchableOpacity onPress={() => handleToggleSpot(selectedSpot)} hitSlop={8} accessibilityLabel="저장">
+                <TouchableOpacity onPress={() => handleToggleSpot(selectedSpot)} hitSlop={spacing.md} accessibilityLabel="저장">
                   <Ionicons
                     name={isFavorite(selectedSpot.place_id) ? "heart" : "heart-outline"}
                     size={iconSize.l}
@@ -295,12 +298,12 @@ export default function AnimePilgrimageDetailScreen() {
 
             <View style={styles.sourceRow}>
               {selectedSpot.source_url ? (
-                <TouchableOpacity onPress={() => openLink(selectedSpot.source_url!)}>
+                <TouchableOpacity onPress={() => openLink(selectedSpot.source_url!)} hitSlop={TEXT_HIT} accessibilityRole="link">
                   <Text style={styles.sourceLink}>출처 보기 ↗</Text>
                 </TouchableOpacity>
               ) : null}
               {selectedSpot.cross_check_url ? (
-                <TouchableOpacity onPress={() => openLink(selectedSpot.cross_check_url!)}>
+                <TouchableOpacity onPress={() => openLink(selectedSpot.cross_check_url!)} hitSlop={TEXT_HIT} accessibilityRole="link">
                   <Text style={styles.sourceLink}>교차검증 자료 ↗</Text>
                 </TouchableOpacity>
               ) : null}
@@ -314,32 +317,26 @@ export default function AnimePilgrimageDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backBtn: { padding: 4 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  headerTitle: { ...type.t5, flex: 1, textAlign: "center", fontWeight: "700", color: colors.textPrimary },
+  flex: { flex: 1 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
 
   mapArea: { position: "relative" },
   back: { position: "absolute", left: spacing.lg },
-  head: { paddingHorizontal: kit.gutter, paddingTop: 16 },
-  meta: { marginTop: 4 },
-  chips: { gap: 8, paddingHorizontal: kit.gutter, paddingTop: 12, paddingBottom: 4 },
+  head: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg },
+  meta: { marginTop: spacing.xs },
+  chipBar: { flexGrow: 0 },
+  chips: { gap: spacing.sm, paddingHorizontal: kit.gutter, paddingTop: spacing.md, paddingBottom: spacing.xs },
+  listContent: { paddingBottom: spacing.xl },
   // 위아래 12 → 8, 이름–요약 4 → 2: 성지 줄 약 62(예전 70) + 얇은 선(사용자 #284 한 화면 정보 적음)
-  spotRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 8 },
+  spotRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.sm },
+  spotText: { flex: 1, gap: spacing.xxs },
   spotSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle, marginHorizontal: kit.gutter },
   metaKm: { flexShrink: 0, color: colors.textSecondary },
-  sourceInline: { fontWeight: "600", color: colors.primary, flexShrink: 0 },
+  sourceInline: { fontWeight: type.t5.fontWeight, color: colors.primary, flexShrink: 0 },
   metaRow: { flexDirection: "row", alignItems: "center" },
   metaScene: { flexShrink: 1 },
   mapLoading: { flex: 1, justifyContent: "center", alignItems: "center" },
+  // 지도 핀 16(선택 22)은 간격이 아닌 표식 크기 — CountPin과 어울리게 정한 값이라 숫자로 둠
   pin: {
     width: 16,
     height: 16,
@@ -359,28 +356,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface,
   },
-  backToList: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
-  emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8, padding: spacing.lg },
+  backToList: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, alignSelf: "flex-start" },
+  backToListText: { color: kit.text2, fontWeight: type.t5.fontWeight },
+  emptyDetail: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.sm, padding: spacing.lg },
   emptyDetailText: { ...type.t8, color: colors.textTertiary, textAlign: "center" },
-  retryText: { ...type.t7, fontWeight: "600", color: colors.primary },
+  retryText: { ...type.t7, fontWeight: type.t5.fontWeight, color: colors.primary },
 
-  detailContent: { padding: spacing.lg, gap: 12 },
-  detailName: { ...type.t5, fontWeight: "700", color: colors.textPrimary },
+  detailContent: { padding: spacing.lg, gap: spacing.md },
+  detailName: { ...type.t5, fontWeight: type.t4.fontWeight, color: colors.textPrimary },
 
-  sceneBadge: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
-  sceneBadgeText: { ...type.t8, fontWeight: "600", color: colors.primary },
+  sceneBadge: { flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start" },
+  sceneBadgeText: { ...type.t8, color: colors.primary },
 
-  detailDesc: { ...type.t6, lineHeight: 20, color: colors.textSecondary },
+  detailDesc: { ...type.t6, color: colors.textSecondary },
 
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   tagChip: {
     backgroundColor: colors.neutral100,
     borderRadius: radius.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   tagChipText: { ...type.t8, color: colors.textTertiary },
 
-  sourceRow: { flexDirection: "row", gap: 16, marginTop: 4 },
-  sourceLink: { ...type.t8, fontWeight: "600", color: colors.primary },
+  sourceRow: { flexDirection: "row", gap: spacing.lg, marginTop: spacing.xs },
+  sourceLink: { ...type.t8, color: colors.primary },
 });
