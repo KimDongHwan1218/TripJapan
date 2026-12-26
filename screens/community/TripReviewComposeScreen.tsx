@@ -8,7 +8,7 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius } from "@/styles";
-import { ui } from "@/styles/foundation";
+import { iconSize, ui } from "@/styles/foundation";
 import { spacing } from "@/styles/spacing";
 import { useTrip, type Trip } from "@/contexts/TripContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,6 +24,8 @@ import { errorText } from "@/utils/korean";
 import { authFetch } from "@/utils/authFetch";
 
 const API_BASE = ENV.API_BASE_URL;
+// 머리 줄 높이 56 — 글쓰기 ⑫(PostCreate)의 L4 머리와 같은 값(두 화면이 이어서 열려 높이가 같아야 함)
+const TOP_H = 56;
 
 type VisitedPlace = {
   id: number;
@@ -40,6 +42,9 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 // 모아 하나의 여행후기 포스트로 발행하는 흐름 (장소 리뷰와 통일감을 갖기 위함)
 // 디자인 루프: 와이어프레임 L4(흐름 전환) 골격을 글쓰기 ⑫·리뷰 쓰기와 맞춤 — 뒤로 화살표 → '취소' + 가운데 제목,
 // 손으로 만든 아래 버튼 → BottomCTA, 장소 카드 테두리 → 얇은 줄, 구역(여행 선택 → 장소 리뷰) 사이 32
+// '리뷰쓰기' 알약은 보이는 높이 약 33 — 위아래 spacing.sm씩 넓혀 누르는 영역 44 이상(보이는 크기 그대로)
+const WRITE_HIT = { top: spacing.sm, bottom: spacing.sm, left: spacing.xs, right: spacing.xs };
+
 function md(v: string) {
   const d = localDay(v);
   return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}.${d.getDate()}`;
@@ -152,9 +157,9 @@ export default function TripReviewComposeScreen() {
   return (
     <View style={styles.container}>
       {/* 상단: 뒤로 자리에 '취소', 제목 가운데(글쓰기 ⑫와 같은 L4 머리 — 이 화면은 PostCreate 안에서 열려 탭바도 숨김) */}
-      <View style={[styles.top, { paddingTop: insets.top, height: 56 + insets.top }]}>
+      <View style={[styles.top, { paddingTop: insets.top, height: TOP_H + insets.top }]}>
         <Press onPress={() => navigation.goBack()} style={styles.cancel} accessibilityLabel="취소">
-          <Text style={[type.t6, { color: kit.text1 }]}>취소</Text>
+          <Text style={styles.cancelText}>취소</Text>
         </Press>
         <View style={[styles.topTitle, { top: insets.top }]} pointerEvents="none">
           <Text style={type.t5}>여행후기 작성</Text>
@@ -171,7 +176,7 @@ export default function TripReviewComposeScreen() {
           <EmptyState title="여행 목록을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={() => loadTrips()} />
         ) : eligibleTrips.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ionicons name="airplane-outline" size={32} color={colors.neutral300} />
+            <Ionicons name="airplane-outline" size={iconSize.xl} color={colors.neutral300} />
             <Text style={styles.emptyText}>
               여행후기는 여행 종료 후 7일 이내에만{"\n"}작성할 수 있어요
             </Text>
@@ -212,25 +217,26 @@ export default function TripReviewComposeScreen() {
             ) : visitedPlaces.length === 0 ? (
               <Text style={styles.emptyText}>일정에 등록된 장소가 없어요</Text>
             ) : (
-              <View style={styles.placeList}>
+              <View>
                 {visitedPlaces.map((place, i) => (
                   <View key={place.id} style={[styles.placeRow, i > 0 && styles.placeRowLine]}>
                     {place.thumbnail_url ? (
                       <Image source={imgSrc(place.thumbnail_url)} style={styles.placeThumb} />
                     ) : (
                       <View style={[styles.placeThumb, styles.placeThumbPlaceholder]}>
-                        <Ionicons name="location-outline" size={20} color={colors.neutral300} />
+                        <Ionicons name="location-outline" size={iconSize.m} color={colors.neutral300} />
                       </View>
                     )}
                     <Text style={styles.placeName} numberOfLines={1}>{place.name}</Text>
                     {place.reviewed ? (
                       <View style={styles.placeDoneBadge}>
-                        <Ionicons name="checkmark" size={16} color={colors.primary} />
+                        <Ionicons name="checkmark" size={iconSize.s} color={colors.primary} />
                         <Text style={styles.placeDoneText}>완료</Text>
                       </View>
                     ) : (
                       <TouchableOpacity
                         style={styles.placeWriteBtn}
+                        hitSlop={WRITE_HIT}
                         onPress={() =>
                           navigation.navigate("ReviewWrite", { placeId: place.id, placeName: place.name })
                         }
@@ -252,7 +258,7 @@ export default function TripReviewComposeScreen() {
 
       {/* 리뷰가 하나도 없으면 비활성 + 이유를 버튼 글자로(전과 같음) */}
       <BottomCTA background={ui.page} safe>
-        <View style={{ flex: 1 }}>
+        <View style={styles.ctaFill}>
           <Button
             label={reviewedCount > 0 ? `여행후기 게시하기 (${reviewedCount})` : "리뷰를 먼저 작성해주세요"}
             onPress={handleSubmit}
@@ -267,36 +273,39 @@ export default function TripReviewComposeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: ui.page },
+  ctaFill: { flex: 1 },
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, backgroundColor: ui.page },
+  // 44 = 누르는 영역 최소(kit BackButton과 같은 규격)
   cancel: { minWidth: 44, height: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  cancelText: { ...type.t6, color: kit.text1 },
   topTitle: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   // 구역 사이 32, 구역 안(제목 → 내용) 12 — 카드 테두리 대신 여백으로 나눔
-  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 140, gap: 32 },
-  section: { gap: 12 },
+  // paddingBottom 140: 아래 고정 게시 버튼(BottomCTA)에 마지막 줄이 가리지 않게 남기는 자리(배치 값)
+  content: { paddingHorizontal: kit.gutter, paddingTop: spacing.lg, paddingBottom: 140, gap: spacing.xxl },
+  section: { gap: spacing.md },
   sectionLabel: { color: kit.text1 },
 
-  emptyBox: { alignItems: "center", paddingVertical: 24, gap: 8 },
+  emptyBox: { alignItems: "center", paddingVertical: spacing.xl, gap: spacing.sm },
   emptyText: { ...type.t7, color: kit.text3, textAlign: "center" },
 
-  tripList: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tripList: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   tripChip: {
-    paddingHorizontal: 16, paddingVertical: 12,
-    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
+    paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
+    borderRadius: radius.full, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   tripChipSelected: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  tripChipText: { ...type.t6, fontWeight: "600", color: colors.textSecondary },
+  tripChipText: { ...type.t6, fontWeight: type.t5.fontWeight, color: colors.textSecondary },
   tripChipTextSelected: { color: colors.primaryHover },
 
-  placeList: {},
   // 장소는 카드 대신 줄 — 줄 사이 얇은 선
-  placeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
   placeRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: kit.line },
-  placeThumb: { width: 36, height: 36, borderRadius: radius.sm },
+  placeThumb: { width: 36, height: 36, borderRadius: radius.sm }, // 줄 안 작은 썸네일 36(글자 한 줄 높이에 맞춘 배치 값)
   placeThumbPlaceholder: { backgroundColor: ui.tint, justifyContent: "center", alignItems: "center" },
-  placeName: { ...type.t6, flex: 1, fontWeight: "600", color: kit.text1 },
-  placeDoneBadge: { flexDirection: "row", alignItems: "center", gap: 2 },
+  placeName: { ...type.t6, flex: 1, fontWeight: type.t5.fontWeight, color: kit.text1 },
+  placeDoneBadge: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   placeDoneText: { ...type.t8, color: colors.primary },
-  placeWriteBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
-  placeWriteBtnText: { ...type.t8, fontWeight: "700", color: colors.primaryHover },
+  placeWriteBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.full, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  placeWriteBtnText: { ...type.t8, fontWeight: type.t4.fontWeight, color: colors.primaryHover },
 });
