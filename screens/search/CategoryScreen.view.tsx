@@ -14,8 +14,7 @@ import { CountPin, SettledMarker } from "@/components/NumberMarker";
 import { clusterPoints, type Cluster } from "@/domain/mapCluster";
 import { distanceKm, formatKm } from "@/domain/geo";
 import { MAP_STYLE } from "@/config/mapStyle";
-import { corner, fine, float, iconSize, tabular, text, ui } from "@/styles/foundation";
-import { radius } from "@/styles/radius";
+import { corner, fine, float, iconSize, medium, rhythm, tabular, text, ui } from "@/styles/foundation";
 import { colors } from "@/styles/colors";
 import type { Place } from "./hooks/usePlaces";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
@@ -34,6 +33,8 @@ export const CATS = [
   { key: "shopping", label: "쇼핑" },
 ];
 const ANCHOR = { x: 0.5, y: 0.5 };
+// 위 바 높이 — kit SubTop(56)과 같게. 검색을 펼친 바·지도 위쪽 여백이 이 값을 같이 써야 지도 가운데가 안 어긋남
+const TOP_BAR = 56;
 type Pt = Place & { latitude: number; longitude: number };
 
 type Me = { latitude: number; longitude: number } | null;
@@ -59,6 +60,14 @@ function Meta({ p, me }: { p: Place; me: Me }) {
       {rest}
     </Text>
   );
+}
+
+// 메타 줄을 스크린리더 문장으로 — "★4.5 (128)"은 "별표 4.5 괄호 128"처럼 읽혀 뜻이 안 통했음
+function metaWords(p: Place, me: Me) {
+  const n = p.review_count ?? 0;
+  const star = p.avg_rating != null && Number.isFinite(p.avg_rating) ? `별점 ${p.avg_rating.toFixed(1)}` : null;
+  const far = reach(me, p);
+  return [star, n > 0 ? `리뷰 ${formatCount(n)}개` : null, far ? `${far} 거리` : null].filter(Boolean).join(", ");
 }
 
 // 딱지(유튜버 PICK·인기) — 서버 badges가 있을 때만. NEW는 목록 응답에 등록일이 없어 안 씀
@@ -118,12 +127,12 @@ function SortSheet({ visible, items, value, onPick, onClose }: { visible: boolea
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityLabel="닫기" />
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
-        <Text style={[text.t4, s.sheetTitle]}>정렬</Text>
+      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityRole="button" accessibilityLabel="정렬 닫기" />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <Text style={[text.t4, s.sheetTitle]} accessibilityRole="header">정렬</Text>
         {items.map((x) => (
           <Press key={x.key} onPress={() => onPick(x.key)} style={s.sheetRow} selected={x.key === value} accessibilityLabel={x.label}>
-            <Text style={[text.t5, { fontWeight: x.key === value ? "700" : "500" }]}>{x.label}</Text>
+            <Text style={[text.t5, x.key === value ? s.bold : medium]}>{x.label}</Text>
             {x.key === value ? <Ionicons name="checkmark" size={iconSize.m} color={ui.ink} /> : null}
           </Press>
         ))}
@@ -140,10 +149,12 @@ function SortSheet({ visible, items, value, onPick, onClose }: { visible: boolea
 // 사진 없는 곳(13만 곳 대부분)은 회색 네모 자리표시 없이 글자만(같은 순서)
 const PlaceCard = memo(function PlaceCard({ p, me, onOpen }: { p: Place; me: Me; onOpen: (p: Place) => void }) {
   const name = p.name_ko || p.name;
+  // 스크린리더: 이름만 읽으면 별점·거리를 알 수 없어 화면 메타 줄과 같은 값을 문장으로 붙임
+  const a11y = [name, metaWords(p, me)].filter(Boolean).join(", ");
   const onPress = () => onOpen(p);
   const img = photoUrl(p.thumbnail_url); // 더미 주소(dummy.image)는 사진 없음 — 회색 큰 칸이 됐음
   return (
-    <Press onPress={onPress} style={img ? s.card : s.rowItem} scaleTo={0.98} accessibilityLabel={name} testID="place-card">
+    <Press onPress={onPress} style={img ? s.card : s.rowItem} scaleTo={0.98} accessibilityLabel={a11y} testID="place-card">
       {img ? <Image source={imgSrc(img)} style={s.cardImg} resizeMode="cover" /> : null}
       <View style={s.cardBody}>
         <View style={s.cardRow}>
@@ -173,7 +184,7 @@ export default function CategoryScreenView(p: Props) {
   const key = useCallback((x: Place) => String(x.id), []);
   const { me, onOpen } = p;
   const renderItem = useCallback(({ item }: { item: Place }) => <PlaceCard p={item} me={me} onOpen={onOpen} />, [me, onOpen]);
-  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + 40, gap: spacing.md }), [h]);
+  const listPad = useMemo(() => ({ paddingHorizontal: ui.gutter, paddingBottom: h * 0.4 + rhythm.chapter, gap: spacing.md }), [h]);
   const pts = useMemo(() => p.places.filter((x): x is Pt => x.latitude != null && x.longitude != null), [p.places]);
   const clusters = useMemo(() => clusterPoints(pts, p.region), [pts, p.region]);
   const sel = p.selected ? p.places.find((x) => key(x) === p.selected) ?? null : null;
@@ -192,7 +203,7 @@ export default function CategoryScreenView(p: Props) {
           customMapStyle={MAP_STYLE}
           style={StyleSheet.absoluteFill}
           initialRegion={p.initialRegion}
-          mapPadding={{ top: insets.top + 56, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
+          mapPadding={{ top: insets.top + TOP_BAR, right: 0, left: 0, bottom: Math.round(h * 0.45) }}
           toolbarEnabled={false}
           showsUserLocation
           showsMyLocationButton={false}
@@ -225,7 +236,7 @@ export default function CategoryScreenView(p: Props) {
           예전엔 흰 알약 안에 제목이 있어 검색창처럼 보였음(와이어프레임 ③, 2026-12-17) → 페이지 색 바 위에 평범한 제목 */}
       <View style={s.top} pointerEvents="box-none">
         {searching ? (
-          <View style={[s.searchBar, { paddingTop: insets.top, height: 56 + insets.top }]}>
+          <View style={[s.searchBar, { paddingTop: insets.top, height: TOP_BAR + insets.top }]}>
             <BackButton onPress={p.onBack} />
             <SearchField style={s.search} autoFocus={p.autoFocus || !p.input} placeholder="이 지역에서 찾기" value={p.input} onChangeText={p.onChangeInput} onSubmit={p.onSubmit} />
           </View>
@@ -244,9 +255,9 @@ export default function CategoryScreenView(p: Props) {
           ))}
         </ScrollView>
         {p.showRedo ? (
-          <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} accessibilityLabel="이 지역 다시 찾기">
+          <Press onPress={p.onRedo} style={s.redo} scaleTo={0.95} hitSlop={4} accessibilityLabel="이 지역 다시 찾기">
             <Ionicons name="refresh" size={iconSize.s} color={colors.textWhite} />
-            <Text style={[text.t7, { color: colors.textWhite, fontWeight: text.t5.fontWeight }]}>이 지역 다시 찾기</Text>
+            <Text style={[text.t7, s.redoText]}>이 지역 다시 찾기</Text>
           </Press>
         ) : null}
       </View>
@@ -272,9 +283,9 @@ export default function CategoryScreenView(p: Props) {
       )}
       {/* 핀을 누르면: 시트는 내려가고 지도 위에 미리보기 카드. 시트(elevation 12)보다 뒤에 그려야 안 가려짐 */}
       {sel && h > 0 ? (
-        <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + 12 }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${sel.name_ko || sel.name} 보기`}>
+        <Press onPress={() => p.onOpen(sel)} outerStyle={[s.previewAt, { bottom: Math.round(h * 0.16) + spacing.md }]} style={s.preview} scaleTo={0.98} accessibilityLabel={`${[sel.name_ko || sel.name, metaWords(sel, p.me)].filter(Boolean).join(", ")}, 자세히 보기`}>
           {photoUrl(sel.thumbnail_url) ? <Image source={imgSrc(photoUrl(sel.thumbnail_url)!)} style={s.previewImg} resizeMode="cover" /> : <View style={[s.previewImg, s.previewEmpty]}><PlaceAsset category={sel.category} size={48} /></View>}
-          <View style={{ flex: 1, gap: 4, padding: 14 }}>
+          <View style={s.previewBody}>
             <Text style={text.t5} numberOfLines={2}>{sel.name_ko || sel.name}</Text>
             <Meta p={sel} me={p.me} />
           </View>
@@ -297,19 +308,22 @@ export default function CategoryScreenView(p: Props) {
 const s = StyleSheet.create({
   top: { position: "absolute", top: 0, left: 0, right: 0, gap: spacing.sm },
   // 검색을 펼쳤을 때도 SubTop과 같은 높이·색(제목 자리에 검색창만 들어옴)
-  searchBar: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 16, backgroundColor: ui.page },
+  searchBar: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingLeft: spacing.sm, paddingRight: spacing.lg, backgroundColor: ui.page },
   search: { flex: 1 },
   chips: { gap: spacing.xs, paddingHorizontal: spacing.lg },
   chipBg: { borderRadius: corner.full, backgroundColor: ui.page, ...float },
-  redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
-  plan: { paddingHorizontal: 3, minWidth: 28, height: 20, borderRadius: 10, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  // 높이 36 + hitSlop 4(위아래) = 누르는 범위 44
+  redo: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: spacing.xs + spacing.xxs, height: 36, paddingHorizontal: spacing.md + spacing.xxs, borderRadius: corner.full, backgroundColor: ui.ink, ...float },
+  plan: { paddingHorizontal: 3, minWidth: 28, height: 20, borderRadius: corner.full, backgroundColor: ui.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   planText: { ...fine.note, fontWeight: text.t1.fontWeight, color: colors.textWhite },
   // 핀은 기본 회색, 고른 것만 빨강(와이어프레임 ③ — 빨강은 선택된 핀·현재 위치에만)
-  pin: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
-  pinOn: { width: 22, height: 22, borderRadius: 11, backgroundColor: ui.red },
-  headline: { paddingHorizontal: ui.gutter, paddingBottom: 8 },
+  pin: { width: 16, height: 16, borderRadius: corner.full, backgroundColor: colors.neutral500, borderWidth: 2, borderColor: colors.surface },
+  pinOn: { width: 22, height: 22, borderRadius: corner.full, backgroundColor: ui.red },
+  redoText: { color: colors.textWhite, fontWeight: text.t5.fontWeight },
+  headline: { paddingHorizontal: ui.gutter, paddingBottom: spacing.sm },
   // 숫자(★4.3 (128))는 굵게 — 한눈에 비교하는 값이라(사용자 #284)
   star: { color: ui.ink, fontWeight: text.t1.fontWeight },
+  bold: { fontWeight: text.t1.fontWeight },
   // 왼쪽 정사각 사진 — 예전 가로 꽉 찬 150 높이에서 줄임(사용자 #284). 모서리는 썸네일 규칙(corner.control)
   card: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   cardImg: { width: 88, height: 88, borderRadius: corner.control, backgroundColor: ui.tint },
@@ -321,13 +335,14 @@ const s = StyleSheet.create({
   badge: { paddingHorizontal: spacing.xs + spacing.xxs, paddingVertical: 1, borderRadius: corner.full, backgroundColor: colors.primarySoft },
   badgeText: { ...fine.note, fontWeight: text.t1.fontWeight, color: ui.red },
   // Press는 위치를 outerStyle로 — style(안쪽 상자)에 absolute를 주면 높이 0인 바깥 상자 기준이 돼 화면 밖으로 감
-  previewAt: { position: "absolute", left: 16, right: 16, zIndex: 3, elevation: 16 },
+  previewAt: { position: "absolute", left: spacing.lg, right: spacing.lg, zIndex: 3, elevation: 16 },
   preview: { flexDirection: "row", borderRadius: corner.card, backgroundColor: ui.page, overflow: "hidden", ...float, zIndex: 3, elevation: 16 },
   previewImg: { width: 112, height: 112 },
+  previewBody: { flex: 1, gap: spacing.xs, padding: spacing.md + spacing.xxs },
   grow: { flex: 1 },
   sheetBack: { backgroundColor: colors.scrim },
-  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: 24, paddingHorizontal: ui.gutter },
-  sheetTitle: { marginBottom: 8 },
+  sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: spacing.xl, paddingHorizontal: ui.gutter },
+  sheetTitle: { marginBottom: spacing.sm },
   sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
   previewEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: ui.tint },
 });
