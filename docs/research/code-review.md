@@ -28,7 +28,7 @@
 
 범위: 앱 origin/master 6d13d6e의 `screens/auth/**`(Login·Intro·PermissionNotice, KakaoLogin·GoogleLogin, useOAuthPolling), `screens/home/ReviewWriteScreen.tsx`·`hooks/useReviewWrite.ts`, `screens/schedules/PastTripScreen.tsx`·`TripHistoryScreen.*`, `screens/community/TripReviewComposeScreen.tsx`. 서버 origin/main 2a7c0d7 `routes/auth.js`·`places.js`(리뷰 POST·PATCH)·`trips.js`(visited-places)·`community.js`(여행후기 409). 코드만 읽음.
 뺀 것(이미 적혀 있거나 결재 대기 브랜치가 고침): 로그인 6초 포기(#740)·5분 시간 초과 안내(68차)·onError(44차)·연타 폴링·콜백 err 노출(#475), 리뷰 쓰기 `/places/:id` 통째로(12-25 7)·created_at(62·70차)·색·간격, 지난 여행 맨 fetch·n박 두 벌·당일치기·손 숫자·#137, 여행 기록 정렬·삭제, 여행후기 토큰 의존(#738)·받는 중/실패(review-compose-states)·화면 쌓임(#734)·한 파일·md 날짜·UTC 0시.
-2·3·7번(일부)은 같은 회차에 #769 trip-review-ko-names로 고침(결재 대기). 1번은 서버 #773·앱 #774 oauth-callback-error로 고침(결재 대기).
+2·3·7번(일부)은 같은 회차에 #769 trip-review-ko-names, 5번은 #775 login-one-at-a-time로 고침(결재 대기). 1번은 서버 #773·앱 #774 oauth-callback-error로 고침(결재 대기).
 
 1. **[중간]** 카카오·구글 콜백이 실패해도 서버 세션이 `pending` 그대로 → 앱은 안내 없이 6초 뒤 버튼만 풀림 — 서버 `routes/auth.js:256-262`(카카오 catch)·구글 catch(`:~395-401`), 앱 `useOAuthPolling.ts:82-84, 128-136`. 제안: catch에서 `tempSessions[id].status = "error"` + 한국어 HTML, 앱 poll에 `error` 분기로 실패 알림. 서버·앱 같이.
 2. **[확실]** 여행후기 쓰기 장소 이름에 일본어 — `TripReviewComposeScreen.tsx:225, 235`(`{place.name}`), 서버 visited-places는 `cleanNameKo(name_ko) || p.name`. 제안: `koreanOnly(place.name) ?? "이름 없는 장소"`, 리뷰 쓰기로 넘길 때 `placeThumb`·`placeCategory`도.
