@@ -31,11 +31,11 @@ type Props = {
 const CARD_H = 200;
 const PEEK = spacing.xl; // 다음 카드가 보이는 폭
 const GAP = spacing.sm;
-const BAR = 4; // 마디 막대 두께
+const BAR = spacing.xs; // 마디 막대 두께 4
 const BAR_GAP = spacing.xs + spacing.xxs; // 마디 사이 6
 const BAR_BOTTOM = spacing.lg; // 사진 아래 끝에서 막대까지
-const HIT_PAD = spacing.md; // 막대 위아래 누름 여백(+hitSlop으로 44 이상)
-const HIT_SLOP = (44 - BAR - HIT_PAD * 2) / 2;
+const HIT_PAD = spacing.md; // 막대 위아래 누름 여백(+hitSlop으로 48)
+const HIT_SLOP = (spacing.xxxl - BAR - HIT_PAD * 2) / 2; // 누를 자리 최소 48(예전 손 숫자 44)
 const SCRIM_MAX = 0.55; // 아래 끝 어둡기 — 밝은 하늘·눈 사진(삿포로)에서도 흰 이름·점이 읽히게
 // 지금 칸 앞뒤 몇 장까지 사진·그라데이션을 그릴지. 예전엔 16장 전부(사진 디코딩 16장 + Svg 16개)를 그리고
 // 넘길 때마다 16장 모두 다시 그렸음(2026-12-24 코드 리뷰 4번) → 카드를 memo로 떼고 가까운 칸만 사진을 그림.
@@ -121,6 +121,7 @@ export default function CityPager({ cities, index, onChange, onPress, active = t
             style={s.segHit}
             accessibilityRole="tab"
             accessibilityLabel={c.name}
+            accessibilityValue={{ text: `${i + 1}/${cities.length}` }} // 16곳 중 몇 번째인지 같이 읽어 줌
             accessibilityState={{ selected: i === index }}
           >
             <View style={[s.seg, i === index && s.segOn]} />

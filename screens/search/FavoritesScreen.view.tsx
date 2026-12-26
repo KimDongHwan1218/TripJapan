@@ -14,13 +14,20 @@ import { MAP_STYLE } from "@/config/mapStyle";
 import { cityRegion, DEFAULT_CITY } from "@/constants/cities";
 import type { FavoritePlace } from "@/contexts/FavoritesContext";
 import { colors, spacing } from "@/styles";
-import { corner, float as floatShadow, iconSize, rhythm, tabular, ui } from "@/styles/foundation";
+import { corner, express, float as floatShadow, iconSize, medium, rhythm, tabular, ui } from "@/styles/foundation";
 import { koreanOnly } from "@/utils/korean";
 import { photoUrl, imgSrc } from "@/utils/photoUrl";
 
 // 저장한 곳 배치(와이어프레임 ⑮) — props만 받는다. 데이터·거르기는 FavoritesScreen.container.
 // 순위: 1 도시 선택 줄("오사카 · 바꾸기") + 종류 칩 한 줄(고른 칩은 잉크) · 2 사진 카드 2열(사진 + 저장 표시, 이름 t5, 종류·지역 t7) · 3 지도에서 보기(보조).
 // 빨강은 쓰지 않음(주 행동이 없는 모아보기 화면) — 지도 점·"상세보기"도 잉크로. 안내 문장·큰 제목 없음.
+// 화면 안에서만 쓰는 크기(토큰에 맞는 이름이 없는 것만 여기 이름을 붙여 둠)
+const TAP = spacing.xxxl; // 누를 자리 최소 48(도시 선택 줄·시트 줄)
+const SHEET_MAX = 420; // 도시 시트 목록 최대 높이(16곳이 넘쳐도 위 지도가 조금 보이게)
+const MARK = 28; // 사진 위 저장 표시 원
+const DOT = 14; // 지도 점(번호 없는 한 곳) — NumberMarker CountPin보다 작게
+const DOT_RING = 2.5; // 지도 점 흰 테두리 — 어두운 지도 위에서도 점이 떨어져 보이게
+const FIT_PAD = spacing.xxxl + spacing.xxl; // 묶음 점을 누르면 그 곳들이 가장자리에 붙지 않게(80)
 // 2026-12-19 와이어프레임 메모: "똑같은 디자인의 칩으로 2단(도시+종류) 선택하게 하지 말 것" — 도시는 한 번 정하면 잘 안 바꾸는
 // 큰 범위라 선택 줄로 올리고(누르면 아래 시트에서 고름), 자주 바꾸는 종류만 칩으로 남김.
 
@@ -70,13 +77,14 @@ function CitySheet({ visible, items, value, onPick, onClose }: { visible: boolea
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityLabel="닫기" />
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
-        <Text style={[type.t4, s.sheetTitle]}>도시</Text>
+      <Pressable onPress={onClose} style={[s.grow, s.sheetBack]} accessibilityRole="button" accessibilityLabel="도시 고르기 닫기" />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <Text style={[type.t4, s.sheetTitle]} accessibilityRole="header">도시</Text>
         <ScrollView style={s.sheetList}>
           {items.map((x) => (
-            <Press key={x} onPress={() => onPick(x)} style={s.sheetRow}>
-              <Text style={[type.t5, { fontWeight: x === value ? "700" : "500" }]}>{x === "전체" ? "모든 도시" : x}</Text>
+            <Press key={x} onPress={() => onPick(x)} style={s.sheetRow} selected={x === value} accessibilityLabel={x === "전체" ? "모든 도시" : x}>
+              {/* 고른 도시는 t4 굵기(700), 나머지는 medium(500) — 예전엔 굵기 손 숫자 */}
+              <Text style={[type.t5, x === value ? s.sheetPicked : medium]}>{x === "전체" ? "모든 도시" : x}</Text>
               {x === value ? <Ionicons name="checkmark" size={iconSize.m} color={kit.text1} /> : null}
             </Press>
           ))}
@@ -92,8 +100,9 @@ function padOdd(cards: FavCard[]): (FavCard | null)[] {
 }
 
 // 사진 위 저장 표시 — 잉크 원 + 흰 하트(빨강 아님)
+// 카드 이름이 이미 읽히고 '저장한 곳' 화면이라 스크린리더엔 숨김(하트 아이콘을 따로 읽지 않게)
 const SavedMark = () => (
-  <View style={s.mark}>
+  <View style={s.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Ionicons name="heart" size={iconSize.s} color={colors.textInverse} />
   </View>
 );
@@ -204,7 +213,7 @@ function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPress
             anchor={{ x: 0.5, y: 0.5 }}
             onPress={() => {
               if (c.items.length === 1 || c.samePoint) return setSelected(c.items[0]);
-              mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: 80, right: 80, bottom: 80, left: 80 }, animated: true });
+              mapRef.current?.fitToCoordinates(c.items, { edgePadding: { top: FIT_PAD, right: FIT_PAD, bottom: FIT_PAD, left: FIT_PAD }, animated: true });
             }}
           >
             {c.items.length === 1 ? <View style={s.dot} /> : <CountPin count={c.items.length} />}
@@ -224,7 +233,7 @@ function FavoritesMap({ items, onPressPlace }: { items: FavoritePlace[]; onPress
             <Text style={type.t5} numberOfLines={1}>{selected.name}</Text>
             {addr ? <Text style={type.t7} numberOfLines={1}>{addr}</Text> : null}
           </Press>
-          <Press onPress={() => setSelected(null)} style={s.mapCardClose} accessibilityLabel="장소 카드 닫기">
+          <Press onPress={() => setSelected(null)} style={s.mapCardClose} hitSlop={spacing.md} accessibilityLabel="장소 카드 닫기">
             <Ionicons name="close" size={iconSize.s} color={kit.text3} />
           </Press>
         </View>
@@ -240,18 +249,19 @@ const s = StyleSheet.create({
   list: { paddingTop: spacing.md, paddingBottom: rhythm.block },
   filters: { gap: rhythm.inner, marginBottom: spacing.xl },
   chips: { paddingHorizontal: kit.gutter, gap: spacing.sm },
-  cityLine: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: kit.gutter, minHeight: 44 },
+  cityLine: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: kit.gutter, minHeight: TAP },
   sheetBack: { backgroundColor: colors.scrim },
   sheet: { backgroundColor: ui.page, borderTopLeftRadius: corner.sheet, borderTopRightRadius: corner.sheet, paddingTop: spacing.xl, paddingHorizontal: kit.gutter },
   sheetTitle: { marginBottom: rhythm.inner },
-  sheetList: { maxHeight: 420 },
-  sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 56 },
+  sheetList: { maxHeight: SHEET_MAX },
+  sheetRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: TAP + spacing.sm }, // 56 — 글자를 키워도 줄이 잘리지 않게 height → minHeight
+  sheetPicked: { fontWeight: type.t4.fontWeight },
   count: { paddingHorizontal: kit.gutter, marginBottom: spacing.md, color: kit.text2 },
   gridRow: { paddingHorizontal: kit.gutter, gap: spacing.md, marginBottom: spacing.xl },
   cell: { flex: 1, minWidth: 0 },
-  mark: { width: 28, height: 28, margin: spacing.sm, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
+  mark: { width: MARK, height: MARK, margin: spacing.sm, borderRadius: corner.full, backgroundColor: ui.ink, alignItems: "center", justifyContent: "center" },
   mapBtn: { marginHorizontal: kit.gutter, marginTop: spacing.xs },
-  dot: { width: 14, height: 14, borderRadius: corner.small, borderCurve: "continuous", backgroundColor: ui.ink, borderWidth: 2.5, borderColor: ui.page },
+  dot: { width: DOT, height: DOT, borderRadius: corner.small, borderCurve: "continuous", backgroundColor: ui.ink, borderWidth: DOT_RING, borderColor: ui.page },
   mapCard: {
     position: "absolute",
     bottom: kit.gutter,
@@ -265,8 +275,8 @@ const s = StyleSheet.create({
     gap: spacing.md,
     ...floatShadow,
   },
-  mapCardImg: { width: 64, height: 64, borderRadius: corner.thumb },
+  mapCardImg: { width: express.thumb, height: express.thumb, borderRadius: corner.thumb },
   mapCardImgEmpty: { backgroundColor: ui.tint, justifyContent: "center", alignItems: "center" },
   mapCardInfo: { gap: spacing.xs },
-  mapCardClose: { padding: spacing.xs },
+  mapCardClose: { padding: spacing.xs }, // 보이는 크기 24 + hitSlop 12씩 → 누를 자리 48
 });
