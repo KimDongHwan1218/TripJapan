@@ -6,6 +6,10 @@ import { storedPhotoValue, type LegacyPhotoBucket } from "@/utils/uploadedPhoto"
 
 export const UPLOAD_FAILED_MESSAGE = "사진을 올리지 못했어요. 잠시 후 다시 해 주세요.";
 
+// 저장소(Supabase) PUT 시간 제한. 업로드 주소는 Supabase 주소라 utils/fetchTimeout(우리 서버 주소만 90초)이 안 걸려,
+// 망이 응답 없이 멈추면(안드로이드 fetch는 시간 제한 0) 글쓰기·리뷰·프로필이 '올리는 중'에서 영영 안 끝났음(코드 리뷰 2026-12-26 15:34)
+export const UPLOAD_TIMEOUT_MS = 90_000;
+
 // headers는 늘 평범한 객체로 넘김 — 부르는 쪽이 토큰 헤더를 펼쳐 더하기 쉽게
 export type SendFn = (url: string, init: RequestInit & { headers?: Record<string, string> }) => Promise<Response>;
 
@@ -41,7 +45,18 @@ export async function uploadPhoto(uri: string, opts: UploadPhotoOptions): Promis
 
   const file = await fetch(uri);
   const blob = await file.blob();
-  const put = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), UPLOAD_TIMEOUT_MS);
+  let put: Response;
+  try {
+    put = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob, signal: ctrl.signal });
+  } catch (e) {
+    // 시간 초과면 영어 'Aborted' 대신 안내 문구
+    if (ctrl.signal.aborted) throw new Error(UPLOAD_FAILED_MESSAGE);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!put.ok) throw new Error(opts.messages?.putFailed?.(put.status) ?? UPLOAD_FAILED_MESSAGE);
 
   // 새 서버면 비공개 버킷 경로만, 옛 서버면 예전처럼 공개 주소(utils/uploadedPhoto, 사진 접근 7절 ③)

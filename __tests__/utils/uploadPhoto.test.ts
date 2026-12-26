@@ -1,5 +1,5 @@
 // 사진 한 장 올리기(utils/uploadPhoto) — 업로드 주소 받기 실패·PUT 실패·성공
-import { uploadPhoto, UPLOAD_FAILED_MESSAGE, type SendFn } from "@/utils/uploadPhoto";
+import { uploadPhoto, UPLOAD_FAILED_MESSAGE, UPLOAD_TIMEOUT_MS, type SendFn } from "@/utils/uploadPhoto";
 
 function res(status: number, json?: unknown): Response {
   return {
@@ -73,5 +73,23 @@ describe("uploadPhoto", () => {
     await expect(uploadPhoto("file:///a.jpg", { ...base, send, legacyBucket: "profile-images" })).resolves.toBe(
       "https://wwmdmngncknalzfcpejn.supabase.co/storage/v1/object/public/profile-images/profiles/p.jpg"
     );
+  });
+
+  test("PUT이 응답 없이 멈추면 시간 제한 뒤 안내 문구로 끝남(영영 '올리는 중' 아님)", async () => {
+    jest.useFakeTimers();
+    try {
+      const send = jest.fn(async () => res(200, { url: "https://storage.test/put", path: "u1/post/a.jpg", bucket: "user-photos" }));
+      fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+        url === "file:///a.jpg"
+          ? Promise.resolve(res(200))
+          : new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("Aborted"))))
+      );
+      const p = uploadPhoto("file:///a.jpg", { ...base, send });
+      const settled = expect(p).rejects.toThrow(UPLOAD_FAILED_MESSAGE);
+      await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS);
+      await settled;
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
