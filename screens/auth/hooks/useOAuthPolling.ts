@@ -133,7 +133,20 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
           return;
         }
 
-        // "pending" → 계속 폴링
+        // 서버 콜백이 실패(토큰 교환·DB 오류, 동의 취소)하면 세션이 "error"가 됨(2026-12-26 서버 oauth-callback-error).
+        // 예전 서버는 pending 그대로라 돌아온 뒤 6초 만에 아무 말 없이 버튼만 풀렸음 → 바로 멈추고 실패를 알림.
+        // 옛 서버는 "error"를 안 주므로 아래 pending과 같이 계속 폴링(기존 동작)
+        if (status === "error") {
+          if (!stale()) {
+            giveUp(run);
+            const err = new Error("로그인하지 못했어요. 다시 시도해 주세요.");
+            onError?.(err);
+            Alert.alert(`${label} 로그인 실패`, err.message);
+          }
+          return;
+        }
+
+        // "pending"(또는 모르는 값) → 계속 폴링
       } catch {
         // 네트워크 일시 오류 → 계속 폴링
       }

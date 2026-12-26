@@ -1,7 +1,7 @@
 // 로그인 — 화면 + 카카오·구글 버튼(useOAuthPolling)을 fetch·Linking 목과 가짜 타이머로 통째로.
 // init 500(서버가 깨어나는 중)·네트워크 오류면 '카카오 로그인 실패' 알림 + 버튼이 다시 눌림(다시 시도), 연타해도 세션은 하나,
 // init → 브라우저 → status 폴링(pending → success) → consume 200이면 login(토큰), consume 400이면 실패 알림·login 안 함,
-// status invalid면 '세션이 만료' 알림, 약관 글자를 누르면 Policy로. 화면 글자에 가나 없음.
+// status invalid면 '세션이 만료' 알림, error(서버 콜백 실패)면 폴링 멈추고 실패 알림, 모르는 값은 계속 폴링, 약관 글자를 누르면 Policy로. 화면 글자에 가나 없음.
 // 2026-12-24 오토파일럿(tests-screens-9). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
 import { Alert, Linking } from "react-native";
@@ -129,6 +129,42 @@ describe("LoginScreen", () => {
     await tick();
     expect(Alert.alert).toHaveBeenCalledWith("로그인 실패", "세션이 만료되었어요. 다시 시도해주세요.");
     expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  test("status가 error(서버 콜백 실패)면 폴링을 멈추고 '구글 로그인 실패' 알림, 버튼이 다시 눌림", async () => {
+    fetchMock.mockResolvedValueOnce(session).mockResolvedValueOnce(ok({ status: "pending" })).mockResolvedValueOnce(ok({ status: "error" }));
+    render(<LoginScreen />);
+    fireEvent.press(screen.getByText(/Google/));
+    await flush();
+    await tick();
+    expect(Alert.alert).not.toHaveBeenCalled();
+    await tick();
+    expect(Alert.alert).toHaveBeenCalledWith("구글 로그인 실패", "로그인하지 못했어요. 다시 시도해 주세요.");
+    expect(mockLogin).not.toHaveBeenCalled();
+    // 더 폴링하지 않음(consume 등 추가 요청 없음)
+    await tick();
+    await tick();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // 버튼이 풀려 다시 누르면 새 세션 요청
+    fetchMock.mockResolvedValueOnce(fail(500));
+    fireEvent.press(screen.getByText(/Google/));
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  test("모르는 status(옛 서버·새 값)는 pending처럼 계속 폴링", async () => {
+    fetchMock
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(ok({ status: "weird" }))
+      .mockResolvedValueOnce(ok({ status: "success" }))
+      .mockResolvedValueOnce(ok({ user: { id: 3 }, accessToken: "a", refreshToken: "r" }));
+    render(<LoginScreen />);
+    fireEvent.press(screen.getByText("카카오로 시작하기"));
+    await flush();
+    await tick();
+    await tick();
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(mockLogin).toHaveBeenCalledTimes(1);
   });
 
   test("폴링 중 네트워크 오류는 넘기고 계속 폴링해 로그인", async () => {
