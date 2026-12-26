@@ -64,8 +64,9 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
       valid.map((s) => ({ latitude: s.latitude!, longitude: s.longitude! })),
       { edgePadding: fitPadding ?? { top: 40, right: 40, bottom: 40, left: 40 }, animated: true }
     );
+    // city: 일정 없는 날에 여행(도시)만 바뀌면 좌표 키가 그대로라 지도가 이전 도시에 남았음(화면 테스트 85차 의심점)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapReady, coordsKey]);
+  }, [mapReady, coordsKey, city]);
 
   const initialRegion = valid[0]
     ? { latitude: valid[0].latitude!, longitude: valid[0].longitude!, latitudeDelta: 0.05, longitudeDelta: 0.05 }
