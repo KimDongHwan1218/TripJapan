@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SubTop } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
+import { iconSize, text, ui } from "@/styles/foundation";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -218,7 +219,7 @@ export default function VoiceTranslationScreen() {
             ) : isRecording ? (
               <View style={styles.stopIcon} />
             ) : (
-              <Ionicons name="mic" size={40} color={colors.textWhite} />
+              <Ionicons name="mic" size={MIC_ICON} color={colors.textWhite} />
             )}
           </TouchableOpacity>
 
@@ -249,39 +250,20 @@ export default function VoiceTranslationScreen() {
   );
 }
 
+// 마이크 버튼 96·아이콘 40·정지 네모 22는 화면의 주인공 크기라 iconSize 단계(16~32)보다 크게 둠.
 const MIC_SIZE = 96;
+const MIC_ICON = 40;
 
 const styles = StyleSheet.create({
   content: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: ui.gutter,
   },
-
-  titleBlock: {
-    paddingTop: 20,
-    paddingBottom: 32,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
-  titleLine1: { fontSize: 18, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  titleLine2: { fontSize: 18, fontWeight: "700", color: colors.textPrimary, letterSpacing: -0.5, lineHeight: 25 },
-  toggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  toggleText: { fontSize: 12, fontWeight: "600", color: colors.primary },
 
   micSection: {
     alignItems: "center",
-    paddingVertical: 40,
-    gap: 20,
+    paddingVertical: spacing.xxl,
+    gap: spacing.lg,
   },
   micButton: {
     width: MIC_SIZE,
@@ -307,22 +289,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.textWhite,
   },
   micLabel: {
-    fontSize: 14,
-    color: colors.textTertiary,
-    fontWeight: "500",
+    ...text.t6,
+    color: ui.sub,
     textAlign: "center",
   },
 
   textBox: {
-    padding: 16,
-    backgroundColor: colors.neutral100,
+    padding: spacing.lg,
+    backgroundColor: ui.tint,
     borderRadius: radius.md,
-    gap: 8,
-    marginBottom: 12,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   textBoxResult: {
     backgroundColor: colors.primarySoft,
   },
-  textBoxLabel: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
-  textBoxContent: { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
+  textBoxLabel: { ...text.t8 },
+  textBoxContent: { ...text.t6, color: ui.ink },
 });
