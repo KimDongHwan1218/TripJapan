@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTrip } from "@/contexts/TripContext";
 import { useToast } from "@/contexts/ToastContext";
 import { CITY_META, type TripCity } from "@/constants/cities";
-import { colors } from "@/styles";
+import { colors, spacing } from "@/styles";
 import type { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
 import { Button, kit } from "@/components/kit";
 import { CityStep, DateStep, DateSummary, FlowHeader } from "./AddTripSteps";
@@ -195,46 +195,49 @@ export default function AddTripModal({ visible, onClose, initialCity, copyFrom }
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={() => cancelFlow(handleBack)}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <View style={[styles.container, { paddingTop: insets.top }]}>
-          {/* '취소'는 단계와 상관없이 만들기 흐름 전체를 닫음. 하드웨어 뒤로(onRequestClose)만 한 단계씩 */}
-          <FlowHeader step={step} onCancel={() => cancelFlow(() => resetAndClose())} />
-          {step === 1 ? (
-            <CityStep
-              onPick={(c) => {
-                setSelectedCity(c);
-                setStep(2);
-              }}
-            />
-          ) : (
-            <>
-              <View style={{ flex: 1 }}>
-                <DateStep
-                  title={title}
-                  sub={sub}
-                  cityLabel={cityKo}
-                  onChangeCity={copyFrom ? undefined : handleChangeCity}
-                  marks={buildPeriodMarks(start, end)}
-                  minDate={ymd(new Date())}
-                  onDayPress={handleDayPress}
-                />
-              </View>
-              {/* 요약 줄 → 6 → 주 버튼. CI(ci_trip.yaml)는 글자 대신 testID로 누름.
-                  kit BottomCTA(absolute)를 쓰면 요약 줄만큼 높아진 아래 영역이 달력 마지막 줄을 덮었음(CI 50140793287, 낮은 화면) →
-                  흐름 안에 두어 위 스크롤 영역이 그만큼 줄게 함(탭 바 없는 모달이라 아래 안전 영역까지 직접 띄움) */}
-              <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      {/* 예전엔 KeyboardAvoidingView로 감쌌지만 이 흐름(도시 목록·달력)엔 글자 입력 칸이 없어 하는 일이 없었음 → 뺌 */}
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        {/* '취소'는 단계와 상관없이 만들기 흐름 전체를 닫음. 하드웨어 뒤로(onRequestClose)만 한 단계씩 */}
+        <FlowHeader step={step} onCancel={() => cancelFlow(() => resetAndClose())} />
+        {step === 1 ? (
+          <CityStep
+            onPick={(c) => {
+              setSelectedCity(c);
+              setStep(2);
+            }}
+          />
+        ) : (
+          <>
+            <View style={styles.fill}>
+              <DateStep
+                title={title}
+                sub={sub}
+                cityLabel={cityKo}
+                onChangeCity={copyFrom ? undefined : handleChangeCity}
+                marks={buildPeriodMarks(start, end)}
+                minDate={ymd(new Date())}
+                onDayPress={handleDayPress}
+              />
+            </View>
+            {/* 요약 줄 → 6 → 주 버튼. CI(ci_trip.yaml)는 글자 대신 testID로 누름.
+                kit BottomCTA(absolute)를 쓰면 요약 줄만큼 높아진 아래 영역이 달력 마지막 줄을 덮었음(CI 50140793287, 낮은 화면) →
+                흐름 안에 두어 위 스크롤 영역이 그만큼 줄게 함(탭 바 없는 모달이라 아래 안전 영역까지 직접 띄움) */}
+            <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+              {/* 날짜를 누를 때마다 바뀌는 요약 줄 — 스크린리더가 고른 기간을 바로 읽어 주게(눈으로만 보이던 정보) */}
+              <View accessibilityLiveRegion="polite">
                 <DateSummary label={summary} />
-                <Button label="완료" testID="trip-create-submit" onPress={handleSubmit} disabled={!start || !end} loading={loading} />
               </View>
-            </>
-          )}
-        </View>
-      </KeyboardAvoidingView>
+              <Button label="완료" testID="trip-create-submit" onPress={handleSubmit} disabled={!start || !end} loading={loading} />
+            </View>
+          </>
+        )}
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   container: { flex: 1, backgroundColor: colors.surface },
-  footer: { paddingHorizontal: kit.gutter, paddingTop: 12, backgroundColor: colors.surface },
+  footer: { paddingHorizontal: kit.gutter, paddingTop: spacing.md, backgroundColor: colors.surface },
 });

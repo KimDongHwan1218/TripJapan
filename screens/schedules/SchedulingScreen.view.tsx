@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -47,7 +47,7 @@ export default function SchedulingScreenView(p: Props) {
   // 실패하면 예전엔 '여행 없음'(새 여행 만들기) 화면이 떠서 여행이 사라진 것처럼 보였음(21회차 점검표)
   if (p.loadFailed && !p.activeTrip)
     return (
-      <View style={{ flex: 1, paddingTop: insets.top }}>
+      <View style={[styles.fill, { paddingTop: insets.top }]}>
         <EmptyState title="여행을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" actionLabel="다시 시도" onAction={p.onRetryLoad} />
       </View>
     );
@@ -83,3 +83,7 @@ export default function SchedulingScreenView(p: Props) {
     />
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+});
