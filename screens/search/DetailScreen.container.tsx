@@ -1,11 +1,11 @@
 import { useRoute, useNavigation } from "@react-navigation/native";
-import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Alert } from "react-native";
 import { RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SearchStackParamList } from "@/navigation/SearchStackNavigator";
 import { usePlaceDetail, Review } from "./hooks/usePlaceDetail";
+import { useRefetchOnRefocus } from "./hooks/useRefetchOnRefocus";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,18 +43,8 @@ export default function DetailScreenContainer() {
   // 편의시설·애니 성지는 리뷰를 받지 않음
   const isInfoPlace = place?.source === "facility" || place?.source === "anime";
 
-  // 리뷰 작성 후 돌아왔을 때 새로고침 (유튜버 추천 장소는 리뷰 대상이 아니므로 해당 없음).
-  // 첫 포커스는 훅이 이미 받는 중이라 건너뜀 — 예전엔 첫 진입에 같은 요청이 2번 갔음(2026-12-02 코드 리뷰)
-  const focusedOnce = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (!focusedOnce.current) {
-        focusedOnce.current = true;
-        return;
-      }
-      refetch();
-    }, [refetch])
-  );
+  // 리뷰 작성 후 돌아왔을 때 새로고침 (유튜버 추천 장소는 리뷰 대상이 아니므로 해당 없음). 첫 포커스·장소만 바뀔 때는 안 받음
+  useRefetchOnRefocus(refetch);
   // 최근 본 곳(둘러보기 첫 화면) — 장소를 다 받은 뒤 한 번 기록
   useEffect(() => {
     if (!place) return;

@@ -4,9 +4,18 @@ import React from "react";
 import { render, screen, fireEvent, renderHook, waitFor, act } from "@testing-library/react-native";
 import DetailView from "@/screens/search/DetailScreen.view";
 import { usePlaceDetail, type PlaceDetail } from "@/screens/search/hooks/usePlaceDetail";
+import { useRefetchOnRefocus } from "@/screens/search/hooks/useRefetchOnRefocus";
 
 // BackButton 등이 useNavigation을 부름 — NavigationContainer 없이 렌더하려고
-jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ goBack: jest.fn() }) }));
+// useFocusEffect는 '포커스 중엔 콜백이 바뀌면 다시 실행'을 useEffect(cb, [cb])로 흉내(useRefetchOnRefocus 테스트)
+jest.mock("@react-navigation/native", () => {
+  const R = jest.requireActual("react");
+  return {
+    ...jest.requireActual("@react-navigation/native"),
+    useNavigation: () => ({ goBack: jest.fn() }),
+    useFocusEffect: (cb: () => void) => R.useEffect(cb, [cb]),
+  };
+});
 
 const place: PlaceDetail = {
   id: 3,
@@ -114,5 +123,26 @@ describe("usePlaceDetail (fetch 목)", () => {
     const { result } = renderHook(() => usePlaceDetail(3));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe(true);
+  });
+
+  // 2026-12-26 코드 리뷰 둘러보기 1번: 상세 A가 떠 있는 채로 params만 B로 바뀌면 포커스 콜백이 다시 돌아 2번 나갔음
+  test("포커스 중에 장소만 바뀌면 /places/:id는 1번만", async () => {
+    fetchMock.mockImplementation(() => json(200, place));
+    const { result, rerender } = renderHook(
+      ({ id }: { id: number }) => {
+        const d = usePlaceDetail(id);
+        useRefetchOnRefocus(d.refetch);
+        return d;
+      },
+      { initialProps: { id: 3 } }
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    rerender({ id: 4 });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const calls = fetchMock.mock.calls.map((c) => c[0]);
+    expect(calls.filter((u) => u === "https://api.test/places/4")).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
