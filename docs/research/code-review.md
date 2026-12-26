@@ -22,6 +22,22 @@
 7. **[낮음]** 공지 `Notice.createdAt` 타입이 `string`인데 서버 #778(notices-null-guard)부터 `null`이 올 수 있음 — `NoticeScreen.tsx:21, 37`. 동작은 이미 안전(`noticeDateParts(null)` → null → 목록 날짜 칸 비움·상세 날짜 줄 숨김, 1970년 안 나옴, 테스트 있음). 타입만 `string | null`로 맞추면 됨.
 
 문제없던 것: 공지 상세는 `alive`로 떠난 뒤 상태 안 바꿈·실패/다시 시도·빈 본문 구분. 공지·약관·고객센터·긴급 연락처·권한 안내는 인증 없는 길(공지 GET 공개)이라 헤더 불필요. 약관 연타는 `opening` ref, 로그인 전 "Policy" 이름 그대로 push. 긴급 연락처 전화 실패 시 번호 안내, 일본어 문장은 보여 주기용(의도). 고객센터 메일은 앱 버전·기기·회원 번호 첨부, 메일 앱 없으면 주소 안내. 권한 안내 목록은 실제 요청 권한과 맞음, 폰 뒤로는 루트 화면이라 앱 닫힘(정상). 누름 영역: 줄 목록은 모두 위아래 16 이상 + 글자 줄이라 44 넘음, 알림 스위치는 기본 Switch(48dp).
+## 2026-12-26 13:34 회차 — 니루톡 하위 화면(게시판·글 검색·내 글·프로필·인기글)
+
+범위: origin/master 8a34a4b의 `screens/community/` BoardScreen·PostSearchScreen·MyPostsScreen·ProfileScreen·HotPostsScreen과 훅 useMyPosts·useProfile·useEventBoards(+ 쓰는 CommunityContext 일부). 10:34 회차(니루톡 첫 화면·글 상세·글쓰기)와 겹치는 항목, 이미 결재 대기 브랜치가 있는 항목은 뺌. 코드만 읽음, 실기기 미확인.
+1~3번은 같은 회차에 브랜치로 고침(결재 대기): 1 → #780 board-refresh-keep-list, 2 → #781 myposts-no-user-guard, 3 → #782 event-dday-nan.
+
+1. **[중간, #780]** 게시판에서 당겨서 새로고침·글 상세에서 돌아온 다시 받기가 한 번 실패하면 보던 글이 통째로 '불러오지 못했어요' 화면으로 바뀜 — `BoardScreen.view.tsx`가 `error`만 봄(Context `fetchPosts`는 실패해도 목록은 둠). → 오류 화면은 글 0개일 때만, 있으면 목록 위 '새로 불러오지 못했어요. 눌러서 다시 시도' 한 줄.
+2. **[낮음, #781]** 로그인 안 된 채 '내 글' 다시 받기(포커스·당겨서 새로고침)가 user_id 없는 전체 글 주소로 100개×10쪽을 받고 전부 버림 — `hooks/useMyPosts.ts` 처음 받기 효과만 userId를 검사. 로그아웃 뒤 니루톡 스택에 남은 '내 글'로 돌아올 때. → `fetchMyPosts` 맨 앞에서 검사.
+3. **[낮음, #782]** 이벤트 마감일을 못 읽으면 'D-NaN'·'NaN월 NaN일까지' — `hooks/useEventBoards.ts` `eventDday`(NaN 비교가 모두 false)·`eventUntil`. → null.
+4. **[낮음, 참고]** 결재 대기 `board-refresh-finally`(#566, onRefresh에 finally)는 사실상 무해한 고침 — `refreshPosts` → `fetchPosts`가 모든 오류를 잡아 던지지 않음. 합쳐도 손해는 없음.
+5. **[낮음]** 글 검색(`PostSearchScreen.container.tsx`): 결과가 30개에서 말없이 끊김(더 보기 없음, `PAGE = 30`). 새 검색어를 받는 동안 앞 검색어 결과가 스피너 아래 그대로 보임(요청 번호로 덮어쓰기는 막혀 있음). 제안: 검색어가 바뀌면(같은 검색어 다시 받기 제외) 목록 비우기, 30개 꽉 차면 onEndReached로 다음 쪽.
+6. **[낮음]** 프로필(`hooks/useProfile.ts`): 사진은 그 사람 글 60개에서만 고르고 `user_id`로 다시 거르지 않음(useMyPosts는 거름 — 옛 서버가 user_id를 무시했던 전례). 프로필이 보이는 상태에서 '사진 다시 시도'가 실패하면 `failed`만 서고 화면은 아무 변화 없음(뷰는 프로필이 있으면 failed를 안 봄). 제안: `String(p.user_id) === String(userId)` 거르기, 다시 시도 실패는 사진 줄 문구 유지.
+7. **[낮음]** 내 글(`MyPostsScreen.view.tsx`): `RefreshControl refreshing={loading}`이라 글 상세에서 돌아올 때마다(포커스 다시 받기) 위에 당김 스피너가 뜸. 제안: 당겨서 새로고침 때만 켜는 refreshing 상태 따로(myposts-refetch와 같은 파일이라 그쪽 결재 뒤).
+8. **[낮음]** 인기글(`HotPostsScreen.tsx`): 새로 본 것 없음 — 들어갈 길 없음(#435 결정 대기), 날짜 "1225."(#593 hot-posts-date 결재 대기), 손 숫자 fontSize·ActivityIndicator는 디자인 시스템 브랜치 몫.
+
+문제없던 것: 글 검색 경쟁(요청 번호 + 타이머 정리, 같은 검색어 다시 받기 실패 땐 결과 유지), useProfile `alive`, useMyPosts 요청 번호, 읽기는 모두 `listPosts`(sessionFetch) — 인증 필요한 쓰기 없음, `/community/events`는 공개라 plain fetch 무해, FlatList 키는 글 id, 게시판 더 보기는 `moreBusy`·실패 시 hasMore 닫기로 중복 요청 없음, 화면 문구 일본어·영어 없음, 누름 영역(설정 톱니 44, 더 보기 줄 약 52) 충분.
+충돌 가능성: #780은 같은 파일 결재 대기 design-trim-board·review-date-event-join·talk-feed-memo·event-board-dense와 merge-tree 충돌 없음. #781은 myposts-refetch와 충돌(같은 함수 머리 몇 줄), myposts-logout-clear와는 없음. #782는 event-boards-keep·tests-screens-58과 없음.
 
 ## 테스트 85차·서버 72차에서 본 의심점 (2026-12-26 12:34 KST 오토파일럿)
 
