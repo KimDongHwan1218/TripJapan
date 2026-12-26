@@ -19,6 +19,10 @@ let cache: RecentTranslation[] | null = null;
 let loading: Promise<RecentTranslation[]> | null = null;
 const listeners = new Set<(v: RecentTranslation[]) => void>();
 
+// 읽기 실패 표시. 예전엔 실패하면 cache=[]로 굳어, 다음 기록 때 새 한 건만 저장해 폰에 있던 최근 번역을 덮어썼음
+// (화면 테스트 91차 의심점) → 실패는 캐시하지 않고(다음에 다시 읽음), 못 읽은 상태에선 저장소에 쓰지 않음.
+let readFailed = false;
+
 function load(): Promise<RecentTranslation[]> {
   if (cache) return Promise.resolve(cache);
   if (!loading) {
@@ -26,20 +30,33 @@ function load(): Promise<RecentTranslation[]> {
       .then((raw) => {
         const v = raw ? (JSON.parse(raw) as RecentTranslation[]) : [];
         cache = Array.isArray(v) ? v : [];
+        readFailed = false;
         return cache;
       })
-      .catch(() => (cache = []));
+      .catch(() => {
+        readFailed = true;
+        loading = null;
+        return [] as RecentTranslation[];
+      });
   }
   return loading;
 }
+
+// 못 읽은 동안 화면에만 보일 기록(저장소엔 안 씀)
+let unsaved: RecentTranslation[] = [];
 
 export async function addRecentTranslation(item: Omit<RecentTranslation, "at">) {
   const text = item.text.trim();
   if (!text || !item.result) return;
   const cur = await load();
-  const next = [{ ...item, text, at: Date.now() }, ...cur.filter((r) => r.text !== text)].slice(0, MAX);
-  cache = next;
+  const base = readFailed ? unsaved : cur;
+  const next = [{ ...item, text, at: Date.now() }, ...base.filter((r) => r.text !== text)].slice(0, MAX);
   listeners.forEach((l) => l(next));
+  if (readFailed) {
+    unsaved = next;
+    return;
+  }
+  cache = next;
   AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
 }
 
