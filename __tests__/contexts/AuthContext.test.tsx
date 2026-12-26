@@ -232,6 +232,29 @@ describe("updateProfile", () => {
     expect(JSON.parse((await AsyncStorage.getItem("user"))!).nickname).toBe("새이름");
   });
 
+  it("저장 중에 로그아웃하면 늦게 온 성공 응답이 로그인 상태를 되살리지 않음(내 정보 리뷰 4번)", async () => {
+    const { result } = setup();
+    await ready(result);
+    await act(async () => {
+      await result.current.login({ user: USER, accessToken: "a1", refreshToken: "r1" });
+    });
+    let answer!: (v: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    let p!: Promise<void>;
+    act(() => {
+      p = result.current.updateProfile({ nickname: "새이름" });
+    });
+    await act(async () => {
+      await result.current.logout();
+    });
+    await act(async () => {
+      answer(res(200, {}));
+      await p;
+    });
+    expect(result.current.user).toBeNull();
+    expect(await AsyncStorage.getItem("user")).toBeNull();
+  });
+
   it("401이면 토큰을 갱신해 한 번 더 보내고, 두 번째 PATCH는 새 토큰으로 바로", async () => {
     const { result } = setup();
     await ready(result);

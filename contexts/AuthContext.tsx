@@ -57,6 +57,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // 뒤의 것이 "옛 세션 응답"으로 버려져 null → 멀쩡한데 "로그인이 만료됐어요"가 떴음(20회차 버그 찾기).
   // 진행 중인 갱신이 있으면 그 결과를 같이 씀
   const refreshing = useRef<Promise<string | null> | null>(null);
+  // 로그인·로그아웃마다 올리는 번호 — 그 전에 시작한 프로필 저장의 늦은 응답이 상태를 덮지 않게(updateProfile)
+  const sessionSeq = useRef(0);
   // 함수들은 렌더마다 새로 만들지 않음 — 예전엔 value·refreshAccessToken이 렌더마다 새것이라 Auth가 바뀔 때마다
   // Trip·Favorites Provider까지 새 value를 내 쓰는 화면이 전부 다시 그려졌음(2026-12-24 코드 리뷰 6).
   // 최신 상태가 필요한 곳은 아래 ref로 읽음
@@ -159,6 +161,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그인
   const login = useCallback(async (data: AuthData) => {
+    sessionSeq.current++;
     refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     setUser(data.user);
     setAccessToken(data.accessToken);
@@ -171,6 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 로그아웃
   const logout = useCallback(async () => {
+    sessionSeq.current++;
     refreshing.current = null; // 다른 계정의 진행 중 갱신 결과(null)를 새 계정 요청이 같이 받지 않게(21회차 재검토)
     // 로그아웃한 폰으로 알림이 계속 가지 않게 서버에서 이 폰 토큰을 먼저 지움(토큰이 있어야 지울 수 있음, #147)
     // 기다리지 않음 — 잠든 서버(30~60초) 때문에 로그아웃이 늦어지면 안 됨
@@ -210,6 +214,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // (2026-12-20 버그 찾기 14차) → 실패로 던져 화면이 알림을 띄우게
     if (!user || !accessToken) throw new Error("로그인이 만료됐어요. 다시 로그인해주세요.");
     const auth = { token: accessToken };
+    const session = sessionSeq.current;
 
     // 1️⃣ users 업데이트
     const userPayload: any = {};
@@ -255,6 +260,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       ...profilePayload,
     };
 
+    // 저장 중에 로그아웃(또는 다른 계정 로그인)했으면 버림 — 전엔 늦게 온 성공 응답이 옛 user로 setUser·기기 저장을 해서
+    // 토큰은 없는데 user가 있는 상태(메인 탭이 다시 뜨고 요청은 전부 실패)가 됐음(2026-12-26 내 정보 탭 코드 리뷰 4번)
+    if (session !== sessionSeq.current) return;
     setUser(nextUser);
     await AsyncStorage.setItem("user", JSON.stringify(nextUser));
     // eslint-disable-next-line react-hooks/exhaustive-deps
