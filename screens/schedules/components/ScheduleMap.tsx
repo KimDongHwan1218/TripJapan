@@ -27,12 +27,22 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
 
   useEffect(() => {
+    // 위치 서비스가 꺼졌거나 위치를 못 잡으면 getCurrentPositionAsync가 던져 처리 안 된 Promise 거부가 남았음(화면 테스트 90차 의심점)
+    // → 내 위치 점만 안 그리고 조용히 넘어감. 떠난 뒤 늦게 온 위치로 setState하지 않게 alive도 봄.
+    let alive = true;
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setUserLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") return;
+        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (alive) setUserLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+      } catch {
+        // 내 위치는 덤 — 없어도 지도는 여행 도시·일정 기준으로 그려짐
+      }
     })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const valid = schedules.filter((s) => s.latitude !== null && s.longitude !== null);
