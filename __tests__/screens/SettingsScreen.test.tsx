@@ -2,7 +2,7 @@
 // 받으면 개수, 여행·저장 개수는 받기 전 숨김, 로그아웃·탈퇴 확인창, 탈퇴 실패 안내). 2026-12-24 오토파일럿 7차. 공통 목은 jest.setup.tsx
 import React from "react";
 import { Alert } from "react-native";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import SettingsScreenContainer from "@/screens/settings/SettingsScreen.container";
 
@@ -126,6 +126,33 @@ describe("SettingsScreenContainer — 로그인 상태", () => {
     fireEvent.press(screen.getByLabelText("프로필 편집"));
     expect(mockNav.navigate).toHaveBeenCalledWith("ProfileEditScreen");
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  });
+
+  test("탈퇴 요청 중엔 '탈퇴하는 중…'이고, 다시 눌러도 확인창·요청이 또 나가지 않음(내 정보 리뷰 1번)", async () => {
+    fetchMock.mockImplementation(() => json(200, {}));
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    let finish!: () => void;
+    mockAuth.deleteAccount.mockImplementationOnce(() => new Promise<void>((r) => (finish = r)));
+    render(<SettingsScreenContainer />);
+    fireEvent.press(screen.getByLabelText("회원 탈퇴"));
+    const buttons = alert.mock.calls[0][2]!;
+    let p!: Promise<void> | void;
+    await act(async () => {
+      p = buttons.find((b) => b.text === "탈퇴하기")!.onPress!();
+    });
+    expect(await screen.findByText("탈퇴하는 중…")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("회원 탈퇴"));
+    await act(async () => {
+      await buttons.find((b) => b.text === "탈퇴하기")!.onPress!();
+    });
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(mockAuth.deleteAccount).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish();
+      await p;
+    });
+    expect(screen.getByText("회원 탈퇴")).toBeTruthy();
+    alert.mockRestore();
   });
 
   test("로그아웃은 확인창의 '로그아웃'에서만, 탈퇴가 실패하면 '탈퇴하지 못했어요'", async () => {

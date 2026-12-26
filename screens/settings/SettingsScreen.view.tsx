@@ -28,6 +28,7 @@ type Props = {
   onPolicy: () => void;
   onLogout: () => void;
   onDelete: () => void;
+  deleting?: boolean; // 탈퇴 요청 중 — 글자를 바꾸고 다시 못 누르게
 };
 
 // 내 정보 첫 화면 — 와이어프레임 v1「⑧ 내 정보(L1, 목록형)」. 카드·테두리 없이 흰 바탕 위 줄 목록.
@@ -98,8 +99,8 @@ export default function SettingsScreenView(p: Props) {
           <Press onPress={p.onLogout} style={s.quiet} accessibilityLabel="로그아웃">
             <Text style={type.t7}>로그아웃</Text>
           </Press>
-          <Press onPress={p.onDelete} style={s.quiet} accessibilityLabel="회원 탈퇴">
-            <Text style={type.t7}>회원 탈퇴</Text>
+          <Press onPress={p.onDelete} disabled={p.deleting} style={s.quiet} accessibilityLabel="회원 탈퇴">
+            <Text style={type.t7}>{p.deleting ? "탈퇴하는 중…" : "회원 탈퇴"}</Text>
           </Press>
         </FadeUp>
       </ScrollView>

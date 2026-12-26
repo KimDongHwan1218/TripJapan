@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { realProfileImage } from "@/constants/profile";
 import { Alert } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -63,21 +63,33 @@ export default function SettingsScreenContainer() {
       { text: "로그아웃", onPress: logout },
     ]);
 
-  const confirmDelete = () =>
+  // 탈퇴는 한 번만(2026-12-26 내 정보 탭 코드 리뷰 1번): 잠든 서버면 30~60초 동안 아무 표시가 없어 다시 확인하기 쉬웠고,
+  // DELETE가 두 번 가면 첫 요청 성공(로그아웃 → 로그인 화면) 뒤 둘째 실패로 "탈퇴하지 못했어요"가 그 위에 떴음
+  const deletingRef = useRef(false);
+  const [deleting, setDeleting] = useState(false);
+  const confirmDelete = () => {
+    if (deletingRef.current) return;
     Alert.alert("탈퇴할까요?", "탈퇴하면 여행과 일정을 다시 볼 수 없어요.", [
       { text: "닫기", style: "cancel" },
       {
         text: "탈퇴하기",
         style: "destructive",
         onPress: async () => {
+          if (deletingRef.current) return;
+          deletingRef.current = true;
+          setDeleting(true);
           try {
             await deleteAccount();
           } catch {
             Alert.alert("탈퇴하지 못했어요", "잠시 후 다시 해주세요.");
+          } finally {
+            deletingRef.current = false;
+            setDeleting(false);
           }
         },
       },
     ]);
+  };
 
   return (
     <SettingsScreenView
@@ -91,6 +103,7 @@ export default function SettingsScreenContainer() {
       // 내 공개 프로필: 예전엔 이 화면 프로필 줄과 니루톡 오른쪽 위 아이콘 두 곳에서 들어갔는데, 디자인 루프에서 둘 다 빠져(서로 상대가 맡는다고 봄)
       // 내 글의 작성자 이름을 누르는 것 말고는 길이 없었음 → 줄 하나로 되살림
       onMyProfile={user?.id != null ? () => navigation.navigate("타비톡", { screen: "ProfileScreen", params: { userId: Number(user.id), returnTo: "설정" }, initial: false }) : null}
+      deleting={deleting}
       onPastTrips={() => navigation.navigate("일정", { screen: "TripHistoryScreen", params: { returnTo: "설정" }, initial: false })}
       onSaved={() => navigation.navigate("검색", { screen: "FavoritesScreen", params: { returnTo: "설정" }, initial: false })}
       onMyPosts={() => navigation.navigate("타비톡", { screen: "MyPostsScreen", params: { returnTo: "설정" }, initial: false })}
