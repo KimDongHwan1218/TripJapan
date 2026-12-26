@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ScrollVie
 import Text from "@/components/ui/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
-import { SubTop, type } from "@/components/kit";
+import { kit, SubTop, type } from "@/components/kit";
 import LanguageBar from "./components/LanguageBar";
 import { layout, colors, spacing, radius } from "@/styles";
 import { ENV } from "@/config/env";
@@ -20,6 +20,8 @@ export default function ImageTranslationScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [originalText, setOriginalText] = useState("");
   const [result, setResult] = useState("");
+  // 실패 안내는 결과 칸과 따로 — 예전엔 setResult에 넣어서 "번역 결과" 이름표 아래 번역문처럼 보였음(코드 리뷰). 글자 번역과 같은 회색 줄로
+  const [error, setError] = useState("");
   // 번역 중에 사진·언어를 바꾸면 늦게 온 이전 사진 결과가 새 사진 아래에 떴음 → 요청 번호가 바뀐 응답은 버림(20회차 버그 찾기)
   const reqNo = useRef(0);
   const [loading, setLoading] = useState(false);
@@ -58,6 +60,7 @@ export default function ImageTranslationScreen() {
     setImageUri(uri);
     setOriginalText("");
     setResult("");
+    setError("");
   };
 
   const translate = async () => {
@@ -65,6 +68,7 @@ export default function ImageTranslationScreen() {
     const my = ++reqNo.current;
     setLoading(true);
     setResult("");
+    setError("");
     setOriginalText("");
 
     const fileName = imageUri.split("/").pop() ?? "photo.jpg";
@@ -85,7 +89,7 @@ export default function ImageTranslationScreen() {
       if (my !== reqNo.current) return;
       // 예전엔 서버 오류(글자 없음 400, 크기 초과 413, 500)도 전부 "번역 결과가 없어요"로 보여 원인을 몰랐음
       if (!res.ok) {
-        setResult(
+        setError(
           res.status === 401
             ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요."
             : res.status === 400
@@ -96,10 +100,14 @@ export default function ImageTranslationScreen() {
         );
         return;
       }
+      if (!data.translatedText) {
+        setError("⚠️ 번역 결과가 없어요.");
+        return;
+      }
       setOriginalText(data.originalText ?? "");
-      setResult(data.translatedText ?? "⚠️ 번역 결과가 없어요.");
+      setResult(data.translatedText);
     } catch {
-      if (my === reqNo.current) setResult("⚠️ 번역 요청 중 오류가 생겼어요.");
+      if (my === reqNo.current) setError("⚠️ 번역 요청 중 오류가 생겼어요.");
     } finally {
       if (my === reqNo.current) setLoading(false);
     }
@@ -112,7 +120,7 @@ export default function ImageTranslationScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* 홈_번역 스타일: 두줄 제목 */}
         {/* 디자인 2: 제목은 헤더로, 방향은 언어 바(진단 G1·T1). 디자인 1은 그대로 */}
-        <LanguageBar source={sourceLang} onSwap={() => { reqNo.current++; setLoading(false); setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); }} />
+        <LanguageBar source={sourceLang} onSwap={() => { reqNo.current++; setLoading(false); setSourceLang((p) => p === "ko" ? "ja" : "ko"); setOriginalText(""); setResult(""); setError(""); }} />
 
         {/* 이미지 선택 영역 — 320×164 맞춤 */}
         <TouchableOpacity style={styles.imageArea} onPress={() => pickImage("library")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="앨범에서 사진 고르기">
@@ -140,10 +148,12 @@ export default function ImageTranslationScreen() {
         </View>
 
         {/* 번역하기 버튼 — Figma: 308×50 pill */}
+        {/* 지금 사진의 결과가 있으면 막음 — 예전엔 다시 눌러 같은 사진을 또 올리고 Vision(유료)을 다시 불렀음(코드 리뷰).
+            사진·언어를 바꾸면 결과가 지워져 다시 눌림 */}
         <TouchableOpacity
-          style={[styles.button, !imageUri && styles.buttonDisabled]}
+          style={[styles.button, (!imageUri || !!result) && styles.buttonDisabled]}
           onPress={translate}
-          disabled={loading || !imageUri}
+          disabled={loading || !imageUri || !!result}
           activeOpacity={0.7}
         >
           {loading ? (
@@ -152,6 +162,9 @@ export default function ImageTranslationScreen() {
             <Text style={styles.buttonText}>번역하기</Text>
           )}
         </TouchableOpacity>
+
+        {/* 실패 안내 — 결과 칸 대신 회색 한 줄(글자 번역 화면과 같은 모양) */}
+        {!loading && !!error && <Text style={styles.errorText}>{error}</Text>}
 
         {/* 원문 */}
         {!!originalText && (
@@ -254,4 +267,5 @@ const styles = StyleSheet.create({
   },
   resultLabel: { ...type.t8, fontWeight: "600", color: colors.textTertiary },
   resultText: { ...type.t6, color: colors.textPrimary, lineHeight: 20 },
+  errorText: { ...type.t6, color: kit.text2, marginHorizontal: spacing.gutter, marginTop: spacing.gutter },
 });

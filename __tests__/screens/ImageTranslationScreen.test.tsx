@@ -2,6 +2,7 @@
 // 사진 없으면 번역하기가 안 눌림, 권한 거부면 안내(카메라·앨범 따로), 번역 중엔 버튼 대신 로딩,
 // 401·400·413·500·네트워크 오류마다 다른 한국어 안내(다시 누르면 다시 요청), 성공이면 원문·번역 결과, 토큰을 Authorization에 붙임,
 // 언어를 바꾸면 결과를 지움. 화면 글자에 가나 없음. 2026-12-24 오토파일럿(tests-screens-9). 공통 목은 __tests__/jest.setup.tsx
+// 2026-12-26 image-translate-error: 오류 안내는 "번역 결과" 칸 밖 회색 줄, 결과가 있으면 같은 사진 재요청 막음.
 import React from "react";
 import { Alert } from "react-native";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
@@ -110,8 +111,9 @@ test.each([
   await pickFromLibrary();
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(screen.getByText(new RegExp(msg))).toBeTruthy());
-  // 오류에서 원문 칸은 안 그림
+  // 오류에서 원문 칸도, "번역 결과" 이름표도 안 그림(안내가 번역문처럼 보였던 버그)
   expect(screen.queryByText("원문")).toBeNull();
+  expect(screen.queryByText("번역 결과")).toBeNull();
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(screen.getByText("다시 됨")).toBeTruthy());
   expect(screen.queryByText(new RegExp(msg))).toBeNull();
@@ -124,6 +126,7 @@ test("네트워크 오류면 '번역 요청 중 오류가 생겼어요'", async 
   await pickFromLibrary();
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(screen.getByText(/번역 요청 중 오류가 생겼어요/)).toBeTruthy());
+  expect(screen.queryByText("번역 결과")).toBeNull();
 });
 
 test("200인데 번역 글자가 없으면 '번역 결과가 없어요'", async () => {
@@ -132,6 +135,31 @@ test("200인데 번역 글자가 없으면 '번역 결과가 없어요'", async 
   await pickFromLibrary();
   fireEvent.press(screen.getByText("번역하기"));
   await waitFor(() => expect(screen.getByText(/번역 결과가 없어요/)).toBeTruthy());
+  expect(screen.queryByText("번역 결과")).toBeNull();
+});
+
+test("결과가 나온 뒤 같은 사진으로 번역하기를 다시 눌러도 요청 안 함(Vision 유료), 사진을 바꾸면 다시 됨", async () => {
+  fetchMock.mockResolvedValue(ok({ originalText: "a", translatedText: "한 번만" }));
+  render(<ImageTranslationScreen />);
+  await pickFromLibrary();
+  fireEvent.press(screen.getByText("번역하기"));
+  await waitFor(() => expect(screen.getByText("한 번만")).toBeTruthy());
+  fireEvent.press(screen.getByText("번역하기"));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  fireEvent.press(screen.getByText("사진 찍기"));
+  await waitFor(() => expect(screen.queryByText("한 번만")).toBeNull());
+  fireEvent.press(screen.getByText("번역하기"));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+});
+
+test("오류 안내는 사진을 바꾸면 지워짐", async () => {
+  fetchMock.mockResolvedValueOnce(fail(500));
+  render(<ImageTranslationScreen />);
+  await pickFromLibrary();
+  fireEvent.press(screen.getByText("번역하기"));
+  await waitFor(() => expect(screen.getByText(/번역하지 못했어요/)).toBeTruthy());
+  fireEvent.press(screen.getByText("사진 찍기"));
+  await waitFor(() => expect(screen.queryByText(/번역하지 못했어요/)).toBeNull());
 });
 
 test("언어를 바꾸면 결과를 지우고 다음 요청은 ko→ja, 비로그인이면 Authorization 없음", async () => {
