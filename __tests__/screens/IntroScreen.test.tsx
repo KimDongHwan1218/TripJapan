@@ -2,7 +2,7 @@
 // 로그인 상태면 이동하지 않음(RootStackNavigator가 MainTabs로 바꿈). 화면을 떠나면 예약된 이동 취소.
 // 2026-12-24 오토파일럿(tests-screens-12). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
-import { render, act } from "@testing-library/react-native";
+import { render, act, screen } from "@testing-library/react-native";
 import IntroScreen from "@/screens/auth/IntroScreen";
 
 const mockNav = { replace: jest.fn(), navigate: jest.fn() };
@@ -58,5 +58,12 @@ describe("IntroScreen", () => {
     unmount();
     act(() => jest.advanceTimersByTime(1000));
     expect(mockNav.replace).not.toHaveBeenCalled();
+  });
+
+  test("진행 막대는 화면 읽기에 '시작하는 중' 진행 표시로 읽힘(디자인 깎기)", () => {
+    render(<IntroScreen />);
+    const bar = screen.getByLabelText("niru 시작하는 중");
+    expect(bar.props.accessibilityRole).toBe("progressbar");
+    expect(bar.props.accessibilityState).toEqual({ busy: true });
   });
 });

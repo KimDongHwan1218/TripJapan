@@ -4,12 +4,18 @@ import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useAuth } from "@/contexts/AuthContext";
-import { colors, spacing } from "@/styles";
+import { colors, radius, spacing } from "@/styles";
+import { motion } from "@/styles/foundation";
 import { SplashMark, Tagline } from "@/components/Brand";
 
 
 // AuthContext의 loading 자체가 최소 노출 시간을 보장하므로, 로딩 종료 후엔 짧게만 대기
 const NAVIGATE_DELAY_MS = 300;
+// 진행 막대 — 회색 홈 48 안을 24짜리 조각이 왕복. 왕복 범위를 이 두 값에서 계산해 숫자가 따로 놀지 않게
+const TRACK_W = 48;
+const THUMB_W = 24;
+const BAR_H = 3;
+const BAR_LOOP_MS = 1100;
 
 export default function IntroScreen() {
   const navigation = useNavigation<any>();
@@ -20,9 +26,10 @@ export default function IntroScreen() {
   const bar = useRef(new Animated.Value(0)).current; // 진행 막대 왕복
 
   useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 400, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    // 손 숫자 400/150 → foundation motion.hero(화면 진입 때 큰 덩어리, 로그인 버튼과 같은 박자)
+    Animated.timing(fade, { toValue: 1, duration: motion.hero.duration, delay: motion.hero.delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     const loop = Animated.loop(
-      Animated.timing(bar, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
+      Animated.timing(bar, { toValue: 1, duration: BAR_LOOP_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
     );
     loop.start();
     return () => loop.stop();
@@ -53,12 +60,19 @@ export default function IntroScreen() {
       <Animated.View
         style={[
           styles.bottom,
-          { paddingBottom: insets.bottom + spacing.xxl, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] },
+          { paddingBottom: insets.bottom + spacing.xxl, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [motion.item.distance, 0] }) }] },
         ]}
       >
-        <View style={styles.track}>
+        {/* 화면 읽기: 로고·문구는 그림이라 아무것도 안 읽혔음 → 막대를 "불러오는 중" 진행 표시로 */}
+        <View
+          style={styles.track}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="niru 시작하는 중"
+          accessibilityState={{ busy: true }}
+        >
           <Animated.View
-            style={[styles.thumb, { transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [-24, 48] }) }] }]}
+            style={[styles.thumb, { transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [-THUMB_W, TRACK_W] }) }] }]}
           />
         </View>
       </Animated.View>
@@ -79,9 +93,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: "center",
-    gap: spacing.md,
   },
   // 가는 진행 막대(무채색) — 빙글 도는 스피너 대신 요즘 앱들처럼 조용하게
-  track: { width: 48, height: 3, borderRadius: 2, backgroundColor: colors.neutral200, overflow: "hidden" },
-  thumb: { width: 24, height: 3, borderRadius: 2, backgroundColor: colors.textPrimary },
+  track: { width: TRACK_W, height: BAR_H, borderRadius: radius.full, backgroundColor: colors.neutral200, overflow: "hidden" },
+  thumb: { width: THUMB_W, height: BAR_H, borderRadius: radius.full, backgroundColor: colors.textPrimary },
 });
