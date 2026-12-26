@@ -35,7 +35,7 @@ const fns = () => ({
 });
 let cb: ReturnType<typeof fns>;
 const base = (over: Partial<HomeProps> = {}): HomeProps => ({
-  nickname: "여행자", city: "Tokyo", activeTrip: null, tripPhase: null, todaySchedules: [], plannedCount: 0, filledDays: 0, dayDate: null,
+  nickname: "여행자", city: "Tokyo", activeTrip: null, tripPhase: null, todaySchedules: [], plannedCount: 0, filledDays: 0, dayDate: null, now: new Date(),
   tripLoading: false, tripLoadFailed: false, temperature: 12.4, weatherCode: 0, weatherFailed: false, exchangeRateFailed: false,
   exchangeRate: 912.6, exchangeRateDiff: 1, youtuberPicks: [], youtuberPicksLoading: false, ...cb, ...over,
 });

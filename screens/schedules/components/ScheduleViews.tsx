@@ -60,13 +60,14 @@ type TripMapProps = {
   categoryLabels: Record<number, string>;
   onEditDay: (tripDayId: number, date: string) => void;
   onPressViewHistory: () => void;
+  now: Date;
 };
 
 export function TripMap(p: TripMapProps) {
   const cur = p.schedulesByDay[p.currentDayIndex];
   const list = cur?.schedules ?? [];
   // 지난 곳 흐리게, 다음 갈 곳 하나만 빨강(domain/scheduleStatus) — 핀이 빠진 대신 시간 글자 색으로
-  const states = cur ? scheduleItemStates(cur.day.date, list) : [];
+  const states = cur ? scheduleItemStates(cur.day.date, list, p.now) : [];
   // 지도 핀 번호 = 목록 순번(시간 없는 줄의 번호 원과 같은 숫자)
   const pinNumber = (sc: Schedule) => list.findIndex((x) => x.id === sc.id) + 1;
   // 가볼 곳 사진 줄: 일정 아래에서 둘러보다 이 날에 담는 흐름(빈 날일수록 중요) — 와이어프레임 밖(첫 화면 아래)이라 그대로 둠

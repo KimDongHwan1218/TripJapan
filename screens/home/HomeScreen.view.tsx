@@ -114,7 +114,7 @@ export default function HomeScreenView(p: HomeProps) {
   const phase = p.tripPhase?.status ?? null;
   const cityLabel = trip ? getCityLabel(trip.city) : "";
   const totalDays = p.tripPhase?.totalDays ?? 0;
-  const states = p.dayDate ? scheduleItemStates(p.dayDate, p.todaySchedules) : [];
+  const states = p.dayDate ? scheduleItemStates(p.dayDate, p.todaySchedules, p.now) : [];
   const nextIdx = states.findIndex((st) => st === "now" || st === "later");
   const next = nextIdx >= 0 ? p.todaySchedules[nextIdx] : undefined;
   // 작은 칸 중 단계와 상관없이 쓰는 셋 — 여행 중엔 자리만 바뀜

@@ -80,6 +80,7 @@ const viewBase = {
   categoryLabels: {} as Record<number, string>,
   onEditDay: jest.fn(),
   onPressViewHistory: jest.fn(),
+  now: new Date(),
   onPressCity: jest.fn(),
   onPressOtherCity: jest.fn(),
   hasTrips: false,

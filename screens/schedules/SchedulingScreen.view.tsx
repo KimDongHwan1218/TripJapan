@@ -28,6 +28,8 @@ type Props = {
   categoryLabels: Record<number, string>;
   onEditDay: (tripDayId: number, date: string) => void;
   onPressViewHistory: () => void;
+  /** 지난 곳·지금 갈 곳 판단 기준(container의 useNow) */
+  now: Date;
   onPressCity: (city: TripCity) => void;
   onPressOtherCity: () => void;
   hasTrips: boolean;
@@ -80,6 +82,7 @@ export default function SchedulingScreenView(p: Props) {
       categoryLabels={p.categoryLabels}
       onEditDay={p.onEditDay}
       onPressViewHistory={p.onPressViewHistory}
+      now={p.now}
     />
   );
 }

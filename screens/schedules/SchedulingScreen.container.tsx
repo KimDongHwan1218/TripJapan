@@ -16,11 +16,14 @@ import { ymd } from "@/domain/scheduleStatus";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import { useScheduleCategories } from "./hooks/useScheduleCategories";
 import { useToast } from "@/contexts/ToastContext";
+import { useNow } from "@/hooks/useNow";
 
 type NavProp = NativeStackNavigationProp<ScheduleStackParamList>;
 
 
 export default function SchedulingScreenContainer() {
+  // 지난 곳·지금 갈 곳 강조 기준 — 1분마다·앱 돌아올 때 갱신(그린 시각에 멈추던 문제)
+  const now = useNow();
   const navigation = useNavigation<NavProp>();
   const route = useRoute<any>();
   // 여행 만들기는 이 화면 위에 바로 띄움. 예전엔 지난 여행 화면을 거쳐 열려서 닫으면 그 화면이 튀어나왔음(2026-11-07 사용자)
@@ -194,6 +197,7 @@ export default function SchedulingScreenContainer() {
         categoryLabels={categoryLabels}
         onEditDay={handleEditDay}
         onPressViewHistory={handlePressViewHistory}
+        now={now}
         onPressCity={setCreateCity}
         onPressOtherCity={() => setPickingCity(true)}
         hasTrips={trips.length > 0}

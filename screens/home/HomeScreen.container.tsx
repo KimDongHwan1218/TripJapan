@@ -14,6 +14,7 @@ import { useExchangeRate } from "./hooks/useExchangeRate";
 import { CITY_META } from "@/constants/cities";
 import { ymd } from "@/domain/scheduleStatus";
 import { useYoutuberPicks } from "./hooks/useYoutuberPicks";
+import { useNow } from "@/hooks/useNow";
 
 type MainTabNav = BottomTabNavigationProp<MainTabParamList, "홈">;
 type HomeNav = NativeStackNavigationProp<HomeStackParamList, "Home">;
@@ -36,7 +37,9 @@ export default function HomeScreenContainer() {
 
   const { places: youtuberPicks, loading: youtuberPicksLoading } = useYoutuberPicks(activeTrip?.city ?? "");
 
-  const todayStr = ymd(new Date());
+  // 1분마다·앱 돌아올 때 갱신되는 지금 — 그린 시각에 멈추면 지난 곳이 계속 '지금'으로 강조되고 자정이 지나도 어제 일정이 남음
+  const now = useNow();
+  const todayStr = ymd(now);
   // 여행 중이면 오늘, 아직 떠나기 전이면 첫날 일정을 보여 줌(첫날에 장소가 있는데도 "일정을 채워보세요"가 떴음)
   const todayDay = tripDays.find((d) => d.date?.slice(0, 10) === todayStr) ?? (activeTrip && getTripPhase(activeTrip).status === "PRE" ? tripDays[0] : undefined);
   const todaySchedules = todayDay ? schedulesOfDay(todayDay.id, schedules) : [];
@@ -51,6 +54,7 @@ export default function HomeScreenContainer() {
       plannedCount={schedules.length}
       filledDays={tripDays.filter((d) => schedules.some((s) => s.trip_day_id === d.id)).length}
       dayDate={todayDay?.date ?? null}
+      now={now}
       tripLoading={!activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading")}
       // 일정 탭(21회차)처럼 실패는 실패로 — 예전엔 첫 실행·서버 장애 때 홈이 '아직 만든 여행이 없어요' + 도시 사진(새 여행 만들기)을 보여 줌(CHECKLIST 홈 ❌)
       tripLoadFailed={!activeTrip && (tripsState.status === "error" || activeTripState.status === "error")}
