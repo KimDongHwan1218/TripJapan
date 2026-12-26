@@ -145,3 +145,17 @@ export const float = {
   shadowOffset: { width: 0, height: 2 },
   elevation: 4,
 } as const;
+
+// 끌어올리는 시트(components/mix/SnapSheet) — 손잡이 자리·막대 크기와 위로 드리우는 그림자.
+// 그림자는 float보다 넓고 위쪽(-2)으로: 시트는 지도 위 버튼보다 큰 면이라 경계가 더 부드러워야 함. 값은 예전 SnapSheet 그대로
+export const sheet = {
+  handleArea: 36,
+  handle: { width: 36, height: 4 },
+  shadow: {
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 12,
+  },
+} as const;

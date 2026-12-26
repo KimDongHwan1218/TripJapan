@@ -1,8 +1,13 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { Animated, PanResponder, StyleSheet, View } from "react-native";
-import { radius } from "@/styles/radius";
-import { corner, ui } from "@/styles/foundation";
-import { colors } from "@/styles/colors";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityActionEvent, Animated, PanResponder, StyleSheet, View } from "react-native";
+import { corner, sheet, ui } from "@/styles/foundation";
+
+// 손가락이 이만큼(px) 안 움직였으면 끌기가 아니라 누르기로 봄
+const TAP_SLOP = 4;
+// 손을 뗀 속도로 이만큼(ms) 더 간다고 보고 가까운 단계를 고름 — 살짝 튕겨도 다음 단계로 넘어가게
+const FLING_MS = 120;
+// 화면 읽기(TalkBack)용 단계 이름 — 0=올림, 1=중간, 2=내림
+const STAGE_LABEL = ["펼침", "중간", "접힘"] as const;
 
 // 지도 위로 끌어올리는 시트(일정·장소 상세·편의시설 공용). 손잡이와 header를 끌거나 눌러서 세 단계 전환:
 // 올림(high) / 중간(low) / 내림(min, 손잡이·header만 보이고 지도가 거의 전체).
@@ -33,6 +38,8 @@ export function SnapSheet({
   const stops = h ? [0, sheetH - h * low, sheetH - h * min] : [0, 0, 0];
   const y = useRef(new Animated.Value(0)).current;
   const at = useRef(1); // 현재 단계 0/1/2
+  // 화면 읽기에 지금 단계를 알려 주려고 같은 값을 상태로도 둠(at은 PanResponder 안에서 읽는 용도라 ref 유지)
+  const [stage, setStage] = useState<0 | 1 | 2>(1);
   const initialized = useRef(false);
   if (h && !initialized.current) {
     y.setValue(stops[1]);
@@ -44,6 +51,7 @@ export function SnapSheet({
   stopsRef.current = stops;
   const snapTo = (i: number) => {
     at.current = i;
+    setStage(i as 0 | 1 | 2);
     Animated.spring(y, { toValue: stopsRef.current[i], useNativeDriver: true, speed: 18, bounciness: 3 }).start();
   };
   useEffect(() => {
@@ -62,17 +70,17 @@ export function SnapSheet({
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > TAP_SLOP,
         onPanResponderMove: (_, g) => {
           const st = stopsRef.current;
           y.setValue(Math.max(0, Math.min(st[2], st[at.current] + g.dy)));
         },
         onPanResponderRelease: (_, g) => {
           // 누르기만 하면: 내림→중간, 중간→올림, 올림→중간
-          if (Math.abs(g.dy) < 4) return snapTo(at.current === 1 ? 0 : 1);
+          if (Math.abs(g.dy) < TAP_SLOP) return snapTo(at.current === 1 ? 0 : 1);
           // 손을 뗀 위치 + 속도로 갈 곳을 예상해 가장 가까운 단계로
           const st = stopsRef.current;
-          const target = st[at.current] + g.dy + g.vy * 120;
+          const target = st[at.current] + g.dy + g.vy * FLING_MS;
           let best = 0;
           st.forEach((v, i) => {
             if (Math.abs(v - target) < Math.abs(st[best] - target)) best = i;
@@ -84,10 +92,27 @@ export function SnapSheet({
     []
   );
 
+  // 끌 수 없는 화면 읽기 사용자용 — 위·아래로 쓸어 한 단계씩, 두 번 눌러 누르기와 같은 전환
+  const onA11yAction = (e: AccessibilityActionEvent) => {
+    const name = e.nativeEvent.actionName;
+    if (name === "increment") snapTo(Math.max(0, at.current - 1));
+    else if (name === "decrement") snapTo(Math.min(2, at.current + 1));
+    else if (name === "activate") snapTo(at.current === 1 ? 0 : 1);
+  };
+
   return (
     <Animated.View style={[s.sheet, { height: sheetH, backgroundColor: background, transform: [{ translateY: y }] }]}>
       <View {...pan.panHandlers}>
-        <View style={s.handleArea}>
+        <View
+          style={s.handleArea}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="목록 시트 손잡이"
+          accessibilityHint="위아래로 쓸어 시트를 펼치거나 접어요"
+          accessibilityValue={{ text: STAGE_LABEL[stage] }}
+          accessibilityActions={[{ name: "increment", label: "펼치기" }, { name: "decrement", label: "접기" }, { name: "activate" }]}
+          onAccessibilityAction={onA11yAction}
+        >
           <View style={s.handle} />
         </View>
         {header}
@@ -105,12 +130,8 @@ const s = StyleSheet.create({
     bottom: 0,
     borderTopLeftRadius: corner.sheet,
     borderTopRightRadius: corner.sheet,
-    shadowColor: colors.shadow,
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 12,
+    ...sheet.shadow,
   },
-  handleArea: { height: 36, alignItems: "center", justifyContent: "center" },
-  handle: { width: 36, height: 4, borderRadius: radius.xs, backgroundColor: ui.lineStrong },
+  handleArea: { height: sheet.handleArea, alignItems: "center", justifyContent: "center" },
+  handle: { ...sheet.handle, borderRadius: corner.full, backgroundColor: ui.lineStrong },
 });
