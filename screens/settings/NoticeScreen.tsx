@@ -83,6 +83,11 @@ export default function NoticeScreen() {
 
   useEffect(() => {
     fetchNotices();
+    // 화면을 떠나면 요청 번호를 올려 늦게 온 응답을 버림 — reqId는 겹친 요청만 막아서, 당겨서 새로고침 뒤 바로 뒤로 가면
+    // 실패 응답이 다른 화면 위에 "새로 불러오지 못했어요" 토스트를 띄웠음(2026-12-26 코드 리뷰)
+    return () => {
+      reqId.current++;
+    };
   }, []);
 
   function handleRefresh() {

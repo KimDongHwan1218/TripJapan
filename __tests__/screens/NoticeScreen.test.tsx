@@ -2,7 +2,7 @@
 // 못 읽는 날짜는 'Invalid Date' 대신 날짜를 숨김, 줄을 누르면 상세로. 상세는 본문이 있으면 안 받고, 실패면 다시 시도,
 // 200에 본문이 비어도 실패로 보지 않음. 2026-12-24 오토파일럿(tests-screens-4). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import NoticeScreen, { noticeDateParts } from "@/screens/settings/NoticeScreen";
 import NoticeDetailScreen from "@/screens/settings/NoticeDetailScreen";
 
@@ -63,6 +63,37 @@ describe("NoticeScreen", () => {
     render(<NoticeScreen />);
     expect(await screen.findByText("아직 공지가 없어요")).toBeTruthy();
     expect(screen.queryByText("공지사항을 불러오지 못했어요")).toBeNull();
+  });
+
+  test("당겨서 새로고침 중 화면을 떠나면 늦게 온 실패로 토스트를 띄우지 않음", async () => {
+    fetchMock.mockResolvedValueOnce(ok([{ id: "1", title: "서버 점검 안내", createdAt: "2026-12-20" }]));
+    const { unmount, UNSAFE_getByType } = render(<NoticeScreen />);
+    await screen.findByText("서버 점검 안내");
+    let rejectLate: (e: Error) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise((_, rej) => (rejectLate = rej)));
+    const { RefreshControl } = jest.requireActual("react-native");
+    await act(async () => {
+      UNSAFE_getByType(RefreshControl).props.onRefresh();
+    });
+    unmount();
+    await act(async () => {
+      rejectLate(new Error("network"));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  test("화면에 있을 때 새로고침이 실패하면 토스트로 알림", async () => {
+    fetchMock.mockResolvedValueOnce(ok([{ id: "1", title: "서버 점검 안내", createdAt: "2026-12-20" }]));
+    const { UNSAFE_getByType } = render(<NoticeScreen />);
+    await screen.findByText("서버 점검 안내");
+    fetchMock.mockResolvedValueOnce(fail(500));
+    const { RefreshControl } = jest.requireActual("react-native");
+    await act(async () => {
+      UNSAFE_getByType(RefreshControl).props.onRefresh();
+    });
+    expect(mockToast).toHaveBeenCalledWith("공지사항을 새로 불러오지 못했어요", "error");
+    expect(screen.getByText("서버 점검 안내")).toBeTruthy();
   });
 
   test("못 읽는 날짜는 'Invalid Date' 없이 제목만, 줄을 누르면 상세로", async () => {
