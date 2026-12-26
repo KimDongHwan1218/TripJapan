@@ -56,6 +56,9 @@ export default function FacilityScreenContainer() {
   // 위치를 받는 사이(Balanced는 몇 초 걸림) 도시 칩을 누르거나 지도를 끌었으면, 늦게 온 위치가 지도를 내 위치로
   // 다시 끌고 가고 고른 도시 칩도 꺼 버렸음 → 손댄 뒤면 거리 기준(me)만 두고 지도·칩은 그대로
   const touched = useRef(false);
+  // 위치가 지도 준비보다 먼저 오면 준비 전 animateToRegion은 무시되고 handleMapReady가 도시 중심으로 되돌렸음
+  // (칩은 꺼졌는데 지도는 도시 중심, 거리만 내 위치 기준 — code-review 12-26 12:34 4번) → 준비 때 내 위치를 ref로 읽어 그쪽으로
+  const meRef = useRef<{ latitude: number; longitude: number } | null>(null);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -66,6 +69,7 @@ export default function FacilityScreenContainer() {
         const { latitude, longitude } = loc.coords;
         if (!alive || !inJapan(latitude, longitude)) return;
         setMe({ latitude, longitude });
+        meRef.current = { latitude, longitude };
         if (touched.current) return;
         setCity(null);
         mapRef.current?.animateToRegion(toRegion(latitude, longitude), 300);
@@ -107,7 +111,8 @@ export default function FacilityScreenContainer() {
 
   // initialRegion은 지도 크기가 정해지기 전에 적용되면 무시돼 훨씬 넓게 뜸(실기기) — 준비되면 다시 맞춤
   const handleMapReady = useCallback(() => {
-    mapRef.current?.animateToRegion(initialRegion, 0);
+    const m = meRef.current;
+    mapRef.current?.animateToRegion(m && !touched.current ? toRegion(m.latitude, m.longitude) : initialRegion, 0);
   }, [initialRegion]);
 
   // 예전엔 view가 useFavorites를 직접 쓰고 실패를 .catch(() => {})로 삼켜서, 서버 저장이 실패하면 하트만 조용히 되돌아갔음
