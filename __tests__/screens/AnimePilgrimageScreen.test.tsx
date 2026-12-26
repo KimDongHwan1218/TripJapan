@@ -3,18 +3,24 @@
 // 하트는 place_id 있는 성지만 저장. 상세: 받는 동안 '불러오는 중', 500이면 오류 + 다시 시도 → 성지 수·이름, 0곳이면 빈 상태.
 // 2026-12-24 오토파일럿(tests-screens-5). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { BackHandler } from "react-native";
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import AnimePilgrimageListScreen from "@/screens/search/AnimePilgrimageListScreen";
 import AnimePilgrimageDetailScreen from "@/screens/search/AnimePilgrimageDetailScreen";
 import { invalidateCachedQuery } from "@/hooks/useCachedQuery";
 
 const mockNav = { goBack: jest.fn(), navigate: jest.fn() };
 let mockParams: Record<string, unknown> = {};
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => mockNav,
-  useRoute: () => ({ params: mockParams }),
-}));
+jest.mock("@react-navigation/native", () => {
+  const R = jest.requireActual("react");
+  return {
+    ...jest.requireActual("@react-navigation/native"),
+    // 포커스 = 마운트로 보고 정리 함수까지 돌림(하드웨어 뒤로 등록·해제 확인용)
+    useFocusEffect: (cb: () => void | (() => void)) => R.useEffect(() => cb(), [cb]),
+    useNavigation: () => mockNav,
+    useRoute: () => ({ params: mockParams }),
+  };
+});
 const mockToast = jest.fn();
 jest.mock("@/contexts/ToastContext", () => ({ useToast: () => ({ showToast: mockToast }) }));
 const mockAddFavorites = jest.fn(async () => {});
@@ -135,5 +141,27 @@ describe("AnimePilgrimageDetailScreen", () => {
     expect(await screen.findByText("아직 등록된 성지가 없어요")).toBeTruthy();
     expect(screen.getByText("성지 0곳")).toBeTruthy();
     expect(screen.queryByText(ERR)).toBeNull();
+  });
+
+  test("성지를 고른 뒤 폰 뒤로 = 목록으로(화면을 떠나지 않음)", async () => {
+    const handlers: (() => boolean | null | undefined)[] = [];
+    const spy = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_e, h) => {
+      handlers.push(h);
+      return { remove: () => handlers.splice(handlers.indexOf(h), 1) };
+    });
+    fetchMock.mockResolvedValueOnce(ok({ spots: [spot(1, "스가 신사", 900)] }));
+    render(<AnimePilgrimageDetailScreen />);
+    fireEvent.press(await screen.findByText("스가 신사"));
+    expect(screen.getByLabelText("성지 목록으로")).toBeTruthy();
+    expect(handlers).toHaveLength(1);
+    let handled: boolean | null | undefined;
+    act(() => {
+      handled = handlers[handlers.length - 1]();
+    });
+    expect(handled).toBe(true);
+    expect(screen.queryByLabelText("성지 목록으로")).toBeNull();
+    expect(mockNav.goBack).not.toHaveBeenCalled();
+    expect(handlers).toHaveLength(0); // 목록에선 등록 안 함 → 원래 뒤로(화면 나가기)
+    spy.mockRestore();
   });
 });

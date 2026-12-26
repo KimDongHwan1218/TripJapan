@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ScrollView, FlatList } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View, TouchableOpacity, StyleSheet, ScrollView, FlatList, BackHandler } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { openLink } from "@/utils/openLink";
 import Text from "@/components/ui/Text";
@@ -12,7 +12,7 @@ import { FavoritePlace, useFavorites } from "@/contexts/FavoritesContext";
 import { useToast } from "@/contexts/ToastContext";
 import { Ionicons } from "@expo/vector-icons";
 import { iconSize, tabular } from "@/styles/foundation";
-import { useRoute, useNavigation, RouteProp } from "@react-navigation/native";
+import { useRoute, useNavigation, useFocusEffect, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BackButton, Chip, Press, type } from "@/components/kit";
 import EmptyState from "@/components/ui/EmptyState";
@@ -47,6 +47,18 @@ export default function AnimePilgrimageDetailScreen() {
   const [region, setRegion] = useState<Region>(JAPAN_FALLBACK_REGION);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { showToast } = useToast();
+  // 폰 뒤로 버튼도 화면 안 '목록'과 같게 — 성지를 골랐으면 목록으로. 예전엔 하드웨어 뒤로가 작품 목록까지 나갔음(코드 리뷰,
+  // FavoritesScreen.container와 같은 방식)
+  useFocusEffect(
+    useCallback(() => {
+      if (!selectedSpot) return undefined;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setSelectedSpot(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [selectedSpot]),
+  );
 
   // 다시 시도하면 로딩 동안 지도가 내려갔다 새로 뜸 → 새 지도의 onMapReady를 다시 기다려야 카메라 맞춤이 먹힘
   useEffect(() => {
