@@ -4,7 +4,7 @@
 // status invalid면 '세션이 만료' 알림, 약관 글자를 누르면 Policy로. 화면 글자에 가나 없음.
 // 2026-12-24 오토파일럿(tests-screens-9). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
-import { Alert, Linking } from "react-native";
+import { Alert, AppState, Linking } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import LoginScreen from "@/screens/auth/LoginScreen";
 import PermissionNoticeScreen from "@/screens/auth/PermissionNoticeScreen";
@@ -144,6 +144,33 @@ describe("LoginScreen", () => {
     await tick();
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(mockLogin).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("LoginScreen 앱 오가기", () => {
+  test("돌아왔다가(6초 포기 타이머) 다시 브라우저로 나가면 타이머를 꺼서, 그 뒤 로그인이 끝나도 받아 줌(내 정보 리뷰 5번)", async () => {
+    let onChange!: (s: string) => void;
+    jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, cb: (s: string) => void) => {
+      onChange = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    let done = false;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("/auth/session/init")) return session;
+      if (url.includes("/consume/")) return ok({ user: { id: 3 }, accessToken: "a", refreshToken: "r" });
+      return ok({ status: done ? "success" : "pending" });
+    });
+    render(<LoginScreen />);
+    fireEvent.press(screen.getByText("카카오로 시작하기"));
+    await flush();
+    act(() => onChange("background"));
+    act(() => onChange("active")); // 6초 포기 타이머 켜짐
+    act(() => onChange("background")); // 다시 브라우저로 — 타이머가 꺼져야 함
+    await tick(8000);
+    done = true;
+    await tick();
+    await tick();
+    expect(mockLogin).toHaveBeenCalledWith({ user: { id: 3 }, accessToken: "a", refreshToken: "r" });
   });
 });
 

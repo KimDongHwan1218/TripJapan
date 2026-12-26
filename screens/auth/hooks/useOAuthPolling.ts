@@ -77,6 +77,12 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
       appStateSub.current = AppState.addEventListener("change", (next) => {
         if (next !== "active") {
           leftApp = true;
+          // 다시 브라우저로 나가면 돌아왔을 때 켠 6초 포기 타이머를 끔 — 안 끄면 브라우저에서 로그인을 마치는 동안
+          // giveUp이 이번 회차를 끝내 완료된 세션을 다시 폴링하지 않았음(2026-12-26 내 정보 탭 코드 리뷰 5번)
+          if (graceRef.current) {
+            clearTimeout(graceRef.current);
+            graceRef.current = null;
+          }
           return;
         }
         if (!leftApp || runRef.current !== run) return;
