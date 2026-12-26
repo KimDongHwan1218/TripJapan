@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -26,6 +26,10 @@ export default function LoginScreen() {
     Animated.timing(lift, { toValue: 1, duration: motion.hero.duration, delay: motion.hero.delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [lift]);
 
+  const [busy, setBusy] = useState<"kakao" | "google" | null>(null);
+  const onKakaoBusy = useCallback((b: boolean) => setBusy((cur) => (b ? "kakao" : cur === "kakao" ? null : cur)), []);
+  const onGoogleBusy = useCallback((b: boolean) => setBusy((cur) => (b ? "google" : cur === "google" ? null : cur)), []);
+
   const handleSuccess = (data: { user: any; accessToken: string; refreshToken: string }) => {
     login({ user: data.user, accessToken: data.accessToken, refreshToken: data.refreshToken });
   };
@@ -43,8 +47,10 @@ export default function LoginScreen() {
 
       <FadeUp preset="hero" style={[s.bottom, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Tip label="3초 만에 시작해요" />
-        <KakaoLoginButton onSuccess={handleSuccess} />
-        <GoogleLoginButton onSuccess={handleSuccess} />
+        {/* 두 버튼은 각자 폴링 훅을 가져서, 카카오가 도는 중에 구글을 누르면 세션·폴링이 둘 돌고 늦은 실패 알림이
+            구글 진행 중에 뜰 수 있었음(code-review 12-26 12:34 로그인 5번) → 하나가 도는 동안 다른 하나는 끔 */}
+        <KakaoLoginButton onSuccess={handleSuccess} disabled={busy === "google"} onBusyChange={onKakaoBusy} />
+        <GoogleLoginButton onSuccess={handleSuccess} disabled={busy === "kakao"} onBusyChange={onGoogleBusy} />
         <Text style={s.terms}>
           시작하면{" "}
           <Text style={s.termsLink} onPress={() => navigation.navigate("Policy")} accessibilityRole="link">

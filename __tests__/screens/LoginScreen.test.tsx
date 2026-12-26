@@ -89,6 +89,22 @@ describe("LoginScreen", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  test("카카오가 도는 중엔 구글 버튼이 꺼져 세션이 둘 생기지 않고, 끝나면 다시 눌림", async () => {
+    let resolve!: (v: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    render(<LoginScreen />);
+    fireEvent.press(screen.getByText("카카오로 시작하기"));
+    await flush();
+    fireEvent.press(screen.getByText("Google로 시작하기"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    resolve(fail(500));
+    await flush();
+    fetchMock.mockResolvedValueOnce(fail(500));
+    fireEvent.press(screen.getByText("Google로 시작하기"));
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   test("pending → success → consume 200이면 토큰으로 login, 브라우저는 kakao 시작 주소", async () => {
     fetchMock
       .mockResolvedValueOnce(session)
