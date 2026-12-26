@@ -26,6 +26,24 @@ describe("mapRemoteStripBanners", () => {
     expect(out[3].tone).toBeUndefined();
   });
 
+  it("사진은 그려질 수 있는 https 주소만 — http·더미·빈 값은 사진 없이, 공백은 다듬고 위키미디어는 User-Agent", () => {
+    const row = (id: number, image_url: unknown) => ({ id, kind: "content", title: "띠", image_url, target: { tab: "홈" } });
+    const out = mapRemoteStripBanners([
+      row(1, "http://x.jp/a.jpg"),
+      row(2, "https://dummy.image/place_1.jpg"),
+      row(3, "  "),
+      row(4, " https://x.jp/b.jpg "),
+      row(5, "https://upload.wikimedia.org/c.jpg"),
+    ]);
+    expect(out.map((i) => i.image)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      { uri: "https://x.jp/b.jpg" },
+      { uri: "https://upload.wikimedia.org/c.jpg", headers: { "User-Agent": expect.stringContaining("niru") } },
+    ]);
+  });
+
   it("배열이 아니면 빈 목록", () => {
     expect(mapRemoteStripBanners(null)).toEqual([]);
     expect(mapRemoteStripBanners({ message: "x" })).toEqual([]);

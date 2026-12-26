@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ENV } from "@/config/env";
 import { tones, type ToneKey } from "@/styles/tones";
+import { imgSrc, photoUrl } from "@/utils/photoUrl";
 import type { StripBannerItem, StripBannerKind, StripBannerPlacement, StripBannerTarget } from "@/constants/stripBanners";
 
 // 띠배너를 서버(관리자 사이트에서 넣고 뺀 strip_banners 표)에서 받아 앱 항목 모양으로 바꾼다(2026-12-24, 사용자 #284 후속).
@@ -36,7 +37,10 @@ export function mapRemoteStripBanners(raw: unknown): StripBannerItem[] {
     if (kind === "ad" && !AD_CATEGORIES.has(r.ad_category)) continue;
     const item: StripBannerItem = { id: `remote-${r.id}`, kind, title: r.title.trim(), target };
     if (typeof r.subtitle === "string" && r.subtitle) item.subtitle = r.subtitle;
-    if (typeof r.image_url === "string" && /^https?:\/\//i.test(r.image_url)) item.image = { uri: r.image_url };
+    // 사진은 utils/photoUrl 규칙으로 — 예전엔 http도 받아 안드로이드(평문 차단)에서 띠 왼쪽이 빈 회색 칸, 앞뒤 공백·더미 주소도 그대로였음.
+    // 위키미디어 사진은 User-Agent가 없으면 403이라 imgSrc로(코드 리뷰 2026-12-26 15:34)
+    const img = typeof r.image_url === "string" ? photoUrl(r.image_url) : null;
+    if (img) item.image = imgSrc(img);
     if (typeof r.icon === "string" && (!glyphs || r.icon in glyphs)) item.icon = r.icon as StripBannerItem["icon"];
     if (typeof r.tone === "string" && r.tone in tones) item.tone = r.tone as ToneKey;
     if (AD_CATEGORIES.has(r.ad_category)) item.adCategory = r.ad_category;
