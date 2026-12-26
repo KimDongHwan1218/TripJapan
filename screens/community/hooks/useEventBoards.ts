@@ -21,8 +21,10 @@ export function useEventBoards() {
   useEffect(() => {
     let alive = true;
     fetch(`${ENV.API_BASE_URL}/community/events`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list: EventBoard[]) => {
+      // 실패 응답(500 등)은 null — 예전엔 []로 보고 캐시까지 비워, 서버가 잠깐 아프면 열린 이벤트 카드가
+      // 사라지고, 다음 화면도 캐시된 빈 목록으로 그렸음(화면 테스트 92차) → 실패면 이전 목록 유지
+      .then((r) => (r.ok ? r.json() : null))
+      .then((list: EventBoard[] | null) => {
         if (!alive || !Array.isArray(list)) return;
         cache = list;
         registerEventBoards(list);
