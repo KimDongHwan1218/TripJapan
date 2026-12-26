@@ -214,3 +214,24 @@ it("로그아웃하면 이전 사용자 즐겨찾기를 화면·기기에서 비
   await waitFor(() => expect(result.current.favorites).toEqual([]));
   await waitFor(async () => expect(await AsyncStorage.getItem(KEY)).toBeNull());
 });
+
+it("하트 해제 응답을 기다리는 사이 로그아웃하면, 늦게 온 실패가 비운 목록·기기 사본에 이전 사람 장소를 되살리지 않는다", async () => {
+  fetchMock.mockResolvedValueOnce(res(200, [place(1)]));
+  const { result, rerender } = setup();
+  await waitFor(() => expect(ids(result.current.favorites)).toEqual([1]));
+  let resolve!: (v: unknown) => void;
+  fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+  let pending!: Promise<void>;
+  act(() => {
+    pending = result.current.toggleFavorite(place(1)).catch(() => {});
+  });
+  mockAuth = { user: null, accessToken: null, refreshAccessToken: jest.fn(async () => null) };
+  rerender({});
+  await waitFor(async () => expect(await AsyncStorage.getItem(KEY)).toBeNull());
+  await act(async () => {
+    resolve(res(500));
+    await pending;
+  });
+  expect(result.current.favorites).toEqual([]);
+  expect(await AsyncStorage.getItem(KEY)).toBeNull();
+});

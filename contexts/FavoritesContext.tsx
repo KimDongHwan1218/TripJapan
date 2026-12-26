@@ -160,6 +160,11 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   // 서버에 가는 중인 장소 id — 하트를 빨리 두 번 누르면 저장(POST)과 해제(DELETE)가 함께 나가, 해제가 먼저 닿으면
   // 화면은 '저장 안 함'인데 서버엔 저장된 채로 남았음(53회차 버그 찾기) → 가는 중이면 두 번째 누름은 무시
   const inFlight = useRef(new Set<number>());
+  // 지금 로그인한 사람 — 하트·일괄 저장 실패를 되돌릴 때 확인. 잠든 서버(30~60초)라 응답을 기다리는 사이 로그아웃(또는 다른 계정으로
+  // 로그인)하면, 늦게 온 실패의 되돌림이 이미 비운 목록에 이전 사람 장소를 다시 넣고 기기 사본(@tabi_favorites)에도 써서
+  // 다음 사람에게 보였음(2026-12-26 공통 Context 리뷰) → 보낸 사람이 아직 그대로일 때만 되돌림
+  const userIdRef = useRef(user?.id ?? null);
+  userIdRef.current = user?.id ?? null;
 
   // 하트 저장·해제가 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch). 예전엔 재시도가 없어
   // 며칠 안 켠 앱에서 백그라운드 갱신이 끝나기 전에 하트를 누르면 만료 토큰으로 나가 하트가 꺼졌다 켜지기만 했음(코드 리뷰)
@@ -177,6 +182,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       else addLocal([place]);
 
       if (user && accessToken) {
+        const sentBy = user.id;
         inFlight.current.add(place.id);
         try {
           const res = exists
@@ -193,8 +199,10 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
           if (!res.ok) throw new Error(`즐겨찾기 동기화 실패: ${res.status}`);
         } catch (err) {
           console.error("즐겨찾기 서버 동기화 실패, 이 항목만 되돌림", err);
-          if (exists) addLocal([place]);
-          else removeLocal([place.id]);
+          if (userIdRef.current === sentBy) {
+            if (exists) addLocal([place]);
+            else removeLocal([place.id]);
+          }
           throw err;
         } finally {
           inFlight.current.delete(place.id);
@@ -208,6 +216,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const syncBulk = useCallback(
     async (path: string, placeIds: number[], undo: () => void) => {
       if (!user || !accessToken) return;
+      const sentBy = user.id;
       try {
         const res = await authFetch(
           `${API_BASE}/favorites/${path}`,
@@ -217,7 +226,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         if (!res.ok) throw new Error(`즐겨찾기 일괄 동기화 실패: ${res.status}`);
       } catch (err) {
         console.error("즐겨찾기 일괄 동기화 실패, 이번 변경만 되돌림", err);
-        undo();
+        if (userIdRef.current === sentBy) undo(); // 위 userIdRef 참고
+
         throw err;
       }
     },
