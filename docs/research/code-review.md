@@ -7,6 +7,22 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-26 13:34 회차 — 내 정보 하위 화면(공지·알림 설정·약관·비상연락처·고객센터·권한 안내)
+
+범위: 앱 origin/master 8a34a4b의 `screens/settings/NoticeScreen.tsx`·`NoticeDetailScreen.tsx`·`NotificationSettingsScreen.tsx`·`PolicyScreen.tsx`·`EmergencyContactsScreen.tsx`·`SupportScreen.tsx`, `screens/auth/PermissionNoticeScreen.*`. 코드만 읽음, 실기기 미확인.
+뺀 것(이미 적혀 있거나 결재 대기 브랜치가 고침): 알림 종류 스위치가 서버에 안 감(12-02 결정 1), 공지 구분선 렌더마다 새 부품·`noticeDateParts`가 화면 파일에(9·10), 공지 상세 캐시 없음·`kitType` 두 이름·`checkOs` 의존성(12-25 9·10), 영사콜센터 번호 두 벌, 고객센터 FAQ 문구. 결재 대기 design-trim 브랜치(12-25)가 고치는 것: 알림 설정 스위치 라벨·손 숫자(`design-trim-notification-settings`), 권한 안내 손 숫자(`design-trim-permission`), 약관 제목 header·손 숫자(`design-trim-policy`), 고객센터 질문 펼침 상태 `expanded`(`design-trim-support`, kit `Press`에 `expanded` 추가).
+1번은 같은 회차에 브랜치 autopilot/notice-unmount(46e49fe)로 고침(결재 대기).
+
+1. **[확실]** 공지 목록: 당겨서 새로고침 뒤 바로 뒤로 가면 늦게 온 실패가 다른 화면 위에 "공지사항을 새로 불러오지 못했어요" 토스트 — `NoticeScreen.tsx:56-86`(reqId는 겹친 요청만 거름). 12-02 9번에 적혀 있던 것. → 첫 받기 효과 정리에서 `reqId.current++`.
+2. **[중간]** 알림 설정: '앱 푸시 알림'을 켰는데 서버 등록(`registerPushToken`)이 실패(잠든 서버 시간 초과·500·Expo 토큰 오류)해도 스위치는 켜진 채 아무 말 없음 — `NotificationSettingsScreen.tsx:112-116`·`services/notifications.ts:54-88`(`Promise<void>`, 실패는 console.warn만). 앱을 다시 켜면 `syncPushTokenSilently`가 다시 올리긴 함. 제안: `registerPushToken`이 성공 여부를 돌려주고 실패면 토스트 "알림 등록에 실패했어요. 잠시 뒤 다시 켜 주세요". design-trim-notification-settings와 같은 파일이라 그게 먼저.
+3. **[낮음]** 알림 설정 경고 줄 접근성 라벨이 늘 "휴대폰 알림 설정 열기" — 다시 물을 수 있을 때(`canAsk`)는 화면 글자가 '허용하기'이고 누르면 권한 창이 뜸 — `NotificationSettingsScreen.tsx:130-135`. 제안: `canAsk ? "알림 허용하기" : "휴대폰 알림 설정 열기"`. design-trim 브랜치도 이 줄은 그대로.
+4. **[낮음]** 긴급 연락처 '일본어로 말하기' 줄이 펼쳐졌는지 스크린리더가 모름 — `EmergencyContactsScreen.tsx:79-91`(kit `ListRow`에 접근성 상태를 넘길 길이 없음). 고객센터 질문은 design-trim-support가 `Press expanded`로 고침 → 그게 합쳐진 뒤 `ListRow`에 `expanded`를 넘기는 칸 추가(kit 같은 파일이라 지금 고치면 충돌).
+5. **[결정]** 개인정보 처리방침 본문이 옛 이름·옛 경로를 적음 — `PolicyScreen.tsx:73` 문의처 `support@tavi.app`(구 이름 타비 도메인, 고객센터 `SupportScreen.tsx:18`도 같은 주소), `:70` "설정 > 프로필 편집"(탭 이름은 '내 정보'), `:49` 선택 항목 "전화번호"(앱에 전화번호 받는 칸이 있는지 확인 필요). 법적 문구라 사용자 결정 전 그대로(파일 맨 위 주석). data-flow.md 확인 항목과 같이 보면 좋음.
+6. **[낮음·디자인]** 공지 목록 'NEW' 배지가 영어 — `NoticeScreen.tsx:147`(라벨은 이미 "새 글"). 국내 앱도 NEW·N을 흔히 써서 디자인 결정으로 둠.
+7. **[낮음]** 공지 `Notice.createdAt` 타입이 `string`인데 서버 #778(notices-null-guard)부터 `null`이 올 수 있음 — `NoticeScreen.tsx:21, 37`. 동작은 이미 안전(`noticeDateParts(null)` → null → 목록 날짜 칸 비움·상세 날짜 줄 숨김, 1970년 안 나옴, 테스트 있음). 타입만 `string | null`로 맞추면 됨.
+
+문제없던 것: 공지 상세는 `alive`로 떠난 뒤 상태 안 바꿈·실패/다시 시도·빈 본문 구분. 공지·약관·고객센터·긴급 연락처·권한 안내는 인증 없는 길(공지 GET 공개)이라 헤더 불필요. 약관 연타는 `opening` ref, 로그인 전 "Policy" 이름 그대로 push. 긴급 연락처 전화 실패 시 번호 안내, 일본어 문장은 보여 주기용(의도). 고객센터 메일은 앱 버전·기기·회원 번호 첨부, 메일 앱 없으면 주소 안내. 권한 안내 목록은 실제 요청 권한과 맞음, 폰 뒤로는 루트 화면이라 앱 닫힘(정상). 누름 영역: 줄 목록은 모두 위아래 16 이상 + 글자 줄이라 44 넘음, 알림 스위치는 기본 Switch(48dp).
+
 ## 테스트 85차·서버 72차에서 본 의심점 (2026-12-26 12:34 KST 오토파일럿)
 
 - [고침 #770 schedule-map-city] `screens/schedules/components/ScheduleMap.tsx:68` 카메라 효과 의존성에 city 없음 — 일정 없는 날 도시만 바뀌면 이전 도시에 남음.
