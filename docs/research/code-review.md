@@ -7,17 +7,32 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-26 10:34 회차 — 니루톡 탭
+
+범위: origin/master b158b43의 `screens/community/**`, `contexts/CommunityContext.tsx`, `services/community.ts`, 서버 `routes/community.js`. 코드만 읽음(라우터 동작은 `@react-navigation/routers` 7 StackRouter 코드로 확인), 실기기 미확인.
+1~4번은 같은 회차에 브랜치로 고침(결재 대기): 1 → #734 post-create-popto, 2 → #735 post-detail-getid, 3·4 → #737 community-fetch-dedupe.
+
+1. **[높음, #734]** 글·여행후기를 올린 뒤 `navigate("CommunityScreen")`가 첫 화면을 하나 더 쌓아서(RN7 navigate는 맨 위가 아니면 쌓음), 뒤로 가면 내용이 찬 글쓰기 화면이 나와 같은 글을 또 올릴 수 있음 — `PostCreateScreen.container.tsx:45`·`TripReviewComposeScreen.tsx:143`. → `popTo`. 게시판에서 썼을 때 게시판으로 돌아갈지는 따로 정할 일.
+2. **[중간, #735]** 글 A 상세가 맨 위일 때 오늘 탭 미리보기에서 글 B로 가면 같은 화면의 params만 바뀌고 `usePostDetail`이 seed·본문·좋아요·댓글·방금 쓴 댓글을 초기화하지 않음 → A 본문이 보이고 목록의 B 숫자를 A 값으로 덮음. → PostDetailScreen `getId`.
+3. **[중간, #737]** `fetchPostsIfNeeded`가 loading을 안 봐서 받는 중에 첫 쪽을 다시 보내고 앞 응답을 버림 — 잠든 서버에서 탭·칩을 오가면 기다림이 처음부터. `'전체'`는 저장본 읽는 사이도 겹침.
+4. **[낮음, #737]** 새로 받아도 stale 표시가 남아 글을 올린 직후 같은 목록을 한 번 더 받음.
+5. **[낮음]** 여행후기 쓰기 `TripReviewComposeScreen.tsx:52-54, 96-101`: 포커스 효과 의존성에 `accessToken`이 있어 401 → 토큰 갱신 때 방문 장소를 한 번 더 받고 첫 응답은 버림. 제안: `usePostCreate`처럼 `tokenRef`, 의존성 `[selectedTrip]`.
+6. **[낮음]** 글 상세 `redesign/TaviTalkPostDetailContainer.tsx:48-54`·`hooks/usePostDetail.ts:100, 232`: `reload`가 렌더마다 새 함수라 댓글 한 글자마다 focus 구독을 풀었다 붙이고, 프로필·사진 보기에서 돌아와도 요청 3개. 제안: ref로 최신 함수, 의존성 `[navigation]`, 수정에서 돌아왔을 때·1분 지났을 때만 다시 받기.
+7. **[낮음]** 글 상세 타입이 세 곳(`usePostDetail.ts:13-37`·`TaviTalkPostDetailView.tsx:19-57`·`CommunityContext.tsx:8-25`)에 따로 있고 훅 타입이 모자라 `as unknown as`·`as any`로 메움. 제안: `Post` 기준 `PostDetail`·`Comment` 하나씩, 안 쓰는 `Comment`·중복 `TripReviewPlaceReview` 삭제.
+
+문제없던 것: 니루톡 쓰기는 모두 `authFetch`(401 갱신 후 재시도), 읽기는 `sessionFetch`, 연타·더 보기 경합은 ref·요청 번호로 막혀 있음, 여행후기 7일 창은 앱이 서버보다 먼저 닫혀 엇갈림 없음.
+
 ## 테스트 81차·서버 69차에서 본 의심점 (2026-12-26 08:34 KST 오토파일럿, 고치지 않음)
 
-- [앱] 일정 편집 목록의 '바로 추가'(quickAdd)는 좌표 없는 DB 장소의 좌표 보충(`/places/:id`)이 401·500·연결 실패여도 좌표 없이 일정에 넣음 → 지도·경로에 안 나옴. 미리 보기(onSelectPlace)는 같은 경우 Alert로 막음. (결재 #713)
-- [서버] `POST /trips`: end_date에 `+09:00` 시각을 붙이면 UTC로 읽혀 마지막 Day가 빠짐(앱은 날짜만 보내 지금은 영향 없음). 날짜 자리에 숫자(밀리초)도 통과해 그대로 저장. `GET /trips`: DB 결과가 null이면 200 + 본문 null. (결재 #716)
+- [앱] 일정 편집 목록의 '바로 추가'(quickAdd)는 좌표 없는 DB 장소의 좌표 보충(`/places/:id`)이 401·500·연결 실패여도 좌표 없이 일정에 넣음 → 지도·경로에 안 나옴. 미리 보기(onSelectPlace)는 같은 경우 Alert로 막음. (결재 #713) → 고침 결재 #731
+- [서버] `POST /trips`: end_date에 `+09:00` 시각을 붙이면 UTC로 읽혀 마지막 Day가 빠짐(앱은 날짜만 보내 지금은 영향 없음). 날짜 자리에 숫자(밀리초)도 통과해 그대로 저장. `GET /trips`: DB 결과가 null이면 200 + 본문 null. (결재 #716) → 고침 결재 #732
 
 ## 테스트 82차·서버 70차에서 본 의심점 (2026-12-26 09:34 KST 오토파일럿, 고치지 않음)
 
 - [앱] 애니 성지 상세: 20m 안에 모인 묶음 핀을 누르면 첫 성지만 골라지고 나머지는 지도에서 못 고름(`domain/mapCluster.ts` 주석은 목록을 보여 줘야 한다고 함). 영향 작다. (결재 #723)
-- [앱] 니루톡 글 검색(`PostSearchScreen.container`): 0.3초 기다림이 다듬기(trim) 전 입력값 기준이라 끝에 띄어쓰기만 붙여도 같은 검색어로 한 번 더 요청하고 로딩이 뜸. 영향 작다. (결재 #721)
-- [서버] `DELETE /users/:id`: auth_providers 읽기 오류를 무시하고 진행 → 카카오·구글 연결 해제를 하나도 못 했는데 "completed", 그 뒤 토큰 행이 지워져 다시 해제 못 함. **먼저 볼 것**. (결재 #720)
-- [서버] `POST /favorites/bulk`: 같은 id 중복·0·음수를 거르지 않아 count가 실제보다 큼. `GET /favorites`: 오류 없이 data null이면 TypeError 500. `PATCH /users/:id`: phone 형식 검사 없음, 22P02가 500. 영향 작다.
+- [앱] 니루톡 글 검색(`PostSearchScreen.container`): 0.3초 기다림이 다듬기(trim) 전 입력값 기준이라 끝에 띄어쓰기만 붙여도 같은 검색어로 한 번 더 요청하고 로딩이 뜸. 영향 작다. (결재 #721) → 고침 결재 #730
+- [서버] `DELETE /users/:id`: auth_providers 읽기 오류를 무시하고 진행 → 카카오·구글 연결 해제를 하나도 못 했는데 "completed", 그 뒤 토큰 행이 지워져 다시 해제 못 함. **먼저 볼 것**. (결재 #720) → 고침 결재 #728
+- [서버] `POST /favorites/bulk`: 같은 id 중복·0·음수를 거르지 않아 count가 실제보다 큼. `GET /favorites`: 오류 없이 data null이면 TypeError 500. `PATCH /users/:id`: phone 형식 검사 없음, 22P02가 500. 영향 작다. → 고침 결재 #729(즐겨찾기)·#733(전화번호)
 
 ## 2026-12-26 09:34 회차 — 일정 탭
 
