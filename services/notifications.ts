@@ -49,6 +49,18 @@ function serial(fn: () => Promise<void>): Promise<void> {
   return p;
 }
 
+// 폰 토큰 받기(getExpoPushTokenAsync) 시간 제한. 이 안에서 FCM 토큰과 Expo 서버(exp.host — 우리 서버가 아니라
+// utils/fetchTimeout의 90초도 안 걸림)를 차례로 묻는데, 망이 응답 없이 멈추면 끝나지 않아 등록·해제를 세운 줄(serial)
+// 전체가 멈췄음 → 그 뒤 로그아웃·알림 끄기의 토큰 지우기가 영영 안 나가 끈 폰으로 알림이 계속 감(코드 리뷰 2026-12-26 15:34)
+export const PUSH_TOKEN_TIMEOUT_MS = 20_000;
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("push token timeout")), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
 // 서버 경로는 POST /push/token(서버 routes/push.js, #148). 예전엔 없는 경로(/users/:id/push-token)로 보내
 // 매번 404였음(#47) — 서버는 로그인 토큰으로 사람을 알아서 userId는 안 보냄(20회차, #147).
 export function registerPushToken(accessToken: string, refresh?: Refresh): Promise<void> {
@@ -60,9 +72,10 @@ async function doRegister(accessToken: string, refresh: Refresh = noRefresh): Pr
     const granted = await requestNotificationPermission();
     if (!granted) return;
 
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      projectId: "0c7d183b-fcd5-4ae1-81db-bd5bdd4a4174",
-    });
+    const tokenData = await withTimeout(
+      Notifications.getExpoPushTokenAsync({ projectId: "0c7d183b-fcd5-4ae1-81db-bd5bdd4a4174" }),
+      PUSH_TOKEN_TIMEOUT_MS
+    );
 
     const res = await authFetch(
       `${ENV.API_BASE_URL}/push/token`,
