@@ -7,6 +7,23 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-26 14:34 회차 — 공통 Context·훅
+
+범위: 앱 origin/master ca3dded의 `contexts/`(Auth·Trip·Community·Favorites·Toast), `hooks/`(useCachedQuery·useRouteInfo·useHotpepperPhotos·useExploreCity·useRecentPlaces·useReturnToTab·useMyLocation), `services/`(community·notifications·stripBanners), 이들이 쓰는 `utils/authFetch.ts`·`sessionFetch.ts`. 코드만 읽음, 실기기 미확인.
+뺀 것(이미 적혀 있음): 탈퇴 기다리는 동안 다시 누르기·프로필 저장 중 로그아웃(10:34 내 정보 1·4), 토스트가 모달에 가림·화면 읽기(12-25 16:34 1·2), `addFavorites` 같은 id 두 번(테스트 78차), 일정 추가 중 여행 바꾸기(12-25 16:34 12), Context value·함수 재생성(12-24 21:34 6~8, 지금은 고쳐져 있음), axios 두 벌(12-24 21:34 9), 커뮤니티 저장본 로그아웃 뒤 남음(24차).
+1·2번은 같은 회차에 브랜치로 고침(결재 대기): 1 → autopilot/fav-rollback-account(e844f44), 2 → autopilot/talk-refetch-loading(1896242).
+
+1. **[중간, 고침]** 하트 응답을 기다리는 사이 로그아웃(또는 다른 계정 로그인)하면, 늦게 온 실패의 되돌림이 비운 목록에 이전 사람 장소를 다시 넣고 기기 사본(`@tabi_favorites`)에도 씀 — `contexts/FavoritesContext.tsx:194-198`(하트)·`:218-221`(일괄 `undo`). 다음 사람이 서버 목록을 못 받으면(오프라인·잠든 서버) 그 장소가 보임. → 보낼 때의 user id가 지금과 같을 때만 되돌림.
+2. **[중간, 고침]** 니루톡 첫 목록을 받는 중에 다시 들어오면 받던 요청을 버리고 처음부터 다시 받음 — `contexts/CommunityContext.tsx:201-213`. 목록이 비어 있으면 `loading`을 안 보고 `fetchPosts`를 또 불러 요청 번호가 오름 → 저장본 없는 첫 실행에서 잠든 서버를 기다리는 동안 홈↔니루톡(둘 다 `useFocusEffect`로 부름)을 오갈 때마다 기다림이 처음부터. → stale·실패 확인 다음에 `if (cur?.loading) return`.
+3. **[낮음]** 만료 토큰 401 → 갱신도 401 → 로그아웃된 경우 `authFailed`가 true로 남아, 다음 사람이 로그인하면 시작 effect와 별도로 `loadTrips({silent:true})`가 한 번 더 나감(같은 목록·상세 두 번) — `contexts/TripContext.tsx:149·158`(세움)·`:486-494`(토큰 바뀌면 다시 받기)·`:530-543`(로그아웃 정리에 `authFailed` 없음). 제안: 로그아웃 정리에 `authFailed.current = false` 한 줄. 화면 영향은 없고 요청만 중복.
+4. **[낮음]** 여행 목록 받기가 실패(`tripsState` error)한 뒤 여행을 만들거나 복사하면 `tripsState`가 그대로 error라 기기 저장 effect(`TripContext.tsx:517` `status !== "success"`면 건너뜀)가 다음 성공 전까지 아무것도 안 씀 — `createTrip :299-317`·`copyTrip :319-327`. 다음에 오프라인으로 켜면 방금 만든 여행이 안 보임. 제안: 만들기·복사 성공 때 `tripsState`가 error면 `{status:"success", data: 지금 목록}`으로(목록이 일부뿐일 수 있으니 `syncFailed`도 세워 복귀 때 다시 받기).
+5. **[낮음, 잠재]** `invalidateCachedQuery`를 받는 도중에 부르면 늦게 온 응답이 지운 캐시를 다시 채움 — `hooks/useCachedQuery.ts:56`(`cache.set`은 요청 번호 확인 전). 지금 앱에서 invalidate를 부르는 곳은 없고 테스트만 씀. 쓰기 시작할 때(로그아웃·글쓰기 뒤 인기글 등) 모듈 세대 번호를 두고 보낼 때와 같을 때만 `cache.set`.
+6. **[낮음]** useCachedQuery 캐시가 앱이 켜져 있는 동안 영영 안 바뀜 — `useCachedQuery.ts:6`(만료 없음), 쓰는 곳 `components/StripBanner/index.tsx:167`(띠배너)·`HotPostsScreen.tsx:78`(인기글)·`useAnimeTitles.ts:23`. 관리자 사이트에서 띠배너를 바꿔도 앱을 껐다 켜기 전엔 옛 띠, 인기글은 당겨서 새로고침 전까지 처음 본 순위. 같은 key를 두 화면이 동시에 열면 요청도 두 번(진행 중 공유 없음). 제안: `options.maxAgeMs`(띠배너·인기글 10분 정도) — 지난 값은 바로 보이고 뒤에서 새로 받기, 진행 중 Promise를 key별로 공유.
+7. **[낮음]** 이동 구간(구글 Directions) 실패를 캐시하지 않아 같은 Day를 다시 볼 때마다 다시 요청 — `hooks/useRouteInfo.ts:126-129`(status가 OK 아니면 `show(null)`만)·`:173-176`. ZERO_RESULTS(섬·바다 건너)·좌표 26개 넘는 Day(waypoints 25개 한도 → MAX_WAYPOINTS_EXCEEDED, `:109-111`)는 영영 같은 결과인데 들어올 때마다 유료 호출. 제안: ZERO_RESULTS·MAX_WAYPOINTS_EXCEEDED는 빈 결과로 캐시, 좌표가 27개 이상이면 25개씩 나눠 묻기(또는 요청 안 함).
+8. **[낮음]** 모듈 구독 훅 두 개가 첫 읽기(AsyncStorage)보다 먼저 바뀐 값을 읽기 결과로 덮음 — `hooks/useRecentPlaces.ts:23-35`(`clearRecentPlaces`가 load 전에 불리면 cache가 옛 목록으로 돌아감, 기기는 빈 값)·`hooks/useExploreCity.ts:20-25`(`setExploreCity`가 먼저면 `saved`가 옛 도시로; `picked`가 앞서서 지금은 안 보임). 최근 본 곳은 보여 주는 화면이 없어(12-24 들어갈 길 없는 화면 4) 지금 영향 없음. 제안: then 안에서 이미 값이 있으면(cache·saved가 그 사이 정해졌으면) 덮지 않기.
+
+문제없던 것: AuthContext 갱신은 진행 중 Promise 공유·옛 세션 응답 버림·401이면 로그아웃·200인데 토큰 없으면 무시, 로그인·로그아웃이 진행 중 갱신을 비움. `utils/authFetch`는 401 → 갱신 → 갱신 실패면 저장 토큰으로(같으면 원래 401 돌려줌). TripContext 목록·상세는 세션·요청 번호·쓰기 번호로 늦은 응답을 버리고 쓰기는 모두 `withAuth`. 즐겨찾기 GET에 Bearer 있고 받는 중 누른 하트는 기록해 다시 적용. 알림 등록·해제는 한 줄(serial). 띠배너·핫페퍼 사진·Directions는 공개 요청이라 인증 헤더 불필요. Toast·Auth·Trip·Favorites value는 useMemo + ref로 고정(Community는 12-24 7번 그대로). useMyLocation·useHotpepperPhotos·useReturnToTab 정리 함수 있음.
+
 ## 2026-12-26 13:34 회차 — 내 정보 하위 화면(공지·알림 설정·약관·비상연락처·고객센터·권한 안내)
 
 범위: 앱 origin/master 8a34a4b의 `screens/settings/NoticeScreen.tsx`·`NoticeDetailScreen.tsx`·`NotificationSettingsScreen.tsx`·`PolicyScreen.tsx`·`EmergencyContactsScreen.tsx`·`SupportScreen.tsx`, `screens/auth/PermissionNoticeScreen.*`. 코드만 읽음, 실기기 미확인.
