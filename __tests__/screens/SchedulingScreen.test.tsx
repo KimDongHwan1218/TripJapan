@@ -24,10 +24,11 @@ jest.mock("@/screens/schedules/components/AddTripModal", () => {
   const { Text } = jest.requireActual("react-native");
   return { __esModule: true, default: ({ visible }: { visible: boolean }) => (visible ? <Text>새 여행 시트</Text> : null) };
 });
+const mockTaviPick = jest.fn((..._args: unknown[]) => ({ places: [], openPlace: jest.fn() }));
 // '가볼 곳' 사진 줄은 장소 목록(usePlaces·supabase)을 받음 — 이 테스트 범위 밖
 jest.mock("@/screens/home/components/sections/shared", () => ({
   ...jest.requireActual("@/screens/home/components/sections/shared"),
-  useTaviPick: () => ({ places: [], openPlace: jest.fn() }),
+  useTaviPick: (...args: unknown[]) => mockTaviPick(...args),
 }));
 jest.mock("@/hooks/useRouteInfo", () => ({ useRouteInfo: () => null }));
 // 작은 지도(ScheduleMap)가 내 위치 권한을 물음 — 거절로
@@ -181,6 +182,8 @@ describe("SchedulingView", () => {
     expect(viewBase.onSelectDay).toHaveBeenCalledWith(1);
     fireEvent.press(screen.getByText("+ 장소 추가"));
     expect(viewBase.onEditDay).toHaveBeenCalledWith(11, "2027-01-10");
+    // '가볼 곳' 줄은 홈 훅을 쓰지만 검색 지도 미리 받기는 끔(12-26 코드 리뷰 일정 4번)
+    expect(mockTaviPick).toHaveBeenCalledWith("Tokyo", { prefetch: false });
   });
 
   test("다른 여행으로 바꾸는 중이면 보던 여행 대신 로딩", () => {
