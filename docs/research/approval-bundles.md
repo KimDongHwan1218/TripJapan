@@ -64,6 +64,17 @@
 - **서버 작은 버그 고침(라)**: #631 `translation-db-chunk`(번역 캐시 DB 조각 하나 실패에 나머지도 구글 과금) — #630 서버 46차 위 2커밋(같이 들어감).
 - 권장: 테스트·장소 이름은 묶음째 승인, 고침 3건은 하나씩.
 
+### 묶음 25. 12:34 회차 새 결재(#754~#774) — 2026-12-26 12:34 회차 점검
+
+- **결론(앱)**: origin/master(6d13d6e) 위에 #754 hotpepper-skip-youtuber · #755 my-location-cache · #757 favorites-city-memo · #758 facility-ready-me · #760 anime-detail-back · #761 facility-refetch-error · #764 anime-save-toast-count-2 · #756 tests-screens-84 · #768 tests-screens-85 · #767 design-trim-intro · #769 trip-review-ko-names · #770 schedule-map-city를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 664 통과**.
+  - #762 anime-save-toast-count는 #760과 같은 테스트 파일 import 줄이 부딪힘 → #760과 같이 넣을 땐 #764(#760 위에 다시 세움), #762는 닫기.
+  - #755 + 옛 화면 테스트 43차(tests-screens-43)는 테스트 2건 실패(캐시가 테스트 사이에 남음) → 둘 다 승인할 땐 #771 tests-43-after-location-cache.
+  - #769는 결재 대기 trip-review-token-ref·trip-review-dense와 합쳐도 충돌 없음, #770은 schedule-map-gps와 충돌 없음.
+- **결론(서버)**: origin/main 위에 #765 server-tests-72 · #766 facility-query-guard · #759 place-names-56을 합치면 충돌 0, `node --test` 3건 실패(72차가 고치기 전 동작을 고정) → 둘 다 승인할 땐 #772 server-tests-72-after-guard(248 통과).
+- **권장 승인 순서**: 테스트만(#756·#768) → 고침(#754·#757·#758·#761·#769·#770, #760+#764 함께, #755+#771 함께) → 디자인(#767) · 서버: #766+#772 함께 → #759(55차 위에 쌓임 — 53~55차 승인 뒤).
+- **로그인 실패 알림**: 서버 #773 + 앱 #774 `oauth-callback-error`(짝, 앱은 옛 서버에서도 예전처럼). #773은 서버 auth-error-detail(#475)과 콜백 catch에서 충돌 — #773이 오류 원문 숨기기를 포함하므로 #475는 isVerified·테스트만 다시 세워야 함.
+- **고르기**: #763 편의시설 요금·운영 시간 보여 주기(가장 가까운 카드에만 / 카드 + 목록 줄 / 안 보여 주고 서버에서 뺌).
+
 ### 묶음 24. 05:34~11:34 회차 새 결재(#692~#747) — 2026-12-26 11:34 회차 점검
 
 - **결론**: 앱 origin/master(17a3947) 위에 #692~#746 앱 브랜치를 번호 순으로 차례로 합치면 **충돌 1건**(#725 ↔ #717, `screens/home/components/sections/shared.tsx` — 둘 다 `useTaviPick` 두 번째 인자를 바꿈) → **#743 `schedule-no-prefetch-2`**(#717 위에 #725를 다시 세움)로 바꾸면 충돌 0. 서버 origin/main 위 #693~#747 서버 브랜치도 충돌 0.

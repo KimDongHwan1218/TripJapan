@@ -7,6 +7,15 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 테스트 85차·서버 72차에서 본 의심점 (2026-12-26 12:34 KST 오토파일럿)
+
+- [고침 #770 schedule-map-city] `screens/schedules/components/ScheduleMap.tsx:68` 카메라 효과 의존성에 city 없음 — 일정 없는 날 도시만 바뀌면 이전 도시에 남음.
+- [낮음] `ScheduleMap.tsx:107-118` 안 쓰는 styles(numDot·numDotText).
+- [의심] `components/NumberMarker.tsx` `changeKey={n}` — 번호는 그대로이고 좌표만 바뀌면 그림 갱신(tracksViewChanges)이 다시 안 켜져 안드로이드 핀 그림이 안 바뀔 수 있음(실기기 미확인, design-trim-number-marker와 같은 파일).
+- [고침 #766 facility-query-guard] 서버 `routes/places.js:480-482` 빈 lat/lng=0·범위 검사 없음·kind=constructor 등 객체 기본 속성 통과.
+- [낮음] 서버 `routes/places.js:485` radius=0이면 기본 3000m.
+- [의심] 서버 `routes/animePilgrimage.js:67` id 형식 검사 없음(DB 22P02면 400, code 없으면 500), `:88` 성지 spot_id(글자)·places osm_id(숫자) 형이 다르면 place_id null.
+
 ## 서버 테스트 71차에서 본 의심점 (2026-12-26 11:34 KST 오토파일럿, 결재 #751)
 
 - [서버] `/translate/stt`·`/image`: 필드 이름 틀림·파일 두 개면 multer 오류가 500 "서버 오류" → 고침 결재 #752(400, 10MB 초과는 원래 413).
@@ -14,6 +23,39 @@
 - [서버] `/translate`: 구글 응답에 translations가 없으면 200 + `{}`(앱은 빈 번역을 성공으로), source가 `""`·`null`·`0`이면 그대로 구글 요청에 실림. `/translate/batch`: 구글이 일부만 돌려주면 나머지는 일본어 원문인 채로 200.
 - [서버] `/translate/image`: 비전 응답에 responses가 없으면 TypeError 500. `/translate/stt`: 빈 결과 조각 때문에 공백이 여러 개. `GET /notices`: data null이면 TypeError 500, created_at null이면 1970년.
 - [테스트] #751의 'stt 성공 뒤 업로드 파일은 지움'은 `uploads/` 파일 수를 세서, 다른 업로드 테스트 파일과 동시에 돌면 흔들림(#752와 합쳤을 때 확인).
+
+## 2026-12-26 12:34 회차 — 로그인·일정 하위 화면(리뷰 작성·지난 여행·여행후기)
+
+범위: 앱 origin/master 6d13d6e의 `screens/auth/**`(Login·Intro·PermissionNotice, KakaoLogin·GoogleLogin, useOAuthPolling), `screens/home/ReviewWriteScreen.tsx`·`hooks/useReviewWrite.ts`, `screens/schedules/PastTripScreen.tsx`·`TripHistoryScreen.*`, `screens/community/TripReviewComposeScreen.tsx`. 서버 origin/main 2a7c0d7 `routes/auth.js`·`places.js`(리뷰 POST·PATCH)·`trips.js`(visited-places)·`community.js`(여행후기 409). 코드만 읽음.
+뺀 것(이미 적혀 있거나 결재 대기 브랜치가 고침): 로그인 6초 포기(#740)·5분 시간 초과 안내(68차)·onError(44차)·연타 폴링·콜백 err 노출(#475), 리뷰 쓰기 `/places/:id` 통째로(12-25 7)·created_at(62·70차)·색·간격, 지난 여행 맨 fetch·n박 두 벌·당일치기·손 숫자·#137, 여행 기록 정렬·삭제, 여행후기 토큰 의존(#738)·받는 중/실패(review-compose-states)·화면 쌓임(#734)·한 파일·md 날짜·UTC 0시.
+2·3·7번(일부)은 같은 회차에 #769 trip-review-ko-names로 고침(결재 대기). 1번은 서버 #773·앱 #774 oauth-callback-error로 고침(결재 대기).
+
+1. **[중간]** 카카오·구글 콜백이 실패해도 서버 세션이 `pending` 그대로 → 앱은 안내 없이 6초 뒤 버튼만 풀림 — 서버 `routes/auth.js:256-262`(카카오 catch)·구글 catch(`:~395-401`), 앱 `useOAuthPolling.ts:82-84, 128-136`. 제안: catch에서 `tempSessions[id].status = "error"` + 한국어 HTML, 앱 poll에 `error` 분기로 실패 알림. 서버·앱 같이.
+2. **[확실]** 여행후기 쓰기 장소 이름에 일본어 — `TripReviewComposeScreen.tsx:225, 235`(`{place.name}`), 서버 visited-places는 `cleanNameKo(name_ko) || p.name`. 제안: `koreanOnly(place.name) ?? "이름 없는 장소"`, 리뷰 쓰기로 넘길 때 `placeThumb`·`placeCategory`도.
+3. **[중간]** 여행후기 게시 중 화면을 떠나면 늦은 성공 응답이 니루톡 첫 화면으로 끌고 감 — `TripReviewComposeScreen.tsx:117-150`(`:143`). 리뷰 쓰기는 `mountedRef`로 막음. 제안: 같은 `mountedRef`.
+4. **[낮음]** 지난 여행 보기가 토큰 갱신 때마다 전체 스피너·다시 받기(스크롤 잃음) — `PastTripScreen.tsx:40-66, 73-84`. 제안: 토큰 ref, 다시 시도는 onRetry에서만. `writeReview`(`:111-115`)도 `placeCategory`.
+5. **[낮음]** 카카오가 도는 중에도 구글 버튼이 눌림(폴링 둘) — `LoginScreen.tsx:190-191`. 제안: LoginScreen이 busy를 들고 다른 버튼 disabled.
+6. **[낮음]** 리뷰 쓰기 '취소'·뒤로가 확인 없이 쓴 글·사진을 버림 — `ReviewWriteScreen.tsx:51`. 제안: 내용이 있으면 `beforeRemove`에서 "작성을 그만둘까요?".
+7. **[낮음]** 안 쓰는 코드 — `TripReviewComposeScreen.tsx:1` `useEffect` import, `:64` `isItineraryPublic = false` 상수, `KakaoLogin`·`GoogleLogin`의 `onError` prop(LoginScreen이 안 넘김).
+
+문제없던 것: 인트로 애니메이션 정리·확인 전 이동 안 함. 권한 안내 실제 권한과 맞음. 로그인 폴링 회차 번호·연타·정리·consume 실패, 서버 세션 TTL 10분 > 앱 5분, secret timingSafeEqual. 리뷰 쓰기 연타·사진 재사용·401 재시도·떠난 뒤 무시, 서버 POST 토큰 userId·별점 1~5·23505→409, PATCH 7일. 여행 기록 로딩·실패·빈 화면. 지난 여행 요청 번호·다시 시도·'작성 완료'. 여행후기 요청 번호·연타 ref·authFetch·409 한국어.
+
+## 2026-12-26 12:34 회차 — 둘러보기 하위 화면(애니 성지·편의점·편의시설·즐겨찾기)
+
+범위: 앱 origin/master 6d13d6e의 `screens/search/AnimePilgrimageListScreen.tsx`·`AnimePilgrimageDetailScreen.tsx`·`hooks/useAnimeSpots|useAnimeTitles`, `ConbiniScreen.*`·`constants/konbini.ts`, `FacilityScreen.*`·`hooks/useFacilities.ts`, `FavoritesScreen.*`, 이들이 쓰는 `contexts/FavoritesContext.tsx`·`hooks/useCachedQuery.ts`·`hooks/useMyLocation.ts`. 서버 origin/main 2a7c0d7의 `routes/animePilgrimage.js`·`routes/places.js`(`/facilities`·`/facilities/kinds`)·`config/facilityKinds.js`. 코드만 읽음(tsc·실기기 확인 없음).
+뺀 것(이미 적혀 있음): 애니 '다 저장' 판정·캐시(54회차 3, 12-25 9), nearestCity 두 번·안 쓰는 import(12-25 8·10), 묶음 핀 첫 성지, 스팟 null 짝짓기·상세 질의 차례로·인덱스(서버), 편의시설 '가장 가까운 곳'·`.limit(1000)`·위치 거부 안내(52회차 1~3), 확대·축소마다 다시 받기(12-25 4), isFavorite 전체 훑기 등(12-25 6·7), 첫 GET 401(favorites-token-refresh 결재 대기), `name_ko || name` 일본어 대체(데이터 품질), 편의점 행마다 `find`(12-23 9).
+1번(#761 facility-refetch-error)·2번(#760 anime-detail-back)·4번(#758 facility-ready-me)·7번(#757 favorites-city-memo)·8번(#762 anime-save-toast-count)은 같은 회차에 브랜치로 고침(결재 대기). 둘러보기 탭 09:34 회차 2번(내 위치 캐시 #755)·7번(유튜버 핫페퍼 #754)도 이 회차에 고침.
+
+1. **[확실]** 편의시설: 지도를 옮긴 뒤 새로 받기에 실패해도 지난 지역 목록·'가장 가까운 곳'이 그대로, 실패 표시·다시 시도 없음 — `hooks/useFacilities.ts:52-83`(새 중심에선 items를 안 비우고 error만)·`FacilityScreen.view.tsx:240-245`(오류 안내가 ListEmptyComponent에만). 서버가 깨는 중일 때 흔함. 제안: `error && items.length > 0`이면 시트 머리에 "새로 불러오지 못했어요 · 다시 시도" 한 줄.
+2. **[확실]** 애니 성지 상세: 성지 하나를 고른 상태에서 폰 뒤로를 누르면 성지 목록이 아니라 화면을 나감 — `AnimePilgrimageDetailScreen.tsx:45, 253-257`. 저장한 곳 지도 보기는 12-20에 같은 문제를 고침(`FavoritesScreen.container.tsx:38-47`). 제안: 같은 `useFocusEffect` + `BackHandler`.
+3. **[중간]** 서버가 편의시설 목록에 요금·운영 시간(`info`)을 주는데 앱은 버림 — 서버 `routes/places.js:505`·`config/facilityKinds.js:7, 24, 42, 67-72`(1d51fcd), 앱 `hooks/useFacilities.ts:13-22` 타입에 `info` 없음, `FacilityScreen.view.tsx:194-196` 주석은 아직 "API가 안 줌". 요청마다 최대 300곳 × 160자 라벨 4개를 받기만 함. 제안: 가장 가까운 카드에 요금·운영 시간, 줄 sub 뒤 요금 한 토막(`koreanOnly`) — 보여 주는 방식은 디자인 결정. 안 쓰면 서버에서 뺌.
+4. **[중간·의심]** 편의시설: 내 위치가 지도 준비보다 먼저 오면 지도가 도시 중심으로 되돌아갈 수 있음 — `FacilityScreen.container.tsx:59-79, 109-111`. 준비 전 `animateToRegion`은 무시되고 `handleMapReady`가 `initialRegion`으로 옮김 → 칩 꺼짐·지도는 도시 중심·거리만 내 위치 기준. 제안: `handleMapReady`에서 `me && !touched.current`면 내 위치로(`me`는 ref).
+5. **[낮음]** 편의시설이 내 위치 받기를 따로 만들어 씀 — `FacilityScreen.container.tsx:59-79` vs `hooks/useMyLocation.ts`. 매번 Balanced 측위를 기다려 '도보 N분'이 몇 초 늦음. 제안: `inJapan` 거르기만 남기고 `useMyLocation`(#755 캐시) 사용, 4번 먼저.
+6. **[낮음]** '도시별로 묶기' 규칙 두 벌 — `AnimePilgrimageDetailScreen.tsx:69-78`·`FavoritesScreen.container.tsx:22-28, 54-61`. 제안: `domain/cityGroups.ts`에 `cityLabelOf`·`rankCityGroups`.
+7. **[낮음]** 저장한 곳이 렌더마다 곳마다 nearestCity를 4~5번 — `FavoritesScreen.container.tsx:57, 76, 81-87`(cards가 useMemo 아님). 제안: favorites 기준 `Map<id, city>` useMemo + cards useMemo.
+8. **[낮음]** 애니 목록 '저장했어요' 토스트 숫자가 새로 저장한 수가 아님 — `AnimePilgrimageListScreen.tsx:89-95`(5곳만 더해도 "30곳"). 제안: `toAdd.length`.
+
+문제없던 것: 애니 작품·성지 목록은 useCachedQuery(늦은 응답 버림·res.ok), 로딩·실패·다시 시도·0곳 문구, 하트 연타 막음. 큰 목록은 모두 FlatList(편의점 약 90줄 map은 사진 없어 괜찮음). 편의점엔 일본어 원문 안 그림·요청 없음, 편의시설 설명·저장한 곳 주소는 koreanOnly. 즐겨찾기 쓰기는 authFetch·실패 때 되돌림, bulk 상한 500. 서버 `/facilities` kind 화이트리스트·반경 30km·300곳 상한, `/titles` 10분 캐시. (덤) 서버 `/titles/:id/spots`는 숫자 아닌 id면 500 — 앱은 숫자만 보내 지금은 해 없음.
 
 ## 2026-12-26 11:34 회차 — 홈 하위 화면(번역·날씨·환율·여행 경보)
 
