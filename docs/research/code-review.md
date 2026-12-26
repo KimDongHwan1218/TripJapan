@@ -7,6 +7,32 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 서버 테스트 75차에서 본 의심점 (2026-12-26 16:34 KST 오토파일럿, 결재 #829, routes/auth.js)
+1. auth.js:36 → auth_providers 조회 오류를 안 봐서 DB가 잠깐 실패하면 새 users 행 — 같은 사람 계정 두 개. 영향 중간. → #830 auth-dup-account로 고침(같은 이메일 여럿 PGRST116은 예전대로 새 계정)
+2. auth.js:59-76 → users insert 뒤 profiles insert 실패해도 users 안 지움 — 로그인 때마다 고아 행. 영향 중간. → #830으로 고침
+3. auth.js:491 + utils/withdrawUser.js:67 → isWithdrawn 조회 오류면 false, DB 장애 중 탈퇴 계정도 refresh. 영향 작다. → #830으로 고침(refresh 500)
+4. auth.js:262·401 → 콜백 실패 500 detail에 DB 오류·구글 응답 본문 노출. 영향 작다.
+5. auth.js:430 → google/token이 id 토큰을 access_token 칸에 저장, 탈퇴 때 users.js:134 revoke 실패 가능(앱은 이 경로 안 씀). 영향 작다.
+6. auth.js:418 → tokeninfo 400이면 401이 아니라 400 '요청 형식'. 영향 작다.
+7. auth.js:446 → test-login secret을 String()으로 비교해 배열도 통과, 467-470 profile 없어도 200. 영향 작다.
+8. auth.js:89 → provider access_token update 오류 무시. 영향 작다.
+9. auth.js:365 vs 430 → email_verified 기준이 true만 vs 문자열 "true"도. 영향 작다.
+
+## 테스트 92차에서 본 의심점 (2026-12-26 16:34 KST 오토파일럿, 결재 #822 — 1·2는 #824 autopilot/t92-fixes로 고침, 3~5는 문제 아님)
+1. utils/koreanize.ts:46 → 번역 받는 중인 글자를 두 번째 호출이 안 기다림, 같은 장소 연달아 고르면 주소 ""·이름 일본어 → 진행 중 Promise 공유. 영향 작다.
+2. screens/community/hooks/useEventBoards.ts:24 → 서버 500을 빈 목록으로 보고 캐시를 []로 덮음 → !ok면 캐시 유지. 영향 작다.
+3. useEventBoards.ts:49,52 → ends_at이 날짜만이면 UTC 자정, 한국 폰에서 마감일 오전 9시부터 '오늘 마감' 사라짐 → 날짜만이면 현지 그날 끝. 영향 작다. → 문제 아님: ends_at은 timestamptz(관리자 toISOString)라 시각이 붙어 옴, 서버 isEventOpen과 같은 시각.
+4. utils/authFetch.ts:28 → refresh() reject면 401 응답 대신 예외. → 문제 아님: refreshOnce·noRefresh는 reject 안 하고 null(→401 반환).
+5. screens/community/hooks/useMyPosts.ts:15 → 로그아웃(userId undefined) 뒤 이전 사람 글 목록 남음. → 문제 아님: 로그아웃하면 RootStack이 MainTabs를 통째로 뺌.
+- 합칠 때: #822 t92/koreanize92.test.ts '받는 중인 글자는…'이 #824 새 동작과 부딪힘 → 함께 합칠 때 그 테스트를 새 동작에 맞춤.
+
+## 2026-12-26 16:34 회차 — 디자인 깎기 제안
+- 시트 뒤 어두운 색 `rgba(0,0,0,0.4)`가 TimeSheet 등 3곳에 하드코딩 — 맞는 토큰이 없음 → `colors.backdrop` 토큰을 만들어 한꺼번에(#820 작업자 제안). 영향 작다.
+- design-tokens-baseline.json은 깎기 브랜치들을 합친 뒤 `--write-baseline` 한 번(브랜치마다 고치면 충돌).
+- screens/home/components/sections/shared.tsx `PlaceThumb` 안 씀(기본 아이콘 22도 정해진 크기 밖)·머리 주석의 '시안 B·C·D'는 없는 시안 → 지우기 제안(#823 작업자). 영향 작다.
+- 일정 편집 장소 찾기(#827 뒤): hardcoded-colors 합친 뒤 menuText를 text.t5+medium으로(위반 →0). 지도 카드 '시간'·'추가'와 이름 바꾸기 '닫기'·'저장'을 kit Button(weak/fill)으로, 닫기 X(32×40, hitSlop으로 44)를 44 아이콘 버튼으로 — 모양이 조금 바뀌어 결정 필요.
+- docs/DESIGN.md 위젯 규칙 충돌: '대시보드 위젯은 테두리 없이 연한 면' vs '홈 위젯은 회색 칸+색 아이콘', 실제 홈 작은 칸은 테두리 칸 → 사용자 결정 필요.
+
 ## 2026-12-26 15:34 회차 — 공통 컴포넌트·utils·services
 
 범위: 앱 origin/master 244196c의 `components/`(Header·StripBanner·kit·ui·mix·express·SaveButton·ErrorBoundary 등), `utils/`, `services/`(community·notifications·stripBanners). 코드만 읽음, 실기기 미확인.

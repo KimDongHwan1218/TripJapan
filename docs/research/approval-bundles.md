@@ -64,6 +64,16 @@
 - **서버 작은 버그 고침(라)**: #631 `translation-db-chunk`(번역 캐시 DB 조각 하나 실패에 나머지도 구글 과금) — #630 서버 46차 위 2커밋(같이 들어감).
 - 권장: 테스트·장소 이름은 묶음째 승인, 고침 3건은 하나씩.
 
+### 묶음 29. 16:34 회차 새 결재(#819~#829) — 2026-12-26 16:34 회차 점검
+
+- **결론(앱)**: origin/master 위에 묶음 27·28 앱 25건을 합친 뒤 이번 회차 #828 tests-92-after-fixes(= #822 tests-screens-92 + #824 t92-fixes + 테스트 맞춤) · #819 design-trim-scheduling · #820 design-trim-timesheet · #823 design-trim-home-parts · #826 remove-placethumb · #827 design-trim-tripedit-search를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 946 통과**.
+- #822와 #824를 따로 합치면 92차 테스트 1개가 옛 동작을 기대해 실패 → #828 하나를 승인하면 둘 다 들어감(#822·#824는 #828과 같이 승인).
+- #827은 결재 대기 hardcoded-colors·trip-search-title과도 merge-tree 충돌 0(그 브랜치들이 바꾼 줄은 안 건드림).
+- **결론(서버)**: origin/main 위에 묶음 28 서버 9건 → #821 place-names-62 · #825 place-names-63(62차 위) · #829 server-tests-75를 합치면 **충돌 0·서버 테스트 386 통과·placeNamesKo.json 파싱 정상**.
+- 서버 #830 auth-dup-account(75차 위, 로그인 중복 계정·빈 계정 롤백·탈퇴 확인 오류)까지 합쳐도 **충돌 0·서버 테스트 392 통과**(withdraw-read-errors와도 충돌 없음).
+- **쌓인 것**: #825 → #821 → #806(61차) 위. #830 → #829(75차) 위.
+- **권장 승인 순서**: 테스트(#828·#829) → 고침(#830 서버 — 승인되면 관리자가 main 배포, #824는 #828로) → 디자인 깎기(#819·#820·#823·#827, 에뮬레이터 사진 확인 뒤) · 정리 #826 · 장소 이름 #821 → #825.
+
 ### 묶음 28. 15:34 회차 새 결재(#798~#818) — 2026-12-26 15:34 회차 점검
 
 - **결론(앱)**: origin/master(244196c) 위에 묶음 27 앱 9건(#786 tests-screens-87 · #797 -88 · #788 · #789 · #793 · #791 · #792 · #795 · #796)을 합친 뒤 이번 회차 #801 tests-screens-89 · #808 oauth-timeout-notice(89차 위) · #798 design-trim-profile · #799 design-trim-voice-translation · #800 design-trim-sortable-list · #803 upload-put-timeout · #804 push-token-timeout · #805 strip-banner-https · #810 design-trim-tab-header · #811 supabase-fetch-timeout · #812 tests-screens-90 · #813 schedule-map-location-catch(+ #770 schedule-map-city) · #816 tests-screens-91 · #817 recent-translations-keep · #818 schedule-categories-retry를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 878 통과**.
