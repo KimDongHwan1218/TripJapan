@@ -3,7 +3,8 @@
 import React from "react";
 import { Alert } from "react-native";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
-import PostDetailView, { type PostType } from "@/screens/community/redesign/TaviTalkPostDetailView";
+import PostDetailView from "@/screens/community/redesign/TaviTalkPostDetailView";
+import type { PostDetail } from "@/contexts/CommunityContext";
 import PostDetailContainer from "@/screens/community/redesign/TaviTalkPostDetailContainer";
 
 const mockNav = { goBack: jest.fn(), navigate: jest.fn(), addListener: jest.fn(() => () => {}) };
@@ -21,9 +22,9 @@ jest.mock("@/contexts/CommunityContext", () => ({
   useCommunity: () => ({ findPost: () => undefined, patchPostCounts: () => {}, removePost: () => {} }),
 }));
 
-const post: PostType = { id: 42, user_id: 2, title: "오사카 3박 후기", content: "도톤보리 최고", category: "free", nickname: "여행자" };
+const post: PostDetail = { id: 42, user_id: 2, title: "오사카 3박 후기", content: "도톤보리 최고", category: "free", nickname: "여행자" };
 const viewBase = {
-  post: null as PostType | null,
+  post: null as PostDetail | null,
   images: [] as string[],
   comments: [],
   likesCount: null,
@@ -110,5 +111,25 @@ describe("TaviTalkPostDetailContainer (fetch 목)", () => {
     expect(await screen.findByText("오사카 3박 후기")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("글을 불러오지 못했어요")).toBeNull());
     expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  // 코드 리뷰 6번: 예전엔 댓글 한 글자마다 focus 구독을 다시 붙였고, 프로필·사진 보기에서 돌아와도 글을 다시 받았음
+  test("댓글을 쳐도 focus 구독은 한 번, 1분 안에 돌아오면 다시 안 받고 1분 지나면 다시 받음", async () => {
+    render(<PostDetailContainer />);
+    expect(await screen.findByText("오사카 3박 후기")).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText("댓글 달기"), "좋");
+    fireEvent.changeText(screen.getByPlaceholderText("댓글 달기"), "좋아요");
+    expect(mockNav.addListener).toHaveBeenCalledTimes(1);
+
+    const onFocus = (mockNav.addListener.mock.calls as unknown as [string, () => void][])[0][1];
+    const postCalls = () => fetchMock.mock.calls.filter(([u]) => String(u) === "https://api.test/community/posts/42").length;
+    await act(async () => onFocus()); // 첫 진입
+    await act(async () => onFocus()); // 프로필에서 바로 돌아옴
+    expect(postCalls()).toBe(1);
+
+    const now = Date.now();
+    jest.spyOn(Date, "now").mockReturnValue(now + 61_000);
+    await act(async () => onFocus());
+    expect(postCalls()).toBe(2);
   });
 });

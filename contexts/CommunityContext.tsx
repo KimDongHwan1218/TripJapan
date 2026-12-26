@@ -5,12 +5,15 @@ import { stripSignedPhotos } from "@/utils/uploadedPhoto";
 
 const PAGE_SIZE = 20;
 
+// 글 상세 댓글 — 서버 GET /community/posts/:id/comments 한 줄(닉네임·사진은 users에서 붙여 줌)
 export type Comment = {
   id: number;
   post_id: number;
   user_id?: number | null;
   content?: string | null;
-  created_at: string;
+  created_at?: string | null;
+  nickname?: string | null;
+  profile_image?: string | null;
 };
 
 export type TripReviewPlaceReview = {
@@ -48,6 +51,18 @@ export type Post = {
   // 글쓴이 대표 뱃지(가장 많이 간 도시) — 서버 utils/badges.js
   author_badge?: { city: string; count: number } | null;
 };
+
+// 글 상세 — 서버 GET /community/posts/:id 응답. 목록 글(Post)과 같은 행이라 Post를 기준으로 하되, 상세 응답엔
+// 수(likesCount·commentsCount)가 없을 수 있고 likes_count·옛 image_url을 줌. 목록에서 받은 Post는 그대로 넣을 수 있음(바로 그리기 seed).
+// 예전엔 상세 훅·화면·여기 세 곳에 글 타입이 따로 있어 seed를 as unknown as로 넘겼음(2026-12-26 니루톡 코드 리뷰 7번)
+export type PostDetail = Partial<Omit<Post, "id" | "user_id" | "image_urls" | "profile_image_url">> &
+  Pick<Post, "id" | "user_id"> & {
+    image_urls?: string[] | null;
+    image_url?: string | null;
+    profile_image_url?: string | null;
+    likes?: number;
+    likes_count?: number;
+  };
 
 type CategoryState = {
   posts: Post[];

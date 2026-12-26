@@ -13,48 +13,11 @@ import { IconBtn, kit, Press, Stars, SubTop, type } from "@/components/kit";
 import EmptyState from "@/components/ui/EmptyState";
 import { getCategoryShort } from "../utils/postSelectors";
 import { parseServerTime } from "@/domain/serverTime";
+import type { Comment, PostDetail } from "@/contexts/CommunityContext";
 
 // ── Types ──────────────────────────────────────────────────────
 
-export type TripReviewPlaceReview = {
-  id: number;
-  place_id: number;
-  rating: number;
-  title: string | null;
-  content: string;
-  image_urls: string[];
-  place_name: string | null;
-  place_thumbnail_url: string | null;
-};
-
-export type PostType = {
-  id: number;
-  user_id: number;
-  title?: string;
-  content?: string;
-  created_at?: string;
-  image_url?: string | null;
-  image_urls?: string[] | null;
-  likes?: number;
-  nickname?: string;
-  profile_image_url?: string | null;
-  category?: string;
-  trip_id?: number | null;
-  is_itinerary_public?: boolean;
-  trip?: { id: number; city: string; start_date: string; end_date: string } | null;
-  place_reviews?: TripReviewPlaceReview[];
-  author_badge?: { city: string; count: number } | null; // 목록 API가 주는 "이 도시 n번" — 상세 응답에 없으면 줄이 안 보임
-};
-
-export type CommentType = {
-  id: number;
-  post_id: number;
-  user_id?: number | null;
-  content?: string | null;
-  created_at?: string | null;
-  nickname?: string | null;
-  profile_image?: string | null;
-};
+// 글·댓글 타입은 contexts/CommunityContext의 PostDetail·Comment 하나만 씀(예전엔 여기·훅·Context에 따로 있었음)
 
 // ── Helpers ───────────────────────────────────────────────────
 
@@ -87,7 +50,7 @@ function Avatar({ uri, size }: { uri?: string | null; size: number }) {
 
 // 여행에 묶인 "여행후기" 포스트 본문 — 프리폼 텍스트 대신 그 여행에서 남긴
 // 장소 리뷰들을 별점/사진과 함께 나열 (장소 상세의 리뷰 카드와 톤 통일)
-function TripReviewBody({ post }: { post: PostType }) {
+function TripReviewBody({ post }: { post: PostDetail }) {
   const trip = post.trip!;
   const reviews = post.place_reviews ?? [];
 
@@ -119,9 +82,9 @@ function TripReviewBody({ post }: { post: PostType }) {
 // ── Props ──────────────────────────────────────────────────────
 
 type Props = {
-  post: PostType | null;
+  post: PostDetail | null;
   images: string[];
-  comments: CommentType[];
+  comments: Comment[];
   likesCount: number | null;
   liked: boolean;
   commentsLoaded: boolean;

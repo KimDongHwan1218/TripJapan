@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useCommunity } from "@/contexts/CommunityContext";
+import { useCommunity, type Comment, type PostDetail } from "@/contexts/CommunityContext";
 import { Alert } from "react-native";
 import { ENV } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,32 +10,6 @@ import { sessionFetch } from "@/utils/sessionFetch";
 const API_BASE = ENV.API_BASE_URL;
 const viewedPosts = new Set<number>(); // 앱을 켠 동안 조회수를 이미 올린 글
 
-type PostType = {
-  id: number;
-  user_id: number;
-  title?: string;
-  content?: string;
-  category?: string;
-  created_at?: string;
-  updated_at?: string;
-  image_url?: string | null;
-  image_urls?: string[] | null;
-  views?: number;
-  likes?: number;
-  nickname?: string;
-  profile_image_url?: string | null;
-};
-
-type CommentType = {
-  id: number;
-  post_id: number;
-  user_id?: number | null;
-  content?: string | null;
-  created_at?: string | null;
-  nickname?: string | null;
-  profile_image?: string | null;
-};
-
 export function usePostDetail(postId: number, onInvalidId: () => void, userId?: number) {
   // 쓰기 API(댓글/좋아요)는 서버가 토큰으로 작성자를 판단함
   const { accessToken, user, refreshAccessToken } = useAuth();
@@ -45,9 +19,9 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   // 목록에서 이미 받은 글이면 바로 그림 — 예전엔 요청 3개를 차례로 기다리는 ~1.9초 동안 화면이 비어 있었음
   const { findPost, patchPostCounts } = useCommunity();
   const seed = useRef(findPost(postId)).current;
-  const [post, setPost] = useState<PostType | null>((seed as unknown as PostType) ?? null);
+  const [post, setPost] = useState<PostDetail | null>(seed ?? null);
   const [images, setImages] = useState<string[]>(seed?.image_urls ?? []);
-  const [comments, setComments] = useState<CommentType[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
   // 댓글을 실제로 받았는지 — 목록에서 받은 글로 바로 그리면 댓글이 []로 시작해서 서버가 깨는 동안(30~60초)
   // "댓글 0 · 첫 번째 댓글을 남겨보세요!"가 보였음(2026-12-04 25회차)
   const [commentsLoaded, setCommentsLoaded] = useState(false);
@@ -70,6 +44,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
   const loadSeq = useRef(0);
   // 좋아요를 누를 때마다 올림 — 다시 불러오는 중 누른 좋아요를 그 전에 보낸 불러오기의 늦은 응답이 되돌렸음(52회차)
   const likeSeq = useRef(0);
+  // 마지막으로 글을 받아 그린 시각 — 화면에 돌아올 때 다시 받을지 정하는 데 씀(TaviTalkPostDetailContainer). 실패면 그대로 0이라 돌아오면 다시 받음
+  const loadedAt = useRef(0);
 
   // 조회수 — 서버 POST /posts/:id/view가 있는데 앱이 한 번도 안 불러서 모든 글이 조회 0('내가 쓴 글' 눈 아이콘),
   // 인기글 순위도 조회수를 못 썼음(23회차 서버·앱 API 대조). 앱을 켠 동안 같은 글은 한 번만 셈
@@ -112,8 +88,8 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       ]);
 
       if (!pRes.ok) throw new Error(`post fetch failed: ${pRes.status}`);
-      const pJson: PostType = await pRes.json();
-      const cJson: CommentType[] | null = cRes.ok ? await cRes.json() : null;
+      const pJson: PostDetail = await pRes.json();
+      const cJson: Comment[] | null = cRes.ok ? await cRes.json() : null;
       const lJson = lRes.ok ? await lRes.json() : null;
       if (seq !== loadSeq.current) return;
 
@@ -123,6 +99,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       } else if (typeof pJson.image_url === "string" && pJson.image_url.length > 0) {
         imgs.push(pJson.image_url);
       }
+      loadedAt.current = Date.now();
       setPost(pJson);
       setImages(imgs);
       setCommentsLoaded(cRes.ok);
@@ -140,7 +117,7 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
         if (typeof lJson.liked === "boolean") setLiked(lJson.liked);
       } else {
         // 서버 상세는 likes_count로 줌(likes는 비움) — likes를 읽어 늘 0으로 덮었음(2026-12-02 8회차)
-        setLikesCount((pJson as any).likes_count ?? 0);
+        setLikesCount(pJson.likes_count ?? 0);
       }
     } catch (err: any) {
       if (seq !== loadSeq.current) return;
@@ -229,5 +206,5 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
     setComments((prev) => prev.filter((c) => c.id !== commentId));
   };
 
-  return { send, post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll };
+  return { send, post, images, comments, commentsLoaded, likesCount, liked, loading, submittingComment, submitComment, toggleLike, removeComment, reload: loadAll, loadedAt };
 }

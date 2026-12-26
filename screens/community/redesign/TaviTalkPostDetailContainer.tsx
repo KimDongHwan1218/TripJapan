@@ -12,6 +12,8 @@ import TaviTalkPostDetailView from "./TaviTalkPostDetailView";
 import { ENV } from "@/config/env";
 
 const API_BASE = ENV.API_BASE_URL;
+// 이만큼 지난 뒤 돌아오면 새 댓글·좋아요를 다시 받음(수정 화면에서 돌아올 땐 시간과 상관없이)
+const RELOAD_AFTER_MS = 60_000;
 
 type RouteProps = RouteProp<CommunityStackParamList, "PostDetailScreen">;
 type NavProps = NativeStackNavigationProp<CommunityStackParamList, "PostDetailScreen">;
@@ -42,16 +44,28 @@ export default function TaviTalkPostDetailContainer() {
     toggleLike,
     removeComment,
     reload,
+    loadedAt,
   } = usePostDetail(postId, () => navigation.goBack(), user?.id ? Number(user.id) : undefined);
 
-  // 수정 화면에서 돌아왔을 때 바뀐 제목/본문이 바로 보이도록 재포커스 시 다시 불러옴(첫 진입은 훅이 이미 로드)
+  // 화면에 돌아오면 다시 받기 — 수정 화면에서 돌아왔을 때(바뀐 제목/본문) 또는 마지막으로 받은 지 1분 지났을 때만(첫 진입은 훅이 이미 로드).
+  // 예전엔 reload가 렌더마다 새 함수라 의존성에 넣어 댓글 한 글자마다 focus 구독을 풀었다 붙였고, 글쓴이 프로필·사진 보기에서
+  // 돌아와도 요청 3개를 다시 보냈음(2026-12-26 니루톡 코드 리뷰 6번) → 최신 reload는 ref로 보관, 구독은 navigation에만 묶음
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  const backFromEdit = useRef(false);
   const focusedOnce = useRef(false);
   useEffect(() => {
     return navigation.addListener("focus", () => {
-      if (focusedOnce.current) reload();
-      focusedOnce.current = true;
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      if (backFromEdit.current || Date.now() - loadedAt.current >= RELOAD_AFTER_MS) {
+        backFromEdit.current = false;
+        reloadRef.current();
+      }
     });
-  }, [navigation, reload]);
+  }, [navigation, loadedAt]);
 
   const isMyPost = !!user?.id && !!post?.user_id && Number(user.id) === post.user_id;
 
@@ -64,6 +78,7 @@ export default function TaviTalkPostDetailContainer() {
 
   const handleEdit = () => {
     if (!post) return;
+    backFromEdit.current = true;
     navigation.navigate("PostCreateScreen", {
       boardType: (post.category ?? "free") as "free" | "review" | "question" | "info" | "food" | "shopping",
       editPost: { id: post.id, title: post.title ?? "", content: post.content ?? "", image_urls: images },
