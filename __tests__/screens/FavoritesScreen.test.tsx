@@ -102,6 +102,14 @@ describe("FavoritesContainer + FavoritesProvider (fetch 목)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  test("이름이 일본어 원문(한국어 이름 없는 곳)이면 일본어 대신 종류 이름", async () => {
+    fetchMock.mockImplementation(() => json(200, [{ ...fav, id: 10, name: "らーめん一番", category: "restaurant" }]));
+    renderScreen();
+    expect(await screen.findByText("1곳")).toBeTruthy();
+    expect(screen.queryByText("らーめん一番")).toBeNull();
+    expect(screen.getAllByText("맛집").length).toBeGreaterThan(0);
+  });
+
   test("서버가 빈 목록이면 '저장한 곳이 없어요'(실패 문구 없음)", async () => {
     fetchMock.mockImplementation(() => json(200, []));
     renderScreen();

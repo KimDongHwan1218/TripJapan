@@ -8,6 +8,7 @@ import { CITY_META, nearestCity } from "@/constants/cities";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import { useTrip } from "@/contexts/TripContext";
 import { photoUrl } from "@/utils/photoUrl";
+import { koreanOnly } from "@/utils/korean";
 import FavoritesView, { type FavCard } from "./FavoritesScreen.view";
 import { useReturnToTab } from "@/hooks/useReturnToTab";
 
@@ -75,7 +76,11 @@ export default function FavoritesContainer() {
   const filtered = useMemo(() => {
     const list = favorites.filter((f) => (cityOn === ALL || cityOf(f) === cityOn) && (categoryOn === ALL || categoryOf(f) === categoryOn));
     // '전체'에선 애니성지를 맨 뒤로(작품 하나 저장에 수십 곳이 들어와 다른 곳을 덮던 문제)
-    return categoryOn === ALL ? [...list.filter((f) => f.category !== "anime"), ...list.filter((f) => f.category === "anime")] : list;
+    const sorted = categoryOn === ALL ? [...list.filter((f) => f.category !== "anime"), ...list.filter((f) => f.category === "anime")] : list;
+    // 이름은 서버(routes/favorites.js)·저장하는 화면 모두 'name_ko || name'이라 한국어 이름이 없는 곳(OSM 장소, 깨진 name_ko는
+    // 서버가 null로 지움)은 일본어 원문이 그대로 와서 카드·지도 카드에 일본어가 보였음(DESIGN.md 일본어 금지)
+    // → 일본어가 섞이면 종류 이름으로 대신(카드와 지도 카드가 같은 이름을 쓰게 여기서 한 번)
+    return sorted.map((f) => ({ ...f, name: koreanOnly(f.name) ?? categoryOf(f) ?? "저장한 곳" }));
   }, [favorites, cityOn, categoryOn]);
 
   const cards: FavCard[] = filtered.map((f) => ({
