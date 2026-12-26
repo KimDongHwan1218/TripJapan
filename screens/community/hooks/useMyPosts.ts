@@ -17,6 +17,13 @@ export function useMyPosts(userId: string | undefined) {
   }, [userId]);
 
   async function fetchMyPosts() {
+    // 로그인 안 됨(userId 없음)이면 받지 않음 — 다시 받기(포커스·당겨서 새로고침)는 이 검사 없이 불려서
+    // user_id 없는 전체 글 주소로 100개씩 10쪽(1,000개)을 받은 뒤 아래 거르기로 전부 버렸음(2026-12-26 니루톡 하위 화면 리뷰)
+    if (!userId) {
+      seq.current++;
+      setLoading(false);
+      return;
+    }
     const my = ++seq.current;
     setLoading(true);
     setError(null);
