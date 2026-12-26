@@ -15,7 +15,8 @@ const known = new Map<string, HP | null>(); // 앱이 켜져 있는 동안만(�
 const CATS = new Set(["restaurant", "cafe"]);
 
 // hotpepper: 지도 영역 목록은 서버가 핫페퍼 사진을 미리 붙여 보냄(thumbnail_url에도 들어 있음) → 출처만 달면 됨
-type P = { id?: unknown; category?: string | null; thumbnail_url?: string | null; hotpepper?: HP | null };
+// source: 유튜버 추천 장소는 다른 표(youtuber_places)의 id라 places 표의 같은 번호 가게 사진을 받아 올 수 있음 → 묻지 않음
+type P = { id?: unknown; category?: string | null; thumbnail_url?: string | null; hotpepper?: HP | null; source?: string | null };
 
 // 묻는 중인 id → 그 요청. 예전엔 응답이 와서 known에 들어가기 전까지 같은 id를 또 물었음 — 목록 배열만 바뀌어도
 // (기기 저장본 → 새로 받은 목록, 더 보기, 홈·일정이 같은 추천 목록을 동시에) 같은 /places/photos가 2~3번 갔음(2026-12-24 #272)
@@ -57,7 +58,7 @@ export function _resetHotpepperCache() {
 export function useHotpepperPhotos<T extends P>(places: T[]): (T & { photo_credit?: PhotoCredit })[] {
   const [tick, setTick] = useState(0);
   const want = useMemo(
-    () => places.filter((p) => p.id != null && CATS.has(p.category ?? "") && !photoUrl(p.thumbnail_url)).map((p) => String(p.id)),
+    () => places.filter((p) => p.id != null && p.source !== "youtuber" && CATS.has(p.category ?? "") && !photoUrl(p.thumbnail_url)).map((p) => String(p.id)),
     [places]
   );
   useEffect(() => {
@@ -72,7 +73,7 @@ export function useHotpepperPhotos<T extends P>(places: T[]): (T & { photo_credi
   return useMemo(
     () =>
       places.map((p) => {
-        const hp = p.hotpepper ?? (p.id != null && !photoUrl(p.thumbnail_url) ? known.get(String(p.id)) : null);
+        const hp = p.hotpepper ?? (p.id != null && p.source !== "youtuber" && !photoUrl(p.thumbnail_url) ? known.get(String(p.id)) : null);
         return hp ? withPhoto(p, hp) : p;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

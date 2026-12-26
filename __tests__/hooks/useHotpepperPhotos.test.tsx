@@ -73,3 +73,17 @@ it("다른 장소 사진이 와도 이미 사진 붙은 장소는 같은 객체 
   expect(result.current[0]).toBe(first);
   expect(result.current[1]).toBe(p[1]); // 사진 없는 곳은 원래 객체
 });
+
+it("유튜버 추천 장소(source=youtuber)는 다른 표 id라 묻지도, 같은 번호 사진을 붙이지도 않는다", async () => {
+  const { useHotpepperPhotos } = require("@/hooks/useHotpepperPhotos");
+  // 같은 번호 21의 places 가게 사진이 먼저 캐시에 들어온 상황
+  const first = renderHook(() => useHotpepperPhotos(list([21])));
+  await act(async () => {
+    pending[0](ok({ 21: { photo: "https://imgfp.hotp.jp/21.jpg", credit: "c" } }));
+  });
+  await waitFor(() => expect(first.result.current[0].thumbnail_url).toBe("https://imgfp.hotp.jp/21.jpg"));
+  const yt = [{ id: 21, category: "restaurant", thumbnail_url: null as string | null, source: "youtuber" }, { id: 22, category: "cafe", thumbnail_url: null as string | null, source: "youtuber" }];
+  const { result } = renderHook(() => useHotpepperPhotos(yt));
+  expect(calls.length).toBe(1); // 22를 새로 묻지 않음
+  expect(result.current[0].thumbnail_url).toBeNull(); // 21번 가게 사진이 붙지 않음
+});

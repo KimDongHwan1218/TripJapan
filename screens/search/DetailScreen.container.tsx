@@ -37,7 +37,8 @@ export default function DetailScreenContainer() {
 
   const { place: rawPlace, youtuberMeta, loading, error, refetch } = usePlaceDetail(placeId, source);
   // 맛집·카페 사진이 없으면 핫페퍼 가게 사진(작가 대신 「画像提供：ホットペッパー グルメ」 표시)
-  const one = useMemo(() => (rawPlace ? [rawPlace] : []), [rawPlace]);
+  // 유튜버 추천 장소(youtuber_places id)는 묻지 않음 — places 표의 같은 번호 가게 사진이 붙을 수 있음(code-review 12-26 09:34 7번)
+  const one = useMemo(() => (rawPlace && !isYoutuberPlace ? [rawPlace] : []), [rawPlace, isYoutuberPlace]);
   const hpOne = useHotpepperPhotos(one);
   const place = rawPlace ? hpOne[0] ?? rawPlace : rawPlace;
   // 편의시설·애니 성지는 리뷰를 받지 않음
