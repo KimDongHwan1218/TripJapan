@@ -64,6 +64,14 @@
 - **서버 작은 버그 고침(라)**: #631 `translation-db-chunk`(번역 캐시 DB 조각 하나 실패에 나머지도 구글 과금) — #630 서버 46차 위 2커밋(같이 들어감).
 - 권장: 테스트·장소 이름은 묶음째 승인, 고침 3건은 하나씩.
 
+### 묶음 27. 14:34 회차 새 결재(#786~#796) — 2026-12-26 14:34 회차 점검
+
+- **결론(앱)**: origin/master(ca3dded) 위에 #786 tests-screens-87 · #788 fav-rollback-account · #789 talk-refetch-loading · 묶음 26 앱 6건(#779·#780·#781·#782·#784·#785) · #793 trip-authfailed-reset · #791 design-trim-travel-alert · #792 design-trim-anime-detail · #795 design-trim-hot-posts · #796 design-trim-trip-review-compose를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 666 통과**.
+  - #794 trip-save-after-error는 #793과 `__tests__/contexts/TripContext.test.tsx` 같은 자리에 테스트를 하나씩 더해 충돌 — 두 테스트를 모두 남기면 됨. #794는 카드에 적은 주의(저장본이 일부 목록으로 잠시 덮일 수 있음)를 보고 결정.
+  - 디자인 깎기 4건은 같은 파일을 고치는 옛 결재와 부딪힐 수 있음(카드 result에 브랜치 이름): 특히 #795↔hot-posts-date, #796↔trip-review-dense.
+- **결론(서버)**: origin/main 위에 #777 server-tests-72-after-anime-id · #778 notices-null-guard · #790 place-names-59(53~58차 위, #787 58차 포함)를 합치면 충돌 0, `node --test` 259 통과.
+- **권장 승인 순서**: 테스트(#786) → 고침(#788·#789·#793, #794는 판단) → 디자인 깎기(#791·#792·#795·#796, 에뮬레이터 사진 확인 뒤) · 서버: 묶음 26 뒤 #787 → #790.
+
 ### 묶음 26. 13:34 회차 새 결재(#776~#785) — 2026-12-26 13:34 회차 점검
 
 - **결론(앱)**: origin/master(8a34a4b) 위에 #779 notice-unmount · #780 board-refresh-keep-list · #781 myposts-no-user-guard · #782 event-dday-nan · #784 tests-screens-86 · #785 post-search-stale를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 600 통과**.
