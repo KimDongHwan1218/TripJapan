@@ -36,12 +36,14 @@ const mockListPosts = jest.fn();
 jest.mock("@/utils/sessionFetch", () => ({ sessionFetch: (...a: unknown[]) => mockSessionFetch(...a) }));
 jest.mock("@/services/community", () => ({ listPosts: (...a: unknown[]) => mockListPosts(...a) }));
 
-import { useMyLocation } from "@/hooks/useMyLocation";
+import { useMyLocation, _resetMyLocationCache } from "@/hooks/useMyLocation";
 import { useReturnToTab } from "@/hooks/useReturnToTab";
 import { useProfile } from "@/screens/community/hooks/useProfile";
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // useMyLocation은 앱 전체 5분 캐시·거부 기억이 있어(#755 my-location-cache) 테스트마다 비움
+  _resetMyLocationCache();
   mockParams = undefined;
   mockHasParent = true;
 });
