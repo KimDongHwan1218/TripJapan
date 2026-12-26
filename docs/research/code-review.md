@@ -7,6 +7,34 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-26 15:34 회차 — 공통 컴포넌트·utils·services
+
+범위: 앱 origin/master 244196c의 `components/`(Header·StripBanner·kit·ui·mix·express·SaveButton·ErrorBoundary 등), `utils/`, `services/`(community·notifications·stripBanners). 코드만 읽음, 실기기 미확인.
+뺀 것(이미 적힘): 띠배너 바깥 주소 열기 실패(12-25 16:34 7), 띠 종류 두 벌(같은 회차 8), useCachedQuery 만료 없음(14:34 6), axios 두 벌, koreanize 빈 값·자르기(73·45차), PlaceAsset photoUrl(54차), 안 쓰는 파일 ExploreSwitch·ui/IconButton·ui/Skeleton·GoogleMapsIcon.
+1~3번은 브랜치로 고침(결재 대기): 1 → autopilot/upload-put-timeout(05134b4), 2 → autopilot/push-token-timeout(1bd21e7), 3 → autopilot/strip-banner-https(0db9b42).
+
+1. **[중간, 고침]** 사진 올리기 저장소 PUT에 시간 제한 없음 — `utils/uploadPhoto.ts:44`. Supabase 주소라 `fetchTimeout.ts:24`(우리 서버만 90초)가 안 걸리고 안드로이드 fetch는 제한 0 → 망이 멈추면 글쓰기·리뷰·프로필이 '올리는 중'에서 안 끝남. → AbortController 90초, 넘으면 `UPLOAD_FAILED_MESSAGE`.
+2. **[중간, 고침]** 알림 폰 토큰 받기(`getExpoPushTokenAsync`)에 시간 제한 없음 — `services/notifications.ts:63-65`, 등록·해제를 한 줄로 세운 `serial`(`:45-50`) 안. 멈추면 로그아웃 해제(`AuthContext.tsx:179`)·알림 끄기(`NotificationSettingsScreen.tsx:110`) DELETE가 영영 안 나가고 `savePendingUnregister`도 안 남아 로그아웃한 폰으로 이전 계정 알림. → 20초 제한.
+3. **[낮음, 고침]** 서버 띠배너 사진을 `/^https?:/`만 보고 씀 — `services/stripBanners.ts:39`. http(안드로이드 평문 차단)·공백·더미·위키미디어 403 → `photoUrl`로 거르고 `imgSrc`.
+4. **[중간]** Supabase 클라이언트 직접 요청에 시간 제한 없음 — `utils/supabaseClient.ts:4`. `usePlaces.ts:38-52` `loadYoutuberRows`가 끝나지 않는 Promise를 10분 캐시(그동안 목록 받기 전부 멈춤), `usePlaceDetail.ts:82-88` 유튜버 장소 상세가 '불러오는 중'으로 남음. 제안: `createClient(url, key, { global: { fetch: 시간 제한 fetch } })`, 30초쯤.
+5. **[낮음]** ErrorBoundary가 앱 맨 바깥 하나뿐 — `App.tsx:70-86`. 화면 하나 예외에 탭 막대까지 전체 교체, '다시 시도'면 Provider·내비게이션을 처음부터(입력 중 글 사라짐), 오류는 console.error만. 제안: 탭(스택) 단위 경계, 오류 기록은 출시 준비 때 결정.
+6. **[낮음]** 아무도 안 부르는 export — kit `Page :115`·`Card :128`·`MoreRow :244`·`FloatButton :359`·`SquareButton :369`·`Title :435`, mix `CategoryBar :45`·`PhotoCardSkeleton :119`·`ToolButton :130`, express `CoverItem`·`CoverCard`·`CoverGrid :108-148`, `utils/format.ts:22 formatDistance`(테스트만). 앞 절 '들어갈 길 없는 화면' 6번의 "지금 스켈레톤은 mix PhotoCardSkeleton"은 틀림(import 0). 제안: 함수와 전용 스타일 함께 삭제(약 170줄), v2에서 살릴 것만.
+7. **[낮음]** 탭 공통 헤더 손 숫자 — `components/Header/TabHeader.tsx:16`(높이 58)·`:30`(20)·`:35`(16)·`:37`(로고 22). → 확인해 보니 TabHeader 자체를 부르는 곳이 0(TabiLogo만 씀) → autopilot/design-trim-tab-header(5e303ce)에서 지움.
+
+문제없던 것: authFetch 401 한 번 갱신, sessionFetch 읽기 전용, services/community res.ok 확인, 알림 401 갱신·못 지운 토큰 다시 지우기, koreanize 2.5초·inflight, uploadedPhoto, StripBanner 넘김 멈춤·clamp, kit Press, ImageGrid, express 깨짐 상태 key.
+
+### 테스트 89차에서 본 의심점(결재 카드 '화면 테스트 89차', 고치지 않음)
+- `components/express/index.tsx:169,249` 사진 격자·줄 칸에 accessibilityRole 없고 라벨이 모두 "사진 글 보기".
+- `components/kit/index.tsx:479` Segment 칸에 역할·선택 상태 없음. `:389` Stars에 accessible 없어 안드로이드에서 별이 하나씩 읽힐 수 있음.
+- `screens/auth/hooks/useOAuthPolling.ts:73` 5분 타임아웃이면 알림 없이 버튼만 풀림.
+- ~~`components/SaveButton.tsx:16` 빠르게 두 번 누르면 toggleFavorite 두 번~~ → 문제 아님: `FavoritesContext.tsx:174`가 `inFlight`로 진행 중인 장소를 막음(테스트는 Context를 목으로 바꿔 못 봄. 관리자 확인).
+
+### 테스트 90차·서버 73·74차에서 본 의심점
+- 테스트 91차: `useRecentTranslations.ts:31` 읽기 실패면 최근 번역 덮어씀 → #817, `useScheduleCategories.ts:14,43` retry가 key 바뀌어도 그대로 → #818.
+- 서버 74차: `users.js:115-120` 탈퇴 때 소셜 연결·사진 조회 오류 무시 → #815로 고침. 남김: `users.js:65,97` PATCH 빈 본문 200·입력 오류도 500, `trips.js:36` 2026-02-30 통과(DB 22008이 막음), `:58` 로컬/UTC 섞임(Render UTC), `:87,92` PATCH city 검사 없음.
+- 고침: `ScheduleMap.tsx:31` 위치 try/catch 없음 → #813, `SortableScheduleList.tsx:222` 끄는 줄 둘째 줄·`:170,187` 손잡이·삭제 접근성 → #800(3c18c55), 서버 `schedules.js:133` trip_day_id null·`:109` reorder 중복 id → #809.
+- 남김: `components/ui/Button.tsx:49` 역할 없음(쓰는 곳 0 — 안 쓰는 부품 후보), `RecentPlaces.tsx:13` 지우기 확인 없음(의도일 수 있음, '최근 본 곳' 고르기 #438과 같이), 서버 `schedules.js:71` 마지막 순서 조회 오류면 0번·`:16,26` 소유자 === 형 차이·`favorites.js:89,102` bulk count가 요청 수·`:32` data null이면 500.
+
 ## 2026-12-26 14:34 회차 — 공통 Context·훅
 
 범위: 앱 origin/master ca3dded의 `contexts/`(Auth·Trip·Community·Favorites·Toast), `hooks/`(useCachedQuery·useRouteInfo·useHotpepperPhotos·useExploreCity·useRecentPlaces·useReturnToTab·useMyLocation), `services/`(community·notifications·stripBanners), 이들이 쓰는 `utils/authFetch.ts`·`sessionFetch.ts`. 코드만 읽음, 실기기 미확인.

@@ -64,6 +64,14 @@
 - **서버 작은 버그 고침(라)**: #631 `translation-db-chunk`(번역 캐시 DB 조각 하나 실패에 나머지도 구글 과금) — #630 서버 46차 위 2커밋(같이 들어감).
 - 권장: 테스트·장소 이름은 묶음째 승인, 고침 3건은 하나씩.
 
+### 묶음 28. 15:34 회차 새 결재(#798~#818) — 2026-12-26 15:34 회차 점검
+
+- **결론(앱)**: origin/master(244196c) 위에 묶음 27 앱 9건(#786 tests-screens-87 · #797 -88 · #788 · #789 · #793 · #791 · #792 · #795 · #796)을 합친 뒤 이번 회차 #801 tests-screens-89 · #808 oauth-timeout-notice(89차 위) · #798 design-trim-profile · #799 design-trim-voice-translation · #800 design-trim-sortable-list · #803 upload-put-timeout · #804 push-token-timeout · #805 strip-banner-https · #810 design-trim-tab-header · #811 supabase-fetch-timeout · #812 tests-screens-90 · #813 schedule-map-location-catch(+ #770 schedule-map-city) · #816 tests-screens-91 · #817 recent-translations-keep · #818 schedule-categories-retry를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 878 통과**.
+- 처음 점검에서 #810이 TabHeader를 지워 #786(87차 uiBasics87)과 부딪침(TS1192·테스트 3개 실패) → 지우기를 되돌리고(5f25f74) 토큰화만 남김. 지우기는 87차 승인 뒤 테스트와 함께.
+- **결론(서버)**: origin/main 위에 #787 place-names-58 · #790 -59 · #802 -60 · #806 -61 · server-tests-72 · #807 server-tests-73 · #809 schedules-patch-guard(73차 위) · #814 server-tests-74 · #815 withdraw-read-errors(74차 위)를 합치면 **충돌 0·서버 테스트 332 통과·placeNamesKo.json 파싱 정상**.
+- **쌓인 것**: #808 → #801(89차) 위, #809 → #807(73차) 위, #815 → #814(74차) 위, #806 → #802(60차) → #790(59차) 위. 위의 것만 승인하면 아래 것도 같이 들어가니 아래부터.
+- **권장 승인 순서**: 테스트(#801·#812·#816·#807·#814) → 고침(#803·#804·#805·#811·#808·#809·#813·#815·#817·#818) → 디자인 깎기(#798·#799·#800·#810, 에뮬레이터 사진 확인 뒤) · 장소 이름 #787 → #790 → #802 → #806.
+
 ### 묶음 27. 14:34 회차 새 결재(#786~#796) — 2026-12-26 14:34 회차 점검
 
 - **결론(앱)**: origin/master(ca3dded) 위에 #786 tests-screens-87 · #788 fav-rollback-account · #789 talk-refetch-loading · 묶음 26 앱 6건(#779·#780·#781·#782·#784·#785) · #793 trip-authfailed-reset · #791 design-trim-travel-alert · #792 design-trim-anime-detail · #795 design-trim-hot-posts · #796 design-trim-trip-review-compose를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 666 통과**.
