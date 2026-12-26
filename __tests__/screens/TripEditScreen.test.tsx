@@ -309,6 +309,22 @@ describe("TripEditScreenContainer (fetch 목)", () => {
     expect(screen.queryByLabelText("시간 정하기")).toBeNull();
   });
 
+  test("좌표 없는 DB 장소를 [추가]로 바로 넣는데 /places/:id가 500이면 Alert, addSchedule 안 부름", async () => {
+    fetchMock.mockImplementation((url: string) =>
+      url.includes("/places/search")
+        ? json(200, [{ id: 42, name: "스시 잔마이", address: "쓰키지", latitude: null, longitude: null }])
+        : url.includes("/places/42")
+          ? json(500, { error: "x" })
+          : json(200, {}),
+    );
+    render(<TripEditContainer />);
+    typeQuery("스시");
+    fireEvent.press(await screen.findByTestId("place-add-btn"));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요."));
+    expect(mockTrip.addSchedule).not.toHaveBeenCalled();
+    expect(screen.queryByText("추가됨")).toBeNull();
+  });
+
   test("좌표 없는 DB 장소를 눌러 /places/:id 200이면 보충한 좌표로 선택 카드 → 추가", async () => {
     fetchMock.mockImplementation((url: string) =>
       url.includes("/places/search")
@@ -326,20 +342,6 @@ describe("TripEditScreenContainer (fetch 목)", () => {
     await waitFor(() =>
       expect(mockTrip.addSchedule).toHaveBeenCalledWith(11, expect.objectContaining({ latitude: 35.66, longitude: 139.77, place_id: 42, time: "15:00" })),
     );
-  });
-
-  test("목록 [추가]에서 /places/:id가 500이어도 좌표 없이 추가됨(현재 동작 — 지도·경로에 안 나옴)", async () => {
-    fetchMock.mockImplementation((url: string) =>
-      url.includes("/places/search")
-        ? json(200, [{ id: 42, name: "스시 잔마이", address: "쓰키지", latitude: null, longitude: null }])
-        : url.includes("/places/42")
-          ? json(500, {})
-          : json(200, {}),
-    );
-    render(<TripEditContainer />);
-    typeQuery("스시");
-    fireEvent.press(await screen.findByTestId("place-add-btn"));
-    await waitFor(() => expect(mockTrip.addSchedule).toHaveBeenCalledWith(11, expect.objectContaining({ latitude: null, longitude: null })));
   });
 
   test("일정 삭제가 실패하면 '일정 삭제에 실패했어요' Alert", async () => {

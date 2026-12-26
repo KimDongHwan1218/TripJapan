@@ -308,7 +308,14 @@ export default function TripEditScreenContainer() {
       }
       p = resolved;
     }
-    return addPlace(await fillCoords(p), null);
+    // 좌표 보충(/places/:id)이 401·500·연결 실패면 넣지 않음 — 전엔 좌표 없이 일정에 들어가 지도·경로에 안 나왔음.
+    // 미리 보기(handleSelectPlace)와 같은 안내(2026-12-26 오토파일럿, 테스트 81차 의심점)
+    const filled = await fillCoords(p);
+    if (!Number.isFinite(filled.latitude) || !Number.isFinite(filled.longitude)) {
+      Alert.alert("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
+      return false;
+    }
+    return addPlace(filled, null);
   });
 
   const viewProps = {
