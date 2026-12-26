@@ -36,7 +36,8 @@ export default function MyPostsView({ posts, loading, error, onPressPost, onGoBa
         <View style={s.center}>
           <Spinner size="small" onRetry={onRefresh} />
         </View>
-      ) : error ? (
+      ) : error && posts.length === 0 ? (
+        // 보던 목록이 있으면 다시 받기 실패에도 목록을 그대로 — 글 상세에서 돌아와 새로 받다 실패하면 목록이 '불러오지 못했어요'로 바뀌었음(테스트 94차 의심점)
         <View style={s.center}>
           <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description={error} actionLabel="다시 시도" onAction={onRefresh} />
         </View>
