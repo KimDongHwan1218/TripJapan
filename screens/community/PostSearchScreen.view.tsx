@@ -16,6 +16,8 @@ type Props = {
   posts: Post[];
   loading: boolean;
   failed: boolean;
+  moreLoading?: boolean; // 다음 쪽 받는 중 — 목록 아래 작은 스피너
+  onEndReached?: () => void;
   tooShort: boolean;
   onBack: () => void;
   onPressPost: (id: number) => void;
@@ -43,6 +45,9 @@ export default function PostSearchView(p: Props) {
         keyExtractor={(x) => String(x.id)}
         renderItem={({ item }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} showBoard />}
         ListHeaderComponent={p.loading ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
+        ListFooterComponent={p.moreLoading && !p.tooShort ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
+        onEndReached={p.onEndReached}
+        onEndReachedThreshold={0.5}
         ListEmptyComponent={message ? <Text style={s.empty}>{message}</Text> : null}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 48 }}

@@ -122,4 +122,51 @@ describe("PostSearchScreenContainer (fetch 목)", () => {
     expect(screen.getByText("맛집")).toBeTruthy();
     expect(screen.queryByText("환전 질문")).toBeNull();
   });
+
+  // 리뷰 13:34 회차 5번(2026-12-26): 새 검색어를 받는 동안 앞 결과가 보이던 것 / 30개에서 끊기던 것
+  const row = (id: number, title: string) => ({ id, title, content: "", created_at: new Date().toISOString() });
+
+  test("검색어를 바꾸면 앞 결과를 바로 비우고, 늦게 온 앞 검색 응답은 버림", async () => {
+    let resolveFirst: (v: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => json(200, [row(1, "라멘 맛집")]));
+    render(<PostSearchScreenContainer />);
+    type("라멘");
+    expect(await screen.findByText("라멘 맛집")).toBeTruthy();
+
+    // 두 번째 검색어 응답은 늦게 오게 붙잡아 둠
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolveFirst = r)));
+    type("라멘집");
+    // 입력 즉시(디바운스 전) 앞 결과가 사라지고 로딩 표시
+    expect(screen.queryByText("라멘 맛집")).toBeNull();
+    expect(screen.getByLabelText("불러오는 중")).toBeTruthy();
+    await act(() => new Promise((r) => setTimeout(r, 350)));
+
+    // 그 사이 검색어를 또 바꿈 → 세 번째 결과가 그려지고, 늦게 온 두 번째 응답은 덮어쓰지 않음
+    fetchMock.mockImplementationOnce(() => json(200, [row(9, "스시 오마카세")]));
+    type("스시");
+    expect(await screen.findByText("스시 오마카세")).toBeTruthy();
+    await act(async () => resolveFirst((await json(200, [row(2, "라멘집 늦은 응답")])) as Response));
+    expect(screen.queryByText("라멘집 늦은 응답")).toBeNull();
+    expect(screen.getByText("스시 오마카세")).toBeTruthy();
+  });
+
+  test("30개가 꽉 차면 끝에 닿을 때 offset=30으로 다음 쪽을 붙이고, 덜 차면 더 안 받음", async () => {
+    const page1 = Array.from({ length: 30 }, (_, i) => row(i + 1, `라멘 ${i + 1}`));
+    fetchMock.mockImplementationOnce(() => json(200, page1)).mockImplementationOnce(() => json(200, [row(30, "라멘 30"), row(31, "라멘 31")]));
+    render(<PostSearchScreenContainer />);
+    type("라멘");
+    expect(await screen.findByText("라멘 1")).toBeTruthy();
+
+    const list = screen.UNSAFE_getByType(require("react-native").FlatList);
+    await act(async () => list.props.onEndReached());
+    expect(fetchMock).toHaveBeenLastCalledWith("https://api.test/community/posts?q=%EB%9D%BC%EB%A9%98&limit=30&offset=30", expect.anything());
+    // FlatList는 테스트에서 앞 몇 줄만 그려서 data로 확인 — 31개, 쪽 사이에 겹친 글(30)은 한 번만
+    const ids = () => (screen.UNSAFE_getByType(require("react-native").FlatList).props.data as Post[]).map((p) => p.id);
+    expect(ids()).toHaveLength(31);
+    expect(ids().filter((id) => id === 30)).toHaveLength(1);
+
+    // 두 번째 쪽이 2개(30 미만)였으니 끝 — 다시 닿아도 요청 없음
+    await act(async () => screen.UNSAFE_getByType(require("react-native").FlatList).props.onEndReached());
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
