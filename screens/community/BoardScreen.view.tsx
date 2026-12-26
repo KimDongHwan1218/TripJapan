@@ -60,7 +60,9 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
   return (
     <View style={{ flex: 1, backgroundColor: mix.bg }}>
       <SubTop onBack={onGoBack} title={board.label} background={mix.bg} />
-      {error ? (
+      {/* 목록이 있을 때 새로 받기(당겨서 새로고침·글 상세에서 돌아옴)가 실패하면 보던 글을 오류 화면으로 통째로 바꿨음
+          (2026-12-26 니루톡 하위 화면 리뷰) → 오류 화면은 글이 없을 때만, 있으면 목록 위에 한 줄 + 누르면 다시 */}
+      {error && posts.length === 0 ? (
         <View style={s.center}>
           <EmptyState icon="alert-circle-outline" title="불러오지 못했어요" description={error} actionLabel="다시 시도" onAction={onRefresh} />
         </View>
@@ -91,6 +93,11 @@ export default function BoardScreenView({ board, posts, loading, loadingMore, er
           }
           ListHeaderComponent={
             <>
+              {error ? (
+                <Text style={[t.sub, s.moreRetry]} onPress={onRefresh} accessibilityRole="button">
+                  새로 불러오지 못했어요. 눌러서 다시 시도
+                </Text>
+              ) : null}
               {header}
               {photoGrid ? (
                 <ExploreGrid

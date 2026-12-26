@@ -2,7 +2,8 @@
 // 0건이면 빈 상태(글쓰기 버튼), 글을 누르면 상세·글쓰기는 게시판 종류 그대로, 이벤트 게시판은 D-day·참가작 수·[참여하기],
 // 사진 이벤트는 사진 있는 글만 셈. 화면에 가나 없음. 2026-12-24 오토파일럿(tests-screens-8). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
+import { RefreshControl } from "react-native";
 import BoardScreen from "@/screens/community/BoardScreen";
 import { CommunityProvider } from "@/contexts/CommunityContext";
 
@@ -37,6 +38,24 @@ beforeEach(() => {
 });
 
 describe("BoardScreen", () => {
+  test("목록이 있는데 당겨서 새로고침이 실패하면 글은 그대로 + 위에 다시 시도 한 줄", async () => {
+    fetchMock.mockResolvedValueOnce(ok([post(1, "오사카 라멘 추천")]));
+    renderBoard();
+    expect(await screen.findByText("오사카 라멘 추천")).toBeTruthy();
+
+    fetchMock.mockResolvedValueOnce(fail(500));
+    await act(async () => {
+      await screen.UNSAFE_getByType(RefreshControl).props.onRefresh();
+    });
+    expect(screen.getByText("오사카 라멘 추천")).toBeTruthy();
+    expect(screen.queryByText("불러오지 못했어요")).toBeNull();
+
+    fetchMock.mockResolvedValueOnce(ok([post(2, "교토 우동 추천")]));
+    fireEvent.press(screen.getByText("새로 불러오지 못했어요. 눌러서 다시 시도"));
+    expect(await screen.findByText("교토 우동 추천")).toBeTruthy();
+    expect(screen.queryByText("새로 불러오지 못했어요. 눌러서 다시 시도")).toBeNull();
+  });
+
   test("500이면 오류 + 다시 시도 → 게시판 API로 다시 받아 목록", async () => {
     fetchMock.mockResolvedValueOnce(fail(500));
     renderBoard();
