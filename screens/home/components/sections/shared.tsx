@@ -35,7 +35,9 @@ export const PLACE_CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap>
 };
 
 // skip: 홈에서 저장해 둔 여행을 읽는 중 — 그 전에 지역 없는 첫 페이지를 받았다가 도시가 들어오면 다시 받았음(code-review 12-26 홈 1번)
-export function useTaviPick(region = "", skip = false) {
+// prefetch: 검색 지도 4종 미리 받기. 홈에서만 켬 — 일정 Day 화면 '가볼 곳' 줄도 이 훅을 쓰는데, 일정 탭에 들어올 때마다
+// 쓰지 않는 지도 미리 받기가 같이 돌았음(2026-12-26 코드 리뷰 일정 4번) → 일정에선 { prefetch: false }
+export function useTaviPick(region = "", skip = false, { prefetch = true }: { prefetch?: boolean } = {}) {
   const navigation = useNavigation<TabNav>();
   const [cat, setCat] = useState<PickCategory>(PICK_CATEGORIES[0]);
   const { places: rawPlaces, loading } = usePlaces(cat.apiKey, "", region, skip);
@@ -47,12 +49,12 @@ export function useTaviPick(region = "", skip = false) {
   // 이제 홈 '전체'가 뜨고(= 서버도 깨어남) 화면 전환·애니메이션이 끝난 뒤, 하나씩 차례로
   const ready = !loading && places.length > 0;
   useEffect(() => {
-    if (!ready) return;
+    if (!prefetch || !ready) return;
     const task = InteractionManager.runAfterInteractions(() => {
       prefetchCategoryMaps(region || null, PICK_CATEGORIES.filter((c) => c.apiKey).map((c) => c.apiKey));
     });
     return () => task.cancel();
-  }, [ready, region]);
+  }, [prefetch, ready, region]);
 
   const openPlace = (place: Place) =>
     navigation.navigate("검색", { screen: "DetailScreen", params: { placeId: place.id, source: place.source }, initial: false } as any);

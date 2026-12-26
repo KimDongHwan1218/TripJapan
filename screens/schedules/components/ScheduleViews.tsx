@@ -70,7 +70,8 @@ export function TripMap(p: TripMapProps) {
   // 지도 핀 번호 = 목록 순번(시간 없는 줄의 번호 원과 같은 숫자)
   const pinNumber = (sc: Schedule) => list.findIndex((x) => x.id === sc.id) + 1;
   // 가볼 곳 사진 줄: 일정 아래에서 둘러보다 이 날에 담는 흐름(빈 날일수록 중요) — 와이어프레임 밖(첫 화면 아래)이라 그대로 둠
-  const { places, openPlace } = useTaviPick(p.activeTrip.city);
+  // 사진 줄만 쓰므로 검색 지도 미리 받기는 끔(홈에서만 — 12-26 코드 리뷰 일정 4번)
+  const { places, openPlace } = useTaviPick(p.activeTrip.city, false, { prefetch: false });
   // 사진 있는 곳만(더미 dummy.image 주소는 photoUrl이 거름 — 39회차 회색 칸) — 사진 없는 곳까지 넣으면 큰 회색 칸에 아이콘만 줄지어 나왔음(38회차 CI ci_t3b_schedule_items).
   // 하나도 없으면 아래에서 구역째 숨김(장소 사진은 사용자가 구하는 중)
   const ideas = places.filter((pl) => !!photoUrl(pl.thumbnail_url) && !hasJapanese(pl.name_ko || pl.name)).slice(0, 8);
