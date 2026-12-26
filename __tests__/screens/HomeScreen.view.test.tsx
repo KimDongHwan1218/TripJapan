@@ -86,10 +86,10 @@ describe("HomeScreen.view", () => {
 
   test("작은 칸·검색 누름 → 각 상세", () => {
     render(<HomeScreenView {...base()} />);
-    fireEvent.press(screen.getByLabelText("환율 100엔"));
-    fireEvent.press(screen.getByLabelText("도쿄 날씨"));
-    fireEvent.press(screen.getByLabelText("번역"));
-    fireEvent.press(screen.getByLabelText("여행 경보"));
+    fireEvent.press(screen.getByLabelText(/^환율 100엔, /));
+    fireEvent.press(screen.getByLabelText(/^도쿄 날씨, /));
+    fireEvent.press(screen.getByLabelText(/^번역, /));
+    fireEvent.press(screen.getByLabelText(/^여행 경보, /));
     fireEvent.press(screen.getByLabelText("둘러보기"));
     expect(cb.onPressExchange).toHaveBeenCalled();
     expect(cb.onPressWeather).toHaveBeenCalled();
@@ -121,7 +121,7 @@ describe("HomeScreen.view", () => {
     expect(screen.getByText("2일차")).toBeTruthy();
     expect(screen.getByText("오늘 남은 일정이 없어요")).toBeTruthy();
     expect(screen.queryByText("환율 100엔")).toBeNull();
-    fireEvent.press(screen.getByLabelText("긴급 연락처"));
+    fireEvent.press(screen.getByLabelText(/^긴급 연락처, /));
     expect(cb.onPressEmergency).toHaveBeenCalled();
   });
 

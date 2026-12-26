@@ -64,7 +64,8 @@ function HeroCard({ image, eyebrow, title, big, meta, action, onPress }: {
 // 명사형이라 해요체 규칙(DESIGN.md)에도 어긋남 → 값 자리를 작은 회색 "불러오지 못했어요"로 낮춰 의도한 오류 상태로 보이게
 function StatCell({ label, value, icon, iconColor, onPress, failed = false }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; iconColor: string; onPress: () => void; failed?: boolean }) {
   return (
-    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.cell} scaleTo={0.97} accessibilityLabel={label}>
+    // 읽어 주기에 값까지 — 예전엔 라벨만이라 "환율 100엔"만 들리고 912원·18°는 안 들렸음(실패면 실패 문구)
+    <Press onPress={onPress} outerStyle={s.cellOuter} style={s.cell} scaleTo={0.97} accessibilityLabel={`${label}, ${failed ? "불러오지 못했어요" : value === "—" ? "아직 없어요" : value}`}>
       <View style={s.cellHead}>
         <Text style={type.t8} numberOfLines={1}>{label}</Text>
         <Ionicons name={icon} size={iconSize.s} color={iconColor} />
@@ -342,6 +343,7 @@ const s = StyleSheet.create({
   failed: { color: kit.text3, minHeight: type.t4.lineHeight, textAlignVertical: "center" },
   tools: { marginTop: rhythm.block, gap: spacing.sm },
   row: { flexDirection: "row", gap: spacing.sm },
+  cellOuter: { flex: 1 },
   cell: { padding: spacing.md, gap: spacing.xs, borderWidth: 1, borderColor: ui.line, borderRadius: corner.card },
   cellHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cityCard: { width: 200 }, // 예전 홈과 같은 폭(4:5 도시 사진)
