@@ -13,6 +13,9 @@ export function useScheduleCategories(schedules: Schedule[] | undefined) {
   // (주석의 "다음에 다시 그릴 때 또 시도"와 달리) 화면을 다시 열 때까지 종류 줄이 비었음(2026-12-20 버그 찾기)
   const [retry, setRetry] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 다시 시도 횟수는 받을 목록(key)마다 따로 — 예전엔 retry가 key가 바뀌어도 0으로 안 돌아가, 한 Day에서 3번을 다 쓰면
+  // 다른 Day의 새 장소는 일시 실패해도 다시 시도하지 않았음(화면 테스트 91차 의심점)
+  const tries = useRef({ key: "", n: 0 });
   const ids = [...new Set((schedules ?? []).map((s) => s.place_id).filter((x): x is string => x != null).map(String))];
   const missing = ids.filter((id) => !cache.has(id));
   const key = missing.join(",");
@@ -40,7 +43,11 @@ export function useScheduleCategories(schedules: Schedule[] | undefined) {
       if (!alive) return;
       bump((n) => n + 1);
       const left = key.split(",").some((id) => !cache.has(id));
-      if (left && retry < 3) timer.current = setTimeout(() => setRetry((n) => n + 1), 5000);
+      if (tries.current.key !== key) tries.current = { key, n: 0 };
+      if (left && tries.current.n < 3) {
+        tries.current.n += 1;
+        timer.current = setTimeout(() => setRetry((n) => n + 1), 5000);
+      }
     });
     return () => {
       alive = false;
