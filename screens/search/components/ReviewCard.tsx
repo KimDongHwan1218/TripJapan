@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { View, Image, StyleSheet } from "react-native";
-import { Press } from "@/components/kit";
+import { Press, Stars } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, radius } from "@/styles";
+import { colors, radius, spacing } from "@/styles";
+import { tabular, text, ui } from "@/styles/foundation";
 import { Review } from "../hooks/usePlaceDetail";
 import ImageGrid from "@/components/ui/ImageGrid";
 import { realProfileImage } from "@/constants/profile";
@@ -11,6 +12,8 @@ import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 
 const REVIEW_MAX_LENGTH = 120;
 const REVIEW_EDIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+// 더 보기·수정·삭제·신고는 12 글자(줄 높이 17)라 hitSlop 8이면 누르는 높이가 33 — 손가락 기준 44에 모자랐음 → 14(17 + 28 = 45)
+const ACTION_HIT_SLOP = 14;
 
 export function ReviewCard({
   review,
@@ -47,24 +50,15 @@ export function ReviewCard({
         </Text>
       </View>
 
-      <View style={styles.reviewCardTop}>
-        <View style={styles.stars}>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <Ionicons
-              key={s}
-              name={s <= review.rating ? "star" : "star-outline"}
-              size={16}
-              color={s <= review.rating ? colors.warning : colors.neutral300}
-            />
-          ))}
-        </View>
-      </View>
+      {/* 별은 kit Stars 하나(DESIGN.md: 넓은 자리·리뷰는 별 다섯 개) — 예전엔 손으로 그린 빈 별(outline)이라
+          장소 상세 제목 아래 별과 모양·색이 달랐고 스크린리더가 별점을 읽지 못했음 */}
+      <Stars value={review.rating} size={16} />
 
       {review.title ? <Text style={styles.reviewTitle}>{review.title}</Text> : null}
       <Text style={styles.reviewContent}>{displayContent}</Text>
       {isLong && (
-        <Press onPress={() => setExpanded((prev) => !prev)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
-          <Text style={styles.reviewMoreText}>{expanded ? "접기" : "더보기"}</Text>
+        <Press onPress={() => setExpanded((prev) => !prev)} scaleTo={0.94} hitSlop={ACTION_HIT_SLOP} style={styles.textLink}>
+          <Text style={styles.reviewMoreText}>{expanded ? "접기" : "더 보기"}</Text>
         </Press>
       )}
       {review.image_urls.length > 0 && (
@@ -77,16 +71,16 @@ export function ReviewCard({
         {isMine ? (
           withinEditWindow ? (
             <>
-              <Press onPress={() => onEdit?.(review)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
+              <Press onPress={() => onEdit?.(review)} scaleTo={0.94} hitSlop={ACTION_HIT_SLOP} style={styles.textLink}>
                 <Text style={styles.reviewEditText}>수정</Text>
               </Press>
-              <Press onPress={() => onDelete?.(review.id)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
+              <Press onPress={() => onDelete?.(review.id)} scaleTo={0.94} hitSlop={ACTION_HIT_SLOP} style={styles.textLink}>
                 <Text style={styles.reviewDeleteText}>삭제</Text>
               </Press>
             </>
           ) : null
         ) : (
-          <Press onPress={() => onReport?.(review.id)} scaleTo={0.94} hitSlop={8} style={styles.textLink}>
+          <Press onPress={() => onReport?.(review.id)} scaleTo={0.94} hitSlop={ACTION_HIT_SLOP} style={styles.textLink}>
             <Text style={styles.reviewReportText}>신고</Text>
           </Press>
         )}
@@ -101,39 +95,36 @@ export const CATEGORY_LABEL: Record<string, string> = {
   ...PLACE_CATEGORY_LABEL,
 };
 
+// 글자는 foundation 단계(t6 본문·t8 보조)로 — 예전엔 14·12를 손 숫자로 써서 장소 상세 다른 구역과 줄 높이·잉크가 달랐음
 const styles = StyleSheet.create({
   reviewCard: {
-    paddingVertical: 16,
+    paddingVertical: spacing.lg,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderSubtle,
-    gap: 8,
+    gap: spacing.sm,
   },
   reviewerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   reviewerAvatar: { width: 26, height: 26, borderRadius: radius.md, borderCurve: "continuous", backgroundColor: colors.neutral100 },
   reviewerAvatarPlaceholder: { justifyContent: "center", alignItems: "center" },
-  reviewerName: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.textPrimary },
-  reviewDate: { fontSize: 12, color: colors.textTertiary },
-  reviewCardTop: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  stars: { flexDirection: "row", gap: 2 },
-  reviewTitle: { fontSize: 14, fontWeight: "700", color: colors.textPrimary },
-  reviewContent: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
-  reviewMoreText: { fontSize: 12, color: colors.textTertiary, fontWeight: "600", marginTop: 2 },
-  reviewImageWrap: { marginTop: 4 },
+  reviewerName: { ...text.t6, flex: 1, fontWeight: "600", color: ui.ink },
+  // 날짜 숫자는 자릿수 폭 고정(tabular) — 리뷰마다 "2026. 12. 1."과 "12. 24."처럼 폭이 달라 오른쪽 끝이 들쭉날쭉했음
+  reviewDate: { ...text.t8, ...tabular, fontWeight: "400" },
+  reviewTitle: { ...text.t6, fontWeight: "700", color: ui.ink },
+  reviewContent: text.t6,
+  reviewMoreText: { ...text.t8, marginTop: spacing.xxs },
+  reviewImageWrap: { marginTop: spacing.xs },
   textLink: { alignSelf: "flex-start" }, // 줄어듦이 글자 가운데서 일어나게(Press 안쪽 박스가 줄 폭으로 늘어나지 않게)
   reviewActionsRow: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 16,
-    marginTop: 2,
+    gap: spacing.lg,
+    marginTop: spacing.xxs,
   },
-  reviewEditText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
-  reviewDeleteText: { fontSize: 12, fontWeight: "600", color: colors.danger },
-  reviewReportText: { fontSize: 12, fontWeight: "600", color: colors.textTertiary },
+  reviewEditText: text.t8,
+  reviewDeleteText: { ...text.t8, color: colors.danger },
+  reviewReportText: text.t8,
 });
