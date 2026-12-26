@@ -1,5 +1,5 @@
 // 니루톡 글 검색 — view(두 글자 미만 안내·받는 중·실패·0건·결과 누르기)와 container(fetch 목: 401·500이면 실패 문구,
-// 두 글자 미만은 요청 안 함, 옛 서버가 전체 글을 주면 검색어로 한 번 더 거름, 실패 뒤 검색어를 바꾸면 다시 받음). 2026-12-24 오토파일럿.
+// 두 글자 미만은 요청 안 함, 옛 서버가 전체 글을 주면 검색어로 한 번 더 거름, 실패 뒤 검색어를 바꾸면 다시 받음, 끝 띄어쓰기만 바뀌면 다시 안 받음). 2026-12-24 오토파일럿.
 // 입력 뒤 300ms 디바운스는 진짜 타이머로 기다림(findBy 기본 1초 안). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
 import { act, render, screen, fireEvent } from "@testing-library/react-native";
@@ -106,6 +106,19 @@ describe("PostSearchScreenContainer (fetch 목)", () => {
     type("교토");
     expect(await screen.findByText("검색하지 못했어요. 잠시 뒤 다시 해 주세요")).toBeTruthy();
     expect(screen.queryByText("맞는 글이 없어요")).toBeNull();
+  });
+
+  test("끝에 띄어쓰기만 붙이면 같은 검색어라 다시 요청하지 않고 로딩도 안 뜸", async () => {
+    fetchMock.mockImplementation(() => json(200, [{ id: 7, title: "라멘 맛집", content: "", created_at: new Date().toISOString() }]));
+    render(<PostSearchScreenContainer />);
+    type("라멘");
+    expect(await screen.findByText("라멘 맛집")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    type("라멘 ");
+    expect(screen.queryByLabelText("불러오는 중")).toBeNull();
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("라멘 맛집")).toBeTruthy();
   });
 
   test("검색어를 모르는 옛 서버가 전체 글을 줘도 제목·본문에 검색어가 있는 것만", async () => {

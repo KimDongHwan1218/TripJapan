@@ -38,8 +38,10 @@ export default function PostSearchScreenContainer() {
     }, [])
   );
 
+  // 다듬은 검색어로 기다림·요청을 걸음 — 입력값(query) 기준이면 끝에 띄어쓰기만 붙여도 같은 검색어로
+  // 한 번 더 요청하고 로딩이 떴음(결재 #721, 2026-12-26 오토파일럿)
+  const term = query.trim();
   useEffect(() => {
-    const term = query.trim();
     const my = ++seq.current;
     if (term.length < MIN_LEN) {
       shownTerm.current = null;
@@ -75,7 +77,7 @@ export default function PostSearchScreenContainer() {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [query, reloadKey]);
+  }, [term, reloadKey]);
 
   return (
     <PostSearchView
@@ -84,7 +86,7 @@ export default function PostSearchScreenContainer() {
       posts={posts}
       loading={loading}
       failed={failed}
-      tooShort={query.trim().length < MIN_LEN}
+      tooShort={term.length < MIN_LEN}
       onBack={() => navigation.goBack()}
       onPressPost={(postId) => navigation.navigate("PostDetailScreen", { postId })}
     />
