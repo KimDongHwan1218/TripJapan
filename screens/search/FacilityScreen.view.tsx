@@ -172,7 +172,17 @@ export default function FacilityScreenView({
           header={
             <View style={s.head}>
               {selected ? <Text style={type.t8}>여기 {list.length}곳</Text> : <View />}
-              {loading ? <Spinner size="small" color={ui.sub} /> : null}
+              {/* 지도를 옮겨 다시 받다 실패해도 이전 목록이 남으면 오류가 안 보였음(오류 안내는 빈 목록일 때만, 코드 리뷰)
+                  → 이전 목록은 두고 머리에 한 줄로 알림. 누르는 칸은 44 이상(저장 하트와 같은 높이) */}
+              {loading ? (
+                <Spinner size="small" color={ui.sub} />
+              ) : error && items.length > 0 ? (
+                <Press onPress={onRetry} style={s.refetch} accessibilityLabel="새로 불러오지 못했어요. 다시 시도">
+                  <Text style={type.t8}>
+                    새로 불러오지 못했어요 · <Text style={[type.t8, { color: ui.red }]}>다시 시도</Text>
+                  </Text>
+                </Press>
+              ) : null}
             </View>
           }
         >
@@ -260,6 +270,7 @@ const s = StyleSheet.create({
   pin: { width: pinSize(26), height: pinSize(26), borderRadius: corner.full, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   right: { flexDirection: "row", alignItems: "center" },
   save: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  refetch: { minHeight: 44, justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: mix.gutter, paddingBottom: 8 },
   cities: { gap: 8, paddingHorizontal: mix.gutter, alignItems: "center" },
   nearest: { paddingHorizontal: mix.gutter, paddingBottom: 12, gap: 4 },

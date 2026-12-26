@@ -93,6 +93,19 @@ describe("FacilityScreenView", () => {
     expect(viewBase.onRetry).toHaveBeenCalledTimes(1);
   });
 
+  test("다시 받다 실패해도 이전 목록이 있으면 목록은 두고 머리에 '새로 불러오지 못했어요 · 다시 시도'", () => {
+    renderView({ items: [fac(1, "신주쿠역 락커")], error: true });
+    expect(screen.getByText("신주쿠역 락커")).toBeTruthy();
+    expect(screen.queryByText("불러오지 못했어요")).toBeNull();
+    fireEvent.press(screen.getByLabelText("새로 불러오지 못했어요. 다시 시도"));
+    expect(viewBase.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  test("이전 목록이 있고 실패가 아니면 머리 알림 없음", () => {
+    renderView({ items: [fac(1, "신주쿠역 락커")] });
+    expect(screen.queryByLabelText("새로 불러오지 못했어요. 다시 시도")).toBeNull();
+  });
+
   test("받는 중이면 빈 안내를 보이지 않고, 다 받고 0곳이면 '이 근처에는 없어요'", () => {
     const { rerender } = renderView({ loading: true });
     expect(screen.queryByText("이 근처에는 없어요")).toBeNull();
