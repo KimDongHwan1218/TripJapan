@@ -69,7 +69,9 @@ export default function CommunityStackNavigator() {
       <Stack.Screen name="HotPostsScreen" component={HotPostsScreen} />
       <Stack.Screen name="PostSearchScreen" component={PostSearchScreen} />
       <Stack.Screen name="MyPostsScreen" component={MyPostsScreen} />
-      <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
+      {/* 사람마다 화면을 따로(getId) — 없으면 니루톡에서 X의 프로필을 보던 중 내 정보 '내 공개 프로필'을 누르면 그 화면의 params만
+          내 것으로 바뀌어 X 프로필이 스택에서 사라지고 새 응답 전까지 X 정보가 보였음(2026-12-26 내 정보 탭 코드 리뷰 2번, PostDetail과 같은 이유) */}
+      <Stack.Screen name="ProfileScreen" component={ProfileScreen} getId={({ params }) => (params?.userId != null ? String(params.userId) : undefined)} />
       <Stack.Screen name="PostCreateScreen" component={PostCreateScreen} />
       {/* 글마다 화면을 따로(getId): 없으면 글 A 상세가 맨 위일 때 오늘 탭 미리보기에서 글 B를 누르면 같은 화면의 postId만 바뀌어
           A의 본문·좋아요·댓글 수·방금 쓴 댓글이 B에 남고 목록의 B 숫자를 A 값으로 덮었음(2026-12-26 니루톡 코드 리뷰 2번).
