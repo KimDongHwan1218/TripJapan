@@ -7,16 +7,29 @@
 도메인 1(trip-days-fix)·2(cleanup-unused), 일정·타비톡 1·2·3·4(trip-context-fixes)·5(community-list-race)·6 중 후기 작성 화면(review-compose-loop — 무한 재요청도 같이).
 결정(2026-12-02 사용자): 카테고리 이름은 '관광'으로 통일, 항공·호텔과 안 쓰는 옛 화면 조각은 전부 삭제 → 브랜치 autopilot/remove-unused.
 
+## 2026-12-26 10:34 회차 — 내 정보 탭
+
+범위: origin/master f2a4bb5의 `screens/settings/**`, `screens/auth/hooks/useOAuthPolling.ts`, `contexts/AuthContext.tsx`, `services/notifications.ts`, 서버 `routes/profiles.js`·`users.js`(GET)·`notices.js`·`push.js`. 코드만 읽음, 실기기 미확인.
+2·5번은 같은 회차에 브랜치로 고침(결재 대기): 2 → #739 profile-getid(#735 위), 5 → #740 oauth-grace-clear.
+
+1. **[중간]** 탈퇴 기다리는 동안 표시도 다시 누르기 막기도 없음 — `SettingsScreen.container.tsx:66-80`·`AuthContext.tsx:193-205`. 잠든 서버 30~60초 동안 다시 확인하면 DELETE 두 번 → 첫 요청 성공으로 로그인 화면이 뜬 뒤 둘째 실패(401·404)로 "탈퇴하지 못했어요"가 그 위에 뜸. 제안: `deletingRef` + 전체 덮개 Spinner.
+2. **[중간, #739]** 니루톡에서 X 프로필을 보던 중 '내 공개 프로필'을 누르면 같은 ProfileScreen의 params만 바뀌어 X 프로필이 사라지고 새 응답 전까지 X 정보가 보임. → ProfileScreen `getId`. MyPostsScreen은 params가 사람별이 아니라 해당 없음.
+3. **[중간]** 프로필 편집 사진이 1시간 뒤 빈 원 — `AuthContext.tsx:244-249·258-259`가 서버 응답의 서명 주소(1시간)를 `user.profile_image`로 기기에 저장, `ProfileEditScreen.container.tsx:124·192`·`.view.tsx:44-45`가 그대로 그림(`realProfileImage`도 통과). 첫 화면은 `freshAvatar`로 피함. 제안: 기기엔 경로만, 편집 화면은 `freshAvatar`나 `GET /users/:id`의 `profileImage`로.
+4. **[낮음]** 프로필 저장 중 뒤로 가 로그아웃하면 늦게 온 성공 응답이 `setUser`·`AsyncStorage.setItem("user")`로 로그인 상태를 되살림(토큰 null인데 user 있음) — `AuthContext.tsx:252-259`. 제안: 저장 직전 accessToken(또는 세션 번호 ref) 확인.
+5. **[낮음, #740]** 카카오·구글 로그인 중 앱에 잠깐 돌아왔다 다시 브라우저로 가면 6초 포기 타이머(`graceRef`)가 안 꺼져 로그인이 버려짐 — `useOAuthPolling.ts:77-85`.
+
+문제없던 것: 알림 등록·해제는 `serial`로 한 줄·401은 authFetch, 서버 `/push/token`은 본인 것만, 약관 중복 push는 `opening` ref, 서버 `PATCH /profiles`는 requireAuth·onlySelf·닉네임 검사·서명 주소를 경로로.
+
 ## 2026-12-26 10:34 회차 — 니루톡 탭
 
 범위: origin/master b158b43의 `screens/community/**`, `contexts/CommunityContext.tsx`, `services/community.ts`, 서버 `routes/community.js`. 코드만 읽음(라우터 동작은 `@react-navigation/routers` 7 StackRouter 코드로 확인), 실기기 미확인.
-1~4번은 같은 회차에 브랜치로 고침(결재 대기): 1 → #734 post-create-popto, 2 → #735 post-detail-getid, 3·4 → #737 community-fetch-dedupe.
+1~5번은 같은 회차에 브랜치로 고침(결재 대기): 1 → #734 post-create-popto, 2 → #735 post-detail-getid, 3·4 → #737 community-fetch-dedupe, 5 → #738 trip-review-token-ref.
 
 1. **[높음, #734]** 글·여행후기를 올린 뒤 `navigate("CommunityScreen")`가 첫 화면을 하나 더 쌓아서(RN7 navigate는 맨 위가 아니면 쌓음), 뒤로 가면 내용이 찬 글쓰기 화면이 나와 같은 글을 또 올릴 수 있음 — `PostCreateScreen.container.tsx:45`·`TripReviewComposeScreen.tsx:143`. → `popTo`. 게시판에서 썼을 때 게시판으로 돌아갈지는 따로 정할 일.
 2. **[중간, #735]** 글 A 상세가 맨 위일 때 오늘 탭 미리보기에서 글 B로 가면 같은 화면의 params만 바뀌고 `usePostDetail`이 seed·본문·좋아요·댓글·방금 쓴 댓글을 초기화하지 않음 → A 본문이 보이고 목록의 B 숫자를 A 값으로 덮음. → PostDetailScreen `getId`.
 3. **[중간, #737]** `fetchPostsIfNeeded`가 loading을 안 봐서 받는 중에 첫 쪽을 다시 보내고 앞 응답을 버림 — 잠든 서버에서 탭·칩을 오가면 기다림이 처음부터. `'전체'`는 저장본 읽는 사이도 겹침.
 4. **[낮음, #737]** 새로 받아도 stale 표시가 남아 글을 올린 직후 같은 목록을 한 번 더 받음.
-5. **[낮음]** 여행후기 쓰기 `TripReviewComposeScreen.tsx:52-54, 96-101`: 포커스 효과 의존성에 `accessToken`이 있어 401 → 토큰 갱신 때 방문 장소를 한 번 더 받고 첫 응답은 버림. 제안: `usePostCreate`처럼 `tokenRef`, 의존성 `[selectedTrip]`.
+5. **[낮음, #738]** 여행후기 쓰기 `TripReviewComposeScreen.tsx:52-54, 96-101`: 포커스 효과 의존성에 `accessToken`이 있어 401 → 토큰 갱신 때 방문 장소를 한 번 더 받고 첫 응답은 버림. 제안: `usePostCreate`처럼 `tokenRef`, 의존성 `[selectedTrip]`.
 6. **[낮음]** 글 상세 `redesign/TaviTalkPostDetailContainer.tsx:48-54`·`hooks/usePostDetail.ts:100, 232`: `reload`가 렌더마다 새 함수라 댓글 한 글자마다 focus 구독을 풀었다 붙이고, 프로필·사진 보기에서 돌아와도 요청 3개. 제안: ref로 최신 함수, 의존성 `[navigation]`, 수정에서 돌아왔을 때·1분 지났을 때만 다시 받기.
 7. **[낮음]** 글 상세 타입이 세 곳(`usePostDetail.ts:13-37`·`TaviTalkPostDetailView.tsx:19-57`·`CommunityContext.tsx:8-25`)에 따로 있고 훅 타입이 모자라 `as unknown as`·`as any`로 메움. 제안: `Post` 기준 `PostDetail`·`Comment` 하나씩, 안 쓰는 `Comment`·중복 `TripReviewPlaceReview` 삭제.
 
