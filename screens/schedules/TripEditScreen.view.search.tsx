@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MapView from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 import { colors, radius, spacing } from "@/styles";
+import { iconSize, medium, text } from "@/styles/foundation";
 import { tones, type ToneKey } from "@/styles/tones";
 import { getCityLabel } from "@/constants/cities";
 import { localDay } from "@/domain/tripPhase";
@@ -141,9 +142,9 @@ export default function TripEditSearchView(p: Props) {
     const key = String(r.id);
     const added = addedIds.has(key);
     return (
-      <TouchableOpacity key={key} style={styles.row} onPress={() => preview(r)} activeOpacity={0.7}>
+      <TouchableOpacity key={key} style={styles.row} onPress={() => preview(r)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={r.name} accessibilityHint="지도에서 위치 보기">
         <View style={styles.rowIcon}>
-          <Ionicons name={k.icon} size={18} color={t.fg} />
+          <Ionicons name={k.icon} size={iconSize.m} color={t.fg} />
         </View>
         <View style={{ flex: 1 }}>
           <Highlight text={r.name} q={q} />
@@ -152,12 +153,21 @@ export default function TripEditSearchView(p: Props) {
           </Text>
         </View>
         {added ? (
-          <View style={styles.addedTag}>
-            <Ionicons name="checkmark" size={16} color={colors.successText} />
+          <View style={styles.addedTag} accessible accessibilityLabel="일정에 추가됨">
+            <Ionicons name="checkmark" size={iconSize.s} color={colors.successText} />
             <Text style={styles.addedText}>추가됨</Text>
           </View>
         ) : (
-          <TouchableOpacity testID="place-add-btn" style={styles.addBtn} onPress={() => add(r)} disabled={addingId !== null} hitSlop={6}>
+          <TouchableOpacity
+            testID="place-add-btn"
+            style={styles.addBtn}
+            onPress={() => add(r)}
+            disabled={addingId !== null}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`${r.name} 일정에 추가`}
+            accessibilityState={{ disabled: addingId !== null, busy: addingId === key }}
+          >
             {addingId === key ? (
               <ActivityIndicator size="small" color={colors.textPrimary} />
             ) : (
@@ -176,7 +186,7 @@ export default function TripEditSearchView(p: Props) {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {searchMode ? `${cur ? `Day ${p.currentDayIndex + 1}` : ""}에 장소 추가` : dayLabel}
         </Text>
-        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerDone} hitSlop={8}>
+        <TouchableOpacity onPress={searchMode ? exitSearch : p.onDone} style={styles.headerDone} hitSlop={8} accessibilityRole="button" accessibilityLabel="완료">
           <Text style={styles.headerDoneText}>완료</Text>
         </TouchableOpacity>
       </View>
@@ -213,7 +223,7 @@ export default function TripEditSearchView(p: Props) {
               <Text style={styles.sectionLabel}>이런 걸 찾아보세요</Text>
               <View style={styles.chips}>
                 {QUICK.map((w) => (
-                  <TouchableOpacity key={w} style={styles.chip} onPress={() => p.onChangeQuery(w)} activeOpacity={0.7}>
+                  <TouchableOpacity key={w} style={styles.chip} onPress={() => p.onChangeQuery(w)} activeOpacity={0.7} hitSlop={HIT_SLOP_V} accessibilityRole="button" accessibilityLabel={`${w} 찾기`}>
                     <Text style={styles.chipText}>{w}</Text>
                   </TouchableOpacity>
                 ))}
@@ -275,15 +285,15 @@ export default function TripEditSearchView(p: Props) {
             </MapView>
             {p.selectedPlace && (
               <View style={styles.pickCard}>
-                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityLabel="취소">
-                  <Ionicons name="close" size={20} color={colors.textTertiary} />
+                <TouchableOpacity onPress={p.onClearSearch} style={styles.closeBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="취소">
+                  <Ionicons name="close" size={iconSize.m} color={colors.textTertiary} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pickName} numberOfLines={1}>{p.selectedPlace.name}</Text>
                   {p.selectedPlace.address ? <Text style={styles.rowSub} numberOfLines={1}>{p.selectedPlace.address}</Text> : null}
                 </View>
-                <TouchableOpacity onPress={() => setTimeTarget({ kind: "new" })} style={styles.ghostBtn} hitSlop={6} accessibilityLabel="시간 정하기">
-                  <Ionicons name="time-outline" size={16} color={pendingTime ? colors.textPrimary : colors.textTertiary} />
+                <TouchableOpacity onPress={() => setTimeTarget({ kind: "new" })} style={styles.ghostBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel={pendingTime ? `시간 ${pendingTime}, 바꾸기` : "시간 정하기"}>
+                  <Ionicons name="time-outline" size={iconSize.s} color={pendingTime ? colors.textPrimary : colors.textTertiary} />
                   <Text style={[styles.ghostText, pendingTime ? { color: colors.textPrimary } : null]}>{pendingTime ?? "시간"}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -295,6 +305,10 @@ export default function TripEditSearchView(p: Props) {
                   disabled={p.addingPlace}
                   style={styles.primaryBtn}
                   activeOpacity={0.8}
+                  hitSlop={HIT_SLOP_V}
+                  accessibilityRole="button"
+                  accessibilityLabel="일정에 추가"
+                  accessibilityState={{ disabled: !!p.addingPlace, busy: !!p.addingPlace }}
                 >
                   {p.addingPlace ? <ActivityIndicator size="small" color={colors.textWhite} /> : <Text style={styles.primaryText}>추가</Text>}
                 </TouchableOpacity>
@@ -306,8 +320,8 @@ export default function TripEditSearchView(p: Props) {
           </View>
           <View style={styles.pad}>
             {list.length === 0 ? (
-              <TouchableOpacity style={styles.emptyAdd} onPress={() => inputRef.current?.focus()} activeOpacity={0.7}>
-                <Ionicons name="add-circle-outline" size={22} color={colors.textSecondary} />
+              <TouchableOpacity style={styles.emptyAdd} onPress={() => inputRef.current?.focus()} activeOpacity={0.7} accessibilityRole="button">
+                <Ionicons name="add-circle-outline" size={iconSize.m} color={colors.textSecondary} />
                 <Text style={styles.emptyAddText}>첫 장소를 검색해서 추가해보세요</Text>
               </TouchableOpacity>
             ) : (
@@ -318,7 +332,7 @@ export default function TripEditSearchView(p: Props) {
         </ScrollView>
       )}
       <Modal visible={!!menuFor} transparent animationType="slide" onRequestClose={() => setMenuFor(null)}>
-        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} />
+        <TouchableOpacity style={styles.menuBack} activeOpacity={1} onPress={() => setMenuFor(null)} accessibilityRole="button" accessibilityLabel="메뉴 닫기" />
         <View style={[styles.menuSheet, { paddingBottom: insets.bottom + spacing.lg }]}>
           <Text style={styles.menuTitle} numberOfLines={1}>{menuFor?.activity}</Text>
           {[
@@ -339,13 +353,14 @@ export default function TripEditSearchView(p: Props) {
               key={m.label}
               style={styles.menuRow}
               activeOpacity={0.7}
+              accessibilityRole="button"
               onPress={() => {
                 const s = menuFor;
                 setMenuFor(null);
                 if (s) m.run(s);
               }}
             >
-              <Ionicons name={m.icon} size={22} color={m.danger ? colors.danger : colors.textPrimary} />
+              <Ionicons name={m.icon} size={iconSize.l} color={m.danger ? colors.danger : colors.textPrimary} />
               <Text style={[styles.menuText, m.danger && { color: colors.danger }]}>{m.label}</Text>
             </TouchableOpacity>
           ))}
@@ -369,17 +384,21 @@ export default function TripEditSearchView(p: Props) {
             <TextInput
               autoFocus
               style={styles.renameInput}
+              accessibilityLabel="일정 이름"
               value={renaming?.name ?? ""}
               onChangeText={(name: string) => setRenaming((r) => (r ? { ...r, name } : r))}
               selectTextOnFocus
             />
             <View style={styles.renameBtns}>
-              <TouchableOpacity onPress={() => setRenaming(null)} style={styles.ghostBtn} hitSlop={6}>
+              <TouchableOpacity onPress={() => setRenaming(null)} style={styles.ghostBtn} hitSlop={6} accessibilityRole="button">
                 <Text style={styles.ghostText}>닫기</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.primaryBtn}
                 disabled={!renaming?.name.trim()}
+                hitSlop={HIT_SLOP_V}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !renaming?.name.trim() }}
                 onPress={() => {
                   if (renaming) p.onRename(renaming.id, renaming.name.trim());
                   setRenaming(null);
@@ -395,60 +414,49 @@ export default function TripEditSearchView(p: Props) {
   );
 }
 
+// 굵기는 단계(text.t1~t8)에 묶인 값에서 가져옴 — 단계 기본 굵기와 다른 자리(제목처럼 세우는 라벨·버튼 글자)만 덮어씀
+const W = { semi: text.t5.fontWeight, bold: text.t4.fontWeight } as const;
+// 높이 40 알약(칩·추가·저장)은 위아래 4씩 넓혀 누르는 영역 48(44 이상)
+const HIT_SLOP_V = { top: spacing.xs, bottom: spacing.xs };
+
 const styles = StyleSheet.create({
   menuBack: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
   menuSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.xl, paddingHorizontal: spacing.gutter },
-  menuTitle: { fontSize: 18, lineHeight: 25, fontWeight: "700", color: colors.textPrimary, marginBottom: spacing.sm },
-  menuRow: { flexDirection: "row", alignItems: "center", gap: 14, height: 56 },
+  menuTitle: { ...text.t4, color: colors.textPrimary, marginBottom: spacing.sm },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, height: 56 },
   menuText: { fontSize: 16, lineHeight: 23, fontWeight: "500", color: colors.textPrimary },
   renameBack: { flex: 1, justifyContent: "center", paddingHorizontal: spacing.gutter, backgroundColor: "rgba(0,0,0,0.4)" },
   renameBox: { padding: 20, gap: 12, borderRadius: radius.lg, backgroundColor: colors.surface },
-  renameTitle: { fontSize: 16, lineHeight: 23, fontWeight: "700", color: colors.textPrimary },
-  renameInput: { height: 48, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, fontSize: 14, color: colors.textPrimary },
-  renameBtns: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8 },
+  renameTitle: { ...text.t5, fontWeight: W.bold, color: colors.textPrimary },
+  renameInput: { height: 48, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, fontSize: text.t6.fontSize, color: colors.textPrimary },
+  renameBtns: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: spacing.sm },
   screen: { flex: 1, backgroundColor: colors.surface },
   pad: { paddingHorizontal: spacing.gutter },
   header: { height: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm },
-  headerBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, fontSize: 16, lineHeight: 23, fontWeight: "700", color: colors.textPrimary, textAlign: "center" },
+  headerTitle: { flex: 1, ...text.t5, fontWeight: W.bold, color: colors.textPrimary, textAlign: "center" },
   headerDone: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
-  headerDoneText: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
-
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    height: 52,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-  },
-  searchOn: { borderColor: colors.textPrimary, borderWidth: 1.5 },
-  searchInput: { flex: 1, fontSize: 16, color: colors.textPrimary, paddingVertical: 0 },
+  headerDoneText: { ...text.t5, fontWeight: W.bold, color: colors.textPrimary },
 
   section: { marginTop: spacing.lg },
-  sectionLabel: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.textTertiary, marginTop: spacing.lg, marginBottom: spacing.xs },
+  sectionLabel: { ...text.t7, fontWeight: W.bold, color: colors.textTertiary, marginTop: spacing.lg, marginBottom: spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
   chip: { height: 40, paddingHorizontal: spacing.lg, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, justifyContent: "center" },
-  chipText: { fontSize: 14, lineHeight: 21, fontWeight: "600", color: colors.textPrimary },
-  tip: { fontSize: 13, lineHeight: 20, color: colors.textTertiary, marginTop: spacing.xl },
+  chipText: { ...text.t6, fontWeight: W.semi, color: colors.textPrimary },
+  tip: { ...text.t7, color: colors.textTertiary, marginTop: spacing.xl },
   state: { alignItems: "center", paddingTop: spacing.xxl, gap: spacing.sm, paddingHorizontal: spacing.gutter },
-  stateTitle: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
-  stateText: { fontSize: 14, lineHeight: 20, color: colors.textTertiary, textAlign: "center" },
+  stateTitle: { ...text.t5, fontWeight: W.bold, color: colors.textPrimary },
+  stateText: { ...text.t6, color: colors.textTertiary, textAlign: "center" },
 
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 68, paddingHorizontal: spacing.gutter },
   // 바탕은 무채색, 색은 글리프에만(토스형 규칙 2)
   rowIcon: { width: 40, height: 40, borderRadius: radius.md, borderCurve: "continuous", backgroundColor: colors.neutral100, alignItems: "center", justifyContent: "center" },
-  rowName: { fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.textPrimary },
-  rowNameHit: { fontWeight: "700", color: colors.textPrimary },
-  rowSub: { fontSize: 13, lineHeight: 18, color: colors.textTertiary },
+  rowName: { ...text.t5, ...medium, color: colors.textPrimary },
+  rowNameHit: { fontWeight: W.bold, color: colors.textPrimary },
+  rowSub: { ...text.t7, color: colors.textTertiary },
   addBtn: { minWidth: 44, height: 44, alignItems: "center", justifyContent: "center" }, // 테두리 없이 글자만(2026-11-08 사용자)
-  addText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.textPrimary },
-  addedTag: { flexDirection: "row", alignItems: "center", gap: 2, minWidth: 64, justifyContent: "center" },
-  addedText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.successText },
+  addText: { ...text.t6, fontWeight: W.semi, color: colors.textPrimary },
+  addedTag: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, minWidth: 64, justifyContent: "center" },
+  addedText: { ...text.t7, fontWeight: W.semi, color: colors.successText },
 
   mapWrap: { height: 320, marginTop: spacing.md, backgroundColor: colors.neutral100 },
   pickCard: {
@@ -466,18 +474,15 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     padding: spacing.md,
   },
-  pickName: { fontSize: 16, lineHeight: 24, fontWeight: "700", color: colors.textPrimary },
-  ghostBtn: { height: 40, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  pickName: { ...text.t5, fontWeight: W.bold, color: colors.textPrimary },
+  ghostBtn: { height: 40, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
   closeBtn: { width: 32, height: 40, alignItems: "center", justifyContent: "center" },
-  ghostText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.textSecondary },
+  ghostText: { ...text.t6, fontWeight: W.semi, color: colors.textSecondary },
   primaryBtn: { height: 40, minWidth: 64, paddingHorizontal: spacing.lg, borderRadius: radius.full, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
-  primaryText: { fontSize: 14, lineHeight: 21, fontWeight: "700", color: colors.textWhite },
+  primaryText: { ...text.t6, fontWeight: W.bold, color: colors.textWhite },
 
   listHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: spacing.gutter, paddingTop: spacing.xl, paddingBottom: spacing.sm },
-  listTitle: { fontSize: 18, lineHeight: 26, fontWeight: "700", color: colors.textPrimary },
+  listTitle: { ...text.t4, color: colors.textPrimary },
   emptyAdd: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56 },
-  emptyAddText: { fontSize: 14, lineHeight: 21, color: colors.textSecondary },
-
-  numDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface },
-  numDotText: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.textWhite },
+  emptyAddText: { ...text.t6, color: colors.textSecondary },
 });
