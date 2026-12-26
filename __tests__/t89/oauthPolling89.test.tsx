@@ -63,13 +63,23 @@ test("앱을 떠난 적 없이 active만 오면 버튼을 풀지 않음", async 
   expect(result.current.loading).toBe(true);
 });
 
-test("pending만 계속되면 5분 뒤 타임아웃으로 버튼이 풀림(알림 없음)", async () => {
+test("pending만 계속되면 5분 뒤 타임아웃으로 버튼이 풀리고 '시간이 지났어요' 알림(oauth-timeout-notice)", async () => {
   pendingForever();
   const { result } = renderHook(() => useOAuthPolling("kakao", "카카오", jest.fn()));
   await act(async () => { result.current.start(); });
   await advance(5 * 60 * 1000 - 1000);
   expect(result.current.loading).toBe(true);
   await advance(2000);
+  expect(result.current.loading).toBe(false);
+  expect(Alert.alert).toHaveBeenCalledWith("카카오 로그인", "로그인 시간이 지났어요. 다시 눌러 주세요.");
+});
+
+test("돌아와서 6초에 이미 풀렸으면 5분 타임아웃 알림은 안 뜸", async () => {
+  pendingForever();
+  const { result } = renderHook(() => useOAuthPolling("kakao", "카카오", jest.fn()));
+  await act(async () => { result.current.start(); });
+  act(() => { appListener!("background"); appListener!("active"); });
+  await advance(5 * 60 * 1000 + 1000);
   expect(result.current.loading).toBe(false);
   expect(Alert.alert).not.toHaveBeenCalled();
 });

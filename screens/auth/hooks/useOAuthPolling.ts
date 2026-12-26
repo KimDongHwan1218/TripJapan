@@ -69,8 +69,13 @@ export function useOAuthPolling(provider: "kakao" | "google", label: string, onS
       const { tempSessionId, secret } = await sessionRes.json();
       if (stale()) return;
 
-      // 5분 타임아웃
-      timeoutRef.current = setTimeout(() => giveUp(run), 5 * 60 * 1000);
+      // 5분 타임아웃 — 예전엔 알림 없이 버튼만 풀려 왜 로그인이 안 됐는지 몰랐음(테스트 89차 의심점, 2026-12-26).
+      // 브라우저를 닫고 돌아온 경우(아래 RETURN_GRACE_MS)는 사용자가 그만둔 것이라 그대로 조용히 풂.
+      timeoutRef.current = setTimeout(() => {
+        if (stale()) return;
+        giveUp(run);
+        Alert.alert(`${label} 로그인`, "로그인 시간이 지났어요. 다시 눌러 주세요.");
+      }, 5 * 60 * 1000);
 
       // 브라우저에서 돌아오면 잠깐 기다렸다가 결과가 없으면 버튼을 풂(브라우저를 닫고 돌아온 경우)
       let leftApp = false;
