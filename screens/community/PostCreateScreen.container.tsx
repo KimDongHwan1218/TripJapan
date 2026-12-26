@@ -42,7 +42,9 @@ export default function PostCreateScreenContainer() {
           return;
         }
         showToast("게시글이 등록됐어요.", "success");
-        navigation.navigate("CommunityScreen", { newPost, fromCreate: true });
+        // popTo: React Navigation 7의 navigate는 같은 이름 화면이 맨 위가 아니면 새로 쌓음 → 첫 화면이 하나 더 생기고
+        // 뒤로 가면 내용 찬 글쓰기 화면이 다시 나와 같은 글을 또 올릴 수 있었음(2026-12-26 니루톡 코드 리뷰 1번)
+        navigation.popTo("CommunityScreen", { newPost, fromCreate: true });
       },
     });
   }

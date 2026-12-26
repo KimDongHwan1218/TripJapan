@@ -6,7 +6,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 import TripReviewComposeScreen from "@/screens/community/TripReviewComposeScreen";
 
-const mockNav = { goBack: jest.fn(), navigate: jest.fn() };
+const mockNav = { goBack: jest.fn(), navigate: jest.fn(), popTo: jest.fn() };
 jest.mock("@react-navigation/native", () => {
   const R = jest.requireActual("react");
   return {
@@ -127,7 +127,7 @@ describe("TripReviewComposeScreen", () => {
     fireEvent.press(screen.getByText(chipText));
     await screen.findByText("여행후기 게시하기 (1)");
     fireEvent.press(submitBtn());
-    await waitFor(() => expect(mockNav.navigate).toHaveBeenCalledWith("CommunityScreen", { fromCreate: true }));
+    await waitFor(() => expect(mockNav.popTo).toHaveBeenCalledWith("CommunityScreen", { fromCreate: true }));
     const [url, init] = fetchMock.mock.calls[1];
     expect(url).toBe("https://api.test/community/posts");
     expect(init.method).toBe("POST");
@@ -143,7 +143,7 @@ describe("TripReviewComposeScreen", () => {
     await screen.findByText("여행후기 게시하기 (1)");
     fireEvent.press(submitBtn());
     await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error"));
-    expect(mockNav.navigate).not.toHaveBeenCalledWith("CommunityScreen", expect.anything());
+    expect(mockNav.popTo).not.toHaveBeenCalledWith("CommunityScreen", expect.anything());
     expect(mockStale).not.toHaveBeenCalled();
   });
 });

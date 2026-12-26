@@ -7,7 +7,7 @@ import { Alert } from "react-native";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 import PostCreateScreen from "@/screens/community/PostCreateScreen";
 
-const mockNav = { goBack: jest.fn(), navigate: jest.fn() };
+const mockNav = { goBack: jest.fn(), navigate: jest.fn(), popTo: jest.fn() };
 let mockParams: Record<string, unknown> = {};
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
@@ -72,7 +72,7 @@ describe("PostCreateScreen", () => {
     expect(submitDisabled()).toBe(false);
     fetchMock.mockResolvedValueOnce(res(201, { id: 9, title: "오사카 라멘" }));
     fireEvent.press(screen.getByText("올리기"));
-    await waitFor(() => expect(mockNav.navigate).toHaveBeenCalledWith("CommunityScreen", { newPost: { id: 9, title: "오사카 라멘" }, fromCreate: true }));
+    await waitFor(() => expect(mockNav.popTo).toHaveBeenCalledWith("CommunityScreen", { newPost: { id: 9, title: "오사카 라멘" }, fromCreate: true }));
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.test/community/posts");
     expect(init.method).toBe("POST");
@@ -89,7 +89,7 @@ describe("PostCreateScreen", () => {
     fireEvent.press(screen.getByText("올리기"));
     await waitFor(() => expect(alertSpy).toHaveBeenCalled());
     expect(alertSpy.mock.calls[0][0]).toBe("글을 올리지 못했어요");
-    expect(mockNav.navigate).not.toHaveBeenCalled();
+    expect(mockNav.popTo).not.toHaveBeenCalled();
     expect(mockToast).not.toHaveBeenCalled();
     // 제목·본문은 그대로 남아 다시 누를 수 있음
     expect(screen.getByDisplayValue("도톤보리 근처 추천해요")).toBeTruthy();
@@ -102,7 +102,7 @@ describe("PostCreateScreen", () => {
     fill();
     fetchMock.mockResolvedValueOnce(res(401, { message: "만료" })).mockResolvedValueOnce(res(201, { id: 10 }));
     fireEvent.press(screen.getByText("올리기"));
-    await waitFor(() => expect(mockNav.navigate).toHaveBeenCalled());
+    await waitFor(() => expect(mockNav.popTo).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe("Bearer new-token");
     expect(alertSpy).not.toHaveBeenCalled();

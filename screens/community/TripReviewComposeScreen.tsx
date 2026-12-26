@@ -140,7 +140,8 @@ export default function TripReviewComposeScreen() {
       // 후기 게시판을 보다가 후기를 올리고 돌아오면 방금 올린 후기가 안 보였음(버그 찾기 24차)
       markAllStale();
       showToast("여행후기가 등록됐어요.", "success");
-      navigation.navigate("CommunityScreen", { fromCreate: true });
+      // popTo: navigate면 첫 화면이 새로 쌓여 뒤로 가면 쓰던 후기 화면이 다시 나왔음(PostCreateScreen.container와 같은 이유)
+      navigation.popTo("CommunityScreen", { fromCreate: true });
     } catch (err: any) {
       showToast(errorText(err, "여행후기 게시에 실패했어요."), "error");
     } finally {
