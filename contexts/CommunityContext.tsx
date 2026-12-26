@@ -126,8 +126,15 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 새 목록을 덮었음(2026-12-02 코드 리뷰). 첫 페이지를 다시 받을 때마다 번호를 올리고, 번호가 바뀐 응답은 버림
   const listSeq = useRef<Record<string, number>>({});
 
+  // 글을 쓰거나 고친 뒤 '옛것' 표시(markAllStale) — 아래 설명
+  const stale = useRef(new Set<string>());
+  // fetchPostsIfNeeded가 이미 받는 중인 게시판 — 2026-12-26 니루톡 코드 리뷰 3번 참고
+  const ifNeededBusy = useRef(new Set<string>());
+
   // 첫 페이지 로드
   const fetchPosts = useCallback(async (category: string, seed?: Post[]) => {
+    // 새로 받으면 '옛것' 표시도 지움 — 안 지우면 글을 올린 직후 새로고침한 목록을 포커스 때 한 번 더 받았음(리뷰 4번)
+    stale.current.delete(category);
     const my = (listSeq.current[category] = (listSeq.current[category] ?? 0) + 1);
     patchState(category, { loading: true, loadingMore: false, moreFailed: false, error: null, ...(seed?.length ? { posts: seed } : null) });
     try {
@@ -149,7 +156,6 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
   // 캐시 있으면 skip
   // 글을 쓰거나 고친 뒤엔 이미 받아 둔 게시판도 옛것 — 예전엔 '전체'만 새로 받아서 다른 게시판 탭에
   // 새 글·고친 제목이 안 보였음(2026-12-02 8회차). 다음에 그 게시판을 열 때 새로 받음(받는 동안은 지금 목록을 보여 줌)
-  const stale = useRef(new Set<string>());
   const moreBusy = useRef(new Set<string>());
   const markAllStale = useCallback(() => {
     Object.keys(stateByCategory).forEach((c) => stale.current.add(c));
@@ -198,18 +204,33 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // 받는 중이면 다시 보내지 않음(2026-12-26 니루톡 코드 리뷰 3번): 전엔 loading을 안 봐서 '비어 있음 = 안 받음'으로 보고
+  // 첫 쪽을 다시 보내며 요청 번호를 올려 곧 끝날 앞 응답을 버렸음 → 잠든 서버에서 오늘↔다른 탭을 오가거나 칩을 바꿀 때마다
+  // 30~60초 기다림이 처음부터. '전체'는 기기 저장본을 읽는 동안(loading 켜기 전) 들어온 호출도 겹쳤음
   const fetchPostsIfNeeded = useCallback(async (category: string) => {
-    if (stale.current.delete(category)) return fetchPosts(category);
+    if (ifNeededBusy.current.has(category)) return;
+    const run = async (load: () => Promise<void>) => {
+      ifNeededBusy.current.add(category);
+      try {
+        await load();
+      } finally {
+        ifNeededBusy.current.delete(category);
+      }
+    };
+    if (stale.current.has(category)) return run(() => fetchPosts(category));
     // 지난번 받기가 실패했으면(오프라인·잠든 서버) 목록이 있어도 다시 받음 — 예전엔 기기 저장본·'전체'에서 고른 글로
     // 먼저 채운 뒤 실패하면 글이 '있다'고 보고 건너뛰어서, 네트워크가 돌아와도 당겨서 새로고침 전까지 니루톡 목록·홈 미리보기가
     // 옛 글 그대로였음(실패 문구도 목록이 비었을 때만 보임, 2026-12-21 버그 찾기 25차). 받는 동안은 지금 목록을 그대로 보여 줌
     const cur = stateByCategory[category];
-    if (cur?.error && !cur.loading) return fetchPosts(category);
+    if (cur?.loading) return;
+    if (cur?.error) return run(() => fetchPosts(category));
     if (cur?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
     // '전체' 첫 진입(앱 시작)은 기기 저장본을 먼저 보여 줌
-    const seed = category === "전체" ? await readSavedAll() : (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
-    await fetchPosts(category, seed);
+    return run(async () => {
+      const seed = category === "전체" ? await readSavedAll() : (stateByCategory["전체"]?.posts ?? []).filter((p) => p.category === category);
+      await fetchPosts(category, seed);
+    });
   }, [stateByCategory, fetchPosts]);
 
   // 새로고침 (첫 페이지 재로드)

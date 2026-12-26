@@ -242,3 +242,40 @@ it("markAllStale 뒤엔 받아 둔 게시판도 다음 진입 때 새로 받음"
   expect(listPosts).toHaveBeenCalledTimes(2);
   expect(ids(result.current.getPosts("free"))).toEqual([9, 1]);
 });
+
+it("받는 중에 다시 불러도 첫 쪽을 또 보내지 않고, 앞 응답을 그대로 씀(니루톡 코드 리뷰 3번)", async () => {
+  let resolve!: (v: Post[]) => void;
+  listPosts.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+  const { result } = setup();
+  let p!: Promise<void>;
+  act(() => {
+    p = result.current.fetchPostsIfNeeded("전체");
+  });
+  await waitFor(() => expect(result.current.isLoading("전체")).toBe(true));
+  await act(async () => {
+    await result.current.fetchPostsIfNeeded("전체");
+  });
+  expect(listPosts).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    resolve([post(5)]);
+    await p;
+  });
+  expect(ids(result.current.getPosts("전체"))).toEqual([5]);
+});
+
+it("새로고침으로 받은 게시판은 '옛것' 표시가 지워져 다음 fetchPostsIfNeeded가 다시 받지 않음(리뷰 4번)", async () => {
+  listPosts.mockResolvedValue([post(1)]);
+  const { result } = setup();
+  await act(async () => {
+    await result.current.fetchPostsIfNeeded("free");
+  });
+  act(() => result.current.markAllStale());
+  await act(async () => {
+    await result.current.refreshPosts("free");
+  });
+  const before = listPosts.mock.calls.length;
+  await act(async () => {
+    await result.current.fetchPostsIfNeeded("free");
+  });
+  expect(listPosts.mock.calls.length).toBe(before);
+});
