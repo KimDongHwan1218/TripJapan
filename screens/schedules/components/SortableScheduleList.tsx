@@ -3,6 +3,7 @@ import { View, TouchableOpacity, StyleSheet, PanResponder, Animated, LayoutAnima
 import Text from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "@/styles";
+import { iconSize, text, ui } from "@/styles/foundation";
 import { getScheduleSubtitle } from "@/domain/schedule";
 import type { Schedule } from "@/contexts/TripContext";
 import type { RouteSegment } from "@/hooks/useRouteInfo";
@@ -168,7 +169,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
               }}
             >
               <View {...panHandlers} style={styles.dragHandle} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="reorder-three" size={24} color={colors.neutral300} />
+                <Ionicons name="reorder-three" size={iconSize.l} color={colors.neutral300} />
               </View>
               <View style={styles.numBadge}>
                 <Text style={styles.numText}>{idx + 1}</Text>
@@ -180,7 +181,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
               </View>
               {onMore ? (
                 <TouchableOpacity style={styles.moreBtn} onPress={() => onMore(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`${item.activity} 편집`}>
-                  <Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} />
+                  <Ionicons name="ellipsis-horizontal" size={iconSize.m} color={colors.textTertiary} />
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
@@ -211,7 +212,7 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
           style={[styles.item, styles.ghost, { transform: [{ translateY: ghostY }] }]}
           pointerEvents="none"
         >
-          <Ionicons name="reorder-three" size={24} color={colors.neutral300} />
+          <Ionicons name="reorder-three" size={iconSize.l} color={colors.neutral300} />
           <View style={styles.numBadge}>
             <Text style={styles.numText}>
               {(hoverIndex ?? 0) + 1}
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderSubtle,
-    gap: 12,
+    gap: spacing.md,
   },
   // 드래그 중 원래 자리는 투명하게
   itemHidden: { opacity: 0 },
@@ -261,30 +262,30 @@ const styles = StyleSheet.create({
     elevation: 10,
     zIndex: 10,
   },
-  dragHandle: { paddingVertical: 4, paddingHorizontal: 2 },
+  dragHandle: { paddingVertical: spacing.xs, paddingHorizontal: spacing.xxs },
   numBadge: {
+    // 번호 원 26은 크기라 그대로(목록 왼쪽 정렬 기준).
     width: 26, height: 26, borderRadius: radius.md, borderCurve: "continuous",
     backgroundColor: colors.primary,
     alignItems: "center", justifyContent: "center",
   },
-  numText: { fontSize: 14, fontWeight: "700", color: colors.textWhite },
+  numText: { ...text.t6, fontWeight: "700", color: colors.textWhite },
   info: { flex: 1 },
-  activityText: { fontSize: 14, fontWeight: "600", color: colors.textPrimary },
-  placeText: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
-  timeOn: { color: colors.textPrimary, fontWeight: "700" },
+  activityText: { ...text.t6, fontWeight: "600", color: ui.ink },
+  placeText: { ...text.t8, fontWeight: "400", marginTop: spacing.xxs },
   moreBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  deleteBtn: { paddingHorizontal: 4 },
-  deleteBtnText: { fontSize: 12, color: colors.textTertiary, fontWeight: "500" },
+  deleteBtn: { paddingHorizontal: spacing.xs },
+  deleteBtnText: { ...text.t8, fontWeight: "500" },
 
   connector: {
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 16, marginBottom: 8, gap: 8,
+    paddingHorizontal: spacing.lg, marginBottom: spacing.sm, gap: spacing.sm,
   },
   connectorLine: { flex: 1, height: 1, backgroundColor: colors.neutral100 },
-  connectorText: { fontSize: 12, color: colors.textTertiary, fontWeight: "500" },
+  connectorText: { ...text.t8, fontWeight: "500" },
 
   empty: {
-    fontSize: 12, color: colors.textTertiary,
-    textAlign: "center", paddingVertical: 24, lineHeight: 16,
+    ...text.t8, fontWeight: "400",
+    textAlign: "center", paddingVertical: spacing.xl,
   },
 });
