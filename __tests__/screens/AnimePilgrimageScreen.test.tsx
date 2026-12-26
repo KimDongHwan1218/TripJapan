@@ -4,7 +4,7 @@
 // 2026-12-24 오토파일럿(tests-screens-5). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
 import { BackHandler } from "react-native";
-import { render, screen, fireEvent, act } from "@testing-library/react-native";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react-native";
 import AnimePilgrimageListScreen from "@/screens/search/AnimePilgrimageListScreen";
 import AnimePilgrimageDetailScreen from "@/screens/search/AnimePilgrimageDetailScreen";
 import { invalidateCachedQuery } from "@/hooks/useCachedQuery";
@@ -24,8 +24,9 @@ jest.mock("@react-navigation/native", () => {
 const mockToast = jest.fn();
 jest.mock("@/contexts/ToastContext", () => ({ useToast: () => ({ showToast: mockToast }) }));
 const mockAddFavorites = jest.fn(async () => {});
+let mockFavorites: Record<string, unknown>[] = [];
 jest.mock("@/contexts/FavoritesContext", () => ({
-  useFavorites: () => ({ favorites: [], addFavorites: mockAddFavorites, removeFavorites: jest.fn(), isFavorite: () => false, toggleFavorite: jest.fn() }),
+  useFavorites: () => ({ favorites: mockFavorites, addFavorites: mockAddFavorites, removeFavorites: jest.fn(), isFavorite: () => false, toggleFavorite: jest.fn() }),
 }));
 jest.mock("@/contexts/TripContext", () => ({ useTrip: () => ({ activeTrip: null }) }));
 
@@ -40,6 +41,7 @@ const spot = (id: number, name: string, place_id: number | null) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFavorites = [];
   fetchMock.mockReset();
   invalidateCachedQuery();
   global.fetch = fetchMock as unknown as typeof fetch;
@@ -95,6 +97,17 @@ describe("AnimePilgrimageListScreen", () => {
     expect(fetchMock).toHaveBeenLastCalledWith("https://api.test/anime-pilgrimage/titles/5/spots");
     expect(mockAddFavorites).toHaveBeenCalledWith([expect.objectContaining({ id: 900, name: "스가 신사", title_id: "5", category: "anime" })]);
     expect(mockToast).toHaveBeenCalledWith("성지 1곳을 저장했어요.");
+  });
+
+  test("일부가 이미 저장돼 있으면 새로 더한 수만 '더 저장했어요'", async () => {
+    mockFavorites = [{ id: 900, name: "스가 신사", title_id: "5", category: "anime" }];
+    fetchMock.mockResolvedValueOnce(ok([{ id: 5, title: "너의 이름은", cover_image_url: null, spot_count: 3 }]));
+    render(<AnimePilgrimageListScreen />);
+    await screen.findByText("너의 이름은");
+    fetchMock.mockResolvedValueOnce(ok({ spots: [spot(1, "스가 신사", 900), spot(2, "육교", 901), spot(3, "계단", 902)] }));
+    fireEvent.press(screen.getByLabelText("너의 이름은 성지 전체 저장"));
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith("성지 2곳을 더 저장했어요."));
+    expect(mockAddFavorites).toHaveBeenCalledWith([expect.objectContaining({ id: 901 }), expect.objectContaining({ id: 902 })]);
   });
 });
 

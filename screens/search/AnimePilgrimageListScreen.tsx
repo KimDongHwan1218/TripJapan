@@ -92,7 +92,8 @@ export default function AnimePilgrimageListScreen() {
         return;
       }
       await addFavorites(toAdd);
-      showToast(`성지 ${places.length}곳을 저장했어요.`);
+      // 새로 더한 수만 — 예전엔 이미 저장된 성지까지 센 전체 수를 보여 줘 "몇 곳이 늘었는지"가 틀렸음(코드 리뷰)
+      showToast(toAdd.length < places.length ? `성지 ${toAdd.length}곳을 더 저장했어요.` : `성지 ${toAdd.length}곳을 저장했어요.`);
     } catch {
       showToast("저장하지 못했어요. 잠시 후 다시 해주세요.", "error");
     } finally {
