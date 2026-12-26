@@ -168,7 +168,14 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
                 rowYRef.current[idx] = e.nativeEvent.layout.y;
               }}
             >
-              <View {...panHandlers} style={styles.dragHandle} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <View
+                {...panHandlers}
+                style={styles.dragHandle}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessible
+                accessibilityLabel={`${item.activity} 순서 바꾸기 손잡이`}
+                accessibilityHint="길게 끌어 위아래로 옮겨요"
+              >
                 <Ionicons name="reorder-three" size={iconSize.l} color={colors.neutral300} />
               </View>
               <View style={styles.numBadge}>
@@ -188,6 +195,8 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
                   style={styles.deleteBtn}
                   onPress={() => handleDelete(item)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.activity} 삭제`}
                 >
                   <Text style={styles.deleteBtnText}>삭제</Text>
                 </TouchableOpacity>
@@ -220,9 +229,8 @@ export default function SortableScheduleList({ schedules, segments, onReorder, o
           </View>
           <View style={styles.info}>
             <Text style={styles.activityText} numberOfLines={1}>{draggingItem.activity}</Text>
-            {getScheduleSubtitle(draggingItem) ? (
-              <Text style={styles.placeText} numberOfLines={1}>{getScheduleSubtitle(draggingItem)}</Text>
-            ) : null}
+            {/* 원래 줄과 같게 시간만 — 예전엔 ghost만 메모·주소(getScheduleSubtitle)를 보여 집는 순간 둘째 줄 글자가 바뀌었음(화면 테스트 90차 의심점) */}
+            {hhmm(draggingItem.time) ? <Text style={styles.placeText}>{hhmm(draggingItem.time)}</Text> : null}
           </View>
         </Animated.View>
       )}
