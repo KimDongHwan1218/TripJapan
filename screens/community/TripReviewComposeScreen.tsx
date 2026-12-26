@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { imgSrc } from "@/utils/photoUrl";
 import { BottomCTA, Button, Press, kit, type } from "@/components/kit";
 import { View, TouchableOpacity, ScrollView, Image, StyleSheet } from "react-native";
@@ -17,6 +17,7 @@ import { useCommunity } from "@/contexts/CommunityContext";
 import { isInTripReviewWindow, localDay } from "@/domain/tripPhase";
 import { CITY_META } from "@/constants/cities";
 import { ENV } from "@/config/env";
+import { koreanOnly } from "@/utils/korean";
 import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import type { CommunityStackParamList } from "@/navigation/CommunityStackNavigator";
@@ -44,6 +45,9 @@ function md(v: string) {
   const d = localDay(v);
   return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}.${d.getDate()}`;
 }
+
+// 서버 visited-places는 한국어 이름이 없으면 일본어 원래 이름을 줌 — 리뷰 쓰기처럼 일본어는 숨김(DESIGN.md 일본어 금지)
+const placeLabel = (p: VisitedPlace) => koreanOnly(p.name) ?? "이름 없는 장소";
 
 export default function TripReviewComposeScreen() {
   const navigation = useNavigation<NavProp>();
@@ -114,6 +118,17 @@ export default function TripReviewComposeScreen() {
   // submitting(state)은 다시 그려진 뒤에야 버튼을 막아서, 게시 버튼을 빠르게 두 번 누르면 POST가 두 번 가
   // 같은 여행후기가 두 개 올라갔음 → 진행 중 표시는 ref로 즉시 막음
   const submittingRef = useRef(false);
+  // 잠든 서버면 게시가 30~60초 — 그사이 화면을 떠났으면 늦은 성공 응답이 사용자를 니루톡 첫 화면으로 끌고 갔음
+  // (code-review 12-26 12:34 로그인·일정 하위 3번). 리뷰 쓰기(useReviewWrite)와 같은 mountedRef
+  const mountedRef = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+      };
+    }, []),
+  );
   const handleSubmit = async () => {
     if (!selectedTrip || !user || submittingRef.current) return;
     submittingRef.current = true;
@@ -140,7 +155,7 @@ export default function TripReviewComposeScreen() {
       // 후기 게시판을 보다가 후기를 올리고 돌아오면 방금 올린 후기가 안 보였음(버그 찾기 24차)
       markAllStale();
       showToast("여행후기가 등록됐어요.", "success");
-      navigation.navigate("CommunityScreen", { fromCreate: true });
+      if (mountedRef.current) navigation.navigate("CommunityScreen", { fromCreate: true });
     } catch (err: any) {
       showToast(errorText(err, "여행후기 게시에 실패했어요."), "error");
     } finally {
@@ -222,7 +237,7 @@ export default function TripReviewComposeScreen() {
                         <Ionicons name="location-outline" size={20} color={colors.neutral300} />
                       </View>
                     )}
-                    <Text style={styles.placeName} numberOfLines={1}>{place.name}</Text>
+                    <Text style={styles.placeName} numberOfLines={1}>{placeLabel(place)}</Text>
                     {place.reviewed ? (
                       <View style={styles.placeDoneBadge}>
                         <Ionicons name="checkmark" size={16} color={colors.primary} />
@@ -232,7 +247,12 @@ export default function TripReviewComposeScreen() {
                       <TouchableOpacity
                         style={styles.placeWriteBtn}
                         onPress={() =>
-                          navigation.navigate("ReviewWrite", { placeId: place.id, placeName: place.name })
+                          navigation.navigate("ReviewWrite", {
+                            placeId: place.id,
+                            placeName: placeLabel(place),
+                            placeThumb: place.thumbnail_url,
+                            placeCategory: place.category,
+                          })
                         }
                         activeOpacity={0.7}
                       >

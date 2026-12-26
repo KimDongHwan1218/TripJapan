@@ -89,7 +89,7 @@ describe("TripReviewComposeScreen", () => {
     expect(screen.getByText("여행후기 게시하기 (1)")).toBeTruthy();
     expect(isDisabled()).toBe(false);
     fireEvent.press(screen.getByText("리뷰쓰기"));
-    expect(mockNav.navigate).toHaveBeenCalledWith("ReviewWrite", { placeId: 2, placeName: "오사카성" });
+    expect(mockNav.navigate).toHaveBeenCalledWith("ReviewWrite", { placeId: 2, placeName: "오사카성", placeThumb: null, placeCategory: null });
   });
 
   test("방문 장소 500이면 '눌러서 다시 시도'(빈 안내 아님) → 누르면 다시 받음", async () => {
@@ -145,5 +145,27 @@ describe("TripReviewComposeScreen", () => {
     await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error"));
     expect(mockNav.navigate).not.toHaveBeenCalledWith("CommunityScreen", expect.anything());
     expect(mockStale).not.toHaveBeenCalled();
+  });
+  test("방문 장소 이름이 일본어면 '이름 없는 장소'로, 리뷰쓰기에도 사진·종류를 함께 넘김", async () => {
+    fetchMock.mockResolvedValueOnce(res(200, [{ id: 3, name: "清水寺", address: "", category: "attraction", thumbnail_url: "https://x.test/k.jpg", reviewed: false }]));
+    render(<TripReviewComposeScreen />);
+    fireEvent.press(screen.getByText(chipText));
+    expect(await screen.findByText("이름 없는 장소")).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(KANA);
+    fireEvent.press(screen.getByText("리뷰쓰기"));
+    expect(mockNav.navigate).toHaveBeenCalledWith("ReviewWrite", { placeId: 3, placeName: "이름 없는 장소", placeThumb: "https://x.test/k.jpg", placeCategory: "attraction" });
+  });
+
+  test("게시 중에 화면을 떠나면 늦은 성공 응답이 니루톡으로 끌고 가지 않음(토스트는 뜸)", async () => {
+    let resolvePost: (v: unknown) => void = () => {};
+    fetchMock.mockResolvedValueOnce(res(200, PLACES)).mockImplementationOnce(() => new Promise((r) => (resolvePost = r)));
+    const { unmount } = render(<TripReviewComposeScreen />);
+    fireEvent.press(screen.getByText(chipText));
+    await screen.findByText("여행후기 게시하기 (1)");
+    fireEvent.press(submitBtn());
+    unmount();
+    resolvePost(res(201, { id: 99 }));
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith("여행후기가 등록됐어요.", "success"));
+    expect(mockNav.navigate).not.toHaveBeenCalledWith("CommunityScreen", expect.anything());
   });
 });
