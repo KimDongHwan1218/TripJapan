@@ -2,7 +2,8 @@ import React, { memo, useEffect, useMemo, useState } from "react";
 import { PixelRatio, Platform, StyleSheet, View } from "react-native";
 import { Marker, MapMarkerProps } from "react-native-maps";
 import Text from "@/components/ui/Text";
-import { colors } from "@/styles";
+import { corner, tabular, text as type, ui } from "@/styles/foundation";
+import { colors } from "@/styles/colors";
 
 // 지도 위 번호 핀(일정 순서) — 일정 화면·일정 편집의 모든 시안이 공용.
 // tracksViewChanges가 켜져 있으면 안드로이드가 핀 뷰를 비트맵으로 계속 다시 찍어 교체해서 핀이 깜빡이고,
@@ -56,8 +57,9 @@ function NumberMarker({
 
   return (
     <SettledMarker changeKey={n} coordinate={coordinate} title={title} anchor={ANCHOR}>
-      <View style={styles.dot}>
-        <Text style={styles.text}>{n}</Text>
+      {/* 지도 핀은 기본으로 읽히지 않아 이름(title)을 함께 읽게 함 — 숫자만 읽으면 무엇의 순서인지 모름 */}
+      <View style={styles.dot} accessible accessibilityLabel={title ? `${n}번째, ${title}` : `${n}번째 장소`}>
+        <Text style={styles.text} numberOfLines={1}>{n}</Text>
       </View>
     </SettledMarker>
   );
@@ -65,12 +67,19 @@ function NumberMarker({
 
 const ANCHOR = { x: 0.5, y: 0.5 };
 
+// 묶인 핀 크기 — 자릿수가 늘면 한 단계씩 키움(한 자리 28 / 두 자리 34 / 세 자리 40). 안드로이드 칸보다 크면 pinSize가 자름
+const COUNT_PIN = { one: 28, two: 34, three: 40 } as const;
+
 // 묶인 핀의 숫자 동그라미
-export function CountPin({ count, color = colors.primary }: { count: number; color?: string }) {
-  const size = pinSize(count >= 100 ? 40 : count >= 10 ? 34 : 28);
+export function CountPin({ count, color = ui.red }: { count: number; color?: string }) {
+  const size = pinSize(count >= 100 ? COUNT_PIN.three : count >= 10 ? COUNT_PIN.two : COUNT_PIN.one);
   return (
-    <View style={[styles.dot, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
-      <Text style={styles.text}>{count}</Text>
+    <View
+      style={[styles.dot, { width: size, height: size, backgroundColor: color }]}
+      accessible
+      accessibilityLabel={`장소 ${count}곳 묶음`}
+    >
+      <Text style={styles.text} numberOfLines={1}>{count}</Text>
     </View>
   );
 }
@@ -82,12 +91,13 @@ const styles = StyleSheet.create({
   dot: {
     width: pinSize(26),
     height: pinSize(26),
-    borderRadius: 13,
-    backgroundColor: colors.primary,
+    borderRadius: corner.full, // 손 숫자 13(=26/2) 대신 full — CountPin이 크기마다 size/2를 따로 넣던 것도 이 하나로
+    backgroundColor: ui.red,
     borderWidth: 2,
     borderColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  text: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.textWhite },
+  // 글자 단계 t8(12) + 굵게, 숫자 폭 고정(번호가 1→10으로 바뀔 때 가운데가 흔들리지 않게)
+  text: { ...type.t8, ...tabular, fontWeight: "700", color: colors.textWhite },
 });
