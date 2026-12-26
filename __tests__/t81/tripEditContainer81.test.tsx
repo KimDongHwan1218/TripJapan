@@ -457,13 +457,16 @@ describe("추가", () => {
     expect(mockTrip.addSchedule).toHaveBeenCalledWith(11, expect.objectContaining({ latitude: 35.1, longitude: 135.1, place_id: 42 }));
   });
 
-  test("바로 추가: /places/:id 401이면 좌표 없이 그대로 추가(현재 동작)", async () => {
+  // #731(tripedit-quickadd-coords) 이후: 좌표를 못 받으면 넣지 않고 안내(전엔 좌표 없이 추가됐음)
+  test("바로 추가: /places/:id 401이면 Alert, 추가하지 않음", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     render(<TripEditContainer />);
+    // onQuickAdd는 실패를 throw로 알림(view가 '추가됨'을 안 띄우게)
     await act(async () => {
-      await props.onQuickAdd({ id: 43, name: "가게2", address: "", latitude: null, longitude: null });
+      await expect(props.onQuickAdd({ id: 43, name: "가게2", address: "", latitude: null, longitude: null })).rejects.toThrow("add failed");
     });
-    expect(mockTrip.addSchedule).toHaveBeenCalledWith(11, expect.objectContaining({ latitude: null, longitude: null, place_id: 43 }));
+    expect(alertSpy).toHaveBeenCalledWith("장소 정보를 불러오지 못했어요", "잠시 후 다시 시도해주세요.");
+    expect(mockTrip.addSchedule).not.toHaveBeenCalled();
   });
 });
 

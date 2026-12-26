@@ -307,7 +307,8 @@ describe("다시 포커스(글 상세에서 돌아옴)", () => {
     await settle(0, "ok", [post(1, "라멘")]);
     type("라멘 ");
     wait(300);
-    await settle(1, "fail");
+    // #730(post-search-trim) 이후: 다듬은 검색어가 같으면 다시 요청하지 않음
+    expect(calls).toHaveLength(1);
     expect(titles()).toEqual(["라멘"]);
     expect(props.failed).toBe(false);
   });
