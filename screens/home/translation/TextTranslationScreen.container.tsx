@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import { PHRASES, PHRASE_GROUPS, PhraseGroup, Phrase } from "@/constants/phrases";
 import { useRecentTranslations, RecentTranslation } from "./hooks/useRecentTranslations";
-import TextTranslationView, { Lang } from "./TextTranslationScreen.view";
+import TextTranslationView, { Lang, TEXT_MAX } from "./TextTranslationScreen.view";
 
 const SERVER_URL = ENV.TRANSLATION_SERVER_URL;
 
@@ -60,9 +60,10 @@ export default function TextTranslationContainer() {
       });
       const data = await res.json().catch(() => ({}));
       if (my !== seq.current) return; // 늦게 온 옛 응답이 새 결과를 덮지 않게
+      // 413 = 서버 길이 제한(TEXT_MAX) 초과 — 입력칸 maxLength로 막지만 붙여 넣기 등으로 넘어오면 '잠시 뒤 다시'만 보여 다시 눌러도 계속 실패했음
       // 서버 오류(요청 제한 429 등)도 "번역 결과가 없어요"로 보이던 것 — 다시 하라고 알려 줌
       if (!res.ok) {
-        setError(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
+        setError(res.status === 401 ? "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요." : res.status === 429 ? "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요." : res.status === 413 ? `⚠️ ${TEXT_MAX}자까지 번역할 수 있어요.` : "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요.");
         return;
       }
       const out: string | undefined = data.translatedText;

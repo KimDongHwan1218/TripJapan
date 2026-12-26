@@ -1,4 +1,4 @@
-// 글자 번역 — container를 fetch 목으로: 번역 중 표시, 성공이면 결과 + 복사 버튼, 401·429·500·연결 실패는 결과 칸이 아니라 오류 문구(복사 없음)
+// 글자 번역 — container를 fetch 목으로: 번역 중 표시, 성공이면 결과 + 복사 버튼, 401·413·429·500·연결 실패는 결과 칸이 아니라 오류 문구(복사 없음)
 // 자주 쓰는 문장은 서버를 안 부름(2026-12-24 오토파일럿 화면 테스트 6차)
 import React from "react";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
@@ -55,6 +55,7 @@ test("성공이면 결과와 복사 버튼, 토큰·본문(text/source/target)�
 test.each([
   [401, "⚠️ 로그인이 풀렸어요. 앱을 다시 켜서 로그인한 뒤 해 주세요."],
   [429, "⚠️ 잠시 요청이 많았어요. 조금 뒤 다시 해 주세요."],
+  [413, "⚠️ 2000자까지 번역할 수 있어요."],
   [500, "⚠️ 번역하지 못했어요. 잠시 뒤 다시 해 주세요."],
 ])("서버가 %i이면 오류 문구만, 복사 버튼 없음", async (status, message) => {
   fetchMock.mockImplementation(() => json(status as number, { error: "x" }));
@@ -62,6 +63,11 @@ test.each([
   typeAndSend("안녕하세요");
   expect(await screen.findByText(message as string)).toBeTruthy();
   expect(screen.queryByLabelText("결과 복사")).toBeNull();
+});
+
+test("입력칸은 서버 제한(2000자)까지만 받음", async () => {
+  await renderScreen();
+  expect(screen.getByLabelText("번역할 글").props.maxLength).toBe(2000);
 });
 
 test("200인데 번역 결과가 비면 '결과가 없어요', 연결 실패면 요청 오류 — 다시 누르면 다시 요청해 성공", async () => {

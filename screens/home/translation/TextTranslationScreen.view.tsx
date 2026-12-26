@@ -13,6 +13,8 @@ export type Lang = "ko" | "ja";
 
 const NAME: Record<Lang, string> = { ko: "한국어", ja: "일본어" };
 const MIC = 48; // 와이어프레임 ⑬ 말하기 원 48
+// 글자 번역 최대 길이 — 서버 routes/translation.js의 TEXT_MAX(2000)와 같은 값. 넘으면 서버가 413으로 거절함
+export const TEXT_MAX = 2000;
 
 type Props = {
   scrollRef: React.RefObject<ScrollView | null>;
@@ -72,6 +74,7 @@ export default function TextTranslationView(p: Props) {
             placeholderTextColor={kit.text3}
             value={p.inputText}
             onChangeText={p.onChangeText}
+            maxLength={TEXT_MAX}
             textAlignVertical="top"
             accessibilityLabel="번역할 글"
           />
