@@ -1,8 +1,10 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import MapView, { Polyline } from "react-native-maps";
+import { View, StyleSheet } from "react-native";
+import Text from "@/components/ui/Text";
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 import * as Location from "expo-location";
-import { colors } from "@/styles";
+import { colors, radius } from "@/styles";
 import type { Schedule } from "@/contexts/TripContext";
 import { CITY_META, cityRegion, DEFAULT_CITY, type TripCity } from "@/constants/cities";
 import NumberMarker from "@/components/NumberMarker";
@@ -102,3 +104,17 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
 });
 
 export default ScheduleMap;
+
+const styles = StyleSheet.create({
+  numDot: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.md, borderCurve: "continuous",
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  numDotText: { fontSize: 11, fontWeight: "700", color: colors.textWhite },
+});
