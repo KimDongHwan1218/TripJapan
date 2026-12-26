@@ -242,3 +242,24 @@ it("markAllStale 뒤엔 받아 둔 게시판도 다음 진입 때 새로 받음"
   expect(listPosts).toHaveBeenCalledTimes(2);
   expect(ids(result.current.getPosts("free"))).toEqual([9, 1]);
 });
+
+it("첫 쪽을 받는 중에 다시 들어와도(목록 비어 있음) 또 요청하지 않고, 먼저 보낸 응답으로 채운다", async () => {
+  let resolve!: (v: Post[]) => void;
+  listPosts.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+  const { result } = setup();
+  let first!: Promise<void>;
+  act(() => {
+    first = result.current.fetchPostsIfNeeded("free");
+  });
+  await waitFor(() => expect(result.current.isLoading("free")).toBe(true));
+  await act(async () => {
+    await result.current.fetchPostsIfNeeded("free");
+  });
+  expect(listPosts).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    resolve([post(1), post(2)]);
+    await first;
+  });
+  expect(ids(result.current.getPosts("free"))).toEqual([1, 2]);
+  expect(result.current.isLoading("free")).toBe(false);
+});

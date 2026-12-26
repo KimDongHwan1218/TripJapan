@@ -205,6 +205,10 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
     // 옛 글 그대로였음(실패 문구도 목록이 비었을 때만 보임, 2026-12-21 버그 찾기 25차). 받는 동안은 지금 목록을 그대로 보여 줌
     const cur = stateByCategory[category];
     if (cur?.error && !cur.loading) return fetchPosts(category);
+    // 이미 첫 쪽을 받는 중이면 기다림 — 예전엔 목록이 비어 있으면(새로 깐 앱·저장본 없음) 받는 중에도 다시 받아서, 잠든 서버(30~60초)를
+    // 기다리는 사이 홈↔니루톡을 오가거나 게시판에 다시 들어올 때마다 요청 번호가 올라 먼저 보낸 응답을 버리고 처음부터 다시 기다렸음
+    // (2026-12-26 공통 Context 리뷰). 옛것 표시(stale)는 위에서 먼저 처리하므로 글을 쓴 뒤 새로 받기는 그대로
+    if (cur?.loading) return;
     if (cur?.posts.length) return;
     // 게시판 첫 진입: "전체"에 이미 있는 글을 먼저 보여주고 뒤에서 받아옴(예전엔 스피너로 ~0.9초 대기)
     // '전체' 첫 진입(앱 시작)은 기기 저장본을 먼저 보여 줌
