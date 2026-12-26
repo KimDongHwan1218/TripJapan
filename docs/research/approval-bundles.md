@@ -64,6 +64,14 @@
 - **서버 작은 버그 고침(라)**: #631 `translation-db-chunk`(번역 캐시 DB 조각 하나 실패에 나머지도 구글 과금) — #630 서버 46차 위 2커밋(같이 들어감).
 - 권장: 테스트·장소 이름은 묶음째 승인, 고침 3건은 하나씩.
 
+### 묶음 26. 13:34 회차 새 결재(#776~#785) — 2026-12-26 13:34 회차 점검
+
+- **결론(앱)**: origin/master(8a34a4b) 위에 #779 notice-unmount · #780 board-refresh-keep-list · #781 myposts-no-user-guard · #782 event-dday-nan · #784 tests-screens-86 · #785 post-search-stale를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 600 통과**.
+  - #781은 옛 결재 myposts-refetch와 `fetchMyPosts` 첫머리에서 충돌 — 둘 다 승인되면 나중 것을 다시 세움.
+  - #785는 post-search-trim·tests-81-82-after-fixes(container)·design-trim-post-search(view)와 충돌 — 몇 줄이라 손으로 풂.
+- **결론(서버)**: origin/main 위에 #777 server-tests-72-after-anime-id(#765·#766·#772·#776 포함) · #778 notices-null-guard · #783 place-names-57(53~56차 위)을 합치면 충돌 0, `node --test` 259 통과.
+- **권장 승인 순서**: 테스트(#784) → 고침(#779·#780·#782·#785, #781) · 서버: #766+#776+#777 함께 → #778 → #783(56차 승인 뒤).
+
 ### 묶음 25. 12:34 회차 새 결재(#754~#775) — 2026-12-26 12:34 회차 점검
 
 - **결론(앱)**: origin/master(6d13d6e) 위에 #754 hotpepper-skip-youtuber · #755 my-location-cache · #757 favorites-city-memo · #758 facility-ready-me · #760 anime-detail-back · #761 facility-refetch-error · #764 anime-save-toast-count-2 · #756 tests-screens-84 · #768 tests-screens-85 · #767 design-trim-intro · #769 trip-review-ko-names · #770 schedule-map-city를 차례로 합치면 **충돌 0·`tsc` 0·`test:ci` 664 통과**.

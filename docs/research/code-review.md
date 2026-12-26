@@ -39,6 +39,10 @@
 문제없던 것: 글 검색 경쟁(요청 번호 + 타이머 정리, 같은 검색어 다시 받기 실패 땐 결과 유지), useProfile `alive`, useMyPosts 요청 번호, 읽기는 모두 `listPosts`(sessionFetch) — 인증 필요한 쓰기 없음, `/community/events`는 공개라 plain fetch 무해, FlatList 키는 글 id, 게시판 더 보기는 `moreBusy`·실패 시 hasMore 닫기로 중복 요청 없음, 화면 문구 일본어·영어 없음, 누름 영역(설정 톱니 44, 더 보기 줄 약 52) 충분.
 충돌 가능성: #780은 같은 파일 결재 대기 design-trim-board·review-date-event-join·talk-feed-memo·event-board-dense와 merge-tree 충돌 없음. #781은 myposts-refetch와 충돌(같은 함수 머리 몇 줄), myposts-logout-clear와는 없음. #782는 event-boards-keep·tests-screens-58과 없음.
 
+## 테스트 86차에서 본 의심점 (2026-12-26 13:34 KST 오토파일럿, 결재 #784, 고치지 않음)
+
+- [낮음·접근성] `screens/home/translation/components/LanguageBar.tsx:22` 바꾸기 버튼 읽기 이름이 지금 방향이 아니라 누른 뒤 방향("한국어에서 일본어로 번역 방향 바꾸기")을 읽음 — 의도라면 그대로.
+
 ## 테스트 85차·서버 72차에서 본 의심점 (2026-12-26 12:34 KST 오토파일럿)
 
 - [고침 #770 schedule-map-city] `screens/schedules/components/ScheduleMap.tsx:68` 카메라 효과 의존성에 city 없음 — 일정 없는 날 도시만 바뀌면 이전 도시에 남음.
@@ -46,14 +50,14 @@
 - [의심] `components/NumberMarker.tsx` `changeKey={n}` — 번호는 그대로이고 좌표만 바뀌면 그림 갱신(tracksViewChanges)이 다시 안 켜져 안드로이드 핀 그림이 안 바뀔 수 있음(실기기 미확인, design-trim-number-marker와 같은 파일).
 - [고침 #766 facility-query-guard] 서버 `routes/places.js:480-482` 빈 lat/lng=0·범위 검사 없음·kind=constructor 등 객체 기본 속성 통과.
 - [낮음] 서버 `routes/places.js:485` radius=0이면 기본 3000m.
-- [의심] 서버 `routes/animePilgrimage.js:67` id 형식 검사 없음(DB 22P02면 400, code 없으면 500), `:88` 성지 spot_id(글자)·places osm_id(숫자) 형이 다르면 place_id null.
+- [고침 #776 anime-id-check, 테스트 맞춤 #777] 서버 `routes/animePilgrimage.js:67` id 형식 검사 없음(DB 22P02면 400, code 없으면 500). `:88` spot_id·osm_id 형 불일치는 스키마상 둘 다 text라 문제없음.
 
 ## 서버 테스트 71차에서 본 의심점 (2026-12-26 11:34 KST 오토파일럿, 결재 #751)
 
 - [서버] `/translate/stt`·`/image`: 필드 이름 틀림·파일 두 개면 multer 오류가 500 "서버 오류" → 고침 결재 #752(400, 10MB 초과는 원래 413).
 - [서버] `/translate/speech-to-text`: 입력 검사가 없어 빈 본문도 유료 구글 STT까지 감(공개 경로라 비용 남용 여지). 앱(master)은 이 경로를 안 씀 — 결재 대기 #597이 이 경로를 통째로 지움(묶음 15~19 절 참고) → #597 승인으로 해결.
 - [서버] `/translate`: 구글 응답에 translations가 없으면 200 + `{}`(앱은 빈 번역을 성공으로), source가 `""`·`null`·`0`이면 그대로 구글 요청에 실림. `/translate/batch`: 구글이 일부만 돌려주면 나머지는 일본어 원문인 채로 200.
-- [서버] `/translate/image`: 비전 응답에 responses가 없으면 TypeError 500. `/translate/stt`: 빈 결과 조각 때문에 공백이 여러 개. `GET /notices`: data null이면 TypeError 500, created_at null이면 1970년.
+- [서버] `/translate/image`: 비전 응답에 responses가 없으면 TypeError 500. `/translate/stt`: 빈 결과 조각 때문에 공백이 여러 개. `GET /notices`: data null이면 TypeError 500, created_at null이면 1970년. → [고침 #778 notices-null-guard] (앱은 noticeDateParts(null)이 날짜를 숨겨 1970년 안 나옴)
 - [테스트] #751의 'stt 성공 뒤 업로드 파일은 지움'은 `uploads/` 파일 수를 세서, 다른 업로드 테스트 파일과 동시에 돌면 흔들림(#752와 합쳤을 때 확인).
 
 ## 2026-12-26 12:34 회차 — 로그인·일정 하위 화면(리뷰 작성·지난 여행·여행후기)
