@@ -132,6 +132,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   // 늦게 실행될 때(같은 이벤트에서 setState를 여러 번 부르면 그럴 수 있음) 빈 값을 읽었음(2026-12-02 코드 리뷰)
   const tripsRef = useRef<Trip[]>([]);
   tripsRef.current = trips;
+  const tripsStatusRef = useRef(tripsState.status);
+  tripsStatusRef.current = tripsState.status;
   const schedulesRef = useRef<Schedule[]>([]);
   schedulesRef.current = schedules;
 
@@ -296,13 +298,25 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     return withAuth((h) => axios.post(`${API_BASE}${path}`, payload, { headers: h }));
   };
 
+  // 만들기·복사한 여행을 목록에 넣음. 목록 받기가 실패(error)한 상태였으면 기기 저장 effect가 success일 때만 써서
+  // 방금 만든 여행이 저장본에 안 들어가, 다음에 오프라인으로 켜면 안 보였음(2026-12-26 코드 리뷰 4)
+  // → success로 바꿔 저장되게 하고, 목록이 일부뿐일 수 있으니 복귀·일정 탭 진입 때 다시 받게 syncFailed를 세움
+  const addTripToList = (newTrip: Trip) => {
+    tripsEditSeq.current++;
+    setTrips((prev) => [...prev, newTrip]);
+    if (tripsStatusRef.current === "error") {
+      syncFailed.current = true;
+      tripsStatusRef.current = "success";
+      setTripsState({ status: "success", data: [...tripsRef.current, newTrip] });
+    }
+  };
+
   const createTrip = useCallback(async (payload: { city: TripCity; start_date: string; end_date: string }): Promise<Trip> => {
     const res = await postTripWithRefresh("/trips", payload);
     // 서버가 { trip, trip_days } 반환
     const newTrip: Trip = res.data.trip;
     const newTripDays: TripDay[] = res.data.trip_days ?? [];
-    tripsEditSeq.current++;
-    setTrips((prev) => [...prev, newTrip]);
+    addTripToList(newTrip);
     // 생성 즉시 active로 설정 (loadTripFull 없이)
     // 요청 번호도 올림 — 앱 시작·목록 새로 고침 때 보낸 상세 요청(잠든 서버라 늦음)이 만들기 뒤에 도착하면 방금 만든 여행을
     // 옛 여행으로 덮어, 새 여행 일정 화면에 다른 여행의 날짜·일정이 떴음. 그 요청이 남긴 '로딩 중/실패' 표시도 여기서 정리
@@ -319,8 +333,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const copyTrip = useCallback(async (tripId: number, start_date: string): Promise<Trip> => {
     const res = await postTripWithRefresh(`/trips/${tripId}/copy`, { start_date });
     const newTrip: Trip = res.data.trip;
-    tripsEditSeq.current++;
-    setTrips((prev) => [...prev, newTrip]);
+    addTripToList(newTrip);
     // 복사된 일정까지 받아야 해서 full로 다시 읽음
     await loadTripFull(newTrip.id);
     return newTrip;

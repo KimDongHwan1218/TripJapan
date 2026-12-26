@@ -334,3 +334,21 @@ it("로그아웃(토큰 사라짐)하면 여행·일정을 비우고 기기 저�
   expect(result.current.tripsState.status).toBe("idle");
   await waitFor(async () => expect(await AsyncStorage.getItem(CACHE_KEY)).toBeNull());
 });
+
+it("목록 받기가 실패한 뒤 여행을 만들면 목록은 success로, 기기 저장본에도 씀(다음 오프라인 실행 때 보이게)", async () => {
+  routes["/trips"] = () => {
+    throw httpError(500);
+  };
+  const { result } = setup();
+  await waitFor(() => expect(result.current.tripsState.status).toBe("error"));
+  const newTrip: Trip = { id: 9, city: "fukuoka" as Trip["city"], start_date: "2099-01-01", end_date: "2099-01-02" };
+  ax.post.mockResolvedValueOnce({ data: { trip: newTrip, trip_days: [] } });
+  await act(async () => {
+    await result.current.createTrip({ city: newTrip.city, start_date: newTrip.start_date, end_date: newTrip.end_date });
+  });
+  expect(result.current.tripsState).toMatchObject({ status: "success", data: [newTrip] });
+  await waitFor(
+    async () => expect(JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) ?? "null")?.trips).toEqual([newTrip]),
+    { timeout: 2000 }
+  );
+});
