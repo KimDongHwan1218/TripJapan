@@ -16,8 +16,9 @@ jest.mock("@react-navigation/native", () => {
   };
 });
 const mockRefresh = jest.fn();
+let mockToken = "old-token";
 jest.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { id: "5" }, accessToken: "old-token", refreshAccessToken: mockRefresh }),
+  useAuth: () => ({ user: { id: "5" }, accessToken: mockToken, refreshAccessToken: mockRefresh }),
 }));
 const mockToast = jest.fn();
 jest.mock("@/contexts/ToastContext", () => ({ useToast: () => ({ showToast: mockToast }) }));
@@ -110,6 +111,22 @@ describe("TripReviewComposeScreen", () => {
     fireEvent.press(screen.getByText(chipText));
     expect(await screen.findByText("도톤보리")).toBeTruthy();
     expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe("Bearer new-token");
+  });
+
+  test("토큰 글자만 바뀌면(갱신) 방문 장소를 다시 받지 않음(니루톡 코드 리뷰 5번)", async () => {
+    fetchMock.mockResolvedValue(res(200, PLACES));
+    const view = render(<TripReviewComposeScreen />);
+    fireEvent.press(screen.getByText(chipText));
+    expect(await screen.findByText("도톤보리")).toBeTruthy();
+    const calls = fetchMock.mock.calls.length;
+    mockToken = "new-token";
+    try {
+      view.rerender(<TripReviewComposeScreen />);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(fetchMock.mock.calls.length).toBe(calls);
+    } finally {
+      mockToken = "old-token";
+    }
   });
 
   test("방문 장소가 비었거나 리뷰가 0이면 게시 막힘", async () => {

@@ -53,7 +53,12 @@ export default function TripReviewComposeScreen() {
   // 401이면 토큰을 한 번 갱신해 다시 보냄(utils/authFetch) — 예전엔 맨 fetch라, 며칠 만에 연 앱에서 시작 때 백그라운드
   // 갱신이 잠든 서버 때문에 늦으면 만료 토큰으로 나가 장소 목록은 '불러오지 못했어요', 게시는 "만료된 토큰" 오류만 떴고
   // 다시 눌러도 같았음(2026-12-20 버그 찾기 15차 — 일반 글쓰기 usePostCreate는 고쳤는데 여행후기는 그대로였음)
-  const send = (url: string, init: RequestInit) => authFetch(url, init, { token: accessToken }, refreshAccessToken);
+  // 토큰은 ref로 읽음(2026-12-26 니루톡 코드 리뷰 5번): 포커스 효과가 accessToken 글자에 걸려 있어서 401 → 갱신 때
+  // 방문 장소를 한 번 더 받고, 성공한 첫 응답은 요청 번호에 밀려 버려진 채 스피너가 다시 돌았음. 이제 '토큰 있음'이 바뀔 때만
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+  const hasToken = !!accessToken;
+  const send = (url: string, init: RequestInit) => authFetch(url, init, { token: tokenRef.current }, refreshAccessToken);
   const { showToast } = useToast();
   const { markAllStale } = useCommunity();
 
@@ -73,7 +78,7 @@ export default function TripReviewComposeScreen() {
   // A 여행 장소·리뷰 수가 보이고 그 수로 B 후기를 게시할 수 있었음 → 마지막 요청의 응답만 반영
   const placesSeq = useRef(0);
   const loadVisitedPlaces = async (trip: Trip) => {
-    if (!accessToken) return;
+    if (!tokenRef.current) return;
     const my = ++placesSeq.current;
     setVisitedPlaces([]); // 다른 여행의 장소가 잠깐이라도 남지 않게
     setPlacesLoading(true);
@@ -101,7 +106,7 @@ export default function TripReviewComposeScreen() {
     useCallback(() => {
       if (selectedTrip) loadVisitedPlaces(selectedTrip);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedTrip, accessToken])
+    }, [selectedTrip, hasToken])
   );
 
   const handleSelectTrip = (trip: Trip) => {
