@@ -1,10 +1,8 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { View, StyleSheet } from "react-native";
-import Text from "@/components/ui/Text";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 import * as Location from "expo-location";
-import { colors, radius } from "@/styles";
+import { colors } from "@/styles";
 import type { Schedule } from "@/contexts/TripContext";
 import { CITY_META, cityRegion, DEFAULT_CITY, type TripCity } from "@/constants/cities";
 import NumberMarker from "@/components/NumberMarker";
@@ -19,6 +17,8 @@ type Props = {
   numberOf?: (s: Schedule, idx: number) => number;
 };
 
+// 핀을 화면 가장자리에서 띄우는 지도 안쪽 여백(px). 레이아웃 간격이 아니라 카메라 맞춤 값이라 토큰 대신 상수로 둠
+const DEFAULT_FIT = { top: 40, right: 40, bottom: 40, left: 40 };
 
 const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, height = 220, fitPadding, numberOf }, ref) => {
   const mapRef = useRef<MapView>(null);
@@ -62,7 +62,7 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
     }
     mapRef.current.fitToCoordinates(
       valid.map((s) => ({ latitude: s.latitude!, longitude: s.longitude! })),
-      { edgePadding: fitPadding ?? { top: 40, right: 40, bottom: 40, left: 40 }, animated: true }
+      { edgePadding: fitPadding ?? DEFAULT_FIT, animated: true }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady, coordsKey]);
@@ -81,6 +81,8 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
       ref={mapRef}
       onMapReady={() => setMapReady(true)}
       style={{ height }}
+      // 스크린리더가 이름 없는 지도 칸을 건너뛰지 않고 무엇인지 읽게 함. 핀(번호)은 각자 title로 읽힘
+      accessibilityLabel={valid.length ? `일정 지도, 장소 ${valid.length}곳` : "일정 지도"}
       initialRegion={initialRegion}
       showsUserLocation
       // 우상단 내 위치 버튼은 여행기록 버튼과 겹치고 거슬려서 뺌(2026-11-14 사용자). 파란 점은 그대로
@@ -103,17 +105,3 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
 });
 
 export default ScheduleMap;
-
-const styles = StyleSheet.create({
-  numDot: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.md, borderCurve: "continuous",
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  numDotText: { fontSize: 11, fontWeight: "700", color: colors.textWhite },
-});
