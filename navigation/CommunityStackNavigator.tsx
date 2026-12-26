@@ -71,7 +71,14 @@ export default function CommunityStackNavigator() {
       <Stack.Screen name="MyPostsScreen" component={MyPostsScreen} />
       <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
       <Stack.Screen name="PostCreateScreen" component={PostCreateScreen} />
-      <Stack.Screen name="PostDetailScreen" component={PostDetailScreen} />
+      {/* 글마다 화면을 따로(getId): 없으면 글 A 상세가 맨 위일 때 오늘 탭 미리보기에서 글 B를 누르면 같은 화면의 postId만 바뀌어
+          A의 본문·좋아요·댓글 수·방금 쓴 댓글이 B에 남고 목록의 B 숫자를 A 값으로 덮었음(2026-12-26 니루톡 코드 리뷰 2번).
+          이제 B는 새로 쌓이고 뒤로 가면 A로 돌아옴. 같은 글은 있던 화면으로 감 */}
+      <Stack.Screen
+        name="PostDetailScreen"
+        component={PostDetailScreen}
+        getId={({ params }) => (params?.postId != null ? String(params.postId) : undefined)}
+      />
       <Stack.Screen name="ReviewWrite" component={ReviewWriteScreen} />
     </Stack.Navigator>
   );
