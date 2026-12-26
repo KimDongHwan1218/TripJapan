@@ -23,6 +23,17 @@ export type Place = {
   original_name?: string | null; // 한글 이름을 앞에 쓸 때 원어 이름
 };
 
+// 구글 요청 시간 제한(2026-12-26 코드 리뷰 1번): utils/fetchTimeout은 우리 서버 주소에만 걸리고 안드로이드 기본은 무제한이라,
+// 망이 멈추면 검색 스피너가 안 끝나고 [추가]를 누른 뒤 addingRef가 true로 남아 다른 [추가]가 화면을 나갈 때까지 먹통이었음
+const GOOGLE_TIMEOUT_MS = 8000;
+function googleFetch(url: string): Promise<Response> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), GOOGLE_TIMEOUT_MS);
+  return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+}
+// 구글 추천이 이미 왔으면 우리 서버(잠듦 30~60초)는 이만큼만 기다림(코드 리뷰 2번) — 구글이 비었으면 끝까지 기다림
+const TABI_WAIT_WITH_GOOGLE_MS = 3000;
+
 const isPrediction = (p: Place) => typeof p.id === "string" && p.id.startsWith("gpred-");
 
 // 구글 types → 아이콘 종류
@@ -63,7 +74,7 @@ export function usePlaceSearch(region?: string) {
       )
       .catch(() => [] as Place[]);
     const googleReq: Promise<Place[]> = MAPS_KEY
-      ? fetch(
+      ? googleFetch(
           `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&language=ko` +
             (meta ? `&location=${meta.center.lat},${meta.center.lng}&radius=30000&strictbounds=true` : "&components=country:jp") +
             `&sessiontoken=${session.current}&key=${MAPS_KEY}`
@@ -91,7 +102,11 @@ export function usePlaceSearch(region?: string) {
           .catch(() => [] as Place[])
       : Promise.resolve([]);
 
-    const [tabi, google] = await Promise.all([tabiReq, googleReq]);
+    const google = await googleReq;
+    if (id !== reqId.current) return;
+    const tabi = google.length
+      ? await Promise.race([tabiReq, new Promise<Place[]>((r) => setTimeout(() => r([]), TABI_WAIT_WITH_GOOGLE_MS))])
+      : await tabiReq;
     if (id !== reqId.current) return; // 그사이 더 새로운 검색이 시작됨 — 늦게 온 결과는 버림
     // 구글 결과를 위로 — DB의 name_ko는 기계 번역이라 "ロフト"·"記念碑"가 전부 "호텔 위치"로 들어간 경우가 있어
     // "호텔" 검색 맨 위가 엉뚱한 곳으로 채워졌음(2026-11-05 실기기). DB 결과는 같은 이름을 뺀 3개만 뒤에
@@ -133,7 +148,7 @@ export function usePlaceSearch(region?: string) {
     if (!isPrediction(place)) return (await koreanizePlaces([place]))[0];
     const placeId = String(place.id).slice("gpred-".length);
     try {
-      const r = await fetch(
+      const r = await googleFetch(
         `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,geometry,formatted_address,types&language=ko&sessiontoken=${session.current}&key=${MAPS_KEY}`
       );
       const j = await r.json();
@@ -166,7 +181,7 @@ export function usePlaceSearch(region?: string) {
 export async function poiDetails(placeId: string): Promise<{ name: string; address: string } | null> {
   if (!MAPS_KEY) return null;
   try {
-    const r = await fetch(`https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,formatted_address&language=ko&key=${MAPS_KEY}`);
+    const r = await googleFetch(`https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,formatted_address&language=ko&key=${MAPS_KEY}`);
     const d = (await r.json())?.result;
     if (!d?.name) return null;
     return (await koreanizePlaces([{ name: d.name as string, address: (d.formatted_address ?? "") as string }]))[0];
@@ -192,7 +207,7 @@ async function nearbyPlace(latitude: number, longitude: number): Promise<{ place
   if (!MAPS_KEY) return { place: null, area };
   for (const radius of [80, 300]) {
     try {
-      const res = await fetch(
+      const res = await googleFetch(
         `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${latitude},${longitude}&radius=${radius}&key=${MAPS_KEY}&language=ko`
       );
       const data = await res.json();
@@ -232,7 +247,7 @@ async function findPlaceAt(latitude: number, longitude: number): Promise<Reverse
   if (!MAPS_KEY) return null;
 
   try {
-    const geoRes = await fetch(
+    const geoRes = await googleFetch(
       `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${MAPS_KEY}&language=ko`
     );
     const geoData = await geoRes.json();
