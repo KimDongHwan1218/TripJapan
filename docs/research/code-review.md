@@ -12,6 +12,86 @@
 - [앱] 일정 편집 목록의 '바로 추가'(quickAdd)는 좌표 없는 DB 장소의 좌표 보충(`/places/:id`)이 401·500·연결 실패여도 좌표 없이 일정에 넣음 → 지도·경로에 안 나옴. 미리 보기(onSelectPlace)는 같은 경우 Alert로 막음. (결재 #713)
 - [서버] `POST /trips`: end_date에 `+09:00` 시각을 붙이면 UTC로 읽혀 마지막 Day가 빠짐(앱은 날짜만 보내 지금은 영향 없음). 날짜 자리에 숫자(밀리초)도 통과해 그대로 저장. `GET /trips`: DB 결과가 null이면 200 + 본문 null. (결재 #716)
 
+## 테스트 82차·서버 70차에서 본 의심점 (2026-12-26 09:34 KST 오토파일럿, 고치지 않음)
+
+- [앱] 애니 성지 상세: 20m 안에 모인 묶음 핀을 누르면 첫 성지만 골라지고 나머지는 지도에서 못 고름(`domain/mapCluster.ts` 주석은 목록을 보여 줘야 한다고 함). 영향 작다. (결재 #723)
+- [앱] 니루톡 글 검색(`PostSearchScreen.container`): 0.3초 기다림이 다듬기(trim) 전 입력값 기준이라 끝에 띄어쓰기만 붙여도 같은 검색어로 한 번 더 요청하고 로딩이 뜸. 영향 작다. (결재 #721)
+- [서버] `DELETE /users/:id`: auth_providers 읽기 오류를 무시하고 진행 → 카카오·구글 연결 해제를 하나도 못 했는데 "completed", 그 뒤 토큰 행이 지워져 다시 해제 못 함. **먼저 볼 것**. (결재 #720)
+- [서버] `POST /favorites/bulk`: 같은 id 중복·0·음수를 거르지 않아 count가 실제보다 큼. `GET /favorites`: 오류 없이 data null이면 TypeError 500. `PATCH /users/:id`: phone 형식 검사 없음, 22P02가 500. 영향 작다.
+
+## 2026-12-26 09:34 회차 — 일정 탭
+
+범위: origin/master ab06cb5의 `screens/schedules/**`(SchedulingScreen·TripEditScreen(container·view.search)·TripHistoryScreen·components/ScheduleViews|ScheduleMap|SortableScheduleList|AddTripModal·hooks/useScheduleCategories|usePlaceSearch)와 이들이 쓰는 `domain/schedule`·`domain/scheduleStatus`·`contexts/TripContext.tsx`의 일정 부분. 코드만 읽음(tsc·실기기 확인 없음).
+뺀 것('일정 편집(TripEdit)·장소 검색 훅(12-02)'·'일정·타비톡 부품(12-02)'·'12-23 이후 합친 코드'·'서버 경로·컨텍스트'·'니루톡·일정 최적화 제안(12-25 06:34)'·'일정·여행·즐겨찾기·프로필 서버와 TripContext(12-25 16:34)'·테스트 의심점 표에 이미 있음): 방문 장소 받기 세 벌·Bearer 직접, `categoryLabels` 매 렌더 새 객체·`user` 안 씀·`as any`, 종류 하나 때문에 `/places/:id` 통째로 받기, 지도 뜰 때마다 위치 권한, Day 목록 `findIndex` 제곱·`ideas` 매 렌더, 지난 여행 맨 fetch, 'n박' 복붙(PastTrip·여행기록 — AddTripModal `calcNights`도 같은 것), M.D 날짜 7곳, `groupSchedulesByDay` 안 쓰는 화면, 끌기 목록 줄 재렌더·PanResponder 줄마다, 좌표 없는 일정 번호 어긋남(일반), 끌기 미리보기 rowY·고스트 둘째 줄, 지도 클릭 구글 4번, 지도 `region` 고정, 딤 rgba, `TripEditScreen.view.tsx` 타입만 씀, ScheduleMap 안 쓰는 import·`numDot`, TripContext value·axios·401 두 벌·쓰기 timeout, 재시도 횟수 훅 전체, TimeWheelPicker 범위, 여행 바꾸는 중 다시 시도. 위에서부터 우선순위.
+
+1. **[확실] 하루 경로·이동 구간·핀 번호 계산이 Day 화면과 편집 화면에 따로 있고, 편집 지도 핀 번호만 목록과 다름** — `SchedulingScreen.container.tsx:140-151` + `components/ScheduleViews.tsx:71, 78-83` · `TripEditScreen.container.tsx:99-120` · `TripEditScreen.view.search.tsx:267-271`.
+   두 container가 `mapSchedules`(좌표 있는 것만) → `routeCoordinates` → `useRouteInfo`를 똑같이 쓰고, '목록 i번 줄의 다음 구간'은 Day 화면은 id로 `findIndex`(ScheduleViews `seg`), 편집 화면은 객체 참조 `indexOf`(`listSegments`)로 각자 다시 맞춤. 핀 번호도 Day 지도는 목록 순번(`numberOf`, 12-21에 맞춤)인데 편집 지도는 `NumberMarker n={i + 1}`로 좌표 있는 것만 셈 → 메모 일정(좌표 없음)이 끼면 같은 장소가 편집 지도에선 3, 바로 아래 끌기 목록(`SortableScheduleList.tsx:174` `idx + 1`)과 Day 지도에선 4.
+   제안: `screens/schedules/hooks/useDayRoute(daySchedules)` 하나 → `{ mapSchedules, routeInfo, segments /* 목록 index 기준 */, pinNumber /* id → 목록 순번 Map */ }`(전부 useMemo). 두 container가 이걸 쓰고 Day 화면 `seg(i)`는 `segments[i]`, 편집 지도 핀은 `pinNumber.get(s.id)`. 12-25 8번(findIndex 제곱)도 같이 사라짐. 효과 중간(규칙 한 곳, 번호 어긋남 해소) / 위험 작음.
+
+2. **[확실] "00:00이면 시간 없음" 규칙이 일정 탭 안에만 네 벌, 저장 쪽 "00:00"은 또 따로** — `components/ScheduleViews.tsx:27`(`time`) · `components/SortableScheduleList.tsx:25`(`hhmm`) · `TripEditScreen.view.search.tsx:30`(`hhmm`) · `domain/scheduleStatus.ts:29`(`hasTime`) · 쓰는 곳 `TripEditScreen.container.tsx:332`(`time ?? "00:00"`).
+   넷 다 같은 식을 복붙했고 저장 값 "00:00"은 container에 글자로 박혀 있음. 0시 일정 문제(위 909줄 2번)를 고치려면 다섯 곳을 같이 바꿔야 함. 홈 8번은 홈 안의 두 벌만 다룸.
+   제안: `domain/schedule.ts`에 `export const NO_TIME = "00:00"`, `scheduleTime(t?: string | null): string | null` 하나(테스트 한 줄 추가). 일정 탭 셋·scheduleStatus·container 저장 값이 모두 이걸 쓰고, 홈 8번도 여기로 모음. 효과 작음~중간 / 위험 없음.
+
+3. **[확실] 장소 종류 훅이 같은 장소를 겹쳐 받고, 돌려주는 함수가 매 렌더 새로 만들어짐** — `hooks/useScheduleCategories.ts:16-24, 51` · 쓰는 곳 `SchedulingScreen.container.tsx:153-158`.
+   캐시는 응답이 와야 채워지므로, 잠든 서버(30~60초)에서 Day 칩을 A → B → A로 넘기면 A의 `missing`·`key`가 그대로라 effect가 다시 돌아 같은 `/places/:id`를 또 보냄(앞 요청은 취소도 안 됨). 그리고 `return (s) => …`가 렌더마다 새 함수라, 위 12-23 10번 제안(`categoryLabels`를 `useMemo([currentDay, categoryOf])`)은 그대로 하면 매번 깨짐.
+   제안: 모듈에 진행 중 요청 표(`inflight: Map<id, Promise<void>>`)를 두고 있으면 그 Promise를 기다림. 훅은 `bump` 값을 의존성으로 `useCallback`(또는 `id → 이름` 표를 useMemo로) 돌려줌. 12-25 1번(서버가 종류를 붙여 줌)을 하면 이 훅이 통째로 없어지므로, 서버를 바로 못 바꿀 때의 싼 대안. 효과 작음~중간(느린 서버에서 요청 수) / 위험 없음.
+
+4. **[확실] 일정 Day 화면(view)이 홈 폴더의 데이터 훅을 직접 부르고, 그 훅이 검색 지도 4종 미리 받기까지 함께 돌림** — `components/ScheduleViews.tsx:18, 73-76, 164-173` · `screens/home/components/sections/shared.tsx:37-54`.
+   `TripMap`은 props만 받는 view여야 하는데 '가볼 곳' 줄 때문에 `useTaviPick`(→ `/places` + 핫페퍼 `/places/photos`)을 안에서 부르고, `screens/schedules`가 `screens/home/...`을 import(화면끼리 의존). `useTaviPick`은 홈용이라 목록이 오면 `prefetchCategoryMaps`로 관광·맛집·카페·쇼핑 지도 첫 화면을 차례로 받음 → 일정 탭에 들어올 때마다 쓰지 않는 미리 받기가 따라 돎(같은 지역이면 캐시로 일부 막힐 수 있음 — 확인 필요). 쓰는 건 사진 있는 8곳과 `openPlace`뿐.
+   제안: 일정 container에서 `usePlaces("", "", city)` + `useHotpepperPhotos`(미리 받기 없음)로 받고 `ideas`는 useMemo, view엔 `ideas`·`onOpenIdea`만 넘김. 장소 열기(`navigate("검색", DetailScreen…)`)는 `hooks/`나 `navigation/`의 공용 함수로 옮겨 홈·일정이 같이 씀. 효과 작음~중간(요청 수·규칙 지키기, view 테스트 가능) / 위험 작음.
+
+5. **[확실] 일정 편집 화면과 끌기 목록만 옛 글자·색 체계 그대로 — 같은 장소 번호가 Day 화면은 먹색, 편집은 빨강** — `TripEditScreen.view.search.tsx:398-483`(fontSize 숫자 22곳, `colors.*`·`radius.*` 옛 팔레트, `TouchableOpacity` 12곳·`ActivityIndicator`) · `components/SortableScheduleList.tsx:244, 264-289`(fontSize 6곳, `gap: 12`·`paddingHorizontal: 16`, 번호 칸 `colors.primary`) · 비교 `components/ScheduleViews.tsx:290`(번호 원 `ui.ink`, `type.*` 토큰).
+   Day 화면·여행기록은 디자인 깎기 때 `type.t*`·`ui.*`·kit `Press`로 바뀌었는데 편집 화면은 빠짐(12-25 10번의 PastTrip과 같은 처지). Day 화면 안에도 숫자가 조금 남음: 번호 원 `20/10/lineHeight 14`(`ScheduleViews.tsx:290, 292`), 빈 화면 `paddingTop: 4`·`paddingVertical: 16`(`:220, 223`).
+   제안: 글자는 `type.t5/t6/t7`, 색은 `ui.ink/sub/red`, 눌림은 kit `Press`, 로딩은 `Spinner`. 번호 칸은 Day 화면과 같은 먹색 원(작은 `NumberDot` 부품 하나를 둘이 씀). 효과 중간(디자인 일관성·토큰 규칙) / 위험 작음(모양이 바뀌므로 스크린샷 확인 필요, 다크 모드 준비와 겹침).
+
+6. **[확실] 안 쓰는 스타일·죽은 분기·전달만 하는 ref·옛 시안 주석** — `TripEditScreen.view.search.tsx:412, 417-430, 481-482` · `components/SortableScheduleList.tsx:80-85, 185-193, 229-231, 274, 276-277, 286-289` · `SchedulingScreen.container.tsx:58, 191` → `SchedulingScreen.view.tsx:24, 77` → `ScheduleViews.tsx:57, 103` · `TripEditScreen.container.tsx:38-39, 176, 200, 204, 253, 300`, `TripEditScreen.view.search.tsx:22-27`.
+   - 편집 view 스타일 `headerBtn`·`search`·`searchOn`·`searchInput`(SearchField로 바뀐 뒤 남음)·`numDot`·`numDotText`는 어디서도 안 씀.
+   - 끌기 목록: 부르는 곳이 하나(`view.search.tsx:314`)이고 늘 `onMore`를 넘겨서 '삭제' 버튼 분기·`handleDelete`·`deleteBtn(Text)` 스타일과 `onDelete` prop이 죽은 코드. 빈 목록 문구(`:229-231`)도 부모가 빈 날엔 목록 대신 '첫 장소를 검색해서…'를 그려서(`view.search.tsx:308`) 나올 일이 없음. `timeOn` 스타일 안 씀.
+   - Day 화면 `mapRef`: container가 만들어 view → TripMap → ScheduleMap까지 넘기지만 아무도 `.current`를 안 읽음(카메라는 ScheduleMap이 안에서 맞춤).
+   - "시안 B·C·D·E" 주석이 6곳, `:176`은 코드 없이 주석만("시안 D: … 불러오지 않음"). CLAUDE.md "시안을 코드에 두지 않는다"(11-07 전부 삭제)와 어긋나 읽는 사람이 시안 분기가 있는 줄 앎.
+   제안: 지움(`mapRef`는 prop 세 단계에서 빼기, 끌기 목록은 `onMore`를 필수로). 주석은 "목록에서 바로 추가"처럼 지금 동작 이름으로. 효과 작음 / 위험 없음.
+
+7. **[의심] 끌기 목록이 부모가 새 배열을 줄 때마다 전역 LayoutAnimation을 켬 — 놓을 때 두 번, 끄는 중 새로 받은 일정이 오면 목록이 바뀜** — `components/SortableScheduleList.tsx:56-60, 126-129` · 배열 출처 `TripEditScreen.container.tsx:90-95`(`groupSchedulesByDay`가 TripContext `schedules`가 바뀔 때마다 새 배열).
+   `LayoutAnimation.configureNext`는 다음 레이아웃 변화 **전체**에 걸림. 순서를 놓으면 release에서 한 번, `onReorder` → TripContext `setSchedules` → 새 `schedules` prop → effect에서 또 한 번. 시간·이름 저장 응답, 조용한 새로 받기(`TripContext.tsx:187-219`)처럼 내용이 같거나 다른 날만 바뀐 경우에도 켜져서, 같은 프레임의 선택 카드 등장·키보드 높이 변화 같은 다른 레이아웃까지 애니메이션될 수 있음(안드로이드에서 '살짝 미끄러지는' 느낌 — 실기기 확인 필요). 끄는 중에 새 배열이 오면 `items`가 바뀌어 미리보기 순서가 튈 수 있음.
+   제안: effect에서 id 순서를 이전과 비교해 다를 때만 `configureNext` + `setItems`, 끄는 중(`draggingIdRef.current != null`)엔 새 배열을 ref에 미뤄 두었다가 놓을 때 적용. 효과 작음 / 위험 작음.
+
+문제없던 것: 인증이 필요한 일정 쓰기(추가·수정·삭제·순서)와 여행 만들기·복사·지우기는 모두 TripContext `withAuth`(401 갱신 후 재시도), 장소 상세·검색은 공개 경로라 헤더 불필요. 일정 쓰기 경합은 `trackWrite`·요청 번호·같은 날 순서 저장 줄 세우기로 막혀 있고, 일정 편집의 장소 고르기·지도 누르기는 `selectSeq`·좌표 비교로 늦은 응답을 버림. 추가·삭제 두 번 누르기는 ref로 막음. `useFocusEffect(resyncIfFailed)`는 안정 함수라 포커스마다 요청 없음. TripContext value는 이제 useMemo(546줄). 하루 목록·여행기록·검색 결과는 개수가 작아 ScrollView로 충분. 이번 범위에 안 쓰는 import는 이미 적힌 것 말고 없음.
+
+## 2026-12-26 09:34 회차 — 둘러보기 탭
+
+범위: origin/master ab06cb5의 `screens/search/SearchHubScreen.*`·`CategoryScreen.*`·`DetailScreen.*`·`hooks/usePlaces|usePlacesInBounds|usePlaceDetail`·`components/ReviewCard`와 이들이 쓰는 `hooks/useMyLocation|useHotpepperPhotos`. 코드만 읽음(tsc·실기기 확인 없음).
+뺀 것(위 '검색 탭(12-02)'·'디자인 깎기 합친 뒤(12-23)'·'12-23 이후 합친 코드(CityPager·useExploreCity)'·'둘러보기 최적화 제안(12-25 06:34)'·53회차·29차 D·테스트 의심점 표에 이미 있음): 상세 재포커스마다 통째로 다시 받기(12-25 5), usePlaceDetail에 useCachedQuery 없음·유튜버 변환 두 벌, 지도 캐시 상한·검색 요청 취소 없음·시트 FlatList 설정, 핀마다 새 화살표·`sel` find·인라인 gap 스타일, CATS 위치·이름표 여러 벌, `radius` 안 쓰는 import, CityPager 16장·카드 넘길 때 저장, FavoritesContext 전체 재렌더, usePlacesInBounds Authorization 없음, `cityIn` 낱말 경계, paramsKey에 autoFocusSearch 없음·params 바뀔 때 sort/triedWide/areaLabel, `addRecentPlace` 쓰기만 함, 상세 이름 같은 장소 담김 판정. 위에서부터 우선순위.
+
+1. **[확실] 같은 상세 화면에서 장소만 바뀌면 `/places/:id`를 두 번 보냄** — `DetailScreen.container.tsx:48-57` · `hooks/usePlaceDetail.ts:124-128`.
+   둘러보기 탭이 장소 상세 A에 있을 때 홈·일정에서 B를 누르면 같은 화면의 params만 바뀜(usePlaceDetail 주석 `:65-67`이 말하는 경우). 그러면 `fetchPlaceDetail`이 새 함수가 되어 ① 훅의 `useEffect`가 한 번, ② `useFocusEffect`가 콜백이 바뀐 걸 보고 다시 실행 — `focusedOnce`는 이미 true라 `refetch()`가 또 한 번. 앞 응답은 요청 번호로 버리지만 요청은 2개가 나감(잠든 서버면 둘 다 30~60초 붙잡음). 12-02에 고친 '첫 진입 2번'과 같은 증상이 이 길로 남아 있음.
+   제안: 포커스 쪽은 최신 함수를 ref로 읽고 의존성을 비움 — `const refetchRef = useRef(refetch); refetchRef.current = refetch;` + `useFocusEffect(useCallback(() => { …; refetchRef.current(); }, []))`. 12-25 5번(리뷰 쓰고 돌아올 때만 다시 받기)을 하면 이 콜백 자체가 바뀌므로 같이. 효과 작음~중간 / 위험 작음.
+
+2. **[확실] 내 위치를 화면을 열 때마다 처음부터 물음** — `hooks/useMyLocation.ts:6-27` · 쓰는 곳 `CategoryScreen.container.tsx:48`, `DetailScreen.container.tsx:76`.
+   목록 → 상세 → 다른 상세로 갈 때마다 권한 확인(`requestForegroundPermissionsAsync`) + 위치 읽기를 새로 하고, 첫 렌더는 늘 `me = null`. 그래서 상세는 거리·도보 경로·지도 맞춤(`DetailScreen.view.tsx:75-81` `fit`)이 한 박자 늦게 두 번 그려지고, 목록은 정렬 칩에서 '거리순'이 없다가 생김(`CategoryScreen.container.tsx:122-125`, 핀·시트 카드 거리 글자도 다시 그림).
+   제안: 모듈 캐시 한 칸(좌표 + 받은 시각, 5분) + 진행 중 Promise 공유. `useState(() => fresh(cache))`로 시작하면 두 번째 화면부터는 첫 렌더에 위치가 있음. 권한 거부도 기억해 다시 묻지 않음(앱이 포그라운드로 오면 지움). 효과 중간(상세 열 때 깜빡임·네이티브 호출) / 위험 작음(5분 안 이동 거리는 오차 범위).
+
+3. **[확실] `/places` 목록 요청 만들기가 세 군데, '일본 전체 다시 찾기'는 받은 결과를 버림** — `CategoryScreen.container.tsx:127-145` · `hooks/usePlacesInBounds.ts:44-48` · `hooks/usePlaces.ts:85-93`.
+   세 곳이 각자 `URLSearchParams`·`fetch`·`res.ok` 처리를 함(usePlaces는 `res.ok`를 안 봄, 일본 전체는 `r.ok ? json : []`, 영역은 reject — 실패 처리가 셋 다 다름). 0곳일 때의 전체 검색은 30곳을 받아 첫 좌표 하나만 쓰고 버린 뒤 `moveTo`로 새 영역을 다시 받음(같은 장소를 두 번 받음, 유튜버 추천도 안 섞임). 나중에 인증 헤더(테스트 의심점 표 '/places Authorization')나 정렬 인자를 붙일 때 세 곳을 다 고쳐야 함.
+   제안: `services/places.ts`에 `fetchPlaces(params)` 하나(sessionFetch, `res.ok` 검사, `withPlaceImage`까지)를 두고 셋이 씀. 전체 검색 결과는 옮겨 간 영역 키로 `done`에 넣어(사진 정렬·유튜버 합치기 같은 함수로) 다시 받지 않게. 효과 중간(요청 하나 줄고 규칙 한 곳) / 위험 작음.
+
+4. **[확실] 리뷰가 전부 한꺼번에 그려지고, 상세가 다시 그려질 때마다 리뷰 카드도 전부 다시 그림** — `DetailScreen.view.tsx:328-330` · `components/ReviewCard.tsx:15`(memo 아님) · `DetailScreen.container.tsx:87, 104, 125, 156`(핸들러 매 렌더 새 함수).
+   서버가 리뷰를 개수 제한 없이 주는데(위 '서버 경로' 절) 앱은 ScrollView 안 `map`으로 모두 그림(사진·아바타 포함). 상세 container는 Trip·Favorites·Auth를 다 구독해서 하트 하나, 일정 하나 바뀌어도 다시 그려지고, 그때 리뷰 카드 전부와 `planDays` 목록(`:216`), `inDay` 계산(`:190`, 날 수 × 일정 수)이 다시 돔. 그리고 ReviewWrite로 가는 인자 만들기가 두 벌(`:87-102` 수정, `:248-254` 새로 쓰기).
+   제안: `ReviewCard`를 `memo`, 넘기는 핸들러는 `useCallback`(placeId·토큰은 ref), 처음 5개 + '리뷰 N개 더 보기'(서버에 limit 붙이는 건 그다음). `planDays`·`inDay`는 `useMemo`, ReviewWrite 이동은 `goReviewWrite(existing?)` 하나로. 효과 작음~중간(리뷰 많은 장소) / 위험 작음.
+
+5. **[의심] 지도를 끌 때마다 `mapPadding` 새 객체를 지도에 다시 넘김 + 제목줄 높이 56을 두 곳에 박아 둠** — `CategoryScreen.view.tsx:195` · `:228`.
+   `onRegionChangeComplete` → 부모 `setRegion` → view 다시 그림 → `mapPadding={{ top: insets.top + 56, …, bottom: Math.round(h * 0.45) }}`이 매번 새 객체. react-native-maps는 prop이 바뀌면 네이티브 `setPadding`을 다시 부를 수 있어(안드로이드에서 끌기 끝날 때 살짝 튀는 원인일 수 있음 — 실기기 확인 필요). 56은 SubTop 높이와 같은 숫자를 검색줄(`:228`)에도 따로 씀. 루트 `style={{ flex: 1, backgroundColor: mix.bg }}`도 인라인.
+   제안: `const padding = useMemo(() => ({ top: insets.top + SUBTOP_H, right: 0, left: 0, bottom: Math.round(h * 0.45) }), [insets.top, h])`, 56은 kit의 SubTop 높이 상수로(없으면 만들기). 효과 작음 / 위험 없음.
+
+6. **[의심] 검색 버튼(제출)과 0.35초 자동 검색이 같은 검색어를 두 번 적용** — `CategoryScreen.container.tsx:109-114` · `:187`.
+   치자마자 키보드 검색을 누르면 `onSubmit`이 `applyQuery(input)`을 부르고, 아직 안 지운 타이머가 0.35초 뒤 또 부름. 검색어만 있으면 setState 값이 같아 조용하지만, '오사카 라멘'처럼 도시 이름이 있으면 `moveTo`가 두 번 — 지도 애니메이션 두 번, 그 사이 누른 핀 선택이 지워짐, `areaLabel`·`searchedAt` 다시 씀.
+   제안: 마지막으로 적용한 검색어를 ref로 기억해 같으면 건너뜀(또는 제출 때 타이머 id를 ref로 받아 `clearTimeout`). 효과 작음 / 위험 없음.
+
+7. **[의심] 유튜버 추천 장소 id로 핫페퍼 사진을 물을 수 있음** — `hooks/useHotpepperPhotos.ts:60` · `DetailScreen.container.tsx:40-42` · `CategoryScreen.container.tsx:118`(유튜버 목록이 `usePlacesInBounds.ts:53`에서 섞임) · `usePlaces.ts:59`(`id: row.id as string`), `usePlaceDetail.ts:97`(`thumbnail_url ?? ""`).
+   핫페퍼 요청은 `source`를 보지 않고 "맛집·카페이고 사진 없는 곳"의 id를 `/places/photos?ids=`로 보냄. 유튜버 장소는 다른 표(`youtuber_places`) id라, 사진이 비어 있으면 places 표의 같은 번호 장소 사진이 붙을 수 있고, 캐시(`known`)도 id 문자열 하나로 같이 씀. 유튜버 장소는 대부분 사진이 있어 지금은 거의 안 탈 것(id가 숫자인지 UUID인지 확인 필요 — UUID면 요청 낭비만).
+   제안: `want` 거르기에 `p.source !== "youtuber"` 한 줄(타입 `P`에 `source?` 추가). 효과 작음(엉뚱한 사진·헛요청 예방) / 위험 없음.
+
+문제없던 것: 이번 범위에 안 쓰는 import는 이미 적힌 `radius` 하나뿐(나머지 import는 다 씀). 인증이 필요한 상세 요청(리뷰 삭제·신고)은 authFetch, 상세 조회는 sessionFetch. 상세·지도 목록·전체 검색 모두 `alive`·요청 번호로 늦은 응답을 버림. 도보 경로(`useRouteInfo`)는 위치를 소수 넷째 자리로 묶은 키 캐시라 다시 그려도 재요청 없음. 허브 저장한 곳 정렬은 `useMemo` + `domain/geo`로 이미 고쳐짐(12-23 5번 중 일부), 허브 도시 목록도 `useMemo`. 시트 목록은 FlatList + memo 카드 + 안정 `renderItem`·`keyExtractor`, 허브 가로 줄은 최대 10칸이라 ScrollView로 충분.
+
 ## 2026-12-26 08:34 회차 — 홈 탭
 
 범위: master 27f73d4의 `screens/home/HomeScreen.*`·`homeShared.ts`·`hooks/useWeather|useExchangeRate|useYoutuberPicks`·`components/sections/*`. 코드만 읽음(tsc·실기기 확인 없음).
