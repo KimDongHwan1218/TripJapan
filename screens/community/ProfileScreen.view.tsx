@@ -7,7 +7,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import { Press, SubTop, Top } from "@/components/kit";
 import { Avatar, StampBadge } from "@/components/express";
 import { CITY_META, getCityLabel } from "@/constants/cities";
-import { express, iconSize, text, ui } from "@/styles/foundation";
+import { corner, express, iconSize, text, ui } from "@/styles/foundation";
+import { radius } from "@/styles/radius";
 import { spacing } from "@/styles/spacing";
 
 // 프로필(표현 층) — 나와 남 공용. 다녀온 도시 + 도시 스탬프 모음(못 간 곳은 흑백) + 올린 사진.
@@ -71,10 +72,10 @@ export default function ProfileView(p: Props) {
       ) : (
         <SubTop onBack={p.onBack} background={ui.page} />
       )}
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <View style={s.head}>
           <Avatar uri={p.profile?.profile_image_url} size={express.avatar.l} />
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={s.headText}>
             <Text style={text.t3} numberOfLines={1}>{p.profile?.nickname ?? "여행자"}</Text>
             <Text style={text.t7}>
               {visited.length ? `도시 ${visited.length}곳` : "아직 다녀온 도시가 없어요"} · 글 {p.profile?.post_count ?? 0}
@@ -88,7 +89,7 @@ export default function ProfileView(p: Props) {
             <View style={s.chips}>
               {visited.map((b) => (
                 <View key={b.city} style={s.chip}>
-                  <Text style={[text.t7, { color: ui.ink, fontWeight: "600" }]}>{getCityLabel(b.city)}</Text>
+                  <Text style={s.chipCity}>{getCityLabel(b.city)}</Text>
                   <Text style={text.t7}>{b.count}</Text>
                 </View>
               ))}
@@ -111,7 +112,7 @@ export default function ProfileView(p: Props) {
             <View style={s.photos}>
               {p.photos.map((ph) => (
                 <Press key={`${ph.id}-${ph.uri}`} onPress={() => p.onPressPhoto(ph.id)} scaleTo={0.98} accessibilityLabel="사진 글 보기">
-                  <Image source={{ uri: ph.uri }} style={{ width: cell, height: cell, borderRadius: 4, backgroundColor: ui.tint }} resizeMode="cover" />
+                  <Image source={{ uri: ph.uri }} style={[s.photo, { width: cell, height: cell }]} resizeMode="cover" />
                 </Press>
               ))}
             </View>
@@ -130,15 +131,21 @@ export default function ProfileView(p: Props) {
 }
 
 const s = StyleSheet.create({
+  // 설정 버튼은 누르는 영역 44(접근성 최소)라 간격 토큰이 아니라 크기 그대로.
   gear: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   screen: { flex: 1, backgroundColor: ui.page },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: ui.page },
+  scroll: { paddingBottom: spacing.xxxl },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.lg, paddingHorizontal: ui.gutter, paddingTop: spacing.sm },
+  headText: { flex: 1, gap: spacing.xs },
   section: { ...text.t4, paddingHorizontal: ui.gutter, marginTop: spacing.xxl, marginBottom: spacing.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: ui.gutter },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: ui.tint },
-  stamps: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: ui.gutter - 4, rowGap: spacing.lg },
+  chip: { flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 36, paddingHorizontal: spacing.md, borderRadius: corner.full, backgroundColor: ui.tint },
+  chipCity: { ...text.t7, color: ui.ink, fontWeight: "600" },
+  stamps: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: ui.gutter - spacing.xs, rowGap: spacing.lg },
   stampCell: { width: "25%", alignItems: "center" },
+  // 사진 격자 틈 3은 인스타그램식 머리카락 줄이라 간격 토큰(4·8)보다 좁게 둠 — cell 계산과 같이 바꿀 것.
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 3, paddingHorizontal: ui.gutter },
+  photo: { borderRadius: radius.xs, backgroundColor: ui.tint },
   photosFailed: { ...text.t6, color: ui.sub, paddingHorizontal: ui.gutter, paddingVertical: spacing.md },
 });
