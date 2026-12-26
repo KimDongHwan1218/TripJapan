@@ -8,6 +8,8 @@ import Spinner from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import { kit, ListRow, Press, Section, SubTop, type } from "@/components/kit";
 import { colors } from "@/styles";
+import { spacing } from "@/styles/spacing";
+import { corner, iconSize } from "@/styles/foundation";
 import { ENV } from "@/config/env";
 import { useTrip } from "@/contexts/TripContext";
 import { getCityLabel } from "@/constants/cities";
@@ -87,11 +89,11 @@ export default function TravelAlertDetailScreen() {
           {/* ① 상태 한 줄 */}
           <View style={styles.head}>
             <View style={[styles.badge, { backgroundColor: alerts.length ? kit.redWeak : colors.neutral100 }]}>
-              <Ionicons name={alerts.length ? "warning" : "shield-checkmark"} size={24} color={alerts.length ? kit.red : kit.text2} />
+              <Ionicons name={alerts.length ? "warning" : "shield-checkmark"} size={iconSize.l} color={alerts.length ? kit.red : kit.text2} />
             </View>
-            <Text style={[type.t3, { marginTop: 16 }]}>{alerts.length ? `일본에 여행 경보 ${alerts.length}건이 있어요` : "지금 일본엔 여행 경보가 없어요"}</Text>
+            <Text style={[type.t3, styles.headTitle]}>{alerts.length ? `일본에 여행 경보 ${alerts.length}건이 있어요` : "지금 일본엔 여행 경보가 없어요"}</Text>
             {/* 내 도시가 경보에 나오면 빨강 한 줄(이 화면의 유일한 빨강 글자), 아니면 회색 설명 */}
-            <Text style={[type.t6, { marginTop: 4 }, alerts.length && cityHit ? styles.hit : null]}>
+            <Text style={[type.t6, styles.headSub, alerts.length && cityHit ? styles.hit : null]}>
               {!alerts.length
                 ? "외교부 해외안전여행 기준이에요. 경보가 생기면 여기에 바로 보여요."
                 : !cityKo || cityCheck === "unknown"
@@ -110,11 +112,11 @@ export default function TravelAlertDetailScreen() {
                 return (
                   <View key={a.id}>
                     <Press onPress={() => setOpen(on ? null : a.id)} scaleTo={0.985} pressedBg={kit.press} style={styles.alertRow} accessibilityLabel={`${a.title} ${on ? "접기" : "펼치기"}`}>
-                      <View style={{ flex: 1 }}>
+                      <View style={styles.flex}>
                         <Text style={type.t5}>{a.title}</Text>
                         {a.date ? <Text style={type.t7}>{a.date}</Text> : null}
                       </View>
-                      <Ionicons name={on ? "chevron-up" : "chevron-down"} size={18} color={kit.text3} />
+                      <Ionicons name={on ? "chevron-up" : "chevron-down"} size={iconSize.s} color={kit.text3} />
                     </Press>
                     {on ? <Text style={[type.t6, styles.body]}>{a.content}</Text> : null}
                   </View>
@@ -125,7 +127,7 @@ export default function TravelAlertDetailScreen() {
 
           {/* ③ 위급할 때 */}
           <Section title="위급할 때" space="chapter">
-            <ListRow title={CONSULAR.label} sub={`${CONSULAR.number} · 24시간`} right={<Ionicons name="call" size={20} color={kit.text1} />} onPress={call} />
+            <ListRow title={CONSULAR.label} sub={`${CONSULAR.number} · 24시간`} right={<Ionicons name="call" size={iconSize.m} color={kit.text1} />} onPress={call} />
           </Section>
         </ScrollView>
       )}
@@ -136,10 +138,14 @@ export default function TravelAlertDetailScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: kit.gutter },
-  content: { paddingBottom: 48 },
-  head: { paddingHorizontal: kit.gutter, paddingTop: 24 },
-  badge: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  alertRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: kit.gutter, paddingVertical: 14 },
+  content: { paddingBottom: spacing.xxxl },
+  head: { paddingHorizontal: kit.gutter, paddingTop: spacing.xl },
+  headTitle: { marginTop: spacing.lg },
+  headSub: { marginTop: spacing.xs },
+  // 상태 원 48 = 아이콘(24) 둘레 여백 12 — 간격이 아닌 크기라 숫자로 둠
+  badge: { width: 48, height: 48, borderRadius: corner.full, alignItems: "center", justifyContent: "center" },
+  alertRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: kit.gutter, paddingVertical: spacing.md },
+  flex: { flex: 1 },
   hit: { color: kit.red, fontWeight: type.t5.fontWeight },
-  body: { paddingHorizontal: kit.gutter, paddingBottom: 16, color: kit.text2 },
+  body: { paddingHorizontal: kit.gutter, paddingBottom: spacing.lg, color: kit.text2 },
 });
