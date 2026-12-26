@@ -34,6 +34,36 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, "alert").mockImplementation(() => {});
   mockUser = { id: "3", nickname: "도쿄러버", email: "me@example.com", profile_image: "" };
+  global.fetch = jest.fn(() => new Promise(() => {})) as unknown as typeof fetch;
+});
+
+const OLD_SIGNED = "https://a.supabase.co/storage/v1/object/sign/user-photos/u3/profile/p.jpg?token=old";
+const NEW_SIGNED = "https://a.supabase.co/storage/v1/object/sign/user-photos/u3/profile/p.jpg?token=new";
+
+test("기기에 저장된 오래된 서명 주소 대신 프로필 API가 새로 준 주소로 그림(저장 값은 그대로)", async () => {
+  mockUser = { ...mockUser, profile_image: OLD_SIGNED };
+  global.fetch = jest.fn(() =>
+    Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ profile_image_url: NEW_SIGNED }) } as Response)
+  ) as unknown as typeof fetch;
+  render(<ProfileEditScreen />);
+  await waitFor(() => expect(allText()).toContain("token=new"));
+  expect(allText()).not.toContain("token=old");
+  expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/community\/users\/3\/profile$/);
+  // 안 바꿨으니 저장은 안 눌림
+  fireEvent.press(screen.getByText("저장"));
+  expect(mockUpdateProfile).not.toHaveBeenCalled();
+});
+
+test("사진을 못 불러오면 빈 원 대신 기본 사람 그림", async () => {
+  mockUser = { ...mockUser, profile_image: OLD_SIGNED };
+  const { UNSAFE_getAllByType } = render(<ProfileEditScreen />);
+  const { Image } = jest.requireActual("react-native");
+  const imgs = UNSAFE_getAllByType(Image).filter((i: any) => i.props.source?.uri === OLD_SIGNED);
+  expect(imgs.length).toBeGreaterThan(0);
+  const { act } = jest.requireActual("@testing-library/react-native");
+  act(() => imgs[0].props.onError?.({ nativeEvent: { error: "403" } }));
+  // 큰 사진 칸(사진 바꾸기 버튼 안)은 실패한 주소를 버리고 기본 그림
+  expect(UNSAFE_getAllByType(Image).filter((i: any) => i.props.source?.uri === OLD_SIGNED).length).toBe(imgs.length - 1);
 });
 
 test("비로그인이면 아무것도 그리지 않음", () => {

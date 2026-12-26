@@ -6,6 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { errorText } from "@/utils/korean";
 import { uploadProfileImage } from "./hooks/useProfileUpload";
 import { isDrawableUri } from "@/utils/uploadedPhoto";
+import { ENV } from "@/config/env";
+import { sessionFetch } from "@/utils/sessionFetch";
 import ProfileEditScreenView from "./ProfileEditScreen.view";
 
 // 정보 구조(ia-audit 프로필 편집, 2026-12-03 오토파일럿 15회차): 다른 여행자에게 보이는 건 사진·닉네임뿐 →
@@ -25,6 +27,24 @@ export default function ProfileEditScreenContainer() {
   useEffect(() => () => {
     alive.current = false;
   }, []);
+  // 지금 사진의 새 서명 주소 — 기기에 저장된 user.profile_image는 로그인·저장 때 받은 서명 주소(1시간)거나 경로라
+  // 그대로 그리면 1시간 뒤 빈 원이 됐음(2026-12-26 10:34 회차 코드 리뷰 3). 내 정보 화면(SettingsScreen의 freshAvatar)과 같은 API로 다시 받음.
+  // 기기 사본(AuthContext)은 여기서 고치지 않음 — 그리기만 새 주소로
+  const [freshAvatar, setFreshAvatar] = useState<string | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId == null) return;
+    let on = true;
+    sessionFetch(`${ENV.API_BASE_URL}/community/users/${userId}/profile`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (on && typeof d?.profile_image_url === "string") setFreshAvatar(d.profile_image_url);
+      })
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [userId]);
   if (!user) return null;
 
   const handlePickImage = async () => {
@@ -77,13 +97,16 @@ export default function ProfileEditScreenContainer() {
     }
   };
 
+  // 그릴 사진: 방금 고른 로컬 사진 → (안 바꿨으면) 서버가 새로 준 서명 주소 → 저장된 값(그릴 수 있을 때만)
+  const shown = preview ?? (profileImage === (user.profile_image ?? "") && freshAvatar ? freshAvatar : isDrawableUri(profileImage) ? profileImage : "");
+
   const changed = nickname.trim() !== (user.nickname ?? "") || profileImage !== (user.profile_image ?? "");
 
   return (
     <ProfileEditScreenView
       nickname={nickname}
       email={user.email ?? ""}
-      profileImage={preview ?? (isDrawableUri(profileImage) ? profileImage : "")}
+      profileImage={shown}
       uploading={uploading}
       saving={saving}
       canSave={changed && nickname.trim().length > 0}

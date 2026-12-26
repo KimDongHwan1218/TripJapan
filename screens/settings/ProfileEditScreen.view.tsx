@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, Image, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import Text, { TextInput } from "@/components/ui/Text";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,6 +30,9 @@ type Props = {
 // 기본 사진은 검은 테두리 사람 그림(placeholder png)이 화면에서 제일 무거워 보여서 옅은 회색 원 + text3 아이콘으로
 export default function ProfileEditScreenView({ nickname, email, profileImage, uploading, saving, canSave, onChangeNickname, onPickImage, onSave, onBack }: Props) {
   const insets = useSafeAreaInsets();
+  // 사진을 못 불러오면(만료된 서명 주소·네트워크) 빈 원 대신 기본 사람 그림 — 실패한 주소만 기억해서, 주소가 바뀌면 다시 시도
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = failed === profileImage ? null : realProfileImage(profileImage);
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <SubTop onBack={onBack} title="프로필" background={ui.page} />
@@ -41,8 +44,8 @@ export default function ProfileEditScreenView({ nickname, email, profileImage, u
         {/* 사진 + 안내(한 묶음, 사이 12) */}
         <View style={s.photo}>
         <Press onPress={onPickImage} style={s.avatarWrap} accessibilityLabel="프로필 사진 바꾸기" disabled={uploading || saving}>
-          {realProfileImage(profileImage) ? (
-            <Image source={{ uri: profileImage }} style={s.avatar} />
+          {photo ? (
+            <Image source={{ uri: photo }} style={s.avatar} onError={() => setFailed(profileImage)} />
           ) : (
             <View style={[s.avatar, s.avatarEmpty]}>
               <Ionicons name="person" size={iconSize.xl} color={kit.text3} />
