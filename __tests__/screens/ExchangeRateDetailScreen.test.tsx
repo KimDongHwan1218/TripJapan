@@ -110,3 +110,23 @@ describe("ExchangeRateDetailContainer (fetch 목)", () => {
     expect(screen.getByText("1")).toBeTruthy();
   });
 });
+
+describe("ExchangeRateDetailContainer (1시간 지난 캐시)", () => {
+  // 위 describe에서 받은 환율(100엔 = 900원)이 모듈 캐시에 남아 있음 — 이 describe는 파일 맨 끝에 둔다
+  afterEach(() => jest.restoreAllMocks());
+
+  test("캐시가 오래됐고 새로 받기가 실패해도 옛 환율로 계산기를 보여 줌(실패 화면 아님)", async () => {
+    const now = Date.now();
+    jest.spyOn(Date, "now").mockReturnValue(now + 2 * 60 * 60 * 1000);
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = jest.fn(() => Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve(null) } as Response));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    render(<ExchangeRateDetailContainer />);
+    // 처음부터 옛 값으로 그림(스피너 아님), 새로 받기는 시도함
+    expect(screen.getByText("100엔 = 900원")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("환율을 불러오지 못했어요.")).toBeNull();
+    expect(screen.getByLabelText("엔 금액")).toBeTruthy();
+  });
+});

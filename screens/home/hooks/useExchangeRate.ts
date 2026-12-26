@@ -48,7 +48,10 @@ async function requestRate(): Promise<Rate> {
 }
 
 export function useExchangeRate() {
-  const hit = fresh();
+  // 초기값은 1시간 지난 캐시라도 쓴다(새로 받기는 아래 effect가 그대로 시도). 예전엔 fresh()만 봐서 새로 열리는 환율 상세가
+  // 스피너로 시작했고, 받기가 실패하면(여행 중 데이터 약할 때) 홈 칸엔 옛 환율이 보이는데 상세는 실패 화면뿐이라 계산기를 못 썼음.
+  // 실패해도 state를 비우지 않으니 값이 하나도 없을 때만 실패 화면이 뜬다.
+  const hit = cached?.value;
   const [exchangeRate, setExchangeRate] = useState<number | null>(hit?.rate ?? null);
   const [exchangeRateDiff, setExchangeRateDiff] = useState<number | null>(hit?.diff ?? null);
   const [history, setHistory] = useState<RatePoint[]>(hit?.history ?? []);
