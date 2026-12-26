@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
 import { FadeUp, IconBtn, kit, Press, Section, Top, type } from "@/components/kit";
 import { mix, PhotoCard } from "@/components/mix";
-import { CITY_META, getCityLabel } from "@/constants/cities";
+import { CITY_META, getCityLabel, type TripCity } from "@/constants/cities";
 import { getWeatherInfo } from "@/domain/weather";
 import { seasonalCities } from "@/domain/seasonalCities";
 import { scheduleItemStates } from "@/domain/scheduleStatus";
@@ -64,7 +64,7 @@ function HeroCard({ image, eyebrow, title, big, meta, action, onPress }: {
 // 명사형이라 해요체 규칙(DESIGN.md)에도 어긋남 → 값 자리를 작은 회색 "불러오지 못했어요"로 낮춰 의도한 오류 상태로 보이게
 function StatCell({ label, value, icon, iconColor, onPress, failed = false }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; iconColor: string; onPress: () => void; failed?: boolean }) {
   return (
-    <Press onPress={onPress} outerStyle={{ flex: 1 }} style={s.cell} scaleTo={0.97} accessibilityLabel={label}>
+    <Press onPress={onPress} outerStyle={s.cellOuter} style={s.cell} scaleTo={0.97} accessibilityLabel={label}>
       <View style={s.cellHead}>
         <Text style={type.t8} numberOfLines={1}>{label}</Text>
         <Ionicons name={icon} size={iconSize.s} color={iconColor} />
@@ -79,7 +79,7 @@ function StatCell({ label, value, icon, iconColor, onPress, failed = false }: { 
 }
 
 export default function HomeScreenView(p: HomeProps) {
-  const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
+  const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "", p.tripLoading); // 여행 읽는 중엔 안 받음(container 참고)
   const { posts } = useLatestTalk(40);
   const photos = posts.filter((x) => x.image_urls?.length);
   // 유튜버 추천(source=youtuber)은 맨 아래 '유튜버 PICK' 줄이 따로 보여 줌 — usePlaces가 섞어 주고 photoFirst가 앞으로 당겨서
@@ -135,7 +135,8 @@ export default function HomeScreenView(p: HomeProps) {
 
   // 단계별 주인공 사진 내용(모양은 HeroCard 하나). 여행이 있으면 그 도시 사진, 없거나 못 불러왔으면 이맘때 도시 첫 장 사진
   // — 여행 없음·오류도 같은 자리·같은 사진 모양이라 화면 뼈대가 흔들리지 않음(예전엔 사진 없는 흰 카드로 빈약해 보였음)
-  const heroImage = trip ? CITY_META[trip.city].image : CITY_META[season[0]?.city ?? "tokyo"].image;
+  // 서버가 CITY_META에 없는 키(소문자·옛 키)를 주면 TypeError로 홈이 죽었음 → 없으면 이맘때 도시·도쿄 사진(키는 대문자 "Tokyo")
+  const heroImage = (CITY_META[trip?.city as TripCity] ?? CITY_META[season[0]?.city ?? "Tokyo"] ?? CITY_META.Tokyo).image;
   const range = trip ? `${cityLabel} · ${fmtTripRange(trip)}` : "";
   const nextName = next ? next.activity || next.place_name : "";
   let card: React.ReactNode = null;
@@ -188,9 +189,9 @@ export default function HomeScreenView(p: HomeProps) {
   const showPlan = !!trip && phase !== "POST" && p.todaySchedules.length > 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: mix.bg }}>
+    <View style={s.root}>
       <Top background={mix.bg} right={<IconBtn icon="search-outline" label="둘러보기" onPress={p.onPressSearch} />} />
-      <ScrollView contentContainerStyle={{ paddingBottom: rhythm.block }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <FadeUp index={0} style={s.gutter}>
           {p.tripLoading && !trip ? (
             // 저장한 여행을 읽는 중 — 카드 자리만 비워 둬서 뜬 뒤에 아래가 밀리지 않게
@@ -261,7 +262,7 @@ export default function HomeScreenView(p: HomeProps) {
         </FadeUp>
 
         {/* 띠배너(사용자 #284) — 정보 층(작은 칸)이 끝나고 표현 층 전에 한 줄 */}
-        <StripBannerSlot placement="home" style={{ marginTop: rhythm.block }} />
+        <StripBannerSlot placement="home" style={s.banner} />
 
         {/* 여기부터 표현 층(8 회색 띠, Section chapter) — 여행자 사진 → 가볼 곳 */}
         {photos.length ? (
@@ -313,6 +314,10 @@ export default function HomeScreenView(p: HomeProps) {
 }
 
 const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: mix.bg },
+  scroll: { paddingBottom: rhythm.block },
+  banner: { marginTop: rhythm.block },
+  cellOuter: { flex: 1 },
   gutter: { paddingHorizontal: kit.gutter },
   // 주인공 사진: 정사각에 가까운 한 장(시안 v2 A). 글자는 아래쪽에 모아 사진 윗부분(건물·하늘)이 보이게
   heroOuter: { marginTop: spacing.sm },

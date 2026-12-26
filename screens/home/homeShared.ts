@@ -5,7 +5,6 @@ import type { TripCity } from "@/constants/cities";
 import type { Place } from "@/screens/search/hooks/usePlaces";
 
 export type HomeProps = {
-  nickname: string;
   city: string; // TripCity 키(여행 없으면 Tokyo)
   activeTrip: Trip | null;
   tripPhase: TripPhase | null;
@@ -24,7 +23,6 @@ export type HomeProps = {
   weatherFailed?: boolean;
   exchangeRateFailed?: boolean;
   exchangeRate: number | null;
-  exchangeRateDiff: number | null;
   onPressMyTrip: () => void;
   onPressSearch: () => void; // 상단 오른쪽 아이콘 → 둘러보기
   onPressReview: () => void; // 여행이 끝났을 때 강조 카드 → 지난 여행(장소별 후기 쓰기)

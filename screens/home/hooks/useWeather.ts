@@ -15,7 +15,11 @@ function resolveCoords(city: string) {
 // 홈 탭은 언마운트되지 않아 처음 받은 기온이 하루 종일 그대로였음 → 화면에 다시 들어올 때 이만큼 지났으면 다시 받는다
 const STALE_MS = 30 * 60 * 1000;
 
-export function useWeather(city: string) {
+// skip: 아직 기기 저장본의 여행을 못 읽었음 — 앱을 켜면 첫 렌더에 기본값(도쿄)으로 /weather를 보냈다가
+// 몇 ms 뒤 저장본의 도시로 다시 보내고 앞 응답은 버렸음(잠든 서버엔 첫 요청이 2배, code-review 12-26 홈 1번).
+// 여행이 없다고 확정되면(skip=false) 그때 도쿄로 받음
+export function useWeather(city: string, opts?: { skip?: boolean }) {
+  const skip = !!opts?.skip;
   const [temperature, setTemperature] = useState<number | null>(null);
   const [weatherCode, setWeatherCode] = useState<number | null>(null);
   const [failed, setFailed] = useState(false); // 실패하면 "불러오는 중" 대신 실패를 보여줌
@@ -26,6 +30,7 @@ export function useWeather(city: string) {
   const lastCity = useRef(city);
 
   useEffect(() => {
+    if (skip) return;
     let alive = true;
     const coords = resolveCoords(city);
     setFailed(false);
@@ -54,7 +59,7 @@ export function useWeather(city: string) {
     return () => {
       alive = false;
     };
-  }, [city, attempt]);
+  }, [city, attempt, skip]);
 
   // 실패했거나 받은 지 STALE_MS가 지났을 때만 다시 요청(탭 오갈 때마다 요청하지 않게).
   // 예전엔 주석과 달리 시간만 봐서, 서버가 자고 있거나 잠깐 오프라인이라 실패하면 오늘 탭에 돌아와도 30분 동안

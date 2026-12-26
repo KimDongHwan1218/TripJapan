@@ -1,6 +1,5 @@
 import React, { useCallback } from "react";
 import HomeScreenView from "./HomeScreen.view";
-import { useAuth } from "@/contexts/AuthContext";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
@@ -21,11 +20,13 @@ type HomeNav = NativeStackNavigationProp<HomeStackParamList, "Home">;
 export default function HomeScreenContainer() {
   const stackNavigation = useNavigation<HomeNav>();
   const tabNavigation = useNavigation<MainTabNav>();
-  const { user } = useAuth();
   const { activeTrip, tripDays, schedules, tripsState, activeTripState, loadTrips } = useTrip();
   const city = activeTrip?.city ?? "Tokyo";
-  const { weatherCode, temperature, failed: weatherFailed, refreshIfStale: refreshWeather } = useWeather(city);
-  const { exchangeRate, exchangeRateDiff, failed: exchangeRateFailed, refreshIfStale: refreshRate } = useExchangeRate();
+  // 저장해 둔 여행을 아직 못 읽었음 — 이때 기본값(도쿄·지역 없음)으로 날씨·가볼 곳을 먼저 받았다가 도시가 들어오면 다시 받았음
+  // (code-review 12-26 홈 1번) → 읽는 동안은 요청하지 않고, 여행이 없다고 확정되면 그때 기본값으로 받음
+  const tripLoading = !activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading");
+  const { weatherCode, temperature, failed: weatherFailed, refreshIfStale: refreshWeather } = useWeather(city, { skip: tripLoading });
+  const { exchangeRate, failed: exchangeRateFailed, refreshIfStale: refreshRate } = useExchangeRate();
   // 홈은 탭이라 계속 마운트돼 있어 아침에 받은 환율·날씨가 저녁까지 그대로였음 → 돌아올 때 오래됐으면 다시 받음
   useFocusEffect(
     useCallback(() => {
@@ -43,7 +44,6 @@ export default function HomeScreenContainer() {
 
   return (
     <HomeScreenView
-      nickname={user?.nickname ?? ""}
       city={city}
       activeTrip={activeTrip}
       tripPhase={activeTrip ? getTripPhase(activeTrip) : null}
@@ -51,7 +51,7 @@ export default function HomeScreenContainer() {
       plannedCount={schedules.length}
       filledDays={tripDays.filter((d) => schedules.some((s) => s.trip_day_id === d.id)).length}
       dayDate={todayDay?.date ?? null}
-      tripLoading={!activeTrip && (tripsState.status === "idle" || tripsState.status === "loading" || activeTripState.status === "loading")}
+      tripLoading={tripLoading}
       // 일정 탭(21회차)처럼 실패는 실패로 — 예전엔 첫 실행·서버 장애 때 홈이 '아직 만든 여행이 없어요' + 도시 사진(새 여행 만들기)을 보여 줌(CHECKLIST 홈 ❌)
       tripLoadFailed={!activeTrip && (tripsState.status === "error" || activeTripState.status === "error")}
       onRetryTrip={() => loadTrips()}
@@ -60,7 +60,6 @@ export default function HomeScreenContainer() {
       weatherFailed={weatherFailed}
       exchangeRate={exchangeRate}
       exchangeRateFailed={exchangeRateFailed}
-      exchangeRateDiff={exchangeRateDiff}
       onPressMyTrip={() => tabNavigation.navigate("일정")}
       onPressSearch={() => tabNavigation.navigate("검색", { screen: "SearchHomeScreen", params: { query: "" } } as any)}
       onPressReview={() =>

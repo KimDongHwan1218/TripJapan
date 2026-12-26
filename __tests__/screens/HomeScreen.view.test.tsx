@@ -11,10 +11,14 @@ import { getTripPhase } from "@/domain/tripPhase";
 const mockOpenPlace = jest.fn();
 const mockOpenMore = jest.fn();
 let mockPlaces: unknown[] = [];
+let mockTaviPickArgs: unknown[][] = [];
 // 띠배너 자리는 navigation을 직접 써서 view 테스트에선 비움(strip-banner #357)
 jest.mock("@/components/StripBanner", () => ({ StripBannerSlot: () => null }));
 jest.mock("@/screens/home/components/sections/shared", () => ({
-  useTaviPick: () => ({ places: mockPlaces, openPlace: mockOpenPlace, openMore: mockOpenMore }),
+  useTaviPick: (...args: unknown[]) => {
+    mockTaviPickArgs.push(args);
+    return { places: mockPlaces, openPlace: mockOpenPlace, openMore: mockOpenMore };
+  },
   useLatestTalk: () => ({ posts: [], loading: false }),
 }));
 
@@ -35,9 +39,9 @@ const fns = () => ({
 });
 let cb: ReturnType<typeof fns>;
 const base = (over: Partial<HomeProps> = {}): HomeProps => ({
-  nickname: "여행자", city: "Tokyo", activeTrip: null, tripPhase: null, todaySchedules: [], plannedCount: 0, filledDays: 0, dayDate: null,
+  city: "Tokyo", activeTrip: null, tripPhase: null, todaySchedules: [], plannedCount: 0, filledDays: 0, dayDate: null,
   tripLoading: false, tripLoadFailed: false, temperature: 12.4, weatherCode: 0, weatherFailed: false, exchangeRateFailed: false,
-  exchangeRate: 912.6, exchangeRateDiff: 1, youtuberPicks: [], youtuberPicksLoading: false, ...cb, ...over,
+  exchangeRate: 912.6, youtuberPicks: [], youtuberPicksLoading: false, ...cb, ...over,
 });
 const withTrip = (t: ReturnType<typeof trip>, over: Partial<HomeProps> = {}) => base({ activeTrip: t, tripPhase: getTripPhase(t), city: t.city, ...over });
 const noKana = () => expect(JSON.stringify(screen.toJSON())).not.toMatch(KANA);
@@ -46,9 +50,25 @@ beforeEach(() => {
   jest.clearAllMocks();
   cb = fns();
   mockPlaces = [];
+  mockTaviPickArgs = [];
 });
 
 describe("HomeScreen.view", () => {
+  // code-review 12-26 홈 1번 — 저장본을 읽기 전 지역 없는 /places를 먼저 받지 않게 가볼 곳 훅에 skip을 넘김
+  test("여행 읽는 중엔 가볼 곳 훅에 skip=true, 다 읽으면 false", () => {
+    render(<HomeScreenView {...base({ tripLoading: true })} />);
+    expect(mockTaviPickArgs.at(-1)).toEqual(["", true]);
+    mockTaviPickArgs = [];
+    render(<HomeScreenView {...withTrip(trip(3, 5))} />);
+    expect(mockTaviPickArgs.at(-1)).toEqual(["Osaka", false]);
+  });
+
+  // code-review 12-26 홈 4번 — CITY_META에 없는 키(소문자 tokyo 등)여도 홈이 죽지 않음
+  test("CITY_META에 없는 도시 키여도 그려짐", () => {
+    const t = { ...trip(3, 5), city: "tokyo" } as unknown as ReturnType<typeof trip>;
+    expect(() => render(<HomeScreenView {...withTrip(t)} />)).not.toThrow();
+  });
+
   test("여행 읽는 중: 카드 자리만 — '여행 없음'·오류 문구 안 뜸", () => {
     render(<HomeScreenView {...base({ tripLoading: true })} />);
     expect(screen.queryByText("아직 만든 여행이 없어요")).toBeNull();

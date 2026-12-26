@@ -34,10 +34,11 @@ export const PLACE_CATEGORY_ICON: Record<string, keyof typeof Ionicons.glyphMap>
   shopping: "bag-handle",
 };
 
-export function useTaviPick(region = "") {
+// skip: 홈에서 저장해 둔 여행을 읽는 중 — 그 전에 지역 없는 첫 페이지를 받았다가 도시가 들어오면 다시 받았음(code-review 12-26 홈 1번)
+export function useTaviPick(region = "", skip = false) {
   const navigation = useNavigation<TabNav>();
   const [cat, setCat] = useState<PickCategory>(PICK_CATEGORIES[0]);
-  const { places: rawPlaces, loading } = usePlaces(cat.apiKey, "", region);
+  const { places: rawPlaces, loading } = usePlaces(cat.apiKey, "", region, skip);
   // 맛집·카페 핫페퍼 사진을 채우고 사진 있는 곳 먼저(홈 추천 카드가 회색 칸으로 시작하지 않게)
   const hp = useHotpepperPhotos(rawPlaces);
   const places = useMemo(() => photoFirst(hp), [hp]);
