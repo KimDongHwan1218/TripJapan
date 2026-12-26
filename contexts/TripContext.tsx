@@ -531,6 +531,9 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       sessionRef.current++;
       loadSeq.current++; // 진행 중인 상세 요청(loadTripFull)도 버림
       syncFailed.current = false; // 이전 계정의 실패로 다음 사람 화면을 다시 받지 않게
+      // 만료 토큰 401 → 갱신도 401 → 로그아웃이면 401 표시가 남아, 다음 사람이 로그인할 때 시작 effect와 별도로
+      // 위 '토큰 바뀌면 다시 받기'가 또 돌아 목록·상세를 두 번 받았음(2026-12-26 코드 리뷰 3)
+      authFailed.current = false;
       setTrips([]);
       setTripsState({ status: "idle", data: null });
       setActiveTrip(null);

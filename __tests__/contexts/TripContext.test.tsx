@@ -334,3 +334,21 @@ it("로그아웃(토큰 사라짐)하면 여행·일정을 비우고 기기 저�
   expect(result.current.tripsState.status).toBe("idle");
   await waitFor(async () => expect(await AsyncStorage.getItem(CACHE_KEY)).toBeNull());
 });
+
+it("목록 401 뒤 그대로 로그아웃하면 401 표시도 지움 — 다음 사람 로그인 때 목록·상세를 한 번만 받음", async () => {
+  routes["/trips"] = () => {
+    throw httpError(401);
+  };
+  const { result, rerender } = setup();
+  await waitFor(() => expect(result.current.tripsState.status).toBe("error"));
+  mockAuth = { user: null, accessToken: null, refreshAccessToken: jest.fn() };
+  rerender({});
+  await waitFor(() => expect(result.current.tripsState.status).toBe("idle"));
+  routes["/trips"] = () => ({ data: [tripA] });
+  ax.get.mockClear();
+  mockAuth = { user: { id: "u2" }, accessToken: "tok2", refreshAccessToken: jest.fn(async () => null) };
+  rerender({});
+  await waitFor(() => expect(result.current.activeTripState.status).toBe("success"));
+  await act(async () => {});
+  expect(getCalls()).toEqual(["/trips", "/trips/1/full"]);
+});
