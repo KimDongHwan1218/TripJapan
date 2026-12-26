@@ -38,14 +38,18 @@ function save() {
   }, SAVE_DELAY_MS);
 }
 
-// 받는 중인 글자 — 요청을 끊지 않게 바꾼 뒤(26차) 잠든 서버에서 검색을 거듭하면 같은 글자로 번역 요청이 여러 개 떠 있었음(27차 검토)
-const inflight = new Set<string>();
+// 받는 중인 글자 → 그 요청 — 요청을 끊지 않게 바꾼 뒤(26차) 잠든 서버에서 검색을 거듭하면 같은 글자로 번역 요청이
+// 여러 개 떠 있었음(27차 검토). 예전엔 글자만 기억해서 두 번째 호출이 기다리지 않고 바로 돌아와, 같은 장소를 연달아
+// 고르면 주소 ""·이름 일본어 원문이 들어갔음(화면 테스트 92차) → 진행 중 요청을 같이 기다림(최대 TIMEOUT_MS)
+const inflight = new Map<string, Promise<void>>();
 
 export async function translateJapanese(texts: string[]): Promise<void> {
   await load();
-  const todo = [...new Set(texts.filter((x) => hasJapanese(x) && !cache.has(x) && !inflight.has(x)))];
-  if (!todo.length) return;
-  todo.forEach((x) => inflight.add(x));
+  const need = [...new Set(texts.filter((x) => hasJapanese(x) && !cache.has(x)))];
+  const waiting = [...new Set(need.flatMap((x) => inflight.get(x) ?? []))];
+  const todo = need.filter((x) => !inflight.has(x));
+  if (!todo.length && !waiting.length) return;
+  if (!todo.length) return wait(waiting);
   // 2.5초만 기다리되 요청은 끊지 않음 — 예전엔 시간이 지나면 요청을 abort해서, 잠든 서버(30~60초)에선 늘
   // 번역을 버렸고 같은 장소를 다시 찾아도 또 처음부터 기다렸음(25차 버그 찾기). 이제 늦게 온 번역도 기기 저장에
   // 넣어 다음 검색·선택부터는 바로 한국어. (이미 일정에 들어간 빈 주소를 다시 채우는 건 아직 없음 — code-review.md)
@@ -65,13 +69,19 @@ export async function translateJapanese(texts: string[]): Promise<void> {
     .catch(() => {
       // 번역 실패 시 호출부가 원문 대신 빈 값·기본 문구를 씀
     })
-    .finally(() => todo.forEach((x) => inflight.delete(x)));
+    .finally(() => todo.forEach((x) => inflight.get(x) === request && inflight.delete(x)));
+  todo.forEach((x) => inflight.set(x, request));
+  return wait([...waiting, request]);
+}
+
+// 요청들을 TIMEOUT_MS까지만 기다림(요청은 끊지 않음). 요청은 실패해도 reject하지 않음(위 catch)
+async function wait(requests: Promise<void>[]): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, TIMEOUT_MS);
   });
   try {
-    await Promise.race([request, timeout]);
+    await Promise.race([Promise.all(requests), timeout]);
   } finally {
     if (timer) clearTimeout(timer);
   }
