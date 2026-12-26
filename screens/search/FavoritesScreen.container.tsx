@@ -50,15 +50,23 @@ export default function FavoritesContainer() {
   const [city, setCity] = useState(ALL);
   const [category, setCategory] = useState(ALL);
 
+  // 곳마다 도시는 저장 목록이 바뀔 때 한 번만 계산. 예전엔 렌더마다 곳마다 nearestCity(16개 도시 거리)를 4~5번 불러
+  // 애니 작품 몇 편(수백 곳)을 저장하면 칩 선택·지도/목록 전환마다 반복됐음(code-review 12-26 12:34 7번)
+  const cityById = useMemo(() => new Map(favorites.map((f) => [f.id, cityOf(f)])), [favorites]);
+  const cityFor = useCallback((f: FavoritePlace) => cityById.get(f.id) ?? cityOf(f), [cityById]);
+
   // 도시 칩: 저장한 곳이 있는 도시만, 내 여행 도시 먼저 → 많은 순, '그 밖의 지역'은 맨 끝
   const cities = useMemo(() => {
     const mine = activeTrip ? CITY_META[activeTrip.city]?.label.ko : undefined;
     const n = new Map<string, number>();
-    favorites.forEach((f) => n.set(cityOf(f), (n.get(cityOf(f)) ?? 0) + 1));
+    favorites.forEach((f) => {
+      const c = cityFor(f);
+      n.set(c, (n.get(c) ?? 0) + 1);
+    });
     const rank = (k: string) => (k === mine ? -1 : k === OTHER_AREA ? 1 : 0);
     const sorted = [...n.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).map(([k]) => k);
     return sorted.length > 1 ? [ALL, ...sorted] : []; // 한 도시뿐이면 거를 게 없어 줄째 숨김
-  }, [favorites, activeTrip]);
+  }, [favorites, activeTrip, cityFor]);
 
   // 종류 칩: 장소 종류 표 순서(관광·맛집·카페·쇼핑) + 애니성지, 저장한 것만
   const categories = useMemo(() => {
@@ -73,18 +81,25 @@ export default function FavoritesContainer() {
   const categoryOn = categories.includes(category) ? category : ALL;
 
   const filtered = useMemo(() => {
-    const list = favorites.filter((f) => (cityOn === ALL || cityOf(f) === cityOn) && (categoryOn === ALL || categoryOf(f) === categoryOn));
+    const list = favorites.filter((f) => (cityOn === ALL || cityFor(f) === cityOn) && (categoryOn === ALL || categoryOf(f) === categoryOn));
     // '전체'에선 애니성지를 맨 뒤로(작품 하나 저장에 수십 곳이 들어와 다른 곳을 덮던 문제)
     return categoryOn === ALL ? [...list.filter((f) => f.category !== "anime"), ...list.filter((f) => f.category === "anime")] : list;
-  }, [favorites, cityOn, categoryOn]);
+  }, [favorites, cityOn, categoryOn, cityFor]);
 
-  const cards: FavCard[] = filtered.map((f) => ({
-    id: f.id,
-    name: f.name,
-    sub: [categoryOf(f), cityOf(f) === OTHER_AREA ? null : cityOf(f)].filter(Boolean).join(" · "),
-    uri: photoUrl(f.thumbnail_url), // 더미·http 주소는 사진 없음(회색 칸 방지, utils/photoUrl)
-    category: f.category,
-  }));
+  const cards: FavCard[] = useMemo(
+    () =>
+      filtered.map((f) => {
+        const c = cityFor(f);
+        return {
+          id: f.id,
+          name: f.name,
+          sub: [categoryOf(f), c === OTHER_AREA ? null : c].filter(Boolean).join(" · "),
+          uri: photoUrl(f.thumbnail_url), // 더미·http 주소는 사진 없음(회색 칸 방지, utils/photoUrl)
+          category: f.category,
+        };
+      }),
+    [filtered, cityFor],
+  );
 
   const status =
     favorites.length === 0 && loadState === "loading"
