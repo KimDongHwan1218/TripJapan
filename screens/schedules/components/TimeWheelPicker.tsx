@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { View, FlatList, StyleSheet, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
+import { View, FlatList, StyleSheet, NativeSyntheticEvent, NativeScrollEvent, AccessibilityActionEvent } from "react-native";
 import Text from "@/components/ui/Text";
-import { colors } from "@/styles";
+import { colors, spacing } from "@/styles";
+import { text, tabular } from "@/styles/foundation";
 
 const ITEM_HEIGHT = 44;
 const VISIBLE_COUNT = 5;
@@ -69,6 +70,24 @@ export default function TimeWheelPicker({ value, onChange }: Props) {
     onChange(`${hour}:${minutes[index]}`);
   };
 
+  // 스크린리더: 휠은 스와이프로 못 돌리니 열마다 '조절' 역할 + 위/아래 동작으로 한 칸씩 옮긴다.
+  // 전엔 칸마다 숫자만 따로 읽혀 지금 고른 값이 무엇인지, 어떻게 바꾸는지 알 수 없었음.
+  const accessibilityActions = [{ name: "increment" as const }, { name: "decrement" as const }];
+  const step = (list: string[], current: string, e: AccessibilityActionEvent) => {
+    const i = list.indexOf(current);
+    const d = e.nativeEvent.actionName === "increment" ? 1 : e.nativeEvent.actionName === "decrement" ? -1 : 0;
+    if (!d) return null;
+    return list[Math.min(list.length - 1, Math.max(0, (i < 0 ? 0 : i) + d))];
+  };
+  const onHourAction = (e: AccessibilityActionEvent) => {
+    const next = step(hours, hour, e);
+    if (next) onChange(`${next}:${minute}`);
+  };
+  const onMinuteAction = (e: AccessibilityActionEvent) => {
+    const next = step(minutes, minute, e);
+    if (next) onChange(`${hour}:${next}`);
+  };
+
   const renderItem =
     (selected: string) =>
     ({ item }: { item: string }) =>
@@ -88,7 +107,15 @@ export default function TimeWheelPicker({ value, onChange }: Props) {
   return (
     <View style={styles.container}>
       {/* 시 */}
-      <View style={styles.column}>
+      <View
+        style={styles.column}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="시"
+        accessibilityValue={{ text: `${Number(hour)}시` }}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onHourAction}
+      >
         <FlatList
           ref={hourListRef}
           data={hours}
@@ -110,7 +137,15 @@ export default function TimeWheelPicker({ value, onChange }: Props) {
       </View>
 
       {/* 분 */}
-      <View style={styles.column}>
+      <View
+        style={styles.column}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="분"
+        accessibilityValue={{ text: `${Number(minute)}분` }}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onMinuteAction}
+      >
         <FlatList
           ref={minuteListRef}
           data={minutes}
@@ -141,7 +176,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "center",
-    marginVertical: 12,
+    marginVertical: spacing.md,
     height: ITEM_HEIGHT * VISIBLE_COUNT,
   },
   column: {
@@ -153,19 +188,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  // 글자 단계 t4(18) — 고른 값만 굵게, 나머지는 같은 크기의 보통 굵기. 숫자 폭 고정(tabular)으로 돌릴 때 흔들림 없게
   text: {
-    fontSize: 18,
+    ...text.t4,
+    ...tabular,
+    fontWeight: text.t6.fontWeight,
     color: colors.neutral500,
   },
   activeText: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
-  unit: {
-    marginTop: 4,
-    fontSize: 12,
-    color: colors.textSecondary,
+    fontWeight: text.t4.fontWeight,
+    color: text.t4.color,
   },
   centerHighlight: {
     position: "absolute",
