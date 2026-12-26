@@ -81,15 +81,17 @@ test("2.5초가 지나면 기다리지 않고 돌아오지만, 늦게 온 번역
   expect(mod.korean("池袋")).toBe("이케부쿠로");
 });
 
-test("받는 중인 글자는 같은 글자로 요청을 또 띄우지 않음", async () => {
+// t92-fixes(#824) 뒤: 두 번째 호출은 바로 돌아오지 않고 진행 중인 요청을 같이 기다림(요청은 여전히 한 번)
+test("받는 중인 글자는 같은 글자로 요청을 또 띄우지 않고, 두 번째 호출도 그 결과를 기다림", async () => {
   let resolve!: (v: Response) => void;
   fetchMock.mockReturnValueOnce(new Promise<Response>((r) => (resolve = r)));
   const first = mod.translateJapanese(["秋葉原"]);
   await new Promise((r) => setTimeout(r, 0));
-  await mod.translateJapanese(["秋葉原"]);
+  const second = mod.translateJapanese(["秋葉原"]);
   expect(fetchMock).toHaveBeenCalledTimes(1);
   resolve({ ok: true, status: 200, json: () => Promise.resolve({ texts: ["秋葉原"], translations: ["아키하바라"] }) } as Response);
-  await first;
+  await Promise.all([first, second]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(mod.korean("秋葉原")).toBe("아키하바라");
 });
 

@@ -44,7 +44,7 @@ const EV = { id: 1, key: "event_photo", title: "사진 자랑", description: nul
 
 describe("useEventBoards", () => {
   // 모듈 캐시가 있어 순서가 중요 — 캐시가 빈 경우를 먼저
-  test("응답 실패(500)면 빈 목록(캐시는 [] 로 덮임 — 의심점)", async () => {
+  test("처음 받기가 응답 실패(500)면 빈 목록(이전 캐시가 있으면 유지 — #824)", async () => {
     fetchMock.mockReturnValueOnce(json(500, { error: "x" }));
     const { result } = renderHook(() => useEventBoards());
     await act(async () => {});
