@@ -320,16 +320,15 @@ describe("MyPostsScreen container (fetch 목)", () => {
     expect(screen.queryByText("지울 글")).toBeNull();
   });
 
-  test("의심점: 돌아와서 다시 받기가 실패하면 받아 둔 목록 대신 오류 화면", async () => {
-    // 의심점: 훅은 posts를 남기지만 view는 error가 있으면 목록 대신 EmptyState를 그림(MyPostsScreen.view.tsx의 error 분기).
-    // 글 상세에서 돌아왔을 때 서버가 잠들어(콜드스타트 타임아웃) 실패하면 방금까지 보던 내 글 목록이 '불러오지 못했어요'로 바뀜 — 사용자가 겪음
+  test("돌아와서 다시 받기가 실패해도 받아 둔 목록 유지", async () => {
+    // 테스트 94차 의심점(목록이 '불러오지 못했어요'로 바뀜)을 t94-fixes가 고침 — 고친 동작을 지킨다
     fetchMock.mockResolvedValueOnce(res(200, [raw(1, 7, { title: "보던 글" })]));
     render(<MyPostsContainer />);
     await screen.findByText("보던 글");
     fetchMock.mockResolvedValueOnce(res(500, {}));
     await act(async () => mockFocus.cb?.());
-    expect(await screen.findByText("불러오지 못했어요")).toBeTruthy();
-    expect(screen.queryByText("보던 글")).toBeNull();
+    expect(screen.getByText("보던 글")).toBeTruthy();
+    expect(screen.queryByText("불러오지 못했어요")).toBeNull();
   });
 
   test("돌아와서 받는 동안엔 로딩 점 대신 기존 목록 유지", async () => {

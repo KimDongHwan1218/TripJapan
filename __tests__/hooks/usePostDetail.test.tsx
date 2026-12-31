@@ -361,14 +361,13 @@ describe("usePostDetail — 댓글", () => {
     expect(result.current.comments.map((c) => c.id)).toEqual([1, 77]);
   });
 
-  test("의심점: 받는 중 화면을 떠나도 늦게 실패하면 '오류' 창이 뜸", async () => {
-    // 의심점: loadAll엔 '화면이 살아 있나' 검사가 없음(seq는 다시 불러오기끼리만 가림). 잠든 서버(30~60초)에서 글을 열었다가
-    // 기다리다 뒤로 나가면, 나중에 글 요청이 실패할 때 다른 화면(니루톡 목록) 위에 "게시글을 불러오는 중 오류가 생겼어요" 창이 뜸 — 사용자가 겪을 수 있음
+  test("받는 중 화면을 떠나면 늦게 실패해도 '오류' 창이 안 뜸", async () => {
+    // 테스트 94차 의심점(떠난 뒤 다른 화면 위에 오류 창)을 t94-fixes가 고침 — 고친 동작을 지킨다
     const slow = deferred<Response>();
     routes.post = () => slow.promise;
     const { unmount } = setup();
     unmount();
     await act(async () => slow.resolve(res(500, {})));
-    expect(alertSpy).toHaveBeenCalledWith("오류", "게시글을 불러오는 중 오류가 생겼어요.");
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 });
