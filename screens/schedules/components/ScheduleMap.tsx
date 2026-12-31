@@ -1,10 +1,8 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { View, StyleSheet } from "react-native";
-import Text from "@/components/ui/Text";
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Polyline } from "react-native-maps";
 import { MAP_STYLE } from "@/config/mapStyle";
 import * as Location from "expo-location";
-import { colors, radius } from "@/styles";
+import { colors } from "@/styles";
 import type { Schedule } from "@/contexts/TripContext";
 import { CITY_META, cityRegion, DEFAULT_CITY, type TripCity } from "@/constants/cities";
 import NumberMarker from "@/components/NumberMarker";
@@ -26,18 +24,27 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
   const [mapReady, setMapReady] = useState(false);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setUserLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
-    })();
-  }, []);
-
   const valid = schedules.filter((s) => s.latitude !== null && s.longitude !== null);
   // 일정이 없을 때 "내 위치 → 도쿄" 순으로 잡아서 교토 여행인데 도쿄가 보이던 버그(2026-10-08 실기기) → 여행 도시 중심 우선
   const meta = city ? CITY_META[city as TripCity] : undefined;
+  // 권한은 파란 점(showsUserLocation) 때문에 계속 묻지만(이미 정했으면 창 없이 바로 돌아옴),
+  // GPS 한 번 켜기는 내 위치가 첫 화면 중심이 될 때(일정 좌표도 도시도 없을 때)만 — 예전엔 지도가 뜰 때마다 켰는데
+  // 부르는 두 곳(일정 탭·지난 여행)은 늘 도시를 넘겨 받은 값을 쓰지 않았음(code-review.md 니루톡·일정 4)
+  const needUserCenter = !valid.length && !meta;
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted" || !needUserCenter) return;
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      if (alive) setUserLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+    })().catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // 처음 뜰 때 한 번만(예전과 같음) — 나중에 일정이 생겨도 initialRegion은 이미 적용돼 다시 받을 필요 없음
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const cityCenter = meta
     ? { latitude: meta.center.lat, longitude: meta.center.lng, latitudeDelta: meta.region.latDelta, longitudeDelta: meta.region.lngDelta }
     : null;
@@ -104,16 +111,3 @@ const ScheduleMap = forwardRef<MapView, Props>(({ schedules, routePoints, city, 
 
 export default ScheduleMap;
 
-const styles = StyleSheet.create({
-  numDot: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.md, borderCurve: "continuous",
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  numDotText: { fontSize: 11, fontWeight: "700", color: colors.textWhite },
-});
