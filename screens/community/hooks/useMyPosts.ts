@@ -16,7 +16,11 @@ export function useMyPosts(userId: string | undefined) {
     fetchMyPosts();
   }, [userId]);
 
-  async function fetchMyPosts() {
+  // firstPageOnly: 화면에 돌아올 때(포커스) 쓰는 가벼운 새로고침 — 예전엔 포커스마다 100개씩 최대 10쪽을 줄지어 다시 받아
+  // 글이 300개면 요청 3번을 기다렸음(code-review.md 니루톡·일정 6). 고치고 지운 글은 대개 최신 쪽에 있으니 첫 쪽만 받아
+  // 그 범위(첫 쪽의 가장 오래된 글보다 새 글)는 새 목록으로 바꾸고, 그보다 오래된 글은 지난 목록 그대로 둔다.
+  // 첫 쪽이 꽉 차지 않으면(글 100개 미만, 대부분) 그게 전체라 예전과 결과가 같음. 당겨서 새로고침은 전부 다시 받음.
+  async function fetchMyPosts(opts?: { firstPageOnly?: boolean }) {
     const my = ++seq.current;
     setLoading(true);
     setError(null);
@@ -25,11 +29,14 @@ export function useMyPosts(userId: string | undefined) {
       // → 100개씩 끝까지(안전하게 1,000개까지) 받음
       const PAGE = 100;
       const data: Post[] = [];
-      for (let offset = 0; offset < 1000; offset += PAGE) {
+      const maxOffset = opts?.firstPageOnly ? PAGE : 1000;
+      let partial = false;
+      for (let offset = 0; offset < maxOffset; offset += PAGE) {
         const page = await listPosts({ userId, limit: PAGE, offset });
         if (!page) break;
         data.push(...page);
         if (page.length < PAGE) break;
+        if (offset + PAGE >= maxOffset) partial = !!opts?.firstPageOnly; // 첫 쪽이 꽉 참 → 뒤에 더 있을 수 있음
       }
       // 서버 GET /community/posts가 user_id 쿼리를 무시하고 전체 글을 돌려줘서 남의 글까지
       // "내가 쓴 글"에 뜨고 있었음 — 서버 필터가 고쳐져도 무해하도록 여기서도 한 번 거름.
@@ -39,7 +46,11 @@ export function useMyPosts(userId: string | undefined) {
       const unique = [...new Map(data.map((p) => [p.id, p])).values()];
       const mine = unique.filter((p) => String(p.user_id) === String(userId));
       if (my !== seq.current) return;
-      setPosts(mine);
+      if (partial && mine.length) {
+        // 첫 쪽보다 오래된 글(번호가 더 작은 글)은 지난 목록에서 이어 붙임
+        const oldest = Math.min(...unique.map((p) => Number(p.id)));
+        setPosts((prev) => [...mine, ...prev.filter((p) => Number(p.id) < oldest)]);
+      } else setPosts(mine);
     } catch (err: any) {
       if (my !== seq.current) return;
       setError("게시글을 불러오지 못했어요.");
@@ -48,5 +59,11 @@ export function useMyPosts(userId: string | undefined) {
     }
   }
 
-  return { posts, loading, error, refresh: fetchMyPosts };
+  return {
+    posts,
+    loading,
+    error,
+    refresh: () => fetchMyPosts(),
+    refreshFirstPage: () => fetchMyPosts({ firstPageOnly: true }),
+  };
 }

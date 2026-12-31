@@ -12,7 +12,7 @@ type NavProp = NativeStackNavigationProp<CommunityStackParamList>;
 export default function MyPostsScreenContainer() {
   const navigation = useNavigation<NavProp>();
   const { user } = useAuth();
-  const { posts, loading, error, refresh } = useMyPosts(user?.id);
+  const { posts, loading, error, refresh, refreshFirstPage } = useMyPosts(user?.id);
   // 내 정보에서 왔으면 뒤로 = 내 정보 탭(예전엔 니루톡 허브로 감)
   const backToTab = useReturnToTab();
 
@@ -25,7 +25,8 @@ export default function MyPostsScreenContainer() {
         focusedOnce.current = true;
         return;
       }
-      refresh();
+      // 돌아올 땐 첫 쪽만(useMyPosts refreshFirstPage) — 당겨서 새로고침(onRefresh)은 전부
+      refreshFirstPage();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.id])
   );
