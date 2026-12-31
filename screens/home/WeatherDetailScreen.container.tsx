@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CITY_META } from "@/constants/cities";
-import { fetchWeather } from "@/utils/weatherApi";
+import { fetchCityWeather } from "@/utils/weatherApi";
 import { useTrip } from "@/contexts/TripContext";
 import { DayWeather, roundTemp, summarizeTripWeather } from "@/domain/weather";
 import WeatherDetailView, { type NowWeather } from "./WeatherDetailScreen.view";
@@ -15,7 +15,6 @@ const CITY_COORDS: Record<string, { lat: number; lon: number }> = Object.fromEnt
   Object.values(CITY_META).map((c) => [c.label.ko, { lat: c.center.lat, lon: c.center.lng }])
 );
 const CHIP_CITIES = Object.values(CITY_META).map((c) => c.label.ko);
-const FORECAST_DAYS = 14; // 서버 /weather 상한
 const NO_TRIP_DAYS = 7; // 여행 날짜가 없을 때 보여 줄 날 수(예전 "앞으로 7일"과 같은 양)
 
 type Props = { route?: { params?: { city?: string } } };
@@ -39,13 +38,8 @@ export default function WeatherDetailContainer({ route }: Props) {
     setFailed(false);
     // 비 확률(precipitation_probability_max)은 서버가 안 넘기면 빠져서 옴 → 그땐 강수 칸을 비움.
     // 지금 기온(current)은 서버 /weather 허용 목록에 있는 temperature_2m·weather_code만 요청.
-    fetchWeather({
-      lat: c.lat,
-      lon: c.lon,
-      current: "temperature_2m,weather_code",
-      daily: "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max",
-      forecastDays: FORECAST_DAYS,
-    })
+    // 오늘 탭 칸과 같은 캐시(utils/weatherApi fetchCityWeather) — 칸에서 받은 도시는 바로 뜨고, 칩을 오가도 10분 안엔 다시 안 물음
+    fetchCityWeather(c.lat, c.lon)
       .then((data) => {
         if (!alive) return;
         const d = data.daily;

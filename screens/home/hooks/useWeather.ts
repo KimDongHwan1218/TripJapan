@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CITY_META, type TripCity } from "@/constants/cities";
-import { fetchWeather } from "@/utils/weatherApi";
+import { fetchCityWeather } from "@/utils/weatherApi";
 
 // 좌표를 따로 하드코딩하지 않고 constants/cities.ts(CITY_META)를 그대로 씀 —
 // 예전엔 이 파일에 도시 좌표를 따로 들고 있어서 Beppu/Takayama/Otaru/Yufuin처럼
@@ -39,7 +39,8 @@ export function useWeather(city: string) {
       setWeatherCode(null);
     }
     fetchedAt.current = Date.now();
-    fetchWeather({ lat: coords.lat, lon: coords.lon, current: "temperature_2m,weather_code" })
+    // 날씨 상세와 같은 질의·캐시 — 칸을 눌러 들어가면 상세가 다시 묻지 않음
+    fetchCityWeather(coords.lat, coords.lon)
       .then((data) => {
         if (!alive) return;
         setTemperature(data.current.temperature_2m);
