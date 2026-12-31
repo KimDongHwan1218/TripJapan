@@ -1,22 +1,18 @@
 // 홈(오늘) 첫 화면(HomeScreen.view) — props만으로: 여행 읽는 중이면 카드 자리만(여행 없음 문구 안 뜸), 못 읽으면 '여행을 불러오지 못했어요'
 // → 다시 시도, 여행 없음은 '새 여행 만들기' + 이맘때 도시, 떠나기 전은 D-day·첫 일정, 여행 중은 일차·번역·긴급 연락처 칸,
-// 끝난 여행은 후기 남기기, 날씨·환율 실패는 '불러오지 못했어요', 작은 칸·검색 누름. 추천·니루톡 훅은 목. 가나 없음(일본어 이름 추천은 걸러짐).
+// 끝난 여행은 후기 남기기, 날씨·환율 실패는 '불러오지 못했어요', 작은 칸·검색 누름. 가나 없음(일본어 이름 추천은 걸러짐).
+// 가볼 곳·여행자 사진은 props(placeTiles·talkPhotos) — container처럼 displayablePlaces로 걸러 넘김(code-review '오늘·내 정보' 1번, 훅 목 대신)
 // 2026-12-24 오토파일럿(tests-screens-10). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import HomeScreenView from "@/screens/home/HomeScreen.view";
 import type { HomeProps } from "@/screens/home/homeShared";
 import { getTripPhase } from "@/domain/tripPhase";
+import { displayablePlaces } from "@/domain/placePick";
 
-const mockOpenPlace = jest.fn();
-const mockOpenMore = jest.fn();
 let mockPlaces: unknown[] = [];
 // 띠배너 자리는 navigation을 직접 써서 view 테스트에선 비움(strip-banner #357)
 jest.mock("@/components/StripBanner", () => ({ StripBannerSlot: () => null }));
-jest.mock("@/screens/home/components/sections/shared", () => ({
-  useTaviPick: () => ({ places: mockPlaces, openPlace: mockOpenPlace, openMore: mockOpenMore }),
-  useLatestTalk: () => ({ posts: [], loading: false }),
-}));
 
 const KANA = /[\u3040-\u30ff]/;
 const day = (offset: number) => {
@@ -31,13 +27,14 @@ const sched = (id: number, name: string, time: string) =>
 const fns = () => ({
   onRetryTrip: jest.fn(), onPressMyTrip: jest.fn(), onPressSearch: jest.fn(), onPressReview: jest.fn(), onPressCity: jest.fn(),
   onPressWeather: jest.fn(), onPressExchange: jest.fn(), onPressTranslation: jest.fn(), onPressTravelAlert: jest.fn(),
-  onPressEmergency: jest.fn(), onPressTaviTalk: jest.fn(), onPressTaviTalkPost: jest.fn(), onPressPlace: jest.fn(),
+  onPressEmergency: jest.fn(), onPressTaviTalk: jest.fn(), onPressTaviTalkPost: jest.fn(), onPressPlace: jest.fn(), onPressMorePlaces: jest.fn(),
 });
 let cb: ReturnType<typeof fns>;
 const base = (over: Partial<HomeProps> = {}): HomeProps => ({
   nickname: "여행자", city: "Tokyo", activeTrip: null, tripPhase: null, todaySchedules: [], plannedCount: 0, filledDays: 0, dayDate: null,
   tripLoading: false, tripLoadFailed: false, temperature: 12.4, weatherCode: 0, weatherFailed: false, exchangeRateFailed: false,
-  exchangeRate: 912.6, exchangeRateDiff: 1, youtuberPicks: [], youtuberPicksLoading: false, ...cb, ...over,
+  exchangeRate: 912.6, exchangeRateDiff: 1, youtuberPicks: [], youtuberPicksLoading: false, talkPhotos: [],
+  placeTiles: displayablePlaces(mockPlaces as HomeProps["placeTiles"], 16, { excludeYoutuber: true }), ...cb, ...over,
 });
 const withTrip = (t: ReturnType<typeof trip>, over: Partial<HomeProps> = {}) => base({ activeTrip: t, tripPhase: getTripPhase(t), city: t.city, ...over });
 const noKana = () => expect(JSON.stringify(screen.toJSON())).not.toMatch(KANA);
@@ -112,7 +109,7 @@ describe("HomeScreen.view", () => {
     expect(screen.getByText("오사카성")).toBeTruthy();
     noKana();
     fireEvent.press(screen.getByText("오사카성"));
-    expect(mockOpenPlace).toHaveBeenCalled();
+    expect(cb.onPressPlace).toHaveBeenCalled();
   });
 
   test("여행 중: N일차·남은 일정 없음, 번역·긴급 연락처 칸(환율 칸 빠짐)", () => {

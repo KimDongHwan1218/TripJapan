@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo, useMemo } from "react";
 import { Image, ImageSourcePropType, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Text from "@/components/ui/Text";
@@ -13,10 +13,7 @@ import { spacing } from "@/styles/spacing";
 import { colors } from "@/styles/colors";
 import { tones } from "@/styles/tones";
 import { HomeProps, daysUntil, fmtTripRange, scheduleTime } from "./homeShared";
-import { useLatestTalk, useTaviPick } from "./components/sections/shared";
 import { PhotoStrip, PhotoTile, PhotoTileRow } from "@/components/express";
-import { photoUrl } from "@/utils/photoUrl";
-import { hasJapanese } from "@/utils/korean";
 import { PLACE_CATEGORY_LABEL } from "@/constants/placeCategories";
 import YoutuberPickRow from "./components/sections/YoutuberPickRow";
 import { formatRating, placeBadgeLabels } from "@/utils/format";
@@ -78,20 +75,19 @@ function StatCell({ label, value, icon, iconColor, onPress, failed = false }: { 
   );
 }
 
-export default function HomeScreenView(p: HomeProps) {
-  const { places, openPlace, openMore } = useTaviPick(p.activeTrip?.city ?? "");
-  const { posts } = useLatestTalk(40);
-  const photos = posts.filter((x) => x.image_urls?.length);
-  // 유튜버 추천(source=youtuber)은 맨 아래 '유튜버 PICK' 줄이 따로 보여 줌 — usePlaces가 섞어 주고 photoFirst가 앞으로 당겨서
-  // 가볼 곳·먹을 곳 줄과 유튜버 PICK 줄에 같은 가게가 두 번 떴음(12-24 38개 합친 뒤 리뷰) → 여기선 뺌
-  const tiles = places
-    .filter((pl) => pl.source !== "youtuber" && !hasJapanese(pl.name_ko || pl.name))
-    .sort((a, b) => Number(!!photoUrl(b.thumbnail_url)) - Number(!!photoUrl(a.thumbnail_url))) // 더미 주소(dummy.image)는 사진 없음으로
-    .slice(0, 16);
+// memo — 니루톡(CommunityContext) 상태가 바뀌어도 넘겨받는 값이 그대로면 오늘 화면 전체를 다시 그리지 않음
+// (예전엔 view가 useLatestTalk를 직접 불러 어느 게시판 loading만 바뀌어도 주인공 사진·2×2·가볼 곳 16칸이 다시 그려졌음)
+function HomeScreenView(p: HomeProps) {
+  const tiles = p.placeTiles;
+  const photos = p.talkPhotos;
+  const openPlace = p.onPressPlace;
+  const openMore = p.onPressMorePlaces;
   // 먹을 곳(맛집·카페)과 볼 곳을 두 줄로(사용자 #284 — 한눈에 더 많이). 이미 받은 '전체' 목록을 나누기만 해서 새 요청 없음.
   // 한쪽이 3곳 미만이면 나누지 않고 예전처럼 한 줄(빈약한 줄이 생기지 않게)
-  const eats = tiles.filter((pl) => pl.category === "restaurant" || pl.category === "cafe");
-  const sees = tiles.filter((pl) => !(pl.category === "restaurant" || pl.category === "cafe"));
+  const { eats, sees } = useMemo(() => {
+    const isEat = (pl: (typeof tiles)[number]) => pl.category === "restaurant" || pl.category === "cafe";
+    return { eats: tiles.filter(isEat), sees: tiles.filter((pl) => !isEat(pl)) };
+  }, [tiles]);
   const split = eats.length >= 3 && sees.length >= 3;
   const tileRow = (list: typeof tiles) => (
     <PhotoTileRow>
@@ -311,6 +307,8 @@ export default function HomeScreenView(p: HomeProps) {
     </View>
   );
 }
+
+export default memo(HomeScreenView);
 
 const s = StyleSheet.create({
   gutter: { paddingHorizontal: kit.gutter },
