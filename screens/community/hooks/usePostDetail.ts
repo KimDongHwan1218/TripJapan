@@ -86,6 +86,10 @@ export function usePostDetail(postId: number, onInvalidId: () => void, userId?: 
       return;
     }
     loadAll();
+    // 화면을 떠나면 받는 중인 불러오기를 버림 — 콜드스타트에 뒤로 나간 뒤 늦게 실패하면 다른 화면 위에 '게시글을 불러오는 중 오류' 창이 떴음(테스트 94차 의심점)
+    return () => {
+      loadSeq.current++;
+    };
   }, [postId]);
 
   // 좋아요·댓글 수를 목록에도 반영(CommunityContext.patchPostCounts) — 댓글 수는 실제로 받은 뒤에만(받기 전 []로 0을 덮지 않게)
