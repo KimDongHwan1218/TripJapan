@@ -58,7 +58,7 @@ export default function TextTranslationView(p: Props) {
               onPress={p.onSwap}
               scaleTo={0.92}
               style={s.swap}
-              accessibilityLabel={`${NAME[target]}에서 ${NAME[p.sourceLang]}로 번역 방향 바꾸기`}
+              accessibilityLabel={`번역 방향 바꾸기, 지금 ${NAME[p.sourceLang]}에서 ${NAME[target]}로`} // 지금 방향을 밝힘(LanguageBar와 같게, 테스트 32차)
             >
               <Ionicons name="swap-horizontal" size={iconSize.m} color={kit.text1} />
             </Press>
