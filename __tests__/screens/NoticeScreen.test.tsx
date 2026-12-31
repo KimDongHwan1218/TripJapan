@@ -2,7 +2,7 @@
 // 못 읽는 날짜는 'Invalid Date' 대신 날짜를 숨김, 줄을 누르면 상세로. 상세는 본문이 있으면 안 받고, 실패면 다시 시도,
 // 200에 본문이 비어도 실패로 보지 않음. 2026-12-24 오토파일럿(tests-screens-4). 공통 목은 __tests__/jest.setup.tsx
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import NoticeScreen, { noticeDateParts } from "@/screens/settings/NoticeScreen";
 import NoticeDetailScreen from "@/screens/settings/NoticeDetailScreen";
 
@@ -72,6 +72,33 @@ describe("NoticeScreen", () => {
     fireEvent.press(await screen.findByText("새 기능 안내"));
     expect(screen.queryByText(/Invalid Date/)).toBeNull();
     expect(mockNav.navigate).toHaveBeenCalledWith("NoticeDetailScreen", { notice: item });
+  });
+});
+
+describe("NoticeScreen 떠난 뒤", () => {
+  test("당겨서 새로고침 중에 화면을 떠나면 늦게 온 실패로 토스트를 띄우지 않음", async () => {
+    const { FlatList } = require("react-native");
+    fetchMock.mockResolvedValueOnce(ok([{ id: 1, title: "첫 공지", created_at: "2026-12-20T09:00:00+09:00" }]));
+    const view = render(<NoticeScreen />);
+    await screen.findByText("첫 공지");
+    let finish!: (v: unknown) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    const list = view.UNSAFE_getByType(FlatList);
+    await act(async () => list.props.refreshControl.props.onRefresh());
+    view.unmount();
+    await act(async () => finish(fail(500)));
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  test("떠나지 않았으면 새로고침 실패를 알림(그대로)", async () => {
+    const { FlatList } = require("react-native");
+    fetchMock.mockResolvedValueOnce(ok([{ id: 1, title: "첫 공지", created_at: "2026-12-20T09:00:00+09:00" }]));
+    const view = render(<NoticeScreen />);
+    await screen.findByText("첫 공지");
+    fetchMock.mockResolvedValueOnce(fail(500));
+    const list = view.UNSAFE_getByType(FlatList);
+    await act(async () => list.props.refreshControl.props.onRefresh());
+    expect(mockToast).toHaveBeenCalledWith("공지사항을 새로 불러오지 못했어요", "error");
   });
 });
 

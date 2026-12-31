@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { View, StyleSheet, Switch, AppState, Linking } from "react-native";
 import * as Notifications from "expo-notifications";
-import { Press, type as kitType } from "@/components/kit";
 import Text from "@/components/ui/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SubTop, type } from "@/components/kit";
+import { Press, SubTop, type } from "@/components/kit";
 import { colors, radius } from "@/styles";
 import { ui } from "@/styles/foundation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,7 +78,7 @@ export default function NotificationSettingsScreen() {
         setCanAsk(!p.granted && p.canAskAgain);
       })
       .catch(() => {});
-  }, [accessToken]);
+  }, [accessToken, refreshAccessToken]);
   useEffect(() => {
     checkOs();
     const sub = AppState.addEventListener("change", (st) => st === "active" && checkOs());
@@ -87,13 +86,17 @@ export default function NotificationSettingsScreen() {
   }, [checkOs]);
 
   useEffect(() => {
+    let alive = true; // 바로 뒤로 가면 떠난 화면에 setState 하지 않게(code-review.md 오늘·내 정보 10)
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
       // 저장값이 깨져 있으면 처리 안 된 예외 → 기본값으로(20회차 버그 찾기)
-      if (!raw) return;
+      if (!raw || !alive) return;
       try {
         setSettings({ ...DEFAULT, ...JSON.parse(raw) });
       } catch {}
     });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // 비로그인: 알림은 서버에 폰 토큰을 올려야 오는데(registerPushToken은 로그인 토큰 필요) 예전엔 스위치가 그대로 켜고 꺼져
@@ -134,8 +137,8 @@ export default function NotificationSettingsScreen() {
                 : Linking.openSettings().catch(() => {})
             } style={styles.osOff} scaleTo={0.98} accessibilityLabel="휴대폰 알림 설정 열기">
             <View style={{ flex: 1 }}>
-              <Text style={[kitType.t5, { color: colors.textPrimary }]}>휴대폰 설정에서 알림이 꺼져 있어요</Text>
-              <Text style={kitType.t7}>여기 스위치를 켜도 알림이 오지 않아요. {canAsk ? "눌러서 알림을 허용해 주세요." : "눌러서 설정을 열어 주세요."}</Text>
+              <Text style={[type.t5, { color: colors.textPrimary }]}>휴대폰 설정에서 알림이 꺼져 있어요</Text>
+              <Text style={type.t7}>여기 스위치를 켜도 알림이 오지 않아요. {canAsk ? "눌러서 알림을 허용해 주세요." : "눌러서 설정을 열어 주세요."}</Text>
             </View>
             <Text style={[type.t5, { color: colors.primary }]}>{canAsk ? "허용하기" : "설정 열기"}</Text>
           </Press>
