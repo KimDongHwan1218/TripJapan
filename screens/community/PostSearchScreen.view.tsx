@@ -41,7 +41,7 @@ export default function PostSearchView(p: Props) {
       <FlatList
         data={p.tooShort ? [] : p.posts}
         keyExtractor={(x) => String(x.id)}
-        renderItem={({ item }) => <FeedRow post={item} onPress={() => p.onPressPost(item.id)} showBoard />}
+        renderItem={({ item }) => <FeedRow post={item} onPress={p.onPressPost} showBoard />}
         ListHeaderComponent={p.loading ? <Spinner size="small" style={{ marginVertical: 16 }} /> : null}
         ListEmptyComponent={message ? <Text style={s.empty}>{message}</Text> : null}
         keyboardShouldPersistTaps="handled"

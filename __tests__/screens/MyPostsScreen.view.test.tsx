@@ -130,3 +130,16 @@ test("FeedRow 썸네일: '' → 회색 자리, path → 안 그림, 주소 → �
   const r3 = render(<FeedRow post={post(11, { image_urls: ["https://x.test/a.jpg"] })} onPress={jest.fn()} />);
   expect(r3.UNSAFE_queryAllByType(Image)).toHaveLength(1);
 });
+
+// memo + 같은 onPress 하나(12-25 코드 리뷰 3번): 줄은 누를 때 자기 id를 넘기고, props가 같으면 다시 그리지 않음
+test("FeedRow: 누르면 onPress(id), 같은 props로 다시 렌더해도 줄은 그대로(memo)", () => {
+  const onPress = jest.fn();
+  const p = post(12);
+  const r = render(<FeedRow post={p} onPress={onPress} />);
+  fireEvent.press(screen.getByText("글 12"));
+  expect(onPress).toHaveBeenCalledWith(12);
+  const before = screen.getByText("글 12");
+  r.rerender(<FeedRow post={p} onPress={onPress} />);
+  expect(screen.getByText("글 12")).toBe(before);
+  expect((FeedRow as any).$$typeof).toBe(Symbol.for("react.memo"));
+});

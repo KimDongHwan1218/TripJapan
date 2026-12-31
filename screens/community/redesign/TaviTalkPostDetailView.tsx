@@ -12,7 +12,7 @@ import ImageGrid from "@/components/ui/ImageGrid";
 import { IconBtn, kit, Press, Stars, SubTop, type } from "@/components/kit";
 import EmptyState from "@/components/ui/EmptyState";
 import { getCategoryShort } from "../utils/postSelectors";
-import { parseServerTime } from "@/domain/serverTime";
+import { timeAgo } from "@/domain/timeAgo";
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -58,21 +58,9 @@ export type CommentType = {
 
 // ── Helpers ───────────────────────────────────────────────────
 
-function formatRelativeDate(dateStr?: string | null): string {
-  if (!dateStr) return "";
-  // 못 읽는 날짜(T 없는 "YYYY-MM-DD HH:mm" 등 — Hermes)면 'NaN.NaN.NaN' 대신 숨김(2026-12-20 버그 찾기 6차, 공지 Invalid Date와 같은 계열)
-  // 글·댓글 created_at은 시간대 없는 UTC라 new Date로 읽으면 한국 폰에서 "9시간 전"으로 밀림(domain/serverTime, 28차)
-  const t = parseServerTime(dateStr);
-  if (Number.isNaN(t)) return "";
-  const diff = Date.now() - t;
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return "방금";
-  if (min < 60) return `${min}분 전`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}시간 전`;
-  const d = new Date(t);
-  return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
-}
+// '어제' 없이 24시간 지나면 날짜 — 목록(FeedRow)은 '어제'를 씀. 함수는 domain/timeAgo 하나로 합침(12-25 코드 리뷰 7번),
+// 표기를 목록과 맞출지는 사용자 결정이라 지금 모양 유지
+const formatRelativeDate = (dateStr?: string | null) => timeAgo(dateStr, { yesterday: false });
 
 // 사진이 없으면 회색 원 — 예전 이름 첫 글자로 고르던 파스텔 6색은 색 규칙(사진이 색을 담당) 밖이라 뺌(와이어프레임 ⑪)
 // 44회차 CI 사진(⑪)에서 글쓴이 앞이 빈 칸 — 테스트 계정 사진 주소가 그려지지 않는 주소라 Image가 투명하게 남았음
